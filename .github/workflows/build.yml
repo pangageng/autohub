@@ -114,6 +114,12 @@ jobs:
             adb logcat -d | grep -E "DIAG|AutoHubGecko|AutoHubDiag|GeckoConsole" | tail -120 > diag/gecko-vd-log.txt
             adb shell am force-stop id.autohub.app
             adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode geckovd --es url https://www.netflix.com/id-en/login
+            sleep 35
+            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_4.png diag/gecko-netflix-frame.png || true
+            adb shell am force-stop id.autohub.app
+            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
             adb shell pm list packages | grep -i -E "chrome|webview" > diag/browsers.txt || true
             adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -d about:blank || true
             sleep 15
