@@ -26,6 +26,10 @@ object GeckoEngine {
 class GeckoBrowser(context: Context, desktop: Boolean) : FrameLayout(context) {
     val view = GeckoView(context)
     val session: GeckoSession
+    var canGoBack = false; private set
+    var url: String? = null; private set
+    var onUrl: ((String) -> Unit)? = null
+    var onFullScreen: ((Boolean) -> Unit)? = null
 
     init {
         val settings = GeckoSessionSettings.Builder()
@@ -46,12 +50,31 @@ class GeckoBrowser(context: Context, desktop: Boolean) : FrameLayout(context) {
                     else GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
             }
         }
+        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+            override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) { this@GeckoBrowser.canGoBack = canGoBack }
+            override fun onLocationChange(session: GeckoSession, url: String?,
+                                          perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
+                                          hasUserGesture: Boolean) {
+                this@GeckoBrowser.url = url
+                if (url != null) onUrl?.invoke(url)
+            }
+        }
+        session.contentDelegate = object : GeckoSession.ContentDelegate {
+            override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) { onFullScreen?.invoke(fullScreen) }
+            override fun onCrash(session: GeckoSession) {
+                // Anti-crash: buka ulang sesi bila mesin Firefox mati
+                try { session.open(GeckoEngine.runtime(context)); url?.let { session.loadUri(it) } } catch (_: Throwable) {}
+            }
+        }
         session.open(GeckoEngine.runtime(context))
         view.setSession(session)
         addView(view, LayoutParams(-1, -1))
     }
 
     fun load(url: String) = session.loadUri(url)
+    fun goBack() = session.goBack()
+    fun reload() = session.reload()
+    fun setActive(active: Boolean) = try { session.setActive(active) } catch (_: Throwable) {}
 
     fun close() {
         try { view.releaseSession() } catch (_: Throwable) {}

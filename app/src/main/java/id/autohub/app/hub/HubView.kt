@@ -46,6 +46,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private val drivingOverlay = TextView(context)
     private var home: View? = null
     private var web: WebView? = null
+    private var gecko: id.autohub.app.gecko.GeckoBrowser? = null
+    private val geckoVisible get() = gecko?.visibility == VISIBLE
     private var customView: View? = null
     private var customCallback: WebChromeClient.CustomViewCallback? = null
 
@@ -90,7 +92,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         topBar.setPadding(dp(4), 0, dp(4), 0)
         topBar.addView(barButton("⌂") { showHome() })
         topBar.addView(barButton("←") { goBack() })
-        topBar.addView(barButton("⟳") { web?.reload() })
+        topBar.addView(barButton("⟳") { if (geckoVisible) gecko?.reload() else web?.reload() })
         addressText.apply {
             textSize = 15f
             setTextColor(Color.WHITE)
@@ -124,6 +126,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private data class Tile(val label: String, val color: Int, val action: () -> Unit)
 
     fun showHome() {
+        hideGecko()
         clearPanels()
         exitFullscreen()
         hideKeyboard()
@@ -133,7 +136,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         home?.let { content.removeView(it) }
         val tiles = listOf(
             Tile("▶  YouTube", 0xFFCC2B2B.toInt()) { open("https://m.youtube.com", desktop = false) },
-            Tile("N  Netflix", 0xFF8E0E14.toInt()) { open("https://www.netflix.com/browse", desktop = true) },
+            Tile("N  Netflix", 0xFF8E0E14.toInt()) { openGecko("https://www.netflix.com/browse") },
             Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
             Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
             Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
@@ -186,6 +189,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- File, Galeri, Media ----------------
 
     private fun showPanel(v: View) {
+        hideGecko()
         exitFullscreen()
         hideKeyboard()
         home?.let { content.removeView(it) }
@@ -300,6 +304,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** desktop: true/false memaksa mode, null = pakai pilihan pengguna. */
     fun open(url: String, desktop: Boolean?) {
+        hideGecko()
         clearPanels()
         val w = ensureWeb()
         if (desktop != null && desktop != desktopMode) setDesktop(desktop, reload = false)
@@ -416,6 +421,41 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         }
     }
 
+    // ---------------- mesin Firefox (Netflix) ----------------
+
+    fun openGecko(url: String) {
+        clearPanels()
+        exitFullscreen()
+        hideKeyboard()
+        home?.let { content.removeView(it) }
+        home = null
+        web?.onPause()
+        web?.visibility = GONE
+        val g = gecko ?: id.autohub.app.gecko.GeckoBrowser(context, desktop = true).also { b ->
+            b.onUrl = { u -> if (!editingAddress && geckoVisible) addressText.text = u; remember(u) }
+            b.onFullScreen = { full ->
+                topBar.visibility = if (full) GONE else VISIBLE
+                (content.layoutParams as LayoutParams).topMargin = if (full) 0 else dp(52)
+                content.requestLayout()
+            }
+            content.addView(b, LayoutParams(-1, -1))
+            gecko = b
+        }
+        g.visibility = VISIBLE
+        g.setActive(true)
+        g.load(url)
+        addressText.text = url
+    }
+
+    private fun hideGecko() {
+        val g = gecko ?: return
+        if (g.visibility != VISIBLE) return
+        g.visibility = GONE
+        g.setActive(false)
+        topBar.visibility = VISIBLE
+        (content.layoutParams as LayoutParams).topMargin = dp(52)
+    }
+
     private fun exitFullscreen() {
         val v = customView ?: return
         fullscreenBox.removeView(v)
@@ -476,6 +516,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (customView != null) { exitFullscreen(); return true }
         if (keyboard.visibility == VISIBLE) { hideKeyboard(); return true }
         if (panels.isNotEmpty()) return popPanel()
+        gecko?.let { g ->
+            if (g.visibility == VISIBLE) { if (g.canGoBack) g.goBack() else showHome(); return true }
+        }
         val w = web
         if (w != null && w.visibility == VISIBLE) {
             if (w.canGoBack()) w.goBack() else showHome()
@@ -485,6 +528,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun scrollPage(dir: Int) {
+        if (geckoVisible) {
+            gecko?.view?.let { v -> sendKey(v, if (dir > 0) KeyEvent.KEYCODE_PAGE_DOWN else KeyEvent.KEYCODE_PAGE_UP) }
+            return
+        }
         web?.evaluateJavascript("window.scrollBy({top: ${dir} * window.innerHeight * 0.8, behavior: 'smooth'})", null)
     }
 
@@ -528,6 +575,18 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             return
         }
         // Ketik ke halaman web (kolom pencarian YouTube, email, kode OTP, dll)
+        if (geckoVisible) {
+            val gv = gecko!!.view
+            gv.requestFocus()
+            when (key) {
+                is HubKeyboard.Key.Text -> KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+                    .getEvents(key.s.toCharArray())?.forEach { gv.dispatchKeyEvent(it) }
+                HubKeyboard.Key.Backspace -> sendKey(gv, KeyEvent.KEYCODE_DEL)
+                HubKeyboard.Key.Enter -> sendKey(gv, KeyEvent.KEYCODE_ENTER)
+                else -> {}
+            }
+            return
+        }
         val w = web ?: return
         w.requestFocus()
         when (key) {
@@ -542,7 +601,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         }
     }
 
-    private fun sendKey(w: WebView, code: Int) {
+    private fun sendKey(w: View, code: Int) {
         val t = SystemClock.uptimeMillis()
         w.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
         w.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0))
@@ -595,6 +654,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     fun destroy() {
+        gecko?.close()
+        gecko = null
         clearPanels()
         exitFullscreen()
         web?.let { content.removeView(it); it.destroy() }
