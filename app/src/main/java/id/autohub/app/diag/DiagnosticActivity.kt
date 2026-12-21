@@ -34,6 +34,31 @@ class DiagnosticActivity : Activity() {
         val url = intent.getStringExtra("url") ?: "https://appassets.androidplatform.net/assets/drmtest.html"
         val mode = intent.getStringExtra("mode") ?: "phone"
         Log.i(TAG, "mulai mode=$mode url=$url")
+        if (mode == "chrome") {
+            setContentView(preview)
+            val w = 1280; val h = 720
+            val r = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
+            reader = r
+            val dm = getSystemService(DisplayManager::class.java)
+            for ((name, flags) in listOf("public" to (DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY),
+                    "private" to 0)) {
+                try {
+                    val d = dm.createVirtualDisplay("AutoHubChrome", w, h, 160, r.surface, flags)
+                    vd = d
+                    Log.i(TAG, "VD $name dibuat id=${d.display.displayId}")
+                    break
+                } catch (t: Throwable) { Log.i(TAG, "VD $name gagal: $t") }
+            }
+            val id = vd?.display?.displayId ?: return
+            val opts = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(id)
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                .setPackage(intent.getStringExtra("pkg") ?: "com.android.chrome")
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            try { startActivity(i, opts.toBundle()); Log.i(TAG, "Chrome diluncurkan ke layar $id") }
+            catch (t: Throwable) { Log.i(TAG, "Chrome gagal diluncurkan: $t") }
+            main.postDelayed(::sample, 5000)
+            return
+        }
         if (mode == "vd") {
             setContentView(preview)
             val w = 1280; val h = 720
