@@ -148,6 +148,8 @@ class DiagnosticActivity : Activity() {
     private var frame: id.autohub.app.linux.FrameView? = null
 
     private fun startLinux() {
+        if (linuxStarted) { Log.i(TAG, "LINUX sudah berjalan, abaikan"); return }
+        linuxStarted = true
         val rt = id.autohub.app.linux.LinuxRuntime(this)
         val status = android.widget.TextView(this).apply { setTextColor(-1); textSize = 18f; setPadding(24, 24, 24, 24) }
         setContentView(status)
@@ -213,5 +215,8 @@ class DiagnosticActivity : Activity() {
         super.onDestroy()
     }
 
-    companion object { const val TAG = "AutoHubDiag" }
+    companion object {
+        const val TAG = "AutoHubDiag"
+        @Volatile private var linuxStarted = false
+    }
 }
