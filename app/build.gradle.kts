@@ -60,7 +60,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     // Mesin Firefox: DRM Widevine lebih lengkap untuk Netflix
-    implementation("org.mozilla.geckoview:geckoview:+")
+    implementation("org.mozilla.geckoview:geckoview:136.+")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
     implementation("androidx.car.app:app:1.4.0")
