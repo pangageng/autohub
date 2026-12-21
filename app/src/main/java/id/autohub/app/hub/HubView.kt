@@ -28,6 +28,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.webkit.WebSettingsCompat
+import id.autohub.app.gecko.GeckoBrowser
 import androidx.webkit.WebViewFeature
 
 /**
@@ -46,7 +47,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private val drivingOverlay = TextView(context)
     private var home: View? = null
     private var web: WebView? = null
-    private var gecko: id.autohub.app.gecko.GeckoBrowser? = null
+    private var gecko: GeckoBrowser? = null
     private val geckoVisible get() = gecko?.visibility == VISIBLE
     private var customView: View? = null
     private var customCallback: WebChromeClient.CustomViewCallback? = null
@@ -431,7 +432,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         home = null
         web?.onPause()
         web?.visibility = GONE
-        val g = gecko ?: id.autohub.app.gecko.GeckoBrowser(context, desktop = true).also { b ->
+        val g = gecko ?: GeckoBrowser(context, desktop = true).also { b ->
             b.onUrl = { u -> if (!editingAddress && geckoVisible) addressText.text = u; remember(u) }
             b.onFullScreen = { full ->
                 topBar.visibility = if (full) GONE else VISIBLE
