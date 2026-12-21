@@ -30,6 +30,8 @@ import android.widget.TextView
 import androidx.webkit.WebSettingsCompat
 import id.autohub.app.gecko.GeckoBrowser
 import id.autohub.app.mirror.ChromeLauncher
+import id.autohub.app.linux.ChromePanel
+import id.autohub.app.linux.LinuxSession
 import androidx.webkit.WebViewFeature
 
 /**
@@ -70,19 +72,19 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     // ---------------- Chrome komputer (Linux) ----------------
 
-    private val chromePanel get() = panels.lastOrNull() as? id.autohub.app.linux.ChromePanel
+    private val chromePanel get() = panels.lastOrNull() as? ChromePanel
 
     fun showChrome(url: String) {
-        val existing = panels.firstOrNull { it is id.autohub.app.linux.ChromePanel }
-        if (existing != null && id.autohub.app.linux.LinuxSession.running) {
+        val existing = panels.firstOrNull { it is ChromePanel }
+        if (existing != null && LinuxSession.running) {
             // Bawa panel yang sudah ada ke depan
             panels.remove(existing); content.removeView(existing)
         } else if (existing != null) {
             panels.remove(existing); content.removeView(existing)
-            (existing as id.autohub.app.linux.ChromePanel).release()
+            (existing as ChromePanel).release()
         }
-        val panel = (existing as? id.autohub.app.linux.ChromePanel)?.takeIf { id.autohub.app.linux.LinuxSession.running }
-            ?: id.autohub.app.linux.ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() })
+        val panel = (existing as? ChromePanel)?.takeIf { LinuxSession.running }
+            ?: ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() })
         showPanel(panel)
         setChromeMode(true)
     }
@@ -238,7 +240,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun popPanel(): Boolean {
         val top = panels.removeLastOrNull() ?: return false
         if (top is PlayerPanel) top.release()
-        if (top is id.autohub.app.linux.ChromePanel) { top.release(); setChromeMode(false) }
+        if (top is ChromePanel) { top.release(); setChromeMode(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
         if (prev != null) prev.visibility = VISIBLE else showHome()
@@ -249,7 +251,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         while (panels.isNotEmpty()) {
             val top = panels.removeAt(panels.size - 1)
             if (top is PlayerPanel) top.release()
-            if (top is id.autohub.app.linux.ChromePanel) { top.release(); setChromeMode(false) }
+            if (top is ChromePanel) { top.release(); setChromeMode(false) }
             content.removeView(top)
         }
     }
