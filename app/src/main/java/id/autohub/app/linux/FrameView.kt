@@ -29,6 +29,8 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
     private var bitmap: Bitmap? = null
     private var running = false
     private var lastDraw = 0L
+    private var lastSig = 0L
+    private var bitmapFilled = false
     private val src = Rect()
     private val dst = Rect()
     // Xvfb menyimpan piksel sebagai B,G,R,X: tukar merah-biru, alfa penuh
@@ -77,6 +79,17 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
         if (!open()) return
         val m = map ?: return
         val b = bitmap ?: return
+        // Lewati bila gambar tidak berubah (hemat CPU di halaman diam)
+        var sig = 0L
+        var row = 0
+        while (row < frameHeight) {
+            val base = offset + row * stride
+            var col = 0
+            while (col < stride) { sig = sig * 31 + m.getInt(base + col); col += 64 }
+            row += 9
+        }
+        if (sig == lastSig && bitmapFilled) return
+        lastSig = sig; bitmapFilled = true
         val slice: ByteBuffer = m.duplicate().apply { position(offset); limit(offset + stride * frameHeight) }
         b.copyPixelsFromBuffer(slice)
         b.setHasAlpha(false)
