@@ -1,0 +1,54 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoHub Tes DRM</title>
+<style>body{background:#111;color:#eee;font:16px sans-serif;margin:12px}video{width:100%;max-height:60vh;background:#000}#log{white-space:pre-wrap;font:13px monospace}</style>
+</head><body>
+<h3>Tes video DRM Widevine (seperti Netflix)</h3>
+<video id="v" muted autoplay playsinline></video>
+<div id="res">Menyiapkan…</div>
+<div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4/dist/shaka-player.compiled.js"></script>
+<script>
+const T0 = Date.now();
+function log(m){ console.log('DIAG ' + m); document.getElementById('log').textContent += m + '\n'; }
+function res(m){ console.log('DIAG RESULT ' + m); document.getElementById('res').textContent = m; }
+log('UA ' + navigator.userAgent);
+async function probe(rob){
+  try {
+    await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{initDataTypes:['cenc'],
+      videoCapabilities:[{contentType:'video/mp4; codecs="avc1.42E01E"', robustness: rob}]}]);
+    log('EME ' + (rob||'default') + ' OK');
+  } catch(e){ log('EME ' + (rob||'default') + ' FAIL ' + e.name); }
+}
+(async () => {
+  for (const r of ['', 'SW_SECURE_CRYPTO', 'SW_SECURE_DECODE', 'HW_SECURE_DECODE', 'HW_SECURE_ALL']) await probe(r);
+  if (!window.shaka) { res('FAIL shaka tidak termuat'); return; }
+  shaka.polyfill.installAll();
+  const video = document.getElementById('v');
+  const player = new shaka.Player();
+  await player.attach(video);
+  player.configure({ drm: { servers: { 'com.widevine.alpha': 'https://cwip-shaka-proxy.appspot.com/no_auth' } } });
+  let failed = false;
+  player.addEventListener('error', e => { failed = true; res('FAIL shaka ' + e.detail.code); });
+  video.addEventListener('error', () => { failed = true; res('FAIL video ' + (video.error && video.error.code)); });
+  try {
+    await player.load('https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/dash.mpd');
+    log('dimuat, keySystem=' + player.keySystem());
+    video.play().catch(e => log('play ' + e));
+  } catch (e) { failed = true; res('FAIL load ' + (e.code || e)); return; }
+  let last = -1, stalls = 0;
+  const timer = setInterval(() => {
+    const t = video.currentTime;
+    const q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : {};
+    log('t=' + t.toFixed(1) + ' frames=' + (q.totalVideoFrames||0) + ' dropped=' + (q.droppedVideoFrames||0) + ' ' + video.videoWidth + 'x' + video.videoHeight);
+    if (t === last) stalls++;
+    last = t;
+    if (failed) { clearInterval(timer); return; }
+    if ((Date.now() - T0) > 45000) {
+      clearInterval(timer);
+      if (t > 20 && stalls <= 2) res('PASS video DRM berjalan ' + t.toFixed(0) + ' detik, macet ' + stalls + 'x');
+      else res('FAIL video tidak berjalan lancar t=' + t.toFixed(1) + ' macet=' + stalls);
+    }
+  }, 3000);
+})();
+</script></body></html>

@@ -56,6 +56,13 @@
             android:exported="false"
             android:theme="@style/Theme.AutoHub.Fullscreen" />
 
+        <!-- Uji otomatis (dipakai di emulator CI dan tombol Tes DRM) -->
+        <activity
+            android:name=".diag.DiagnosticActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AutoHub.Fullscreen" />
+
         <service
             android:name=".adb.PairingService"
             android:exported="false"

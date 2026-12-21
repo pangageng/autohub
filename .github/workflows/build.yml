@@ -44,3 +44,59 @@ jobs:
           gh release create "v0.1.${{ github.run_number }}" out/*.apk \
             --title "AutoHub 0.1.${{ github.run_number }}" \
             --notes "Build otomatis dari commit ${{ github.sha }}" --prerelease
+
+  diag:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Ambil APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" -p "*.apk" -D apk
+      - name: Uji di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            mkdir -p diag
+            adb install -r -g apk/*.apk
+            adb shell dumpsys media.drm > diag/drm-plugins.txt 2>&1 || true
+            adb shell getprop | grep -i -E "drm|widevine" >> diag/drm-plugins.txt || true
+            adb shell dumpsys package com.google.android.webview | grep -m2 versionName > diag/webview.txt || true
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode phone
+            sleep 60
+            adb exec-out screencap -p > diag/phone.png
+            adb logcat -d -s AutoHubWeb AutoHubDiag chromium cr_MediaDrmBridge MediaDrm > diag/phone-log.txt
+            adb shell am force-stop id.autohub.app
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd
+            sleep 65
+            adb exec-out screencap -p > diag/vd-screen.png
+            adb logcat -d -s AutoHubWeb AutoHubDiag chromium cr_MediaDrmBridge MediaDrm > diag/vd-log.txt
+            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_10.png diag/vd-frame.png || true
+            adb shell am force-stop id.autohub.app
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --ez desktop true --es url https://www.netflix.com/id-en/login
+            sleep 40
+            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_6.png diag/netflix-frame.png || true
+            adb logcat -d -s AutoHubWeb AutoHubDiag chromium > diag/netflix-log.txt
+            ls -la diag
+      - name: Simpan hasil uji
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd diag && for f in *; do mv "$f" "diag-$f"; done
+          gh release upload "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" diag-* --clobber

@@ -345,7 +345,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
 
+        val assets = androidx.webkit.WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(context))
+            .build()
+
         w.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest) =
+                assets.shouldInterceptRequest(req.url)
+
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val scheme = req.url.scheme ?: return false
                 // Tautan intent:// dan aplikasi lain (mis. "buka di aplikasi YouTube") diabaikan
@@ -390,6 +397,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             }
 
             override fun onHideCustomView() = exitFullscreen()
+
+            override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                Log.i("AutoHubWeb", m.message())
+                return true
+            }
 
             override fun getDefaultVideoPoster(): Bitmap =
                 Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
