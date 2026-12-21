@@ -29,6 +29,10 @@ object MirrorController {
     private val main = Handler(Looper.getMainLooper())
 
     val isActive get() = display != null
+    private var appContext: Context? = null
+
+    /** Alamat yang dibuka di Chrome asli setelah mirroring mulai (mis. Netflix). */
+    @Volatile var pendingUrl: String? = null
 
     fun start(context: Context, mp: MediaProjection) {
         main.post {
@@ -48,6 +52,8 @@ object MirrorController {
             try {
                 display = mp.createVirtualDisplay("AutoHubMirror", target.width, target.height, target.dpi,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, target.surface, null, main)
+                appContext = context.applicationContext
+                LandscapeLock.on(context.applicationContext)
                 c.onMirrorChanged(true, null)
             } catch (t: Throwable) {
                 Log.e("AutoHub", "Mirroring gagal", t)
@@ -74,6 +80,7 @@ object MirrorController {
         try { projection?.stop() } catch (_: Throwable) {}
         projection = null
         info = null
+        appContext?.let { LandscapeLock.off(it) }
         if (wasActive) {
             canvas?.giveSurfaceBack()
             canvas?.onMirrorChanged(false, null)

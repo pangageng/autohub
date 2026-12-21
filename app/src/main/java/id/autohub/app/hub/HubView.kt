@@ -29,6 +29,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.webkit.WebSettingsCompat
 import id.autohub.app.gecko.GeckoBrowser
+import id.autohub.app.mirror.ChromeLauncher
 import androidx.webkit.WebViewFeature
 
 /**
@@ -60,6 +61,17 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Diisi oleh layar mobil untuk memulai mirroring. */
     var onMirrorRequest: (() -> Unit)? = null
+
+    /** Diisi oleh layar mobil: buka alamat di Chrome asli lalu tampilkan lewat mirroring. */
+    var onChromeRequest: ((String) -> Unit)? = null
+
+    private fun openNetflix() {
+        val url = "https://www.netflix.com/browse"
+        val car = onChromeRequest
+        if (car != null) { car(url); return }
+        // Di ponsel: langsung buka Chrome asli
+        if (!ChromeLauncher.open(context, url)) openGecko(url)
+    }
 
     init {
         setBackgroundColor(0xFF101418.toInt())
@@ -137,7 +149,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         home?.let { content.removeView(it) }
         val tiles = listOf(
             Tile("▶  YouTube", 0xFFCC2B2B.toInt()) { open("https://m.youtube.com", desktop = false) },
-            Tile("N  Netflix", 0xFF8E0E14.toInt()) { openGecko("https://www.netflix.com/browse") },
+            Tile("N  Netflix", 0xFF8E0E14.toInt()) { openNetflix() },
             Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
             Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
             Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },

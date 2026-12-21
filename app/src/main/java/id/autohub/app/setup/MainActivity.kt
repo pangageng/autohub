@@ -105,7 +105,25 @@ class MainActivity : AppCompatActivity() {
                     "ikon AutoHub muncul di layar mobil.",
             "Buka setelan Android Auto") { openAndroidAuto() }
 
-        step(5, "Coba di ponsel", null,
+        val touchOn = id.autohub.app.mirror.TouchHelp.isEnabled(this)
+        val overlayOn = Settings.canDrawOverlays(this)
+        step(5, "Izinkan kontrol dari layar mobil", touchOn && overlayOn,
+            "Dipakai untuk Netflix dan Mirroring: layar mobil bisa disentuh, dan layar ponsel otomatis mendatar. " +
+                    (if (paired) "Ketuk tombol di bawah, semuanya diatur otomatis."
+                     else "Aktifkan \"AutoHub sentuh mobil\" di Aksesibilitas, lalu izinkan \"Tampil di atas aplikasi lain\".") +
+                    "\n\nSentuhan: ${if (touchOn) "aktif ✓" else "belum aktif"} · Tampil di atas: ${if (overlayOn) "aktif ✓" else "belum aktif"}",
+            if (touchOn && overlayOn) "Periksa ulang" else "Aktifkan") {
+            if (paired) runTask("Mengatur…") { AutoSetup.applyTweaks(this); "Selesai. Kembali ke layar ini untuk melihat statusnya." }
+            else if (!touchOn) open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            else open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+
+        step(6, "Netflix: aktifkan Situs desktop di Chrome", null,
+            "Netflix di AutoHub diputar oleh Chrome asli lalu ditampilkan di mobil (cara yang sama dengan Velvet). " +
+                    "Buka Chrome → ⋮ → Setelan → Situs desktop → aktifkan untuk semua situs. Lalu login Netflix sekali di Chrome.",
+            "Buka Netflix di Chrome") { id.autohub.app.mirror.ChromeLauncher.open(this, "https://www.netflix.com/browse") }
+
+        step(7, "Coba di ponsel", null,
             "Tampilan yang sama dengan di layar mobil, untuk login Google, YouTube, dan Netflix lebih dulu. " +
                     "Login tersimpan dan ikut dipakai di mobil.",
             "Buka AutoHub") { startActivity(Intent(this, PhoneHubActivity::class.java)) }

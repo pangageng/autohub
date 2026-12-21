@@ -31,6 +31,7 @@ import id.autohub.app.hub.HubView
 import id.autohub.app.mirror.MirrorController
 import id.autohub.app.mirror.MirrorPermissionActivity
 import id.autohub.app.mirror.TouchService
+import id.autohub.app.mirror.TouchHelp
 
 /**
  * Layar AutoHub di mobil. Android Auto memberi "surface" (kanvas) kepada aplikasi navigasi;
@@ -109,6 +110,7 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
             presentation = p
             hub = view
             view.onMirrorRequest = { requestMirror() }
+            view.onChromeRequest = { url -> MirrorController.pendingUrl = url; requestMirror() }
         } catch (t: Throwable) {
             Log.e("AutoHub", "Gagal menyiapkan layar mobil", t)
         }
@@ -131,9 +133,11 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
     }
 
     override fun onClick(x: Float, y: Float) {
+        Log.i("AutoHub", "ketuk mobil $x,$y mirror=$mirroring touch=${TouchService.instance != null}")
         lastX = x; lastY = y
         if (!mirroring) { touch.click(x, y); return }
-        val ts = TouchService.instance ?: return
+        val ts = TouchService.instance
+        if (ts == null) { TouchHelp.warn(carContext); return }
         MirrorController.mapToPhone(carContext, x, y)?.let { (px, py) -> ts.tap(px, py) }
     }
 
@@ -151,9 +155,7 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
     // ---------------- mirroring ----------------
 
     private fun requestMirror() {
-        if (TouchService.instance == null) {
-            hub?.notice("Sentuhan belum aktif: buka AutoHub di ponsel → Terapkan ulang pengaturan")
-        }
+        if (TouchService.instance == null) TouchHelp.warn(carContext)
         try {
             carContext.startActivity(Intent(carContext, MirrorPermissionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -21,6 +21,10 @@ class MirrorPermissionActivity : Activity() {
             startForegroundService(Intent(this, MirrorService::class.java)
                 .putExtra(MirrorService.EXTRA_CODE, resultCode)
                 .putExtra(MirrorService.EXTRA_DATA, data))
+            MirrorController.pendingUrl?.let { url ->
+                MirrorController.pendingUrl = null
+                ChromeLauncher.open(this, url)
+            }
         } else {
             MirrorController.canvas?.onMirrorChanged(false, "Izin mirroring ditolak di ponsel")
         }
