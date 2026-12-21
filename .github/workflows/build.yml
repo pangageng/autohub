@@ -117,5 +117,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd diag && for f in *; do mv "$f" "diag-$f"; done
+          cd diag && find . -size 0 -delete && for f in *; do mv "$f" "diag-$f"; done
           gh release upload "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" diag-* --clobber

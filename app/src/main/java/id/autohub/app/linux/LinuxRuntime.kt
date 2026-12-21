@@ -57,7 +57,7 @@ class LinuxRuntime(private val context: Context) {
             export DEBIAN_FRONTEND=noninteractive
             apt-get update
             apt-get install -y --no-install-recommends ca-certificates curl xvfb xdotool x11-utils \
-                pulseaudio pulseaudio-utils python3-minimal fonts-noto-core fonts-liberation
+                pulseaudio pulseaudio-utils python3 fonts-noto-core fonts-liberation
             if [ ! -x /opt/google/chrome/chrome ]; then
               F=${'$'}(curl -fsSL https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-$debArch/Packages | \
                    awk '/^Package: google-chrome-stable${'$'}/{p=1} p&&/^Filename:/{print ${'$'}2; exit}')
