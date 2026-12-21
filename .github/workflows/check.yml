@@ -1,0 +1,11 @@
+name: check-sources
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for a in arm64 amd64; do
+            echo "== $a"
+            curl -fsSL https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-$a/Packages | awk '/^Package: google-chrome-stable$/{p=1} p&&/^(Version|Filename|Size):/{print} p&&/^$/{exit}'
+          done
