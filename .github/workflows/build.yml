@@ -136,7 +136,7 @@ jobs:
             adb logcat -c
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode chrome --ez noLaunch true
             sleep 4
-            VDID=$(adb logcat -d | grep -o "VDID=[0-9]*" | tail -1 | cut -d= -f2)
+            VDID=$(adb shell dumpsys display | grep -o 'AutoHubChrome", displayId [0-9]*' | head -1 | grep -o '[0-9]*$')
             echo "VDID=$VDID" | tee diag/shell-chrome.txt
             adb shell dumpsys display | grep -i -E "AutoHubChrome|mDisplayId" | head -20 >> diag/shell-chrome.txt || true
             adb shell am start --display "$VDID" -a android.intent.action.VIEW -d "https://www.netflix.com/id-en/" -n com.android.chrome/com.google.android.apps.chrome.Main 2>&1 | tee -a diag/shell-chrome.txt || true
