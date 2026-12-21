@@ -1,0 +1,104 @@
+package id.autohub.app.linux
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import android.graphics.Rect
+import android.view.Choreographer
+import android.view.View
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.MappedByteBuffer
+import java.nio.channels.FileChannel
+
+/**
+ * Menampilkan layar Linux (Xvfb) dengan membaca langsung berkas layarnya (format XWD, -fbdir).
+ * Tanpa jaringan, tanpa salin antarproses: cukup baca memori bersama ~30 kali per detik.
+ */
+class FrameView(context: Context, private val file: File) : View(context), Choreographer.FrameCallback {
+    private var map: MappedByteBuffer? = null
+    private var offset = 0
+    var frameWidth = 0; private set
+    var frameHeight = 0; private set
+    private var stride = 0
+    private var bitmap: Bitmap? = null
+    private var running = false
+    private var lastDraw = 0L
+    private val src = Rect()
+    private val dst = Rect()
+    // Xvfb menyimpan piksel sebagai B,G,R,X: tukar merah-biru, alfa penuh
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+            0f, 0f, 1f, 0f, 0f,
+            0f, 1f, 0f, 0f, 0f,
+            1f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 255f)))
+    }
+
+    fun start() { if (!running) { running = true; Choreographer.getInstance().postFrameCallback(this) } }
+    fun stop() { running = false; Choreographer.getInstance().removeFrameCallback(this) }
+
+    private fun open(): Boolean {
+        if (map != null) return true
+        if (!file.exists() || file.length() < 100) return false
+        try {
+            RandomAccessFile(file, "r").use { raf ->
+                val m = raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, raf.length())
+                // Header XWD: 25 angka 32-bit. Urutan byte ditebak dari file_version (=7)
+                m.order(ByteOrder.BIG_ENDIAN)
+                if (m.getInt(4) != 7) m.order(ByteOrder.LITTLE_ENDIAN)
+                val headerSize = m.getInt(0)
+                val bpp = m.getInt(44)
+                stride = m.getInt(48)
+                frameWidth = m.getInt(16)
+                frameHeight = m.getInt(20)
+                val ncolors = m.getInt(76)
+                offset = headerSize + ncolors * 12
+                if (bpp != 32 || frameWidth <= 0 || frameHeight <= 0) return false
+                if (offset.toLong() + stride.toLong() * frameHeight > raf.length()) return false
+                map = m
+                bitmap = Bitmap.createBitmap(stride / 4, frameHeight, Bitmap.Config.ARGB_8888).apply { setHasAlpha(false) }
+            }
+            return true
+        } catch (t: Throwable) { return false }
+    }
+
+    override fun doFrame(frameTimeNanos: Long) {
+        if (!running) return
+        Choreographer.getInstance().postFrameCallback(this)
+        val now = System.nanoTime()
+        if (now - lastDraw < 30_000_000L) return  // ~30 fps
+        lastDraw = now
+        if (!open()) return
+        val m = map ?: return
+        val b = bitmap ?: return
+        val slice: ByteBuffer = m.duplicate().apply { position(offset); limit(offset + stride * frameHeight) }
+        b.copyPixelsFromBuffer(slice)
+        b.setHasAlpha(false)
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val b = bitmap ?: return
+        src.set(0, 0, frameWidth, frameHeight)
+        dst.set(0, 0, width, height)
+        canvas.drawBitmap(b, src, dst, paint)
+    }
+
+    /** Salinan gambar saat ini (warna sudah benar), untuk diagnosa. */
+    fun snapshot(): Bitmap? {
+        val b = bitmap ?: return null
+        val out = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(b, Rect(0, 0, frameWidth, frameHeight), Rect(0, 0, frameWidth, frameHeight), paint)
+        return out
+    }
+
+    /** Ubah titik di tampilan menjadi titik di layar Linux. */
+    fun toFrame(x: Float, y: Float): Pair<Int, Int> =
+        (x * frameWidth / maxOf(width, 1)).toInt() to (y * frameHeight / maxOf(height, 1)).toInt()
+}

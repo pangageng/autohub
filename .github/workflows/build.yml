@@ -26,6 +26,29 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/autohub.jks"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/autohub.jks" >> "$GITHUB_ENV"
           fi
+      - name: Ambil proot (Termux) untuk Linux di dalam AutoHub
+        run: |
+          sudo apt-get install -y patchelf >/dev/null
+          B=https://packages-cf.termux.dev/apt/termux-main
+          for pair in aarch64:arm64-v8a x86_64:x86_64; do
+            T=${pair%%:*}; A=${pair##*:}
+            curl -fsSL "$B/dists/stable/main/binary-$T/Packages" -o idx-$T
+            for pkg in proot libtalloc; do
+              F=$(awk -v p="$pkg" '$1=="Package:"{cur=$2} cur==p && $1=="Filename:"{print $2; exit}' idx-$T)
+              echo "$T $pkg -> $F"
+              curl -fsSL -o $pkg-$T.deb "$B/$F"
+              mkdir -p x/$T && dpkg-deb -x $pkg-$T.deb x/$T
+            done
+            P=x/$T/data/data/com.termux/files/usr
+            D=app/src/main/jniLibs/$A; mkdir -p $D
+            cp $P/bin/proot $D/libproot.so
+            cp $P/libexec/proot/loader $D/libproot-loader.so
+            cp -L $P/lib/libtalloc.so.2 $D/libtalloc.so
+            patchelf --replace-needed libtalloc.so.2 libtalloc.so $D/libproot.so
+            patchelf --set-soname libtalloc.so $D/libtalloc.so
+            readelf -d $D/libproot.so | grep -E "NEEDED|RUNPATH" || true
+            ls -la $D
+          done
       - name: Build
         env:
           VERSION_CODE: ${{ github.run_number }}
@@ -51,7 +74,7 @@ jobs:
   diag:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - name: Aktifkan KVM
         run: |
@@ -69,86 +92,19 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           ram-size: 4096M
+          disk-size: 8G
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             mkdir -p diag
             adb install -r -g apk/*.apk
-            adb shell dumpsys media.drm > diag/drm-plugins.txt 2>&1 || true
-            adb shell getprop | grep -i -E "drm|widevine" >> diag/drm-plugins.txt || true
-            adb shell dumpsys package com.google.android.webview | grep -m2 versionName > diag/webview.txt || true
             adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode phone --ez desktop true
-            sleep 75
-            adb exec-out screencap -p > diag/phone.png
-            adb logcat -d -s AutoHubWeb AutoHubDiag chromium cr_MediaDrmBridge MediaDrm > diag/phone-log.txt
-            adb shell am force-stop id.autohub.app
-            adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd
-            sleep 65
-            adb exec-out screencap -p > diag/vd-screen.png
-            adb logcat -d -s AutoHubWeb AutoHubDiag chromium cr_MediaDrmBridge MediaDrm > diag/vd-log.txt
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_10.png diag/vd-frame.png || true
-            adb shell am force-stop id.autohub.app
-            adb logcat -c
-            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --ez desktop true --es url https://www.netflix.com/id-en/login
-            sleep 40
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_1.png diag/netflix-frame.png || true
-            adb logcat -d -s AutoHubWeb AutoHubDiag chromium > diag/netflix-log.txt
-            adb shell am force-stop id.autohub.app
-            adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode gecko --es url "https://shaka-player-demo.appspot.com/demo/#audiolang=en-US;textlang=en-US;uilang=en-US;asset=https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/dash.mpd;panel=HOME;build=compiled"
-            sleep 75
-            adb exec-out screencap -p > diag/gecko-phone.png
-            sleep 10
-            adb exec-out screencap -p > diag/gecko-phone2.png
-            adb logcat -d | grep -E "DIAG|AutoHubGecko|GeckoConsole|EME|MediaDrm" | tail -120 > diag/gecko-phone-log.txt
-            adb shell am force-stop id.autohub.app
-            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
-            adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode geckovd --es url "https://shaka-player-demo.appspot.com/demo/#audiolang=en-US;textlang=en-US;uilang=en-US;asset=https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/dash.mpd;panel=HOME;build=compiled"
-            sleep 75
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_9.png diag/gecko-vd-frame.png || true
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_11.png diag/gecko-vd-frame2.png || true
-            adb logcat -d | grep -E "DIAG|AutoHubGecko|AutoHubDiag|GeckoConsole" | tail -120 > diag/gecko-vd-log.txt
-            adb shell am force-stop id.autohub.app
-            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
-            adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode geckovd --es url https://www.netflix.com/id-en/login
-            sleep 35
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_4.png diag/gecko-netflix-frame.png || true
-            adb shell am force-stop id.autohub.app
-            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
-            adb shell pm list packages | grep -i -E "chrome|webview" > diag/browsers.txt || true
-            adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -d about:blank || true
-            sleep 15
-            adb shell am force-stop com.android.chrome
-            adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode chrome --es url https://appassets.androidplatform.net/assets/drmtest.html
-            sleep 40
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_5.png diag/chrome-frame.png || true
-            adb logcat -d | grep -i -E "AutoHubDiag|display|ActivityTaskManager|embed" | tail -80 > diag/chrome-log.txt
-            # Uji cara Velvet: layar virtual publik milik AutoHub, Chrome diluncurkan lewat shell (ADB) ke layar itu
-            adb shell am force-stop id.autohub.app
-            adb shell am force-stop com.android.chrome
-            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
-            adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode chrome --ez noLaunch true
-            sleep 4
-            VDID=$(adb shell dumpsys display | grep -o 'AutoHubChrome", displayId [0-9]*' | head -1 | grep -o '[0-9]*$')
-            echo "VDID=$VDID" | tee diag/shell-chrome.txt
-            adb shell dumpsys display | grep -i -E "AutoHubChrome|mDisplayId" | head -20 >> diag/shell-chrome.txt || true
-            adb shell am start --display "$VDID" -a android.intent.action.VIEW -d "https://www.netflix.com/id-en/" -n com.android.chrome/com.google.android.apps.chrome.Main 2>&1 | tee -a diag/shell-chrome.txt || true
-            sleep 25
-            adb shell dumpsys activity activities | grep -i -E "Display #|chrome" | head -30 >> diag/shell-chrome.txt || true
-            adb shell input -d "$VDID" tap 640 360 2>&1 | tee -a diag/shell-chrome.txt || true
-            adb shell input -d "$VDID" swipe 640 600 640 200 300 2>&1 | tee -a diag/shell-chrome.txt || true
-            sleep 12
-            for n in 3 5 7 9; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_$n.png diag/shell-chrome-$n.png || true; done
-            adb logcat -d | grep -i -E "AutoHubDiag|ActivityTaskManager|chrome|SecurityException|denied" | tail -120 >> diag/shell-chrome.txt
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_5.png diag/chrome-frame.png || true
-            adb logcat -d | grep -i -E "AutoHubDiag|display|ActivityTaskManager|embed" | tail -80 > diag/chrome-log.txt
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode linux
+            for i in $(seq 1 90); do sleep 10; if adb logcat -d | grep -q "LINUX FRAME #8"; then break; fi; if adb logcat -d | grep -q "LINUX GAGAL"; then break; fi; done
+            adb logcat -d | grep -E "AutoHubLinux|AutoHubDiag|AndroidRuntime|DEBUG" | grep -v "^\s*$" | tail -1500 > diag/linux-log.txt || true
+            adb logcat -d | grep -E "DIAG|CONSOLE" > diag/linux-console.txt || true
+            for n in 0 2 4 6 8; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_linux_$n.png diag/linux-$n.png || true; done
+            adb pull /sdcard/Android/data/id.autohub.app/files/linux-log.txt diag/linux-install-log.txt || true
             ls -la diag
       - name: Simpan hasil uji
         if: always()

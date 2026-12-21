@@ -35,6 +35,7 @@ class DiagnosticActivity : Activity() {
         val url = intent.getStringExtra("url") ?: "https://appassets.androidplatform.net/assets/drmtest.html"
         val mode = intent.getStringExtra("mode") ?: "phone"
         Log.i(TAG, "mulai mode=$mode url=$url")
+        if (mode == "linux") { startLinux(); return }
         if (mode == "chrome") {
             setContentView(preview)
             val w = 1280; val h = 720
@@ -141,7 +142,69 @@ class DiagnosticActivity : Activity() {
         if (samples < 12) main.postDelayed(::sample, 5000)
     }
 
+    // ---------------- Chrome Linux (cara Velvet) ----------------
+
+    private var linuxProcs = ArrayList<Process>()
+    private var frame: id.autohub.app.linux.FrameView? = null
+
+    private fun startLinux() {
+        val rt = id.autohub.app.linux.LinuxRuntime(this)
+        val status = android.widget.TextView(this).apply { setTextColor(-1); textSize = 18f; setPadding(24, 24, 24, 24) }
+        setContentView(status)
+        val url = intent.getStringExtra("url") ?: "http://localhost:8080/drmtest.html"
+        Thread {
+            try {
+                val t0 = System.currentTimeMillis()
+                rt.log("LINUX mulai abi=${android.os.Build.SUPPORTED_ABIS.first()} proot=${rt.hasProot}")
+                if (!rt.isInstalled) rt.install { msg -> rt.log("LINUX $msg"); main.post { status.text = msg } }
+                rt.log("LINUX terpasang dalam ${(System.currentTimeMillis() - t0) / 1000} dtk")
+                // Halaman uji DRM disajikan dari localhost (dianggap aman oleh Chrome)
+                val www = File(rt.rootfs, "root/www").apply { mkdirs() }
+                assets.open("drmtest.html").use { i -> File(www, "drmtest.html").outputStream().use { i.copyTo(it) } }
+                val server = rt.start("cd /root/www && exec python3 -m http.server 8080 --bind 127.0.0.1")
+                linuxProcs.add(server)
+                pump(server, "http")
+                Thread.sleep(2000)
+                val chrome = rt.startChrome(url, 1280, 720)
+                linuxProcs.add(chrome)
+                pump(chrome, "chrome")
+                main.post {
+                    val f = id.autohub.app.linux.FrameView(this, File(rt.tmp, "fb/Xvfb_screen0"))
+                    setContentView(f); f.start(); frame = f
+                    main.postDelayed(::sampleLinux, 15000)
+                }
+            } catch (t: Throwable) {
+                rt.log("LINUX GAGAL $t")
+                main.post { status.text = "Gagal: $t" }
+            }
+        }.start()
+    }
+
+    private fun pump(p: Process, tag: String) = Thread {
+        try { p.inputStream.bufferedReader().forEachLine { Log.i("AutoHubLinux", "[$tag] $it") } } catch (_: Throwable) {}
+        Log.i("AutoHubLinux", "[$tag] selesai kode=${try { p.waitFor() } catch (_: Throwable) { -1 }}")
+    }.start()
+
+    private var linuxSamples = 0
+    private fun sampleLinux() {
+        val f = frame ?: return
+        val b = f.snapshot()
+        if (b == null) Log.i(TAG, "LINUX FRAME #$linuxSamples kosong")
+        else {
+            var sum = 0L; var n = 0
+            for (y in 0 until b.height step 16) for (x in 0 until b.width step 16) {
+                val c = b.getPixel(x, y); sum += ((c shr 16 and 255) + (c shr 8 and 255) + (c and 255)) / 3; n++
+            }
+            Log.i(TAG, "LINUX FRAME #$linuxSamples ${b.width}x${b.height} lum=${sum / maxOf(n, 1)}")
+            try { File(getExternalFilesDir(null), "diag_linux_$linuxSamples.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } catch (_: Throwable) {}
+        }
+        linuxSamples++
+        if (linuxSamples < 20) main.postDelayed(::sampleLinux, 15000)
+    }
+
     override fun onDestroy() {
+        frame?.stop()
+        linuxProcs.forEach { it.destroy() }
         main.removeCallbacksAndMessages(null)
         hub?.destroy()
         gecko?.close()
