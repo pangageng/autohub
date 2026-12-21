@@ -27,6 +27,7 @@ class DiagnosticActivity : Activity() {
     private var reader: ImageReader? = null
     private var presentation: Presentation? = null
     private var hub: HubView? = null
+    private var gecko: id.autohub.app.gecko.GeckoBrowser? = null
     private val preview by lazy { ImageView(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +57,28 @@ class DiagnosticActivity : Activity() {
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
             try { startActivity(i, opts.toBundle()); Log.i(TAG, "Chrome diluncurkan ke layar $id") }
             catch (t: Throwable) { Log.i(TAG, "Chrome gagal diluncurkan: $t") }
+            main.postDelayed(::sample, 5000)
+            return
+        }
+        if (mode == "gecko" || mode == "geckovd") {
+            val desktop = intent.getBooleanExtra("desktop", true)
+            val geckoUrl = intent.getStringExtra("url") ?: "resource://android/assets/drmtest.html"
+            if (mode == "gecko") {
+                val b = id.autohub.app.gecko.GeckoBrowser(this, desktop)
+                setContentView(b); gecko = b; b.load(geckoUrl)
+                return
+            }
+            setContentView(preview)
+            val w = 1280; val h = 720
+            val r = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
+            reader = r
+            val d = getSystemService(DisplayManager::class.java).createVirtualDisplay("AutoHubGecko", w, h, 160, r.surface, 0)
+            vd = d
+            val p = Presentation(this, d.display, R.style.Theme_AutoHub)
+            val b = id.autohub.app.gecko.GeckoBrowser(p.context, desktop)
+            p.setContentView(b, ViewGroup.LayoutParams(-1, -1))
+            p.show(); presentation = p; gecko = b
+            b.load(geckoUrl)
             main.postDelayed(::sample, 5000)
             return
         }
@@ -116,6 +139,7 @@ class DiagnosticActivity : Activity() {
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
         hub?.destroy()
+        gecko?.close()
         try { presentation?.dismiss() } catch (_: Throwable) {}
         vd?.release(); reader?.close()
         super.onDestroy()

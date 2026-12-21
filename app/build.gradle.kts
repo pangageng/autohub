@@ -13,6 +13,7 @@ android {
         targetSdk = 34
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = "0.1." + (System.getenv("VERSION_CODE") ?: "0")
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     signingConfigs {
@@ -58,6 +59,8 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    // Mesin Firefox: DRM Widevine lebih lengkap untuk Netflix
+    implementation("org.mozilla.geckoview:geckoview:+")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
     implementation("androidx.car.app:app:1.4.0")

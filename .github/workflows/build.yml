@@ -34,6 +34,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -i geckoview | head -3 || true
           mkdir -p out
           cp app/build/outputs/apk/release/*.apk "out/AutoHub-0.1.${{ github.run_number }}.apk"
       # Disimpan sebagai Release (kuota artifact akun sudah penuh)
@@ -93,6 +94,19 @@ jobs:
             sleep 40
             adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_1.png diag/netflix-frame.png || true
             adb logcat -d -s AutoHubWeb AutoHubDiag chromium > diag/netflix-log.txt
+            adb shell am force-stop id.autohub.app
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode gecko
+            sleep 75
+            adb exec-out screencap -p > diag/gecko-phone.png
+            adb logcat -d | grep -E "DIAG|AutoHubGecko|GeckoConsole|EME|MediaDrm" | tail -120 > diag/gecko-phone-log.txt
+            adb shell am force-stop id.autohub.app
+            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode geckovd
+            sleep 75
+            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_10.png diag/gecko-vd-frame.png || true
+            adb logcat -d | grep -E "DIAG|AutoHubGecko|AutoHubDiag|GeckoConsole" | tail -120 > diag/gecko-vd-log.txt
             adb shell am force-stop id.autohub.app
             adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
             adb shell pm list packages | grep -i -E "chrome|webview" > diag/browsers.txt || true
