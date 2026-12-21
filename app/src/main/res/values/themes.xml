@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AutoHub" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF4F8CFF</item>
+        <item name="android:windowBackground">#FF101418</item>
+        <item name="android:statusBarColor">#FF101418</item>
+    </style>
+    <style name="Theme.AutoHub.Fullscreen">
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

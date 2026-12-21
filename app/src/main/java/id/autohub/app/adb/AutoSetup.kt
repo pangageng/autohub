@@ -1,0 +1,93 @@
+package id.autohub.app.adb
+
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.util.Base64
+import java.io.File
+
+/** Pekerjaan yang dulu butuh Shizuku + KingInstaller, kini lewat ADB bawaan. */
+object AutoSetup {
+    const val PLAY_STORE = "com.android.vending"
+
+    /** Skrip: pasang ulang semua APK milik sebuah paket dengan sumber "Play Store". */
+    private fun reinstallScript(pkg: String, relaunch: String?): String = """
+        P=$pkg
+        LOG=/data/local/tmp/autohub_$pkg.log
+        echo "mulai ${'$'}(date)" > ${'$'}LOG
+        S=${'$'}(pm install-create -r -i $PLAY_STORE --user 0 | grep -o '[0-9][0-9]*' | head -1)
+        if [ -z "${'$'}S" ]; then echo "GAGAL: sesi" >> ${'$'}LOG; exit 1; fi
+        i=0
+        for f in ${'$'}(pm path ${'$'}P | cut -d: -f2); do
+          sz=${'$'}(stat -c%s "${'$'}f")
+          cat "${'$'}f" | pm install-write -S ${'$'}sz ${'$'}S part${'$'}i.apk - >> ${'$'}LOG 2>&1
+          i=${'$'}((i+1))
+        done
+        pm install-commit ${'$'}S >> ${'$'}LOG 2>&1
+        ${if (relaunch != null) "sleep 1; am start -n $relaunch >> \$LOG 2>&1" else ""}
+        echo "selesai" >> ${'$'}LOG
+    """.trimIndent()
+
+    private fun runDetached(adb: AdbManager, script: String, name: String) {
+        val b64 = Base64.encodeToString(script.toByteArray(), Base64.NO_WRAP)
+        adb.shell("echo $b64 | base64 -d > /data/local/tmp/$name.sh && chmod 755 /data/local/tmp/$name.sh")
+        adb.shell("nohup sh /data/local/tmp/$name.sh > /dev/null 2>&1 &")
+    }
+
+    private fun runNow(adb: AdbManager, script: String, name: String): String {
+        val b64 = Base64.encodeToString(script.toByteArray(), Base64.NO_WRAP)
+        adb.shell("echo $b64 | base64 -d > /data/local/tmp/$name.sh && chmod 755 /data/local/tmp/$name.sh")
+        return adb.shell("sh /data/local/tmp/$name.sh; cat /data/local/tmp/autohub_*.log 2>/dev/null | tail -5")
+    }
+
+    /** Daftarkan AutoHub sendiri. Aplikasi akan tertutup lalu terbuka lagi otomatis. */
+    fun registerSelf(context: Context) {
+        val adb = AdbManager.connect(context)
+        applyTweaks(context, adb)
+        runDetached(adb, reinstallScript(context.packageName,
+            "${context.packageName}/.setup.MainActivity"), "autohub_self")
+    }
+
+    /** Daftarkan aplikasi lain yang sudah terpasang (misal Fermata, CarStream). */
+    fun registerInstalled(context: Context, pkg: String): String {
+        val adb = AdbManager.connect(context)
+        val out = runNow(adb, reinstallScript(pkg, null), "autohub_app")
+        return if (isFromPlayStore(context, pkg)) "Berhasil ✓" else "Belum berhasil:\n$out"
+    }
+
+    /** Pasang APK baru dari file dengan sumber "Play Store". */
+    fun installApk(context: Context, uri: Uri): String {
+        val dir = context.getExternalFilesDir(null) ?: throw IllegalStateException("Penyimpanan tidak tersedia")
+        val apk = File(dir, "install.apk")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            apk.outputStream().use { input.copyTo(it) }
+        } ?: throw IllegalStateException("File tidak bisa dibaca")
+        val adb = AdbManager.connect(context)
+        val tmp = "/data/local/tmp/autohub_install.apk"
+        val out = adb.shell("cp '${apk.absolutePath}' $tmp && pm install -r -i $PLAY_STORE --user 0 $tmp; rm -f $tmp")
+        apk.delete()
+        return out
+    }
+
+    /** Pengaturan tambahan agar lancar dan tidak dimatikan sistem. */
+    fun applyTweaks(context: Context, adb: AdbManager = AdbManager.connect(context)) {
+        val p = context.packageName
+        val cmds = listOf(
+            "dumpsys deviceidle whitelist +$p",
+            "cmd appops set $p RUN_ANY_IN_BACKGROUND allow",
+            "cmd appops set $p PROJECT_MEDIA allow",
+            "pm grant $p android.permission.POST_NOTIFICATIONS",
+            "pm grant $p android.permission.ACCESS_FINE_LOCATION",
+            "pm grant $p com.google.android.gms.permission.CAR_SPEED",
+        )
+        for (c in cmds) try { adb.shell("$c 2>&1") } catch (_: Throwable) {}
+    }
+
+    fun isFromPlayStore(context: Context, pkg: String): Boolean = try {
+        val pm = context.packageManager
+        val installer = if (Build.VERSION.SDK_INT >= 30)
+            pm.getInstallSourceInfo(pkg).installingPackageName
+        else @Suppress("DEPRECATION") pm.getInstallerPackageName(pkg)
+        installer == PLAY_STORE
+    } catch (_: Throwable) { false }
+}

@@ -1,0 +1,447 @@
+package id.autohub.app.hub
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import android.view.Gravity
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
+import android.view.View
+import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.GridLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
+
+/**
+ * Tampilan utama AutoHub. Dipakai sama persis di layar mobil (lewat Presentation)
+ * dan di ponsel (PhoneHubActivity), jadi apa yang dicoba di ponsel = yang tampil di mobil.
+ */
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+class HubView(context: Context, private val inCar: Boolean) : FrameLayout(context) {
+
+    private val prefs = context.getSharedPreferences("hub", Context.MODE_PRIVATE)
+    private val topBar = LinearLayout(context)
+    private val content = FrameLayout(context)
+    private val addressText = TextView(context)
+    private val keyboard = HubKeyboard(context) { onKeyboard(it) }
+    private val fullscreenBox = FrameLayout(context)
+    private val drivingOverlay = TextView(context)
+    private var home: View? = null
+    private var web: WebView? = null
+    private var customView: View? = null
+    private var customCallback: WebChromeClient.CustomViewCallback? = null
+
+    private var editingAddress = false
+    private var addressDraft = StringBuilder()
+    private var desktopMode = prefs.getBoolean("desktop", false)
+    private var driving = false
+
+    init {
+        setBackgroundColor(0xFF101418.toInt())
+        buildTopBar()
+        addView(topBar, LayoutParams(-1, dp(52)))
+        addView(content, LayoutParams(-1, -1).apply { topMargin = dp(52) })
+        keyboard.visibility = GONE
+        addView(keyboard, LayoutParams(-1, -2, Gravity.BOTTOM))
+        fullscreenBox.setBackgroundColor(Color.BLACK)
+        fullscreenBox.visibility = GONE
+        addView(fullscreenBox, LayoutParams(-1, -1))
+        drivingOverlay.apply {
+            text = "🚗  Mobil sedang berjalan\n\nGambar disembunyikan demi keselamatan.\nSuara tetap diputar."
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(0xFF0B0E12.toInt())
+            visibility = GONE
+            isClickable = true
+        }
+        addView(drivingOverlay, LayoutParams(-1, -1))
+        showHome()
+    }
+
+    // ---------------- bilah atas ----------------
+
+    private fun buildTopBar() {
+        topBar.orientation = LinearLayout.HORIZONTAL
+        topBar.gravity = Gravity.CENTER_VERTICAL
+        topBar.setBackgroundColor(0xFF1A2129.toInt())
+        topBar.setPadding(dp(4), 0, dp(4), 0)
+        topBar.addView(barButton("⌂") { showHome() })
+        topBar.addView(barButton("←") { goBack() })
+        topBar.addView(barButton("⟳") { web?.reload() })
+        addressText.apply {
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            setSingleLine(true)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(12), 0)
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xFF2B3440.toInt()) }
+            text = "Cari atau ketik alamat"
+            setOnClickListener { startAddressEdit() }
+        }
+        topBar.addView(addressText, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(6), 0, dp(6), 0) })
+        topBar.addView(barButton("▲") { scrollPage(-1) })
+        topBar.addView(barButton("▼") { scrollPage(1) })
+        topBar.addView(barButton("−") { web?.zoomOut() })
+        topBar.addView(barButton("+") { web?.zoomIn() })
+        topBar.addView(barButton("⌨") { toggleKeyboard() })
+        topBar.addView(barButton("🖥") { toggleDesktop() })
+    }
+
+    private fun barButton(label: String, click: () -> Unit) = TextView(context).apply {
+        text = label
+        textSize = 20f
+        setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER
+        setOnClickListener { click() }
+        layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+    }
+
+    // ---------------- beranda ----------------
+
+    private data class Tile(val label: String, val color: Int, val action: () -> Unit)
+
+    fun showHome() {
+        exitFullscreen()
+        hideKeyboard()
+        web?.onPause()
+        web?.visibility = GONE
+        addressText.text = "Cari atau ketik alamat"
+        home?.let { content.removeView(it) }
+        val tiles = listOf(
+            Tile("▶  YouTube", 0xFFCC2B2B.toInt()) { open("https://m.youtube.com", desktop = false) },
+            Tile("N  Netflix", 0xFF8E0E14.toInt()) { open("https://www.netflix.com/browse", desktop = true) },
+            Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
+            Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
+            Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { soon("Mirroring") },
+            Tile("📁  File", 0xFF6B5B2F.toInt()) { soon("File Manager") },
+            Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { soon("Galeri") },
+            Tile("🎵  Media", 0xFF2F4F6B.toInt()) { soon("Pemutar Media") },
+        )
+        val grid = GridLayout(context).apply {
+            columnCount = 4
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        tiles.forEach { t ->
+            grid.addView(TextView(context).apply {
+                text = t.label
+                textSize = 20f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(t.color) }
+                setOnClickListener { t.action() }
+            }, GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            ).apply { width = 0; height = dp(96); setMargins(dp(8), dp(8), dp(8), dp(8)) })
+        }
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(grid)
+        val recent = history()
+        if (recent.isNotEmpty()) {
+            box.addView(TextView(context).apply {
+                text = "Terakhir dibuka"; textSize = 16f; setTextColor(Color.LTGRAY)
+                setPadding(dp(20), dp(4), dp(20), dp(4))
+            })
+            val chips = LinearLayout(context).apply { setPadding(dp(14), 0, dp(14), 0) }
+            recent.take(12).forEach { url ->
+                chips.addView(TextView(context).apply {
+                    text = Uri.parse(url).host?.removePrefix("www.") ?: url
+                    textSize = 15f; setTextColor(Color.WHITE)
+                    setPadding(dp(14), dp(8), dp(14), dp(8))
+                    background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0xFF2B3440.toInt()) }
+                    setOnClickListener { open(url, desktop = null) }
+                }, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(6), 0, dp(6), 0) })
+            }
+            box.addView(HorizontalScrollView(context).apply { addView(chips) })
+        }
+        home = ScrollView(context).apply { addView(box) }
+        content.addView(home, LayoutParams(-1, -1))
+    }
+
+    private fun soon(name: String) = notice("$name segera hadir di versi berikutnya")
+
+    private val noticeView = TextView(context).apply {
+        textSize = 16f
+        setTextColor(Color.WHITE)
+        setPadding(dp(18), dp(10), dp(18), dp(10))
+        background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xE0303A46.toInt()) }
+        visibility = GONE
+    }
+    private val hideNotice = Runnable { noticeView.visibility = GONE }
+
+    /** Pesan singkat di dalam tampilan (Toast tidak tampil di layar mobil). */
+    fun notice(msg: String) {
+        if (noticeView.parent == null) addView(noticeView, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(24) })
+        noticeView.text = msg
+        noticeView.visibility = VISIBLE
+        noticeView.bringToFront()
+        removeCallbacks(hideNotice)
+        postDelayed(hideNotice, 2500)
+    }
+
+    // ---------------- browser ----------------
+
+    /** desktop: true/false memaksa mode, null = pakai pilihan pengguna. */
+    fun open(url: String, desktop: Boolean?) {
+        val w = ensureWeb()
+        if (desktop != null && desktop != desktopMode) setDesktop(desktop, reload = false)
+        home?.let { content.removeView(it) }
+        home = null
+        w.visibility = VISIBLE
+        w.onResume()
+        w.loadUrl(url)
+        addressText.text = url
+    }
+
+    private fun ensureWeb(): WebView {
+        web?.let { return it }
+        val w = WebView(context)
+        configure(w)
+        content.addView(w, 0, LayoutParams(-1, -1))
+        web = w
+        return w
+    }
+
+    private fun configure(w: WebView) {
+        w.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        w.setBackgroundColor(Color.BLACK)
+        w.isFocusable = true
+        w.isFocusableInTouchMode = true
+        val s = w.settings
+        s.javaScriptEnabled = true
+        s.domStorageEnabled = true
+        s.databaseEnabled = true
+        s.mediaPlaybackRequiresUserGesture = false
+        s.loadWithOverviewMode = true
+        s.useWideViewPort = true
+        s.builtInZoomControls = true
+        s.displayZoomControls = false
+        s.setSupportMultipleWindows(false)
+        s.javaScriptCanOpenWindowsAutomatically = true
+        s.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        s.cacheMode = WebSettings.LOAD_DEFAULT
+        s.userAgentString = userAgent(desktopMode)
+        // Hilangkan tanda "aplikasi WebView" agar login Google & Netflix diperlakukan seperti Chrome
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
+        }
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
+
+        w.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                val scheme = req.url.scheme ?: return false
+                // Tautan intent:// dan aplikasi lain (mis. "buka di aplikasi YouTube") diabaikan
+                return scheme != "http" && scheme != "https" && scheme != "about" && scheme != "data" && scheme != "blob"
+            }
+
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                if (!editingAddress) addressText.text = url
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                if (!editingAddress) addressText.text = url
+                remember(url)
+                CookieManager.getInstance().flush()
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                // Anti-crash: mesin browser mati -> buat ulang, aplikasi tetap hidup
+                Log.w("AutoHub", "Renderer mati, crash=${detail.didCrash()}")
+                val last = view.url
+                content.removeView(view)
+                view.destroy()
+                web = null
+                if (last != null) open(last, desktop = null) else showHome()
+                return true
+            }
+        }
+
+        w.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                // DRM (Widevine) untuk Netflix dan layanan streaming lain
+                val allowed = request.resources.filter { it == PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID }
+                if (allowed.isNotEmpty()) request.grant(allowed.toTypedArray()) else request.deny()
+            }
+
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                exitFullscreen()
+                customView = view
+                customCallback = callback
+                fullscreenBox.addView(view, LayoutParams(-1, -1))
+                fullscreenBox.visibility = VISIBLE
+            }
+
+            override fun onHideCustomView() = exitFullscreen()
+
+            override fun getDefaultVideoPoster(): Bitmap =
+                Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        }
+    }
+
+    private fun exitFullscreen() {
+        val v = customView ?: return
+        fullscreenBox.removeView(v)
+        fullscreenBox.visibility = GONE
+        customView = null
+        try { customCallback?.onCustomViewHidden() } catch (_: Throwable) {}
+        customCallback = null
+    }
+
+    private fun userAgent(desktop: Boolean): String {
+        val def = WebSettings.getDefaultUserAgent(context)
+        val chrome = Regex("Chrome/[0-9.]+").find(def)?.value ?: "Chrome/131.0.0.0"
+        return if (desktop) {
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
+        } else {
+            def.replace("; wv", "").replace(Regex("Version/[0-9.]+ "), "")
+        }
+    }
+
+    private fun toggleDesktop() {
+        setDesktop(!desktopMode, reload = true)
+        notice(if (desktopMode) "Mode desktop" else "Mode ponsel")
+    }
+
+    private fun setDesktop(on: Boolean, reload: Boolean) {
+        desktopMode = on
+        prefs.edit().putBoolean("desktop", on).apply()
+        web?.settings?.userAgentString = userAgent(on)
+        if (reload) web?.reload()
+    }
+
+    fun goBack(): Boolean {
+        if (customView != null) { exitFullscreen(); return true }
+        if (keyboard.visibility == VISIBLE) { hideKeyboard(); return true }
+        val w = web
+        if (w != null && w.visibility == VISIBLE) {
+            if (w.canGoBack()) w.goBack() else showHome()
+            return true
+        }
+        return false
+    }
+
+    private fun scrollPage(dir: Int) {
+        web?.evaluateJavascript("window.scrollBy({top: ${dir} * window.innerHeight * 0.8, behavior: 'smooth'})", null)
+    }
+
+    // ---------------- keyboard ----------------
+
+    private fun startAddressEdit() {
+        editingAddress = true
+        addressDraft = StringBuilder()
+        addressText.text = "▌"
+        keyboard.visibility = VISIBLE
+    }
+
+    private fun toggleKeyboard() {
+        if (keyboard.visibility == VISIBLE) hideKeyboard()
+        else { editingAddress = false; keyboard.visibility = VISIBLE }
+    }
+
+    private fun hideKeyboard() {
+        keyboard.visibility = GONE
+        if (editingAddress) {
+            editingAddress = false
+            addressText.text = web?.url ?: "Cari atau ketik alamat"
+        }
+    }
+
+    private fun onKeyboard(key: HubKeyboard.Key) {
+        if (key is HubKeyboard.Key.Close) { hideKeyboard(); return }
+        if (editingAddress) {
+            when (key) {
+                is HubKeyboard.Key.Text -> addressDraft.append(key.s)
+                HubKeyboard.Key.Backspace -> if (addressDraft.isNotEmpty()) addressDraft.setLength(addressDraft.length - 1)
+                HubKeyboard.Key.Enter -> {
+                    val q = addressDraft.toString().trim()
+                    hideKeyboard()
+                    if (q.isNotEmpty()) open(toUrl(q), desktop = null)
+                    return
+                }
+                else -> {}
+            }
+            addressText.text = "$addressDraft▌"
+            return
+        }
+        // Ketik ke halaman web (kolom pencarian YouTube, email, kode OTP, dll)
+        val w = web ?: return
+        w.requestFocus()
+        when (key) {
+            is HubKeyboard.Key.Text -> {
+                val events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(key.s.toCharArray())
+                if (events != null) events.forEach { w.dispatchKeyEvent(it) }
+                else w.evaluateJavascript("document.execCommand('insertText', false, ${jsString(key.s)})", null)
+            }
+            HubKeyboard.Key.Backspace -> sendKey(w, KeyEvent.KEYCODE_DEL)
+            HubKeyboard.Key.Enter -> sendKey(w, KeyEvent.KEYCODE_ENTER)
+            else -> {}
+        }
+    }
+
+    private fun sendKey(w: WebView, code: Int) {
+        val t = SystemClock.uptimeMillis()
+        w.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
+        w.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0))
+    }
+
+    private fun jsString(s: String) = "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+    private fun toUrl(q: String): String = when {
+        q.startsWith("http://") || q.startsWith("https://") -> q
+        !q.contains(' ') && q.contains('.') -> "https://$q"
+        else -> "https://www.google.com/search?q=" + Uri.encode(q)
+    }
+
+    // ---------------- riwayat ----------------
+
+    private fun history(): List<String> =
+        prefs.getString("history", "")!!.split('\n').filter { it.isNotBlank() }
+
+    private fun remember(url: String) {
+        if (!url.startsWith("http")) return
+        val host = Uri.parse(url).host ?: return
+        val list = history().filter { Uri.parse(it).host != host }.toMutableList()
+        list.add(0, url)
+        prefs.edit().putString("history", list.take(30).joinToString("\n")).apply()
+    }
+
+    // ---------------- keselamatan ----------------
+
+    /** Saat mobil berjalan: gambar ditutup, suara tetap jalan. */
+    fun setDriving(moving: Boolean) {
+        if (!inCar || moving == driving) return
+        driving = moving
+        drivingOverlay.visibility = if (moving) VISIBLE else GONE
+        if (moving) keyboard.visibility = GONE
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    fun destroy() {
+        exitFullscreen()
+        web?.let { content.removeView(it); it.destroy() }
+        web = null
+        CookieManager.getInstance().flush()
+    }
+
+}
