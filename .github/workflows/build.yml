@@ -36,7 +36,9 @@ jobs:
           ./gradlew --no-daemon assembleRelease
           ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -i geckoview | head -3 || true
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk "out/AutoHub-0.1.${{ github.run_number }}.apk"
+          ls -la app/build/outputs/apk/release/
+          cp app/build/outputs/apk/release/*arm64-v8a*.apk "out/AutoHub-0.1.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/*x86_64*.apk "out/AutoHub-emulator-x86_64.apk"
       # Disimpan sebagai Release (kuota artifact akun sudah penuh)
       - name: Terbitkan rilis uji
         env:
@@ -59,7 +61,7 @@ jobs:
       - name: Ambil APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" -p "*.apk" -D apk
+        run: gh release download "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" -p "AutoHub-emulator-x86_64.apk" -D apk
       - name: Uji di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -96,16 +98,19 @@ jobs:
             adb logcat -d -s AutoHubWeb AutoHubDiag chromium > diag/netflix-log.txt
             adb shell am force-stop id.autohub.app
             adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode gecko
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode gecko --es url "https://shaka-player-demo.appspot.com/demo/#audiolang=en-US;textlang=en-US;uilang=en-US;asset=https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/dash.mpd;panel=HOME;build=compiled"
             sleep 75
             adb exec-out screencap -p > diag/gecko-phone.png
+            sleep 10
+            adb exec-out screencap -p > diag/gecko-phone2.png
             adb logcat -d | grep -E "DIAG|AutoHubGecko|GeckoConsole|EME|MediaDrm" | tail -120 > diag/gecko-phone-log.txt
             adb shell am force-stop id.autohub.app
             adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
             adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode geckovd
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode geckovd --es url "https://shaka-player-demo.appspot.com/demo/#audiolang=en-US;textlang=en-US;uilang=en-US;asset=https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/dash.mpd;panel=HOME;build=compiled"
             sleep 75
-            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_10.png diag/gecko-vd-frame.png || true
+            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_9.png diag/gecko-vd-frame.png || true
+            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_11.png diag/gecko-vd-frame2.png || true
             adb logcat -d | grep -E "DIAG|AutoHubGecko|AutoHubDiag|GeckoConsole" | tail -120 > diag/gecko-vd-log.txt
             adb shell am force-stop id.autohub.app
             adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
