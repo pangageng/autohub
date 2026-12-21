@@ -65,12 +65,32 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** Diisi oleh layar mobil: buka alamat di Chrome asli lalu tampilkan lewat mirroring. */
     var onChromeRequest: ((String) -> Unit)? = null
 
-    private fun openNetflix() {
-        val url = "https://www.netflix.com/browse"
-        val car = onChromeRequest
-        if (car != null) { car(url); return }
-        // Di ponsel: langsung buka Chrome asli
-        if (!ChromeLauncher.open(context, url)) openGecko(url)
+    /** Netflix lewat Chrome komputer (Linux) di dalam AutoHub, cara yang sama dengan Velvet. */
+    private fun openNetflix() = showChrome("https://www.netflix.com/browse")
+
+    // ---------------- Chrome komputer (Linux) ----------------
+
+    private val chromePanel get() = panels.lastOrNull() as? id.autohub.app.linux.ChromePanel
+
+    fun showChrome(url: String) {
+        val existing = panels.firstOrNull { it is id.autohub.app.linux.ChromePanel }
+        if (existing != null && id.autohub.app.linux.LinuxSession.running) {
+            // Bawa panel yang sudah ada ke depan
+            panels.remove(existing); content.removeView(existing)
+        } else if (existing != null) {
+            panels.remove(existing); content.removeView(existing)
+            (existing as id.autohub.app.linux.ChromePanel).release()
+        }
+        val panel = (existing as? id.autohub.app.linux.ChromePanel)?.takeIf { id.autohub.app.linux.LinuxSession.running }
+            ?: id.autohub.app.linux.ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() })
+        showPanel(panel)
+        setChromeMode(true)
+    }
+
+    private fun setChromeMode(on: Boolean) {
+        topBar.visibility = if (on) GONE else VISIBLE
+        (content.layoutParams as LayoutParams).topMargin = if (on) 0 else dp(52)
+        content.requestLayout()
     }
 
     init {
@@ -152,6 +172,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             Tile("N  Netflix", 0xFF8E0E14.toInt()) { openNetflix() },
             Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
             Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
+            Tile("🖥  Chrome komputer", 0xFF1F5FA8.toInt()) { showChrome("https://www.google.com") },
             Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
             Tile("📁  File", 0xFF6B5B2F.toInt()) { openFolder(MediaQueries.storageRoot) },
             Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
@@ -217,6 +238,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun popPanel(): Boolean {
         val top = panels.removeLastOrNull() ?: return false
         if (top is PlayerPanel) top.release()
+        if (top is id.autohub.app.linux.ChromePanel) { top.release(); setChromeMode(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
         if (prev != null) prev.visibility = VISIBLE else showHome()
@@ -227,6 +249,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         while (panels.isNotEmpty()) {
             val top = panels.removeAt(panels.size - 1)
             if (top is PlayerPanel) top.release()
+            if (top is id.autohub.app.linux.ChromePanel) { top.release(); setChromeMode(false) }
             content.removeView(top)
         }
     }
@@ -385,10 +408,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val scheme = req.url.scheme ?: return false
                 // Netflix tidak bisa diputar di WebView (sesi login malah terhapus): alihkan ke Chrome asli
-                val chrome = onChromeRequest
-                if (chrome != null && (req.url.host ?: "").endsWith("netflix.com") &&
-                    (req.url.path ?: "").startsWith("/watch")) {
-                    post { chrome(req.url.toString()) }
+                if ((req.url.host ?: "").endsWith("netflix.com")) {
+                    val u = req.url.toString()
+                    post { showChrome(u) }
                     return true
                 }
                 // Tautan intent:// dan aplikasi lain (mis. "buka di aplikasi YouTube") diabaikan
@@ -595,6 +617,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 else -> {}
             }
             addressText.text = "$addressDraft▌"
+            return
+        }
+        // Ketik ke Chrome komputer
+        chromePanel?.let { cp ->
+            when (key) {
+                is HubKeyboard.Key.Text -> cp.typeText(key.s)
+                HubKeyboard.Key.Backspace -> cp.backspace()
+                HubKeyboard.Key.Enter -> cp.enter()
+                else -> {}
+            }
             return
         }
         // Ketik ke halaman web (kolom pencarian YouTube, email, kode OTP, dll)

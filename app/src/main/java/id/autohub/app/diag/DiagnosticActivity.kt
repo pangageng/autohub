@@ -102,7 +102,27 @@ class DiagnosticActivity : Activity() {
             p.show()
             presentation = p
             hub = v
-            v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
+            if (intent.getBooleanExtra("chrome", false)) {
+                // Uji tahap 3: Chrome komputer di layar mobil (VD), lalu ketukan & geseran dari "mobil"
+                val rt = id.autohub.app.linux.LinuxRuntime(this)
+                Thread {
+                    try {
+                        if (!rt.isInstalled) rt.install { m -> rt.log("LINUX $m") }
+                        val www = File(rt.rootfs, "root/www").apply { mkdirs() }
+                        assets.open("drmtest.html").use { i -> File(www, "drmtest.html").outputStream().use { i.copyTo(it) } }
+                        linuxProcs.add(rt.start("cd /root/www && exec python3 -m http.server 8080 --bind 127.0.0.1"))
+                        Thread.sleep(2000)
+                    } catch (t: Throwable) { rt.log("LINUX GAGAL $t") }
+                    main.post {
+                        Log.i(TAG, "LINUX CAR mulai")
+                        v.showChrome(url)
+                        val inj = id.autohub.app.car.TouchInjector { v }
+                        for (k in 1..4) main.postDelayed({ Log.i(TAG, "uji ketuk #$k"); inj.click(640f, 300f) }, 60_000L + k * 10_000L)
+                        main.postDelayed({ Log.i(TAG, "uji gulir"); for (j in 1..10) main.postDelayed({ inj.scroll(0f, 30f) }, j * 30L) }, 120_000L)
+                        main.postDelayed({ Log.i(TAG, "LINUX CAR selesai") }, 150_000L)
+                    }
+                }.start()
+            } else v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
             main.postDelayed(::sample, 5000)
         } else {
             val v = HubView(this, inCar = false)
@@ -139,7 +159,7 @@ class DiagnosticActivity : Activity() {
             } catch (_: Throwable) {}
         } else Log.i(TAG, "FRAME #$samples kosong")
         samples++
-        if (samples < 12) main.postDelayed(::sample, 5000)
+        if (samples < 120) main.postDelayed(::sample, 5000)
     }
 
     // ---------------- Chrome Linux (cara Velvet) ----------------

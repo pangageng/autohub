@@ -1,0 +1,161 @@
+package id.autohub.app.linux
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.util.Log
+import java.io.File
+import java.io.OutputStreamWriter
+
+/**
+ * Satu sesi Chrome Linux untuk seluruh aplikasi (dipakai bersama layar mobil dan ponsel).
+ * Isi sesi: Xvfb (layar), PulseAudio (suara), Chrome, plus jalur sentuhan (xdotool) dan suara ke Android.
+ */
+object LinuxSession {
+    private const val TAG = "AutoHubLinux"
+    private var main: Process? = null
+    private var input: Process? = null
+    private var inputWriter: OutputStreamWriter? = null
+    private var audio: Process? = null
+    private var track: AudioTrack? = null
+    @Volatile var width = 0; private set
+    @Volatile var height = 0; private set
+    @Volatile var ready = false; private set
+    var onStatus: ((String) -> Unit)? = null
+
+    val running get() = main?.isAlive == true
+
+    fun frameFile(ctx: Context) = File(LinuxRuntime(ctx).tmp, "fb/Xvfb_screen0")
+
+    /** Mulai sesi (bila belum) lalu buka alamat. Panggil dari thread latar. */
+    @Synchronized
+    fun open(ctx: Context, url: String, w: Int, h: Int) {
+        val rt = LinuxRuntime(ctx.applicationContext)
+        if (running) { navigate(rt, url); return }
+        ready = false
+        width = w; height = h
+        rt.prepareFiles()
+        writePulseConfig(rt)
+        File(rt.tmp, "fb").mkdirs()
+        File(rt.tmp, "fb/Xvfb_screen0").delete()
+        File(rt.tmp, "xdg").mkdirs()
+        val script = """
+            export DISPLAY=:1 PULSE_SERVER=unix:/tmp/pulse.sock XDG_RUNTIME_DIR=/tmp/xdg
+            rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 /tmp/pulse.sock
+            Xvfb :1 -screen 0 ${w}x${h}x24 -fbdir /tmp/fb -nolisten tcp -ac &
+            for i in $(seq 1 20); do [ -e /tmp/.X11-unix/X1 ] && break; sleep 0.5; done
+            pulseaudio --daemonize=no --exit-idle-time=-1 -n --disable-shm=yes --log-level=error \
+              --load="module-native-protocol-unix socket=/tmp/pulse.sock auth-anonymous=1" \
+              --load="module-null-sink sink_name=out rate=48000 channels=2" \
+              --load="module-always-sink" &
+            for i in $(seq 1 20); do pactl info >/dev/null 2>&1 && break; sleep 0.5; done
+            pactl set-default-sink out || true
+            echo "SESI SIAP"
+            exec /opt/google/chrome/chrome ${LinuxRuntime.CHROME_FLAGS} --window-size=$w,$h --window-position=0,0 \
+                --user-data-dir=/root/chrome-profile ${quote(url)}
+        """.trimIndent()
+        val p = rt.start(script)
+        main = p
+        Thread {
+            try {
+                p.inputStream.bufferedReader().forEachLine { line ->
+                    if (line.contains("SESI SIAP")) { ready = true; onStatus?.invoke("Chrome dimulai…") }
+                    if (line.contains("CONSOLE") || !line.contains(":INFO:")) Log.i(TAG, "[chrome] $line")
+                }
+            } catch (_: Throwable) {}
+            Log.i(TAG, "sesi Chrome berhenti")
+            ready = false
+        }.start()
+        startInput(rt)
+        startAudio(rt)
+    }
+
+    private fun navigate(rt: LinuxRuntime, url: String) {
+        // Chrome yang sudah berjalan menerima alamat baru (membuka tab baru)
+        rt.start("export DISPLAY=:1; exec /opt/google/chrome/chrome ${LinuxRuntime.CHROME_FLAGS} --user-data-dir=/root/chrome-profile ${quote(url)}")
+    }
+
+    private fun writePulseConfig(rt: LinuxRuntime) {
+        val d = File(rt.rootfs, "etc/pulse/client.conf.d").apply { mkdirs() }
+        File(d, "99-autohub.conf").writeText("enable-shm = no\nautospawn = no\n")
+    }
+
+    // ---------------- sentuhan & keyboard ----------------
+
+    private fun startInput(rt: LinuxRuntime) {
+        val p = rt.start("export DISPLAY=:1; while IFS= read -r line; do eval \"xdotool ${'$'}line\" >/dev/null 2>&1; done")
+        input = p
+        inputWriter = OutputStreamWriter(p.outputStream)
+        Thread { try { p.inputStream.bufferedReader().forEachLine { Log.i(TAG, "[input] $it") } } catch (_: Throwable) {} }.start()
+    }
+
+    private val inputQueue = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    private fun send(cmd: String) {
+        val w = inputWriter ?: return
+        inputQueue.execute {
+            try { w.write(cmd + "\n"); w.flush() } catch (t: Throwable) { Log.w(TAG, "input gagal: $t") }
+        }
+    }
+
+    fun tap(x: Int, y: Int) = send("mousemove $x $y click 1")
+    fun move(x: Int, y: Int) = send("mousemove $x $y")
+    /** Roda tetikus: positif = gulir ke bawah. */
+    fun wheel(steps: Int) {
+        if (steps == 0) return
+        val button = if (steps > 0) 5 else 4
+        send("click --repeat ${kotlin.math.abs(steps).coerceAtMost(15)} --delay 8 $button")
+    }
+    fun type(text: String) = send("type --delay 15 -- ${quote(text)}")
+    fun key(name: String) = send("key $name")
+
+    // ---------------- suara ----------------
+
+    private fun startAudio(rt: LinuxRuntime) {
+        val p = rt.start("""
+            export PULSE_SERVER=unix:/tmp/pulse.sock
+            for i in $(seq 1 40); do pactl info >/dev/null 2>&1 && break; sleep 0.5; done
+            exec parec -d out.monitor --raw --format=s16le --rate=48000 --channels=2 --latency-msec=40
+        """.trimIndent())
+        audio = p
+        Thread {
+            val minBuf = AudioTrack.getMinBufferSize(48000, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
+            val t = AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
+                .setAudioFormat(AudioFormat.Builder().setSampleRate(48000).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes(maxOf(minBuf * 2, 19200))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            track = t
+            t.play()
+            val buf = ByteArray(3840) // 20 ms
+            var total = 0L; var peak = 0; var lastLog = System.currentTimeMillis()
+            try {
+                val ins = p.inputStream
+                while (true) {
+                    val n = ins.read(buf)
+                    if (n <= 0) break
+                    t.write(buf, 0, n)
+                    total += n
+                    var i = 0
+                    while (i + 1 < n) { val s = (buf[i].toInt() and 255) or (buf[i + 1].toInt() shl 8); if (kotlin.math.abs(s) > peak) peak = kotlin.math.abs(s); i += 64 }
+                    val now = System.currentTimeMillis()
+                    if (now - lastLog > 10000) { Log.i(TAG, "AUDIO bytes=$total puncak=$peak"); peak = 0; lastLog = now }
+                }
+            } catch (_: Throwable) {}
+            try { t.stop(); t.release() } catch (_: Throwable) {}
+            Log.i(TAG, "suara berhenti")
+        }.start()
+    }
+
+    @Synchronized
+    fun stop() {
+        listOf(audio, input, main).forEach { try { it?.destroy() } catch (_: Throwable) {} }
+        audio = null; input = null; main = null; inputWriter = null; ready = false
+    }
+
+    private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"
+}
