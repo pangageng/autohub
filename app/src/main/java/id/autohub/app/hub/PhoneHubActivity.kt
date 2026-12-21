@@ -11,6 +11,11 @@ class PhoneHubActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hub = HubView(this, inCar = false)
+        val perms = if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(
+            android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO,
+            android.Manifest.permission.READ_MEDIA_AUDIO)
+        else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+        requestPermissions(perms, 2)
         setContentView(hub)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {

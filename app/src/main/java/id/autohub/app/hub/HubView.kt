@@ -49,6 +49,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private var customView: View? = null
     private var customCallback: WebChromeClient.CustomViewCallback? = null
 
+    private val panels = ArrayList<View>()
     private var editingAddress = false
     private var addressDraft = StringBuilder()
     private var desktopMode = prefs.getBoolean("desktop", false)
@@ -123,6 +124,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private data class Tile(val label: String, val color: Int, val action: () -> Unit)
 
     fun showHome() {
+        clearPanels()
         exitFullscreen()
         hideKeyboard()
         web?.onPause()
@@ -135,9 +137,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
             Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
             Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
-            Tile("📁  File", 0xFF6B5B2F.toInt()) { soon("File Manager") },
-            Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { soon("Galeri") },
-            Tile("🎵  Media", 0xFF2F4F6B.toInt()) { soon("Pemutar Media") },
+            Tile("📁  File", 0xFF6B5B2F.toInt()) { openFolder(MediaQueries.storageRoot) },
+            Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
+            Tile("🎵  Media", 0xFF2F4F6B.toInt()) { openMedia() },
         )
         val grid = GridLayout(context).apply {
             columnCount = 4
@@ -180,7 +182,99 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         content.addView(home, LayoutParams(-1, -1))
     }
 
-    private fun soon(name: String) = notice("$name segera hadir di versi berikutnya")
+    // ---------------- File, Galeri, Media ----------------
+
+    private fun showPanel(v: View) {
+        exitFullscreen()
+        hideKeyboard()
+        home?.let { content.removeView(it) }
+        home = null
+        web?.onPause()
+        web?.visibility = GONE
+        panels.lastOrNull()?.visibility = GONE
+        panels += v
+        content.addView(v, LayoutParams(-1, -1))
+    }
+
+    private fun popPanel(): Boolean {
+        val top = panels.removeLastOrNull() ?: return false
+        if (top is PlayerPanel) top.release()
+        content.removeView(top)
+        val prev = panels.lastOrNull()
+        if (prev != null) prev.visibility = VISIBLE else showHome()
+        return true
+    }
+
+    private fun clearPanels() {
+        while (panels.isNotEmpty()) {
+            val top = panels.removeAt(panels.size - 1)
+            if (top is PlayerPanel) top.release()
+            content.removeView(top)
+        }
+    }
+
+    private fun hasMediaPermission(): Boolean {
+        val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES
+            else android.Manifest.permission.READ_EXTERNAL_STORAGE
+        val ok = context.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!ok) notice("Izin media belum ada. Buka AutoHub di ponsel lalu izinkan akses foto & media.")
+        return ok
+    }
+
+    private fun openFolder(dir: java.io.File) {
+        val canAll = android.os.Environment.isExternalStorageManager()
+        if (!canAll && !hasMediaPermission()) return
+        val panel = ListPanel(context, "📁  " + dir.absolutePath.removePrefix("/storage/emulated/0").ifEmpty { "Penyimpanan" },
+            grid = false) { e -> openEntry(e, null) }
+        showPanel(panel)
+        MediaQueries.listDir(dir) { list ->
+            panel.show(list, if (canAll) "Folder kosong" else "Folder kosong atau butuh izin semua file (Terapkan ulang pengaturan di ponsel)")
+            currentFolderItems = list
+        }
+    }
+
+    private var currentFolderItems: List<Entry> = emptyList()
+
+    private fun openEntry(e: Entry, group: List<Entry>?) {
+        val list = group ?: currentFolderItems
+        when (e.kind) {
+            Entry.Kind.FOLDER -> e.file?.let { openFolder(it) }
+            Entry.Kind.IMAGE -> {
+                val images = list.filter { it.kind == Entry.Kind.IMAGE }
+                showPanel(PhotoPanel(context, images, images.indexOf(e).coerceAtLeast(0)))
+            }
+            Entry.Kind.VIDEO, Entry.Kind.AUDIO -> {
+                val media = list.filter { it.kind == Entry.Kind.VIDEO || it.kind == Entry.Kind.AUDIO }
+                val p = PlayerPanel(context)
+                showPanel(p)
+                p.play(media, media.indexOf(e).coerceAtLeast(0))
+            }
+            Entry.Kind.OTHER -> notice("Jenis file ini belum bisa dibuka di AutoHub")
+        }
+    }
+
+    private fun openGallery() {
+        if (!hasMediaPermission()) return
+        val panel = ListPanel(context, "🖼  Galeri", grid = true) { e -> openEntry(e, galleryItems) }
+        showPanel(panel)
+        MediaQueries.load(context, setOf(Entry.Kind.IMAGE, Entry.Kind.VIDEO)) {
+            galleryItems = it
+            panel.show(it, "Belum ada foto atau video")
+        }
+    }
+
+    private var galleryItems: List<Entry> = emptyList()
+    private var mediaItems: List<Entry> = emptyList()
+
+    private fun openMedia() {
+        if (!hasMediaPermission()) return
+        val panel = ListPanel(context, "🎵  Musik & Video", grid = false) { e -> openEntry(e, mediaItems) }
+        showPanel(panel)
+        MediaQueries.load(context, setOf(Entry.Kind.AUDIO, Entry.Kind.VIDEO)) {
+            mediaItems = it
+            panel.show(it, "Belum ada musik atau video")
+        }
+    }
 
     private val noticeView = TextView(context).apply {
         textSize = 16f
@@ -205,6 +299,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** desktop: true/false memaksa mode, null = pakai pilihan pengguna. */
     fun open(url: String, desktop: Boolean?) {
+        clearPanels()
         val w = ensureWeb()
         if (desktop != null && desktop != desktopMode) setDesktop(desktop, reload = false)
         home?.let { content.removeView(it) }
@@ -335,6 +430,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun goBack(): Boolean {
         if (customView != null) { exitFullscreen(); return true }
         if (keyboard.visibility == VISIBLE) { hideKeyboard(); return true }
+        if (panels.isNotEmpty()) return popPanel()
         val w = web
         if (w != null && w.visibility == VISIBLE) {
             if (w.canGoBack()) w.goBack() else showHome()
@@ -441,6 +537,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     fun destroy() {
+        clearPanels()
         exitFullscreen()
         web?.let { content.removeView(it); it.destroy() }
         web = null
