@@ -81,6 +81,17 @@ object AutoSetup {
             "pm grant $p com.google.android.gms.permission.CAR_SPEED",
         )
         for (c in cmds) try { adb.shell("$c 2>&1") } catch (_: Throwable) {}
+        // Izin tampil di atas aplikasi lain: agar mirroring bisa dimulai dari layar mobil
+        try { adb.shell("appops set $p SYSTEM_ALERT_WINDOW allow 2>&1") } catch (_: Throwable) {}
+        // Aktifkan layanan sentuh untuk mirroring tanpa menghapus layanan aksesibilitas lain
+        try {
+            val svc = "$p/$p.mirror.TouchService"
+            val current = adb.shell("settings get secure enabled_accessibility_services").trim()
+            val list = current.split(':').filter { it.isNotBlank() && it != "null" }.toMutableList()
+            if (svc !in list) list.add(svc)
+            adb.shell("settings put secure enabled_accessibility_services '${list.joinToString(":")}'")
+            adb.shell("settings put secure accessibility_enabled 1")
+        } catch (_: Throwable) {}
     }
 
     fun isFromPlayStore(context: Context, pkg: String): Boolean = try {

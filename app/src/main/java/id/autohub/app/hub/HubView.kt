@@ -54,6 +54,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private var desktopMode = prefs.getBoolean("desktop", false)
     private var driving = false
 
+    /** Diisi oleh layar mobil untuk memulai mirroring. */
+    var onMirrorRequest: (() -> Unit)? = null
+
     init {
         setBackgroundColor(0xFF101418.toInt())
         buildTopBar()
@@ -131,7 +134,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             Tile("N  Netflix", 0xFF8E0E14.toInt()) { open("https://www.netflix.com/browse", desktop = true) },
             Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
             Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
-            Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { soon("Mirroring") },
+            Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
             Tile("📁  File", 0xFF6B5B2F.toInt()) { soon("File Manager") },
             Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { soon("Galeri") },
             Tile("🎵  Media", 0xFF2F4F6B.toInt()) { soon("Pemutar Media") },

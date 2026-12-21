@@ -1,6 +1,7 @@
 package id.autohub.app.car
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.app.Presentation
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
@@ -27,12 +28,15 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import id.autohub.app.R
 import id.autohub.app.hub.HubView
+import id.autohub.app.mirror.MirrorController
+import id.autohub.app.mirror.MirrorPermissionActivity
+import id.autohub.app.mirror.TouchService
 
 /**
  * Layar AutoHub di mobil. Android Auto memberi "surface" (kanvas) kepada aplikasi navigasi;
  * AutoHub menggambar tampilannya sendiri di sana lewat VirtualDisplay + Presentation.
  */
-class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
+class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, MirrorController.CarCanvas {
 
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
@@ -42,9 +46,14 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private var carSpeedListener: OnCarDataAvailableListener<Speed>? = null
     private var locationListener: LocationListener? = null
     private var lastCarSpeedAt = 0L
+    private var canvasInfo: MirrorController.CanvasInfo? = null
+    private var mirroring = false
+    private var lastX = -1f
+    private var lastY = -1f
 
     init {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
+        MirrorController.canvas = this
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) = startSpeedWatch()
             override fun onDestroy(owner: LifecycleOwner) = release()
@@ -53,8 +62,12 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
 
     override fun onGetTemplate(): Template {
         val strip = ActionStrip.Builder()
-            .addAction(Action.Builder().setTitle("Beranda").setOnClickListener { hub?.showHome() }.build())
-            .addAction(Action.Builder().setTitle("Kembali").setOnClickListener { hub?.goBack() }.build())
+            .addAction(Action.Builder().setTitle(if (mirroring) "Stop mirror" else "Beranda").setOnClickListener {
+                if (mirroring) MirrorController.stop() else hub?.showHome()
+            }.build())
+            .addAction(Action.Builder().setTitle("Kembali").setOnClickListener {
+                if (mirroring) TouchService.instance?.back() else hub?.goBack()
+            }.build())
             .build()
         val mapStrip = ActionStrip.Builder().addAction(Action.PAN).build()
         return NavigationTemplate.Builder()
@@ -71,6 +84,12 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         val h = container.height
         val dpi = container.dpi
         if (w <= 0 || h <= 0) return
+        canvasInfo = MirrorController.CanvasInfo(surface, w, h, dpi)
+        if (mirroring) {
+            MirrorController.updateSurface(canvasInfo!!)
+            try { virtualDisplay?.resize(w, h, dpi) } catch (_: Throwable) {}
+            return
+        }
         try {
             val vd = virtualDisplay
             if (vd != null) {
@@ -89,6 +108,7 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             p.show()
             presentation = p
             hub = view
+            view.onMirrorRequest = { requestMirror() }
         } catch (t: Throwable) {
             Log.e("AutoHub", "Gagal menyiapkan layar mobil", t)
         }
@@ -110,9 +130,55 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         try { virtualDisplay?.surface = null } catch (_: Throwable) {}
     }
 
-    override fun onClick(x: Float, y: Float) = touch.click(x, y)
+    override fun onClick(x: Float, y: Float) {
+        lastX = x; lastY = y
+        if (!mirroring) { touch.click(x, y); return }
+        val ts = TouchService.instance ?: return
+        MirrorController.mapToPhone(carContext, x, y)?.let { (px, py) -> ts.tap(px, py) }
+    }
 
-    override fun onScroll(distanceX: Float, distanceY: Float) = touch.scroll(distanceX, distanceY)
+    override fun onScroll(distanceX: Float, distanceY: Float) {
+        if (!mirroring) { touch.scroll(distanceX, distanceY); return }
+        val ts = TouchService.instance ?: return
+        val info = canvasInfo ?: return
+        val cx = if (lastX >= 0) lastX else info.width / 2f
+        val cy = if (lastY >= 0) lastY else info.height / 2f
+        val start = MirrorController.mapToPhone(carContext, cx, cy) ?: return
+        val end = MirrorController.mapToPhone(carContext, cx - distanceX, cy - distanceY) ?: return
+        ts.scroll(start.first, start.second, start.first - end.first, start.second - end.second)
+    }
+
+    // ---------------- mirroring ----------------
+
+    private fun requestMirror() {
+        if (TouchService.instance == null) {
+            hub?.notice("Sentuhan belum aktif: buka AutoHub di ponsel → Terapkan ulang pengaturan")
+        }
+        try {
+            carContext.startActivity(Intent(carContext, MirrorPermissionActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            hub?.notice("Memulai mirroring… buka kunci ponsel bila diminta")
+        } catch (t: Throwable) {
+            hub?.notice("Buka kunci ponsel lalu coba lagi")
+        }
+    }
+
+    override fun takeSurface(): MirrorController.CanvasInfo? {
+        val info = canvasInfo ?: return null
+        try { virtualDisplay?.surface = null } catch (_: Throwable) {}
+        return info
+    }
+
+    override fun giveSurfaceBack() {
+        val info = canvasInfo ?: return
+        try { virtualDisplay?.surface = info.surface } catch (_: Throwable) {}
+    }
+
+    override fun onMirrorChanged(active: Boolean, message: String?) {
+        mirroring = active
+        invalidate()
+        if (message != null) hub?.notice(message)
+    }
 
     override fun onFling(velocityX: Float, velocityY: Float) {}
 
@@ -155,12 +221,19 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         // > 8 km/j dianggap berjalan; < 3 km/j dianggap berhenti
         val kmh = metersPerSecond * 3.6f
         when {
-            kmh > 8f -> hub?.setDriving(true)
+            kmh > 8f -> {
+                if (mirroring) MirrorController.stop()
+                hub?.setDriving(true)
+            }
             kmh < 3f -> hub?.setDriving(false)
         }
     }
 
     private fun release() {
+        if (MirrorController.canvas === this) {
+            MirrorController.stop()
+            MirrorController.canvas = null
+        }
         try {
             carSpeedListener?.let {
                 carContext.getCarService(CarHardwareManager::class.java).carInfo.removeSpeedListener(it)
