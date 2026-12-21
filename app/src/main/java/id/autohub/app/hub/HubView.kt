@@ -366,8 +366,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             try {
                 androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, CHROME_SHIM,
                     setOf("https://*.netflix.com", "https://netflix.com"))
+                // Penjaga video: catat sebab berhenti & lanjutkan bila berhenti sendiri (bukan diketuk)
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, PLAY_GUARD, setOf("*"))
             } catch (t: Throwable) { Log.w("AutoHub", "shim gagal", t) }
         }
+        w.addJavascriptInterface(MediaBridge(), "AutoHubMedia")
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
 
@@ -381,6 +384,13 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val scheme = req.url.scheme ?: return false
+                // Netflix tidak bisa diputar di WebView (sesi login malah terhapus): alihkan ke Chrome asli
+                val chrome = onChromeRequest
+                if (chrome != null && (req.url.host ?: "").endsWith("netflix.com") &&
+                    (req.url.path ?: "").startsWith("/watch")) {
+                    post { chrome(req.url.toString()) }
+                    return true
+                }
                 // Tautan intent:// dan aplikasi lain (mis. "buka di aplikasi YouTube") diabaikan
                 return scheme != "http" && scheme != "https" && scheme != "about" && scheme != "data" && scheme != "blob"
             }
@@ -653,6 +663,38 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+    // ---------------- suara ----------------
+
+    private val audio = context.getSystemService(android.media.AudioManager::class.java)
+    private var focus: android.media.AudioFocusRequest? = null
+
+    /** Dipanggil dari halaman web lewat PLAY_GUARD. */
+    private inner class MediaBridge {
+        @android.webkit.JavascriptInterface
+        fun playing() = post { holdAudioFocus() }
+
+        @android.webkit.JavascriptInterface
+        fun log(msg: String) { Log.i("AutoHub", "media: $msg") }
+    }
+
+    /** Ambil fokus suara agar Android Auto memberi jalur suara ke AutoHub (Spotify dll. berhenti). */
+    private fun holdAudioFocus() {
+        if (focus != null) return
+        val attrs = android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build()
+        val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(attrs)
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener { change ->
+                Log.i("AutoHub", "media: fokus suara berubah $change")
+                if (change == android.media.AudioManager.AUDIOFOCUS_LOSS) focus = null
+            }.build()
+        val r = audio.requestAudioFocus(req)
+        Log.i("AutoHub", "media: minta fokus suara hasil=$r")
+        if (r == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focus = req
+    }
+
     companion object {
         private const val CHROME_SHIM = """
             (function(){ try {
@@ -664,9 +706,40 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
               }
             } catch (e) {} })();
         """
+
+        /** Video yang berhenti sendiri (tanpa diketuk/ditekan) dilanjutkan lagi, maksimal 6x per menit. */
+        private const val PLAY_GUARD = """
+            (function(){ try {
+              if (window.__ahGuard) return; window.__ahGuard = 1;
+              var B = window.AutoHubMedia, lastInput = 0, resumes = [];
+              function log(m){ try { B && B.log(location.host + ' ' + m); } catch(e){} }
+              ['pointerdown','touchstart','mousedown','keydown','click'].forEach(function(t){
+                window.addEventListener(t, function(){ lastInput = Date.now(); }, true);
+              });
+              document.addEventListener('visibilitychange', function(){ log('visibility=' + document.visibilityState); }, true);
+              document.addEventListener('playing', function(e){
+                if (e.target && !e.target.muted) { try { B && B.playing(); } catch(x){} }
+              }, true);
+              document.addEventListener('pause', function(e){
+                var v = e.target; if (!v || v.ended) return;
+                var user = Date.now() - lastInput < 1500;
+                log('pause t=' + (v.currentTime||0).toFixed(1) + ' user=' + user + ' hidden=' + document.hidden);
+                if (user) return;
+                var now = Date.now(); resumes = resumes.filter(function(x){ return now - x < 60000; });
+                if (resumes.length >= 6) { log('berhenti terus, tidak dilanjutkan lagi'); return; }
+                resumes.push(now);
+                setTimeout(function(){ if (v.paused && !v.ended) v.play().then(function(){ log('dilanjutkan'); }, function(x){ log('gagal lanjut ' + x); }); }, 300);
+              }, true);
+              document.addEventListener('error', function(e){
+                var v = e.target; if (v && v.error) log('error video ' + v.error.code + ' ' + (v.error.message||''));
+              }, true);
+            } catch (e) {} })();
+        """
     }
 
     fun destroy() {
+        focus?.let { audio.abandonAudioFocusRequest(it) }
+        focus = null
         gecko?.close()
         gecko = null
         clearPanels()
