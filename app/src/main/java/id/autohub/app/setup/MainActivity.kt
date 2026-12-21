@@ -107,8 +107,8 @@ class MainActivity : AppCompatActivity() {
 
         val touchOn = id.autohub.app.mirror.TouchHelp.isEnabled(this)
         val overlayOn = Settings.canDrawOverlays(this)
-        step(5, "Izinkan kontrol dari layar mobil", touchOn && overlayOn,
-            "Dipakai untuk Netflix dan Mirroring: layar mobil bisa disentuh, dan layar ponsel otomatis mendatar. " +
+        step(5, "Mirroring: izinkan kontrol dari layar mobil", touchOn && overlayOn,
+            "Hanya untuk Mirroring: layar mobil bisa disentuh, dan layar ponsel otomatis mendatar. " +
                     (if (paired) "Ketuk tombol di bawah, semuanya diatur otomatis."
                      else "Aktifkan \"AutoHub sentuh mobil\" di Aksesibilitas, lalu izinkan \"Tampil di atas aplikasi lain\".") +
                     "\n\nSentuhan: ${if (touchOn) "aktif ✓" else "belum aktif"} · Tampil di atas: ${if (overlayOn) "aktif ✓" else "belum aktif"}",
@@ -118,10 +118,14 @@ class MainActivity : AppCompatActivity() {
             else open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
 
-        step(6, "Netflix: aktifkan Situs desktop di Chrome", null,
-            "Netflix di AutoHub diputar oleh Chrome asli lalu ditampilkan di mobil (cara yang sama dengan Velvet). " +
-                    "Buka Chrome → ⋮ → Setelan → Situs desktop → aktifkan untuk semua situs. Lalu login Netflix sekali di Chrome.",
-            "Buka Netflix di Chrome") { id.autohub.app.mirror.ChromeLauncher.open(this, "https://www.netflix.com/browse") }
+        val chromeReady = id.autohub.app.linux.LinuxRuntime(this).isInstalled
+        step(6, "Netflix: pasang Chrome komputer", chromeReady,
+            "Netflix diputar oleh Google Chrome versi komputer (Linux) yang berjalan di dalam AutoHub, cara yang sama dengan Velvet. " +
+                    "Dipasang sekali (unduhan ±300 MB, beberapa menit, pakai Wi-Fi). Setelah itu login Netflix sekali; login tersimpan untuk di mobil." +
+                    "\n\nStatus: ${if (chromeReady) "terpasang ✓" else "belum dipasang"}",
+            if (chromeReady) "Buka Netflix" else "Pasang & buka Netflix") {
+            startActivity(Intent(this, PhoneHubActivity::class.java).putExtra("chrome", "https://www.netflix.com/browse"))
+        }
 
         step(7, "Coba di ponsel", null,
             "Tampilan yang sama dengan di layar mobil, untuk login Google, YouTube, dan Netflix lebih dulu. " +

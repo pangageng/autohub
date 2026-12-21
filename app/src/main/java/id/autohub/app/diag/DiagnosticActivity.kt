@@ -152,7 +152,7 @@ class DiagnosticActivity : Activity() {
             }
             Log.i(TAG, "FRAME #$samples lum=${sum / maxOf(n, 1)} warna=${distinct.size}")
             preview.setImageBitmap(crop)
-            try {
+            if (samples % 10 == 0) try {
                 File(getExternalFilesDir(null), "diag_vd_$samples.png").outputStream().use {
                     crop.compress(Bitmap.CompressFormat.PNG, 100, it)
                 }
