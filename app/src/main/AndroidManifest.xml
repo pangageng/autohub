@@ -59,7 +59,7 @@
         <!-- Uji otomatis (dipakai di emulator CI dan tombol Tes DRM) -->
         <activity
             android:name=".diag.DiagnosticActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|touchscreen|uiMode|density|fontScale|locale|layoutDirection|colorMode|mcc|mnc"
             android:exported="true"
             android:screenOrientation="landscape"
             android:theme="@style/Theme.AutoHub.Fullscreen" />
