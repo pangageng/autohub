@@ -337,7 +337,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         s.javaScriptCanOpenWindowsAutomatically = true
         s.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         s.cacheMode = WebSettings.LOAD_DEFAULT
-        s.userAgentString = userAgent(desktopMode)
+        applyUserAgent(w, desktopMode)
         // Hilangkan tanda "aplikasi WebView" agar login Google & Netflix diperlakukan seperti Chrome
         if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
@@ -409,9 +409,27 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val def = WebSettings.getDefaultUserAgent(context)
         val chrome = Regex("Chrome/[0-9.]+").find(def)?.value ?: "Chrome/131.0.0.0"
         return if (desktop) {
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
+            // Sama dengan "Situs desktop" di Chrome Android: Linux, cocok dengan DRM Widevine ponsel
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
         } else {
             def.replace("; wv", "").replace(Regex("Version/[0-9.]+ "), "")
+        }
+    }
+
+    private fun applyUserAgent(w: WebView, desktop: Boolean) {
+        w.settings.userAgentString = userAgent(desktop)
+        // Petunjuk perangkat (Client Hints) diselaraskan agar situs tidak melihat data yang bertentangan
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            try {
+                val meta = WebSettingsCompat.getUserAgentMetadata(w.settings)
+                val b = androidx.webkit.UserAgentMetadata.Builder(meta)
+                    .setMobile(!desktop)
+                    .setPlatform(if (desktop) "Linux" else "Android")
+                if (desktop) b.setModel("")
+                WebSettingsCompat.setUserAgentMetadata(w.settings, b.build())
+            } catch (t: Throwable) {
+                Log.w("AutoHub", "UA metadata gagal", t)
+            }
         }
     }
 
@@ -423,7 +441,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun setDesktop(on: Boolean, reload: Boolean) {
         desktopMode = on
         prefs.edit().putBoolean("desktop", on).apply()
-        web?.settings?.userAgentString = userAgent(on)
+        web?.let { applyUserAgent(it, on) }
         if (reload) web?.reload()
     }
 
