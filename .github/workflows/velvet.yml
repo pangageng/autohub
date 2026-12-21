@@ -1,0 +1,31 @@
+name: velvet-analysis
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Unduh APK referensi dari Drive
+        run: |
+          mkdir -p work out && cd work
+          curl -sL -o velvet.apk "https://drive.usercontent.google.com/download?id=17Ag5_yGzr5tq0X6mF6hd679yHFl6vN5k&export=download&confirm=t"
+          ls -la velvet.apk; file velvet.apk
+      - name: Bongkar
+        run: |
+          cd work
+          unzip -l velvet.apk > ../out/files.txt || true
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/aapt2 dump badging velvet.apk > ../out/badging.txt || true
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/aapt2 dump xmltree --file AndroidManifest.xml velvet.apk > ../out/manifest.txt || true
+          curl -sL -o jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5.1.zip
+          unzip -q jadx.zip -d jadx
+          ./jadx/bin/jadx --no-res -j 4 -d src velvet.apk > ../out/jadx-log.txt 2>&1 || true
+          cd src && zip -qr ../../out/sources.zip sources -x 'sources/androidx/*' 'sources/kotlin/*' 'sources/kotlinx/*' 'sources/com/google/android/material/*' 'sources/com/google/protobuf/*' 'sources/okhttp3/*' 'sources/okio/*'
+          ls -la ../../out
+      - name: Simpan hasil
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create velvet-analysis -R "${{ github.repository }}" --prerelease --title "analisis referensi" --notes "hasil bongkar" || true
+          gh release upload velvet-analysis -R "${{ github.repository }}" out/* --clobber
