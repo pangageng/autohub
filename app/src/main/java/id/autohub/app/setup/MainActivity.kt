@@ -115,6 +115,12 @@ class MainActivity : AppCompatActivity() {
             pickApk.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
         })
         list.addView(button("Daftarkan aplikasi yang sudah terpasang", paired) { pickInstalled() })
+        list.addView(text("Diagnosa", 18f, bold = true).apply { setPadding(0, dp(24), 0, dp(4)) })
+        list.addView(text("Jika ada error (misalnya Netflix), coba putar dulu sampai error muncul, " +
+                "lalu ketuk tombol ini. File laporan tersimpan di folder Download.", 14f, Color.LTGRAY))
+        list.addView(button("Buat laporan diagnosa", true) {
+            runTask("Membuat laporan…") { "Tersimpan di Download: " + id.autohub.app.diag.Report.save(this) }
+        })
         list.addView(button("Terapkan ulang pengaturan anti-mati", paired) {
             runTask("Menerapkan…") { AutoSetup.applyTweaks(this); "Selesai ✓" }
         })

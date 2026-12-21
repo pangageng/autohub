@@ -343,6 +343,13 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
         }
+        // Di Chrome asli ada objek window.chrome; sebagian situs streaming memeriksanya
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            try {
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, CHROME_SHIM,
+                    setOf("https://*.netflix.com", "https://netflix.com"))
+            } catch (t: Throwable) { Log.w("AutoHub", "shim gagal", t) }
+        }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
 
@@ -573,6 +580,19 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val CHROME_SHIM = """
+            (function(){ try {
+              if (!window.chrome) {
+                Object.defineProperty(window, 'chrome', { value: {
+                  app: { isInstalled: false, InstallState: {}, RunningState: {} },
+                  runtime: {}, loadTimes: function(){ return {}; }, csi: function(){ return {}; }
+                }, configurable: true, writable: true });
+              }
+            } catch (e) {} })();
+        """
+    }
 
     fun destroy() {
         clearPanels()
