@@ -51,6 +51,11 @@ class DiagnosticActivity : Activity() {
                 } catch (t: Throwable) { Log.i(TAG, "VD $name gagal: $t") }
             }
             val id = vd?.display?.displayId ?: return
+            if (intent.getBooleanExtra("noLaunch", false)) {
+                Log.i(TAG, "VDID=$id")
+                main.postDelayed(::sample, 5000)
+                return
+            }
             val opts = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(id)
             val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
                 .setPackage(intent.getStringExtra("pkg") ?: "com.android.chrome")

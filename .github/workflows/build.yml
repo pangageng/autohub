@@ -129,6 +129,26 @@ jobs:
             sleep 40
             adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_5.png diag/chrome-frame.png || true
             adb logcat -d | grep -i -E "AutoHubDiag|display|ActivityTaskManager|embed" | tail -80 > diag/chrome-log.txt
+            # Uji cara Velvet: layar virtual publik milik AutoHub, Chrome diluncurkan lewat shell (ADB) ke layar itu
+            adb shell am force-stop id.autohub.app
+            adb shell am force-stop com.android.chrome
+            adb shell rm -f /sdcard/Android/data/id.autohub.app/files/diag_vd_*.png
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode chrome --ez noLaunch true
+            sleep 4
+            VDID=$(adb logcat -d | grep -o "VDID=[0-9]*" | tail -1 | cut -d= -f2)
+            echo "VDID=$VDID" | tee diag/shell-chrome.txt
+            adb shell dumpsys display | grep -i -E "AutoHubChrome|mDisplayId" | head -20 >> diag/shell-chrome.txt || true
+            adb shell am start --display "$VDID" -a android.intent.action.VIEW -d "https://www.netflix.com/id-en/" -n com.android.chrome/com.google.android.apps.chrome.Main 2>&1 | tee -a diag/shell-chrome.txt || true
+            sleep 25
+            adb shell dumpsys activity activities | grep -i -E "Display #|chrome" | head -30 >> diag/shell-chrome.txt || true
+            adb shell input -d "$VDID" tap 640 360 2>&1 | tee -a diag/shell-chrome.txt || true
+            adb shell input -d "$VDID" swipe 640 600 640 200 300 2>&1 | tee -a diag/shell-chrome.txt || true
+            sleep 12
+            for n in 3 5 7 9; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_$n.png diag/shell-chrome-$n.png || true; done
+            adb logcat -d | grep -i -E "AutoHubDiag|ActivityTaskManager|chrome|SecurityException|denied" | tail -120 >> diag/shell-chrome.txt
+            adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_5.png diag/chrome-frame.png || true
+            adb logcat -d | grep -i -E "AutoHubDiag|display|ActivityTaskManager|embed" | tail -80 > diag/chrome-log.txt
             ls -la diag
       - name: Simpan hasil uji
         if: always()
