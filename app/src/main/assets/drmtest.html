@@ -23,6 +23,29 @@ async function probe(rob){
 }
 (async () => {
   for (const r of ['', 'SW_SECURE_CRYPTO', 'SW_SECURE_DECODE', 'HW_SECURE_DECODE', 'HW_SECURE_ALL']) await probe(r);
+  // Pemeriksaan tambahan: fitur yang biasa diminta situs desktop (Netflix dkk)
+  const extra = [
+    ['persistent-license', {initDataTypes:['cenc'], sessionTypes:['persistent-license'], persistentState:'required',
+      videoCapabilities:[{contentType:'video/mp4; codecs="avc1.42E01E"', robustness:'SW_SECURE_CRYPTO'}]}],
+    ['distinctiveId', {initDataTypes:['cenc'], distinctiveIdentifier:'required',
+      videoCapabilities:[{contentType:'video/mp4; codecs="avc1.42E01E"', robustness:'SW_SECURE_CRYPTO'}]}],
+    ['vp9', {initDataTypes:['cenc'], videoCapabilities:[{contentType:'video/webm; codecs="vp9"', robustness:'SW_SECURE_CRYPTO'}]}],
+    ['vp09 mp4', {initDataTypes:['cenc'], videoCapabilities:[{contentType:'video/mp4; codecs="vp09.00.10.08"', robustness:'SW_SECURE_CRYPTO'}]}],
+    ['av1', {initDataTypes:['cenc'], videoCapabilities:[{contentType:'video/mp4; codecs="av01.0.04M.08"', robustness:'SW_SECURE_CRYPTO'}]}],
+    ['hevc', {initDataTypes:['cenc'], videoCapabilities:[{contentType:'video/mp4; codecs="hev1.1.6.L93.B0"', robustness:'SW_SECURE_CRYPTO'}]}],
+  ];
+  for (const [n, c] of extra) {
+    try { await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [c]); log('EME+ ' + n + ' OK'); }
+    catch (e) { log('EME+ ' + n + ' FAIL ' + e.name); }
+  }
+  for (const scheme of ['cenc', 'cbcs']) {
+    try {
+      const r = await navigator.mediaCapabilities.decodingInfo({type:'media-source',
+        video:{contentType:'video/mp4; codecs="avc1.42E01E"', width:640, height:360, bitrate:500000, framerate:25},
+        keySystemConfiguration:{keySystem:'com.widevine.alpha', video:{robustness:'SW_SECURE_CRYPTO', encryptionScheme:scheme}}});
+      log('decodingInfo ' + scheme + ' supported=' + r.supported);
+    } catch (e) { log('decodingInfo ' + scheme + ' ERR ' + e.name + ' ' + e.message); }
+  }
   if (!window.shaka) { res('FAIL shaka tidak termuat'); return; }
   shaka.polyfill.installAll();
   const video = document.getElementById('v');
@@ -30,13 +53,13 @@ async function probe(rob){
   await player.attach(video);
   player.configure({ drm: { servers: { 'com.widevine.alpha': 'https://cwip-shaka-proxy.appspot.com/no_auth' } } });
   let failed = false;
-  player.addEventListener('error', e => { failed = true; res('FAIL shaka ' + e.detail.code); });
+  player.addEventListener('error', e => { failed = true; res('FAIL shaka ' + e.detail.code + ' ' + JSON.stringify(e.detail.data).slice(0,400)); });
   video.addEventListener('error', () => { failed = true; res('FAIL video ' + (video.error && video.error.code)); });
   try {
     await player.load('https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/dash.mpd');
     log('dimuat, keySystem=' + player.keySystem());
     video.play().catch(e => log('play ' + e));
-  } catch (e) { failed = true; res('FAIL load ' + (e.code || e)); return; }
+  } catch (e) { failed = true; res('FAIL load ' + (e.code || e) + ' ' + JSON.stringify(e.data || '').slice(0,600)); return; }
   let last = -1, stalls = 0;
   const timer = setInterval(() => {
     const t = video.currentTime;
