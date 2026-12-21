@@ -434,7 +434,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
             try {
                 val meta = WebSettingsCompat.getUserAgentMetadata(w.settings)
+                // Hapus merek "Android WebView" agar situs memperlakukannya seperti Chrome
+                val major = Regex("Chrome/([0-9]+)").find(WebSettings.getDefaultUserAgent(context))
+                    ?.groupValues?.get(1) ?: "131"
+                fun brand(name: String, v: String) =
+                    androidx.webkit.UserAgentMetadata.BrandVersion.Builder()
+                        .setBrand(name).setMajorVersion(v).setFullVersion("$v.0.0.0").build()
                 val b = androidx.webkit.UserAgentMetadata.Builder(meta)
+                    .setBrandVersionList(listOf(brand("Not_A Brand", "24"), brand("Chromium", major), brand("Google Chrome", major)))
                     .setMobile(!desktop)
                     .setPlatform(if (desktop) "Linux" else "Android")
                 if (desktop) b.setModel("")

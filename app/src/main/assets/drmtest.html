@@ -13,6 +13,7 @@ const T0 = Date.now();
 function log(m){ console.log('DIAG ' + m); document.getElementById('log').textContent += m + '\n'; }
 function res(m){ console.log('DIAG RESULT ' + m); document.getElementById('res').textContent = m; }
 log('UA ' + navigator.userAgent);
+log('brands ' + JSON.stringify(navigator.userAgentData && navigator.userAgentData.brands) + ' mobile=' + (navigator.userAgentData && navigator.userAgentData.mobile) + ' chromeObj=' + (typeof window.chrome));
 async function probe(rob){
   try {
     await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{initDataTypes:['cenc'],
