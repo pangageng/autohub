@@ -5,11 +5,11 @@ import android.os.Build
 import android.system.Os
 import android.util.Log
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
-import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import java.io.BufferedInputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.zip.GZIPInputStream
 
 /**
  * Lingkungan Linux kecil (Debian) di dalam AutoHub, dijalankan dengan proot.
@@ -29,8 +29,9 @@ class LinuxRuntime(private val context: Context) {
 
     val debArch: String get() = if (Build.SUPPORTED_ABIS.first().startsWith("arm64")) "arm64" else "amd64"
     private val rootfsUrl: String get() =
-        "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-" +
-            (if (debArch == "arm64") "arm64v8" else "amd64") + "/trixie/slim/rootfs.tar.xz"
+        // Debian resmi (citra docker "debian:trixie-slim"), ~30 MB
+        "https://raw.githubusercontent.com/debuerreotype/docker-debian-artifacts/dist-" +
+            (if (debArch == "arm64") "arm64v8" else "amd64") + "/trixie/slim/oci/blobs/rootfs.tar.gz"
 
     val isInstalled get() = File(rootfs, "opt/google/chrome/chrome").exists() && File(rootfs, "usr/bin/Xvfb").exists()
     val hasProot get() = proot.exists()
@@ -46,7 +47,7 @@ class LinuxRuntime(private val context: Context) {
         if (!File(rootfs, "bin/sh").exists() && !File(rootfs, "usr/bin/sh").exists()) {
             progress("Mengunduh sistem Linux…")
             rootfs.deleteRecursively(); rootfs.mkdirs()
-            extractTarXz(rootfsUrl, rootfs)
+            extractTarGz(rootfsUrl, rootfs)
             log("rootfs selesai diekstrak")
         }
         prepareFiles()
@@ -134,8 +135,8 @@ class LinuxRuntime(private val context: Context) {
         return start(script)
     }
 
-    /** Unduh .tar.xz lalu ekstrak langsung (tanpa menyimpan arsip). */
-    private fun extractTarXz(url: String, dest: File) {
+    /** Unduh .tar.gz lalu ekstrak langsung (tanpa menyimpan arsip). */
+    private fun extractTarGz(url: String, dest: File) {
         var u = URL(url)
         var conn: HttpURLConnection
         var hops = 0
@@ -150,7 +151,7 @@ class LinuxRuntime(private val context: Context) {
         }
         log("unduh rootfs dari $u")
         val canonicalDest = dest.canonicalPath
-        TarArchiveInputStream(XZCompressorInputStream(BufferedInputStream(conn.inputStream, 1 shl 16))).use { tar ->
+        TarArchiveInputStream(GZIPInputStream(BufferedInputStream(conn.inputStream, 1 shl 16), 1 shl 16)).use { tar ->
             val hardLinks = ArrayList<Pair<File, String>>()
             while (true) {
                 val e = tar.nextEntry ?: break
