@@ -102,7 +102,9 @@ class DiagnosticActivity : Activity() {
             p.show()
             presentation = p
             hub = v
+            if (intent.getBooleanExtra("chrome", false) && carStarted) { Log.i(TAG, "LINUX CAR sudah berjalan"); return }
             if (intent.getBooleanExtra("chrome", false)) {
+                carStarted = true
                 // Uji tahap 3: Chrome komputer di layar mobil (VD), lalu ketukan & geseran dari "mobil"
                 val rt = id.autohub.app.linux.LinuxRuntime(this)
                 Thread {
@@ -238,5 +240,6 @@ class DiagnosticActivity : Activity() {
     companion object {
         const val TAG = "AutoHubDiag"
         @Volatile private var linuxStarted = false
+        @Volatile private var carStarted = false
     }
 }

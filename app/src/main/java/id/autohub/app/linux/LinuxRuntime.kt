@@ -42,7 +42,13 @@ class LinuxRuntime(private val context: Context) {
     }
 
     /** Pasang semuanya. Lama (unduhan ~300 MB). Panggil dari thread latar. */
-    fun install(progress: (String) -> Unit) {
+    fun install(progress: (String) -> Unit) = synchronized(INSTALL_LOCK) {
+        // Satu pemasangan saja dalam satu waktu; pemanggil kedua menunggu lalu selesai
+        if (isInstalled) return@synchronized
+        installInner(progress)
+    }
+
+    private fun installInner(progress: (String) -> Unit) {
         if (!hasProot) throw IllegalStateException("proot tidak ada di APK ($proot)")
         if (!File(rootfs, "bin/sh").exists() && !File(rootfs, "usr/bin/sh").exists()) {
             progress("Mengunduh sistem Linux…")
@@ -186,6 +192,7 @@ class LinuxRuntime(private val context: Context) {
 
     companion object {
         const val TAG = "AutoHubLinux"
+        private val INSTALL_LOCK = Any()
 
         // Bendera Chrome yang terbukti berjalan di dalam proot (tanpa GPU, tanpa sandbox)
         val CHROME_FLAGS = listOf(
