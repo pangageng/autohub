@@ -140,6 +140,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             Tile("📁  File", 0xFF6B5B2F.toInt()) { openFolder(MediaQueries.storageRoot) },
             Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
             Tile("🎵  Media", 0xFF2F4F6B.toInt()) { openMedia() },
+            Tile("🧪  Tes DRM", 0xFF444B55.toInt()) { open("https://appassets.androidplatform.net/assets/drmtest.html", desktop = null) },
         )
         val grid = GridLayout(context).apply {
             columnCount = 4
