@@ -33,7 +33,7 @@ jobs:
           for pair in aarch64:arm64-v8a x86_64:x86_64; do
             T=${pair%%:*}; A=${pair##*:}
             curl -fsSL "$B/dists/stable/main/binary-$T/Packages" -o idx-$T
-            for pkg in proot libtalloc; do
+            for pkg in proot libtalloc libandroid-shmem; do
               F=$(awk -v p="$pkg" '$1=="Package:"{cur=$2} cur==p && $1=="Filename:"{print $2; exit}' idx-$T)
               echo "$T $pkg -> $F"
               curl -fsSL -o $pkg-$T.deb "$B/$F"
@@ -44,6 +44,8 @@ jobs:
             cp $P/bin/proot $D/libproot.so
             cp $P/libexec/proot/loader $D/libproot-loader.so
             cp -L $P/lib/libtalloc.so.2 $D/libtalloc.so
+            cp -L $P/lib/libandroid-shmem.so $D/libandroid-shmem.so
+            readelf -d $D/libandroid-shmem.so | grep NEEDED || true
             patchelf --replace-needed libtalloc.so.2 libtalloc.so $D/libproot.so
             patchelf --set-soname libtalloc.so $D/libtalloc.so
             readelf -d $D/libproot.so | grep -E "NEEDED|RUNPATH" || true
