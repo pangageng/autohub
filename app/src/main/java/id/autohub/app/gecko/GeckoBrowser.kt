@@ -35,6 +35,8 @@ class GeckoBrowser(context: Context, desktop: Boolean) : FrameLayout(context) {
         val settings = GeckoSessionSettings.Builder()
             .userAgentMode(if (desktop) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE)
             .viewportMode(if (desktop) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
+            // Netflix menolak Firefox (M7702-1003). Mengaku Chrome Linux agar Netflix memakai jalur Widevine Chrome.
+            .apply { if (desktop) userAgentOverride(CHROME_LINUX_UA) }
             .build()
         session = GeckoSession(settings)
         session.permissionDelegate = object : GeckoSession.PermissionDelegate {
@@ -72,6 +74,11 @@ class GeckoBrowser(context: Context, desktop: Boolean) : FrameLayout(context) {
     }
 
     fun load(url: String) = session.loadUri(url)
+
+    companion object {
+        const val CHROME_LINUX_UA =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+    }
     fun goBack() = session.goBack()
     fun reload() = session.reload()
     fun setActive(active: Boolean) = try { session.setActive(active) } catch (_: Throwable) {}
