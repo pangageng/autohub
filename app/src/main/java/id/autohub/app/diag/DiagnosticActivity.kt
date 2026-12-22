@@ -135,7 +135,16 @@ class DiagnosticActivity : Activity() {
                         main.postDelayed({ v.setDriving(true) }, t0)
                         main.postDelayed({ grab("diag_drive_0.png"); v.drivingPressForTest("play") }, t0 + 6_000L)
                         main.postDelayed({ grab("diag_drive_1.png"); v.setDriving(false) }, t0 + 12_000L)
-                        main.postDelayed({ grab("diag_park.png"); Log.i(TAG, "TV selesai") }, t0 + 18_000L)
+                        main.postDelayed({ grab("diag_park.png") }, t0 + 18_000L)
+                        // Uji hemat daya: jeda video, tutup panel Chrome, Chrome komputer harus berhenti sendiri
+                        main.postDelayed({
+                            id.autohub.app.linux.LinuxSession.evaluate(HubView.DRIVE_PAUSE_JS) { }
+                            v.showHome()
+                        }, t0 + 20_000L)
+                        main.postDelayed({
+                            Log.i(TAG, "HEMAT sesi Chrome masih jalan=${id.autohub.app.linux.LinuxSession.running}")
+                            Log.i(TAG, "TV selesai")
+                        }, t0 + 20_000L + 180_000L)
                     }
                 }.start()
             } else v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })

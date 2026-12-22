@@ -20,7 +20,7 @@ class DriveCover(context: Context, private val onAction: (String) -> Unit) : Fra
     private val play = TextView(context)
 
     init {
-        setBackgroundColor(0xF20B0E12.toInt())
+        setBackgroundColor(0xFF0B0E12.toInt())
         isClickable = true // sentuhan tidak tembus ke video/halaman di bawahnya
         visibility = GONE
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }

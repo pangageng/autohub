@@ -135,6 +135,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     }
 
     private fun launch() {
+        if (!attached) { attached = true; LinuxSession.attach() }
         status.text = "Membuka Chrome…"
         // Resolusi Linux mengikuti bentuk layar, tinggi 720 agar ringan dan tulisan cukup besar
         val hh = 720
@@ -210,7 +211,11 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     fun backspace() = LinuxSession.key("BackSpace")
     fun enter() = LinuxSession.key("Return")
 
-    fun release() { frame?.stop(); LinuxSession.onStatus = null }
+    fun release() {
+        frame?.stop(); LinuxSession.onStatus = null
+        if (attached) { attached = false; LinuxSession.detach() }
+    }
+    private var attached = false
 
     private fun btn(label: String, click: () -> Unit) = TextView(context).apply {
         text = label; setTextColor(Color.WHITE); textSize = 17f; gravity = Gravity.CENTER

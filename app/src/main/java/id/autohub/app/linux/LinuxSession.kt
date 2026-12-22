@@ -26,6 +26,35 @@ object LinuxSession {
 
     val running get() = main?.isAlive == true
 
+    // ---- Hemat daya: Chrome komputer berat. Dulu ia terus berjalan di latar belakang setelah panel ditutup
+    // (bahkan setelah Android Auto lepas) sehingga HP panas dan boros. Sekarang dihentikan bila tidak ada
+    // panel Chrome yang terbuka dan tidak ada suara selama 2 menit. Login tetap tersimpan di profil.
+    @Volatile private var users = 0
+    @Volatile private var lastUseAt = 0L
+    @Volatile var lastSoundAt = 0L; private set
+    private val idleHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val idleCheck = object : Runnable {
+        override fun run() {
+            if (!running || users > 0) return
+            val now = System.currentTimeMillis()
+            if (now - lastUseAt > IDLE_MS && now - lastSoundAt > IDLE_MS) {
+                Log.i(TAG, "Chrome komputer dihentikan: tidak dipakai ${IDLE_MS / 1000} detik")
+                Thread { stop() }.start()
+            } else idleHandler.postDelayed(this, 20_000)
+        }
+    }
+
+    /** Dipanggil saat panel Chrome tampil. */
+    fun attach() { users++; idleHandler.removeCallbacks(idleCheck) }
+
+    /** Dipanggil saat panel Chrome ditutup. */
+    fun detach() {
+        users = maxOf(0, users - 1)
+        lastUseAt = System.currentTimeMillis()
+        if (users == 0) { idleHandler.removeCallbacks(idleCheck); idleHandler.postDelayed(idleCheck, 20_000) }
+    }
+    private const val IDLE_MS = 120_000L
+
     fun frameFile(ctx: Context) = File(LinuxRuntime(ctx).tmp, "fb/Xvfb_screen0")
 
     /** Mulai sesi (bila belum) lalu buka alamat. Panggil dari thread latar. */
@@ -268,8 +297,10 @@ object LinuxSession {
                     t.write(buf, 0, n)
                     total += n
                     var i = 0
-                    while (i + 1 < n) { val s = (buf[i].toInt() and 255) or (buf[i + 1].toInt() shl 8); if (kotlin.math.abs(s) > peak) peak = kotlin.math.abs(s); i += 64 }
+                    var loud = false
+                    while (i + 1 < n) { val s = (buf[i].toInt() and 255) or (buf[i + 1].toInt() shl 8); val a = kotlin.math.abs(s); if (a > peak) peak = a; if (a > 300) loud = true; i += 64 }
                     val now = System.currentTimeMillis()
+                    if (loud) lastSoundAt = now
                     if (now - lastLog > 10000) { Log.i(TAG, "AUDIO bytes=$total puncak=$peak"); peak = 0; lastLog = now }
                 }
             } catch (_: Throwable) {}
