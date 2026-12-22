@@ -153,11 +153,16 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             catch (t: Throwable) { main.post { status.text = "Chrome gagal dibuka: ${t.message}" } }
         }.start()
         // Sembunyikan tulisan status begitu gambar pertama muncul
+        val t0 = android.os.SystemClock.uptimeMillis()
+        val warm = LinuxSession.running
         main.postDelayed(object : Runnable {
             override fun run() {
-                if (f.frameWidth > 0) status.visibility = View.GONE else main.postDelayed(this, 500)
+                if (f.frameWidth > 0) {
+                    status.visibility = View.GONE
+                    android.util.Log.i("AutoHub", "UKUR Chrome tampil dalam ${android.os.SystemClock.uptimeMillis() - t0} ms (${if (warm) "sudah menyala" else "menyala dari awal"})")
+                } else main.postDelayed(this, 200)
             }
-        }, 500)
+        }, 200)
     }
 
     /** Mode sentuh (bawaan): yang diklik = titik di ujung jari, geser = gulir halus seperti HP.

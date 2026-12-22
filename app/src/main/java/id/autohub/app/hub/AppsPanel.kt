@@ -32,10 +32,35 @@ object WebApps {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("list", a.toString()).apply()
     }
 
+    /** Nama umum yang sering diketik tanpa alamat, diarahkan ke alamat resminya. */
+    val KNOWN = mapOf(
+        "playstore" to ("Play Store" to "https://play.google.com/store"),
+        "googleplay" to ("Play Store" to "https://play.google.com/store"),
+        "youtube" to ("YouTube" to "https://m.youtube.com"),
+        "youtubemusic" to ("YouTube Music" to "https://music.youtube.com"),
+        "netflix" to ("Netflix" to "https://www.netflix.com/browse"),
+        "spotify" to ("Spotify" to "https://open.spotify.com"),
+        "vidio" to ("Vidio" to "https://www.vidio.com"),
+        "rctiplus" to ("RCTI+" to "https://www.rctiplus.com"),
+        "primevideo" to ("Prime Video" to "https://www.primevideo.com"),
+        "disney" to ("Disney+ Hotstar" to "https://www.hotstar.com/id"),
+        "hotstar" to ("Disney+ Hotstar" to "https://www.hotstar.com/id"),
+        "viu" to ("Viu" to "https://www.viu.com"),
+        "wetv" to ("WeTV" to "https://wetv.vip"),
+        "googlemaps" to ("Google Maps" to "https://www.google.com/maps"),
+        "maps" to ("Google Maps" to "https://www.google.com/maps"),
+        "gmail" to ("Gmail" to "https://mail.google.com"),
+        "google" to ("Google" to "https://www.google.com"),
+    )
+
+    fun known(s: String): Pair<String, String>? = KNOWN[s.lowercase().filter { it.isLetterOrDigit() }]
+
     fun fromInput(s: String): WebApp? {
         var u = s.trim()
         if (u.isEmpty()) return null
-        if (!u.contains('.')) u = "$u.com"
+        known(u)?.let { (name, url) -> return WebApp(name, url, chrome = !url.contains("m.youtube")) }
+        // Tanpa titik = bukan alamat situs: jangan ditebak (mis. "playstore" bukan playstore.com)
+        if (!u.contains('.')) return null
         if (!u.startsWith("http")) u = "https://$u"
         val host = Uri.parse(u).host?.removePrefix("www.") ?: return null
         val name = host.substringBefore('.').replaceFirstChar { it.uppercase() }
@@ -75,10 +100,14 @@ class AppsPanel(
         render()
     }
 
-    fun add(input: String) {
-        val a = WebApps.fromInput(input) ?: return
+    /** false bila teks bukan alamat situs dan bukan nama yang dikenal. */
+    fun add(input: String): Boolean {
+        val a = WebApps.fromInput(input) ?: return false
         addApp(a)
+        return true
     }
+
+    var onRemoved: ((WebApp, () -> Unit) -> Unit)? = null
 
     private fun addApp(a: WebApp) {
         if (apps.any { it.url == a.url }) return
@@ -99,9 +128,14 @@ class AppsPanel(
                 a.chrome = !a.chrome; WebApps.save(context, apps); render()
             }, LayoutParams(-2, -2).apply { leftMargin = dp(8) })
             row.addView(TextView(context).apply {
-                text = "✕"; textSize = 22f; setTextColor(0xFFFF7777.toInt()); gravity = Gravity.CENTER
-                setOnClickListener { apps.remove(a); WebApps.save(context, apps); onChanged(); render() }
-            }, LayoutParams(dp(56), dp(56)))
+                text = "🗑 Hapus"; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xFF8A2B2B.toInt()) }
+                setOnClickListener {
+                    val i = apps.indexOf(a)
+                    apps.remove(a); WebApps.save(context, apps); onChanged(); render()
+                    onRemoved?.invoke(a) { apps.add(i.coerceIn(0, apps.size), a); WebApps.save(context, apps); onChanged(); render() }
+                }
+            }, LayoutParams(dp(110), dp(56)).apply { leftMargin = dp(8) })
             rows.addView(row)
         }
         val rest = WebApps.SUGGESTIONS.filter { s -> apps.none { it.url == s.url } }

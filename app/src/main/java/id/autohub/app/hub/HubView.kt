@@ -116,6 +116,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val p = AppsPanel(context, onAddTyped = {
             addingApp = true; startAddressEdit(); notice("Ketik alamat situs (mis. vidio.com), lalu Enter")
         }, onChanged = {})
+        p.onRemoved = { a, undo -> undoNotice("${a.name} dihapus", undo) }
         appsPanel = p
         showPanel(p)
     }
@@ -240,11 +241,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Semua ikon yang bisa tampil di layar utama (bawaan + situs dari Tambah Aplikasi). */
     private fun homeApps(): List<HomeApp> = listOf(
-        HomeApp("youtube", "YouTube", "▶", 0xFFFF0033.toInt(), 0xFFE0002A.toInt()) { openChannel("https://www.youtube.com") },
+        HomeApp("youtube", "YouTube", "▶", 0xFFFF0033.toInt(), 0xFFE0002A.toInt()) { open("https://m.youtube.com", desktop = false) },
         HomeApp("netflix", "Netflix", "N", 0xFF141414.toInt(), 0xFF000000.toInt(), 0xFFE50914.toInt()) { openNetflix() },
         HomeApp("tv", "TV", "📺", 0xFFFF8A3D.toInt(), 0xFFE0453A.toInt()) { openTv() },
         HomeApp("music", "Musik", "🎵", 0xFF7B5CFF.toInt(), 0xFFC04DD8.toInt()) { openMusic() },
-        HomeApp("karaoke", "Karaoke", "🎤", 0xFFFF5FA2.toInt(), 0xFFFF8D5C.toInt()) { openChannel("https://www.youtube.com/results?search_query=karaoke+lirik") },
+        HomeApp("karaoke", "Karaoke", "🎤", 0xFFFF5FA2.toInt(), 0xFFFF8D5C.toInt()) { open("https://m.youtube.com/results?search_query=karaoke+lirik", desktop = false) },
         HomeApp("gallery", "Galeri", "🖼", 0xFF3DD6C6.toInt(), 0xFF2E8BEA.toInt()) { openGallery() },
         HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt()) { showChrome("https://www.google.com") },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
@@ -441,10 +442,18 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
     private val hideNotice = Runnable { noticeView.visibility = GONE }
 
+    /** Pesan dengan tombol Urungkan (seperti di HP setelah menghapus). */
+    fun undoNotice(msg: String, undo: () -> Unit) {
+        notice("$msg  ·  ketuk di sini untuk URUNGKAN")
+        removeCallbacks(hideNotice); postDelayed(hideNotice, 6000)
+        noticeView.setOnClickListener { noticeView.visibility = GONE; noticeView.setOnClickListener(null); undo() }
+    }
+
     /** Pesan singkat di dalam tampilan (Toast tidak tampil di layar mobil). */
     fun notice(msg: String) {
         if (noticeView.parent == null) addView(noticeView, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(24) })
         noticeView.text = msg
+        noticeView.setOnClickListener(null)
         noticeView.visibility = VISIBLE
         noticeView.bringToFront()
         removeCallbacks(hideNotice)
@@ -737,7 +746,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                     val app = addingApp
                     hideKeyboard()
                     if (tv) { tvPanel?.add(q); return }
-                    if (app) { appsPanel?.add(q); return }
+                    if (app) { if (appsPanel?.add(q) == false) notice("Tulis alamat situs, mis. vidio.com, atau nama seperti Play Store"); return }
                     homeApps().firstOrNull { it.id != "add" && it.label.equals(q, ignoreCase = true) }?.let { it.action(); return }
                     if (q.isNotEmpty()) open(toUrl(q), desktop = null)
                     return
@@ -794,6 +803,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun toUrl(q: String): String = when {
         q.startsWith("http://") || q.startsWith("https://") -> q
+        WebApps.known(q) != null -> WebApps.known(q)!!.second
         !q.contains(' ') && q.contains('.') -> "https://$q"
         else -> "https://www.google.com/search?q=" + Uri.encode(q)
     }

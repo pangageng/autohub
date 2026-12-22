@@ -149,8 +149,11 @@ class DiagnosticActivity : Activity() {
                         }, t0 + 20_000L)
                         main.postDelayed({
                             Log.i(TAG, "HEMAT sesi Chrome masih jalan=${id.autohub.app.linux.LinuxSession.running}")
+                            // Ukur: buka lagi Chrome setelah ditinggal 3 menit (harus cepat, tidak menyala dari awal)
+                            v.showChrome("http://localhost:8080/drmtest.html")
                             Log.i(TAG, "TV selesai")
                         }, t0 + 20_000L + 180_000L)
+                        main.postDelayed({ Log.i(TAG, "UKUR selesai") }, t0 + 20_000L + 180_000L + 30_000L)
                     }
                 }.start()
             } else v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })

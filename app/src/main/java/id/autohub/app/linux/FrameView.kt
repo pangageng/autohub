@@ -120,7 +120,7 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
 
     override fun onDraw(canvas: Canvas) {
         val b = bitmap ?: return
-        src.set(0, 0, frameWidth, frameHeight)
+        src.set(0, 0, frameWidth, shownHeight)
         layoutDst()
         canvas.drawBitmap(b, src, dst, paint)
         if (showCursor) {
@@ -152,11 +152,17 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
     var scale = Scale.FIT
         set(v) { field = v; invalidate() }
 
+    /** Bagian atas layar Linux yang ditampilkan (1 = semua). Dipakai saat keyboard muncul: halaman naik, bawah tertutup keyboard. */
+    var visibleFrac = 1f
+        set(v) { field = v.coerceIn(0.2f, 1f); invalidate() }
+    private val shownHeight get() = maxOf(1, (frameHeight * visibleFrac).toInt())
+
     private fun layoutDst() {
         if (frameWidth <= 0 || frameHeight <= 0 || scale == Scale.STRETCH) { dst.set(0, 0, width, height); return }
-        val sx = width.toFloat() / frameWidth; val sy = height.toFloat() / frameHeight
+        val fh = shownHeight
+        val sx = width.toFloat() / frameWidth; val sy = height.toFloat() / fh
         val k = if (scale == Scale.FIT) minOf(sx, sy) else maxOf(sx, sy)
-        val w = (frameWidth * k).toInt(); val h = (frameHeight * k).toInt()
+        val w = (frameWidth * k).toInt(); val h = (fh * k).toInt()
         val l = (width - w) / 2; val t = (height - h) / 2
         dst.set(l, t, l + w, t + h)
     }
@@ -165,7 +171,7 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
     fun toFrame(x: Float, y: Float): Pair<Int, Int> {
         layoutDst()
         val fx = ((x - dst.left) * frameWidth / maxOf(dst.width(), 1)).toInt().coerceIn(0, maxOf(frameWidth - 1, 0))
-        val fy = ((y - dst.top) * frameHeight / maxOf(dst.height(), 1)).toInt().coerceIn(0, maxOf(frameHeight - 1, 0))
+        val fy = ((y - dst.top) * shownHeight / maxOf(dst.height(), 1)).toInt().coerceIn(0, maxOf(shownHeight - 1, 0))
         return fx to fy
     }
 }

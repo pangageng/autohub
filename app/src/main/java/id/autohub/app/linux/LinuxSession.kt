@@ -20,6 +20,38 @@ object LinuxSession {
     private var audio: Process? = null
     private var track: AudioTrack? = null
     @Volatile var width = 0; private set
+    private var appCtx: Context? = null
+    private var focusReq: android.media.AudioFocusRequest? = null
+
+    // Fokus suara: saat telepon atau suara navigasi, suara Chrome mengecil/diam lalu kembali sendiri.
+    // Saat aplikasi musik lain mulai main, video Chrome dijeda.
+    private fun requestFocus() {
+        val ctx = appCtx ?: return
+        val am = ctx.getSystemService(android.media.AudioManager::class.java) ?: return
+        val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener { f ->
+                val t = track
+                when (f) {
+                    android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> t?.setVolume(0.25f)
+                    android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> t?.setVolume(0f)
+                    android.media.AudioManager.AUDIOFOCUS_GAIN -> t?.setVolume(1f)
+                    android.media.AudioManager.AUDIOFOCUS_LOSS -> {
+                        evaluate("document.querySelectorAll('video,audio').forEach(v => v.pause())") {}
+                        releaseFocus()
+                    }
+                }
+                Log.i(TAG, "fokus suara: $f")
+            }.build()
+        if (am.requestAudioFocus(req) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focusReq = req
+    }
+
+    private fun releaseFocus() {
+        val req = focusReq ?: return
+        focusReq = null
+        try { appCtx?.getSystemService(android.media.AudioManager::class.java)?.abandonAudioFocusRequest(req) } catch (_: Throwable) {}
+    }
     @Volatile var height = 0; private set
     @Volatile var ready = false; private set
     var onStatus: ((String) -> Unit)? = null
@@ -51,7 +83,8 @@ object LinuxSession {
     fun detach() {
         users = maxOf(0, users - 1)
         lastUseAt = System.currentTimeMillis()
-        if (users == 0) { idleHandler.removeCallbacks(idleCheck); idleHandler.postDelayed(idleCheck, 20_000) }
+        // Chrome TIDAK dimatikan otomatis lagi: menyalakan ulang Chrome di HP butuh waktu lama dan membuat
+        // AutoHub terasa lemot (keluhan 0.1.59). Sama seperti 0.1.41, Chrome tetap siap di latar belakang.
     }
     private const val IDLE_MS = 120_000L
 
@@ -62,6 +95,7 @@ object LinuxSession {
     fun open(ctx: Context, url: String, w: Int, h: Int) {
         val rt = LinuxRuntime(ctx.applicationContext)
         // Sesi sudah jalan: tampilkan apa adanya. Jangan buka tab baru (Netflix menolak banyak tab: M7020)
+        appCtx = ctx.applicationContext
         if (running) return
         ready = false
         width = w; height = h
@@ -201,6 +235,17 @@ object LinuxSession {
             if (done != null) { _ -> done() } else null)
     }
 
+    /** Tinggi tampilan halaman (saat keyboard muncul halaman menyusut; null = kembali penuh). */
+    fun setViewportHeight(h: Int?) {
+        val sid = pageSession ?: return
+        if (h == null) cdp("Emulation.clearDeviceMetricsOverride", org.json.JSONObject(), sid)
+        else cdp("Emulation.setDeviceMetricsOverride", org.json.JSONObject().put("width", width).put("height", h)
+            .put("deviceScaleFactor", 0).put("mobile", false), sid) {
+            cdp("Runtime.evaluate", org.json.JSONObject().put("expression",
+                "document.activeElement && document.activeElement.scrollIntoView({block:'center'})"), sid)
+        }
+    }
+
     /** Jalankan JavaScript di tab yang tampil, seolah dipicu sentuhan pengguna (boleh layar penuh). */
     fun evaluate(js: String, cb: (String?) -> Unit) {
         val sid = pageSession ?: run { cb("belum-tersambung"); return }
@@ -314,7 +359,7 @@ object LinuxSession {
                     var loud = false
                     while (i + 1 < n) { val s = (buf[i].toInt() and 255) or (buf[i + 1].toInt() shl 8); val a = kotlin.math.abs(s); if (a > peak) peak = a; if (a > 300) loud = true; i += 64 }
                     val now = System.currentTimeMillis()
-                    if (loud) lastSoundAt = now
+                    if (loud) { lastSoundAt = now; if (focusReq == null) requestFocus() }
                     if (now - lastLog > 10000) { Log.i(TAG, "AUDIO bytes=$total puncak=$peak"); peak = 0; lastLog = now }
                 }
             } catch (_: Throwable) {}
@@ -325,6 +370,14 @@ object LinuxSession {
 
     @Synchronized
     fun stop() {
+        // Tutup Chrome dengan rapi dulu supaya cookie login (mis. Netflix) pasti tersimpan ke disk
+        if (cdpOut != null && main?.isAlive == true) {
+            cdp("Browser.close")
+            val until = System.currentTimeMillis() + 4000
+            while (main?.isAlive == true && System.currentTimeMillis() < until) Thread.sleep(100)
+            Log.i(TAG, "Chrome ditutup rapi: ${main?.isAlive != true}")
+        }
+        releaseFocus()
         listOf(audio, input, main).forEach { try { it?.destroy() } catch (_: Throwable) {} }
         audio = null; input = null; main = null; inputWriter = null; ready = false
         cdpOut = null; pageSession = null; pageTarget = null; pending.clear()
