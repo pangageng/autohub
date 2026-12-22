@@ -14,6 +14,7 @@ import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -103,7 +104,7 @@ class EntryAdapter(
 
     override fun onBindViewHolder(h: Holder, position: Int) {
         val e = items[position]
-        h.title.text = if (grid) e.title else "${icon(e.kind)}  ${e.title}"
+        h.title.text = if (grid) (if (e.kind == Entry.Kind.VIDEO) "▶ " else "") + e.title else "${icon(e.kind)}  ${e.title}"
         h.sub.text = e.subtitle
         h.root.setOnClickListener { onClick(e) }
         h.thumb.setImageDrawable(null)
@@ -302,4 +303,99 @@ class PhotoPanel(context: Context, private val list: List<Entry>, private var in
         }
     }
 
+}
+
+/**
+ * Penampil Galeri seperti di HP: foto dan video dalam satu urutan.
+ * Geser kiri/kanan = berikutnya/sebelumnya, geser ke bawah = kembali ke daftar,
+ * ketuk = putar/jeda video (atau tampilkan keterangan foto).
+ */
+class ViewerPanel(context: Context, private val list: List<Entry>, private var index: Int,
+                  private val onClose: () -> Unit) : FrameLayout(context) {
+    private val image = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+    private val player = ExoPlayer.Builder(context).build()
+    private val video = PlayerView(context).apply {
+        useController = true; controllerShowTimeoutMs = 2500; setShowNextButton(false); setShowPreviousButton(false)
+    }
+    private val label = TextView(context)
+    private val hint = TextView(context)
+
+    init {
+        setBackgroundColor(Color.BLACK)
+        video.player = player
+        player.repeatMode = Player.REPEAT_MODE_OFF
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) step(1) }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) { step(1) }
+        })
+        addView(image, LayoutParams(-1, -1))
+        addView(video, LayoutParams(-1, -1))
+        label.apply { setTextColor(Color.WHITE); textSize = 14f; setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8)); setBackgroundColor(0x66000000) }
+        addView(label, LayoutParams(-2, -2, Gravity.TOP or Gravity.START))
+        hint.apply {
+            text = "‹ geser kiri/kanan ›   ·   geser ke bawah = kembali"
+            setTextColor(0xAAFFFFFF.toInt()); textSize = 13f; setPadding(0, 0, 0, dp(context, 10))
+        }
+        addView(hint, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        // Lapisan penangkap gerakan di atas semuanya
+        addView(object : View(context) {}.apply { setOnTouchListener(gestures) }, LayoutParams(-1, -1))
+        show()
+        postDelayed({ hint.visibility = View.GONE }, 4000)
+    }
+
+    private val gestures = object : OnTouchListener {
+        var x0 = 0f; var y0 = 0f
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        override fun onTouch(v: View, e: android.view.MotionEvent): Boolean {
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = e.x - x0; val dy = e.y - y0
+                    val min = dp(context, 50)
+                    when {
+                        kotlin.math.abs(dx) > min && kotlin.math.abs(dx) > kotlin.math.abs(dy) -> step(if (dx < 0) 1 else -1)
+                        dy > dp(context, 70) && dy > kotlin.math.abs(dx) -> onClose()
+                        kotlin.math.abs(dx) < min / 2 && kotlin.math.abs(dy) < min / 2 -> tap()
+                    }
+                }
+            }
+            return true
+        }
+    }
+
+    private fun tap() {
+        if (list[index].kind == Entry.Kind.VIDEO) {
+            player.playWhenReady = !player.playWhenReady
+            video.showController()
+        } else label.visibility = if (label.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+    }
+
+    private fun step(d: Int) {
+        val n = index + d
+        if (n in list.indices) { index = n; show() }
+    }
+
+    private fun show() {
+        val e = list[index]
+        label.text = "${if (e.kind == Entry.Kind.VIDEO) "▶ " else ""}${index + 1}/${list.size}  ·  ${e.subtitle}"
+        if (e.kind == Entry.Kind.VIDEO) {
+            image.setImageDrawable(null); image.visibility = View.GONE
+            video.visibility = View.VISIBLE
+            player.setMediaItem(MediaItem.fromUri(e.uri)); player.prepare(); player.play()
+            return
+        }
+        player.stop(); video.visibility = View.GONE; image.visibility = View.VISIBLE
+        thumbCache.get(e.uri.toString())?.let { image.setImageBitmap(it) }
+        val c = context.applicationContext
+        val target = maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+        ioPool.execute {
+            val bmp = try {
+                if (e.file != null) decodeSampled(e.file.absolutePath, target)
+                else c.contentResolver.loadThumbnail(e.uri, Size(target, target), null)
+            } catch (_: Throwable) { null }
+            mainHandler.post { if (list[index] === e && bmp != null) image.setImageBitmap(bmp) }
+        }
+    }
+
+    fun release() { video.player = null; player.release() }
 }

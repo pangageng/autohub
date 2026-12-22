@@ -241,6 +241,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun popPanel(): Boolean {
         val top = panels.removeLastOrNull() ?: return false
         if (top is PlayerPanel) top.release()
+        if (top is ViewerPanel) top.release()
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
@@ -252,6 +253,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         while (panels.isNotEmpty()) {
             val top = panels.removeAt(panels.size - 1)
             if (top is PlayerPanel) top.release()
+            if (top is ViewerPanel) top.release()
             if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
             content.removeView(top)
         }
@@ -260,7 +262,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun hasMediaPermission(): Boolean {
         val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES
             else android.Manifest.permission.READ_EXTERNAL_STORAGE
-        val ok = context.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val pm = android.content.pm.PackageManager.PERMISSION_GRANTED
+        val ok = context.checkSelfPermission(perm) == pm
+        if (ok && android.os.Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.READ_MEDIA_VIDEO) != pm)
+            notice("Video belum diizinkan. Buka AutoHub di ponsel lalu izinkan akses video.")
         if (!ok) notice("Izin media belum ada. Buka AutoHub di ponsel lalu izinkan akses foto & media.")
         return ok
     }
@@ -299,7 +305,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun openGallery() {
         if (!hasMediaPermission()) return
-        val panel = ListPanel(context, "🖼  Galeri", grid = true) { e -> openEntry(e, galleryItems) }
+        val panel = ListPanel(context, "🖼  Galeri", grid = true) { e ->
+            showPanel(ViewerPanel(context, galleryItems, galleryItems.indexOf(e).coerceAtLeast(0)) { popPanel() })
+        }
         showPanel(panel)
         MediaQueries.load(context, setOf(Entry.Kind.IMAGE, Entry.Kind.VIDEO)) {
             galleryItems = it

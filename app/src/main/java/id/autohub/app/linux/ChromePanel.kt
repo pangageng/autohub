@@ -24,6 +24,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private val rt = LinuxRuntime(context.applicationContext)
     private val main = Handler(Looper.getMainLooper())
     private val holder = FrameLayout(context)
+    private val prefs = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
+    private var scaleBtn: TextView? = null
     private val status = TextView(context).apply {
         setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; setPadding(dp(24), dp(24), dp(24), dp(24))
     }
@@ -54,6 +56,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(btn("⟳") { LinuxSession.key("F5") })
             addView(btn("✕ Tab") { LinuxSession.key("ctrl+w") })
             addView(btn("⛶ Layar penuh") { setFull(true) })
+            addView(btn("Ukuran: ${scaleNow().label}") { scaleBtn?.let { cycleScale(it) } }.also { scaleBtn = it })
             addView(btn("⌨ Ketik") { onKeyboard() })
         }
         addView(bar, LayoutParams(-1, dp(44)))
@@ -93,6 +96,14 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         }.start()
     }
 
+    private fun scaleNow() = FrameView.Scale.values().getOrElse(prefs.getInt("scale", 0)) { FrameView.Scale.FIT }
+    private fun cycleScale(label: TextView) {
+        val next = FrameView.Scale.values()[(scaleNow().ordinal + 1) % 3]
+        prefs.edit().putInt("scale", next.ordinal).apply()
+        frame?.scale = next
+        label.text = "Ukuran: ${next.label}"
+    }
+
     private fun launch() {
         status.text = "Membuka Chrome…"
         // Resolusi Linux mengikuti bentuk layar, tinggi 720 agar ringan dan tulisan cukup besar
@@ -101,6 +112,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         val ww = ((width.toFloat() / maxOf(fullH, 1)) * hh).toInt().coerceIn(960, 1600) / 2 * 2
         val f = FrameView(context, LinuxSession.frameFile(context))
         f.setOnTouchListener(touch)
+        f.scale = scaleNow()
         holder.addView(f, 0, FrameLayout.LayoutParams(-1, -1))
         frame = f
         f.start()

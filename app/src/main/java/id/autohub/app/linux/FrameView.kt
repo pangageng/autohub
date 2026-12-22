@@ -113,11 +113,16 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
         return out
     }
 
-    /** Gambar dipas tanpa mengubah perbandingan (sisa area hitam). */
+    /** Cara gambar mengisi layar: PAS (proporsional), TARIK (penuh, bisa melebar), ISI (penuh, tepi terpotong). */
+    enum class Scale(val label: String) { FIT("Pas"), STRETCH("Tarik"), FILL("Isi") }
+    var scale = Scale.FIT
+        set(v) { field = v; invalidate() }
+
     private fun layoutDst() {
-        if (frameWidth <= 0 || frameHeight <= 0) { dst.set(0, 0, width, height); return }
-        val scale = minOf(width.toFloat() / frameWidth, height.toFloat() / frameHeight)
-        val w = (frameWidth * scale).toInt(); val h = (frameHeight * scale).toInt()
+        if (frameWidth <= 0 || frameHeight <= 0 || scale == Scale.STRETCH) { dst.set(0, 0, width, height); return }
+        val sx = width.toFloat() / frameWidth; val sy = height.toFloat() / frameHeight
+        val k = if (scale == Scale.FIT) minOf(sx, sy) else maxOf(sx, sy)
+        val w = (frameWidth * k).toInt(); val h = (frameHeight * k).toInt()
         val l = (width - w) / 2; val t = (height - h) / 2
         dst.set(l, t, l + w, t + h)
     }
