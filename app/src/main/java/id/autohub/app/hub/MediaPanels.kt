@@ -225,6 +225,19 @@ object MediaQueries {
     val storageRoot: File get() = Environment.getExternalStorageDirectory()
 }
 
+/** Ingat posisi terakhir tiap video supaya bisa lanjut dari sana. */
+object VideoResume {
+    private fun p(c: Context) = c.getSharedPreferences("video_pos", Context.MODE_PRIVATE)
+    fun get(c: Context, uri: android.net.Uri): Long = p(c).getLong(uri.toString(), 0L)
+    fun save(c: Context, uri: android.net.Uri?, pos: Long, dur: Long) {
+        if (uri == null) return
+        val e = p(c).edit()
+        // Hampir selesai atau baru mulai: tidak perlu dilanjutkan
+        if (pos < 15_000 || (dur > 0 && pos > dur - 20_000)) e.remove(uri.toString()) else e.putLong(uri.toString(), pos)
+        e.apply()
+    }
+}
+
 /** Pemutar video & musik (ExoPlayer: stabil, hemat, mendukung banyak format). */
 class PlayerPanel(context: Context) : FrameLayout(context) {
     private val player = ExoPlayer.Builder(context).build()
@@ -246,12 +259,14 @@ class PlayerPanel(context: Context) : FrameLayout(context) {
     }
 
     fun play(list: List<Entry>, start: Int) {
-        player.setMediaItems(list.map { MediaItem.fromUri(it.uri) }, start, 0L)
+        val first = list.getOrNull(start)
+        player.setMediaItems(list.map { MediaItem.fromUri(it.uri) }, start, first?.let { VideoResume.get(context, it.uri) } ?: 0L)
         player.prepare()
         player.play()
     }
 
     fun release() {
+        VideoResume.save(context, player.currentMediaItem?.localConfiguration?.uri, player.currentPosition, player.duration)
         view.player = null
         player.release()
     }
@@ -277,8 +292,13 @@ class PhotoPanel(context: Context, private val list: List<Entry>, private var in
         setOnClickListener { click() }
     }
 
+    private fun saveVideoPos() {
+        if (list[index].kind == Entry.Kind.VIDEO) VideoResume.save(context, list[index].uri, player.currentPosition, player.duration)
+    }
+
     private fun step(d: Int) {
         val n = index + d
+        if (n in list.indices) saveVideoPos()
         if (n in list.indices) { index = n; load() }
     }
 
@@ -381,7 +401,7 @@ class ViewerPanel(context: Context, private val list: List<Entry>, private var i
         if (e.kind == Entry.Kind.VIDEO) {
             image.setImageDrawable(null); image.visibility = View.GONE
             video.visibility = View.VISIBLE
-            player.setMediaItem(MediaItem.fromUri(e.uri)); player.prepare(); player.play()
+            player.setMediaItem(MediaItem.fromUri(e.uri), VideoResume.get(context, e.uri)); player.prepare(); player.play()
             return
         }
         player.stop(); video.visibility = View.GONE; image.visibility = View.VISIBLE
@@ -397,5 +417,5 @@ class ViewerPanel(context: Context, private val list: List<Entry>, private var i
         }
     }
 
-    fun release() { video.player = null; player.release() }
+    fun release() { saveVideoPos(); video.player = null; player.release() }
 }

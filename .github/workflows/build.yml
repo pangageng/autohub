@@ -91,6 +91,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" -p "AutoHub-emulator-x86_64.apk" -D apk
+      - name: Siapkan lagu uji
+        run: |
+          mkdir -p uji-musik
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=90" -metadata title="Lagu Uji AutoHub" -metadata artist="AutoHub" -c:a libmp3lame -q:a 6 uji-musik/lagu-uji.mp3
+          printf '#EXTM3U\nlagu-uji.mp3\n' > uji-musik/daftar.m3u
       - name: Uji di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -111,6 +117,21 @@ jobs:
             adb logcat -d | grep -E "DIAG|AUDIO|uji |CDP|cdp" > diag/car-console.txt || true
             for n in 50 60 70 80 90 100 110; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_$n.png diag/car-$n.png || true; done
             adb pull /sdcard/Android/data/id.autohub.app/files/linux-log.txt diag/linux-install-log.txt || true
+            adb shell mkdir -p /sdcard/Music/Uji
+            adb push uji-musik/lagu-uji.mp3 /sdcard/Music/Uji/lagu-uji.mp3
+            adb push uji-musik/daftar.m3u /sdcard/Music/Uji/daftar.m3u
+            adb shell content call --uri content://media/ --method scan_volume --arg external_primary || true
+            sleep 8
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel apps
+            sleep 8
+            adb exec-out screencap -p > diag/panel-apps.png || true
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel music --ez play true
+            sleep 15
+            adb exec-out screencap -p > diag/panel-music.png || true
+            adb shell dumpsys media_session > diag/media-session.txt || true
+            adb logcat -d | grep -E "DIAG MUSIK|AndroidRuntime|FATAL" > diag/music-log.txt || true
+            adb shell cat /sdcard/Android/data/id.autohub.app/files/crash.txt > diag/crash.txt || true
             ls -la diag
       - name: Simpan hasil uji
         if: always()

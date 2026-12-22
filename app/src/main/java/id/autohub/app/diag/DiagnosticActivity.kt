@@ -36,6 +36,10 @@ class DiagnosticActivity : Activity() {
         val mode = intent.getStringExtra("mode") ?: "phone"
         Log.i(TAG, "mulai mode=$mode url=$url")
         if (mode == "linux") { startLinux(); return }
+        if (mode == "panel") {
+            startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtras(intent))
+            finish(); return
+        }
         if (mode == "chrome") {
             setContentView(preview)
             val w = 1280; val h = 720

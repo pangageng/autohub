@@ -31,6 +31,9 @@ import androidx.webkit.WebSettingsCompat
 import id.autohub.app.gecko.GeckoBrowser
 import id.autohub.app.mirror.ChromeLauncher
 import id.autohub.app.linux.ChromePanel
+import id.autohub.app.music.MusicControl
+import id.autohub.app.music.MusicLibrary
+import id.autohub.app.music.MusicPanel
 import id.autohub.app.linux.LinuxSession
 import androidx.webkit.WebViewFeature
 
@@ -47,7 +50,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private val addressText = TextView(context)
     private val keyboard = HubKeyboard(context) { onKeyboard(it) }
     private val fullscreenBox = FrameLayout(context)
-    private val drivingOverlay = TextView(context)
+    private val drivingOverlay = LinearLayout(context)
+    private val drivingTitle = TextView(context)
     private var home: View? = null
     private var web: WebView? = null
     private var gecko: GeckoBrowser? = null
@@ -143,13 +147,32 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         fullscreenBox.visibility = GONE
         addView(fullscreenBox, LayoutParams(-1, -1))
         drivingOverlay.apply {
-            text = "🚗  Mobil sedang berjalan\n\nGambar disembunyikan demi keselamatan.\nSuara tetap diputar."
-            textSize = 22f
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
             setBackgroundColor(0xFF0B0E12.toInt())
             visibility = GONE
             isClickable = true
+            addView(TextView(context).apply {
+                text = "🚗  Mode Pengemudi\nGambar disembunyikan selama mobil berjalan. Suara tetap diputar."
+                textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.LTGRAY)
+            })
+            drivingTitle.apply { textSize = 22f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setPadding(dp(16), dp(24), dp(16), dp(8)); maxLines = 2 }
+            addView(drivingTitle)
+            val row = LinearLayout(context).apply { gravity = Gravity.CENTER }
+            fun big(label: String, act: (androidx.media3.session.MediaController) -> Unit) = TextView(context).apply {
+                text = label; textSize = 40f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GradientDrawable().apply { cornerRadius = dp(48).toFloat(); setColor(0xFF24313D.toInt()) }
+                setOnClickListener { MusicControl.with(context) { c -> act(c); postDelayed({ updateDrivingTitle() }, 300) } }
+            }
+            row.addView(big("⏮") { it.seekToPrevious() }, LinearLayout.LayoutParams(dp(110), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
+            row.addView(big("⏯") { c -> if (c.isPlaying) c.pause() else if (c.mediaItemCount == 0) MusicControl.playId(context, MusicLibrary.RESUME) else c.play() },
+                LinearLayout.LayoutParams(dp(140), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
+            row.addView(big("⏭") { it.seekToNext() }, LinearLayout.LayoutParams(dp(110), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
+            addView(row)
+            addView(TextView(context).apply {
+                text = "Daftar lagu lengkap: buka \"AutoHub Musik\" di menu aplikasi Android Auto."
+                textSize = 16f; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(dp(16), dp(20), dp(16), 0)
+            })
         }
         addView(drivingOverlay, LayoutParams(-1, -1))
         showHome()
@@ -216,7 +239,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
             Tile("📁  File", 0xFF6B5B2F.toInt()) { openFolder(MediaQueries.storageRoot) },
             Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
-            Tile("🎵  Media", 0xFF2F4F6B.toInt()) { openMedia() },
+            Tile("🎵  Musik", 0xFF2F4F6B.toInt()) { openMusic() },
             Tile("🧪  Tes DRM", 0xFF444B55.toInt()) { open("https://appassets.androidplatform.net/assets/drmtest.html", desktop = null) },
         ) + WebApps.load(context).map { a -> Tile("⭐  ${a.name}", 0xFF35506B.toInt()) { openWebApp(a) } } +
             Tile("➕  Tambah Aplikasi", 0xFF2B3440.toInt()) { openApps() }
@@ -280,6 +303,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val top = panels.removeLastOrNull() ?: return false
         if (top is PlayerPanel) top.release()
         if (top is ViewerPanel) top.release()
+        if (top is MusicPanel) top.release()
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
@@ -292,6 +316,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             val top = panels.removeAt(panels.size - 1)
             if (top is PlayerPanel) top.release()
             if (top is ViewerPanel) top.release()
+            if (top is MusicPanel) top.release()
             if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
             content.removeView(top)
         }
@@ -355,6 +380,23 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private var galleryItems: List<Entry> = emptyList()
     private var mediaItems: List<Entry> = emptyList()
+
+    /** Membuka panel tertentu (dipakai uji otomatis dan pintasan). */
+    fun openNamed(name: String) = when (name) {
+        "apps" -> openApps()
+        "music" -> openMusic()
+        "tv" -> openTv()
+        "gallery" -> openGallery()
+        else -> {}
+    }
+
+    private fun openMusic() {
+        val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_AUDIO
+            else android.Manifest.permission.READ_EXTERNAL_STORAGE
+        if (context.checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            notice("Izin musik belum ada. Buka AutoHub di ponsel lalu izinkan akses musik & audio.")
+        showPanel(MusicPanel(context))
+    }
 
     private fun openMedia() {
         if (!hasMediaPermission()) return
@@ -609,6 +651,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun goBack(): Boolean {
         if (customView != null) { exitFullscreen(); return true }
         if (keyboard.visibility == VISIBLE) { hideKeyboard(); return true }
+        if ((panels.lastOrNull() as? MusicPanel)?.back() == true) return true
         if (panels.isNotEmpty()) return popPanel()
         gecko?.let { g ->
             if (g.visibility == VISIBLE) { if (g.canGoBack) g.goBack() else showHome(); return true }
@@ -761,7 +804,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (!inCar || moving == driving) return
         driving = moving
         drivingOverlay.visibility = if (moving) VISIBLE else GONE
-        if (moving) keyboard.visibility = GONE
+        if (moving) { keyboard.visibility = GONE; updateDrivingTitle() }
+    }
+
+    private fun updateDrivingTitle() {
+        val m = MusicControl.current()?.currentMediaItem?.mediaMetadata
+        drivingTitle.text = m?.title?.let { t -> listOfNotNull(t, m?.artist?.takeIf { it.isNotBlank() }).joinToString("  ·  ") } ?: "Ketuk ⏯ untuk melanjutkan musik terakhir"
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
