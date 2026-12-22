@@ -140,6 +140,15 @@ jobs:
             sleep 10
             adb exec-out screencap -p > diag/panel-galeri.png || true
             adb logcat -d | grep -E "GALERI" > diag/galeri-log.txt || true
+            adb shell input tap 300 400
+            sleep 4
+            adb exec-out screencap -p > diag/panel-galeri-buka.png || true
+            printf 'Catatan uji AutoHub\nBaris kedua.\n' > /tmp/catatan.txt
+            adb push /tmp/catatan.txt /sdcard/Download/catatan-uji.txt
+            adb shell am force-stop id.autohub.app
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel files
+            sleep 6
+            adb exec-out screencap -p > diag/panel-file.png || true
             adb shell am force-stop id.autohub.app
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel music --ez play true
             sleep 15

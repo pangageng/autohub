@@ -285,7 +285,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("gallery", "Galeri", "🖼", 0xFF3DD6C6.toInt(), 0xFF2E8BEA.toInt()) { openGallery() },
         HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt()) { showChrome("https://www.google.com") },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
-        HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFolder(MediaQueries.storageRoot) },
+        HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
     ) + WebApps.load(context).map { a ->
         HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt()) { openWebApp(a) }
     } + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
@@ -364,6 +364,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is PlayerPanel) top.release()
         if (top is ViewerPanel) top.release()
         if (top is MusicPanel) top.release()
+        if (top is PdfPanel) top.release()
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
@@ -377,6 +378,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             if (top is PlayerPanel) top.release()
             if (top is ViewerPanel) top.release()
             if (top is MusicPanel) top.release()
+        if (top is PdfPanel) top.release()
             if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
             content.removeView(top)
         }
@@ -410,21 +412,44 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private var currentFolderItems: List<Entry> = emptyList()
 
+    private fun openFiles() {
+        if (!android.os.Environment.isExternalStorageManager() && !hasMediaPermission()) return
+        showPanel(FilesPanel(context, onOpen = { e, list -> openEntry(e, list) }, confirm = { msg, yes -> confirmNotice(msg, yes) }))
+    }
+
+    /** Konfirmasi sebelum tindakan yang tidak bisa diurungkan (mis. hapus file). */
+    private fun confirmNotice(msg: String, yes: () -> Unit) {
+        notice("$msg  ·  ketuk di sini untuk YA")
+        removeCallbacks(hideNotice); postDelayed(hideNotice, 6000)
+        noticeView.setOnClickListener { noticeView.visibility = GONE; noticeView.setOnClickListener(null); yes() }
+    }
+
     private fun openEntry(e: Entry, group: List<Entry>?) {
         val list = group ?: currentFolderItems
-        when (e.kind) {
-            Entry.Kind.FOLDER -> e.file?.let { openFolder(it) }
-            Entry.Kind.IMAGE -> {
-                val images = list.filter { it.kind == Entry.Kind.IMAGE }
-                showPanel(PhotoPanel(context, images, images.indexOf(e).coerceAtLeast(0)))
+        val ext = e.title.substringAfterLast('.', "").lowercase()
+        when {
+            e.kind == Entry.Kind.FOLDER -> e.file?.let { openFolder(it) }
+            // Foto dan video: penampil Galeri, bisa digeser ke file berikutnya di folder yang sama
+            e.kind == Entry.Kind.IMAGE || e.kind == Entry.Kind.VIDEO -> {
+                val media = list.filter { it.kind == Entry.Kind.IMAGE || it.kind == Entry.Kind.VIDEO }
+                showPanel(ViewerPanel(context, media, media.indexOf(e).coerceAtLeast(0)) { popPanel() })
             }
-            Entry.Kind.VIDEO, Entry.Kind.AUDIO -> {
-                val media = list.filter { it.kind == Entry.Kind.VIDEO || it.kind == Entry.Kind.AUDIO }
+            e.kind == Entry.Kind.AUDIO -> {
+                val media = list.filter { it.kind == Entry.Kind.AUDIO }
                 val p = PlayerPanel(context)
                 showPanel(p)
                 p.play(media, media.indexOf(e).coerceAtLeast(0))
             }
-            Entry.Kind.OTHER -> notice("Jenis file ini belum bisa dibuka di AutoHub")
+            ext == "pdf" && e.file != null -> showPanel(PdfPanel(context, e.file))
+            ext in FilesPanel.TEXT_EXT && e.file != null -> showPanel(TextFilePanel(context, e.file))
+            !inCar && e.file != null -> try {
+                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", e.file)
+                val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+                val i = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(android.content.Intent.createChooser(i, "Buka dengan").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Throwable) { notice("Belum ada aplikasi di HP untuk membuka file ini") }
+            else -> notice("File ini bisa dibuka dari AutoHub di HP")
         }
     }
 
@@ -449,6 +474,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "music" -> openMusic()
         "tv" -> openTv()
         "gallery" -> openGallery()
+        "files" -> openFiles()
         "settings" -> openSettings()
         else -> {}
     }
@@ -725,6 +751,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (keyboard.visibility == VISIBLE) { hideKeyboard(); return true }
         if ((panels.lastOrNull() as? MusicPanel)?.back() == true) return true
         if ((panels.lastOrNull() as? SettingsPanel)?.back() == true) return true
+        if ((panels.lastOrNull() as? FilesPanel)?.back() == true) return true
         if (panels.isNotEmpty()) return popPanel()
         gecko?.let { g ->
             if (g.visibility == VISIBLE) { if (g.canGoBack) g.goBack() else showHome(); return true }
