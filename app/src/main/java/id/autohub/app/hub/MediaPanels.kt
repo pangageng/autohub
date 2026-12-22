@@ -292,13 +292,8 @@ class PhotoPanel(context: Context, private val list: List<Entry>, private var in
         setOnClickListener { click() }
     }
 
-    private fun saveVideoPos() {
-        if (list[index].kind == Entry.Kind.VIDEO) VideoResume.save(context, list[index].uri, player.currentPosition, player.duration)
-    }
-
     private fun step(d: Int) {
         val n = index + d
-        if (n in list.indices) saveVideoPos()
         if (n in list.indices) { index = n; load() }
     }
 
@@ -390,8 +385,13 @@ class ViewerPanel(context: Context, private val list: List<Entry>, private var i
         } else label.visibility = if (label.visibility == View.VISIBLE) View.GONE else View.VISIBLE
     }
 
+    private fun saveVideoPos() {
+        if (list[index].kind == Entry.Kind.VIDEO) VideoResume.save(context, list[index].uri, player.currentPosition, player.duration)
+    }
+
     private fun step(d: Int) {
         val n = index + d
+        if (n in list.indices) saveVideoPos()
         if (n in list.indices) { index = n; show() }
     }
 
