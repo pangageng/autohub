@@ -13,7 +13,10 @@ class PhoneHubActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hub = HubView(this, inCar = false)
-        val perms = if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(
+        val perms = if (android.os.Build.VERSION.SDK_INT >= 34) arrayOf(
+            android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO,
+            android.Manifest.permission.READ_MEDIA_AUDIO, android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        else if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(
             android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO,
             android.Manifest.permission.READ_MEDIA_AUDIO)
         else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)

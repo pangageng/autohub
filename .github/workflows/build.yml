@@ -97,6 +97,8 @@ jobs:
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=90" -metadata title="Lagu Uji AutoHub" -metadata artist="AutoHub" -c:a libmp3lame -q:a 6 uji-musik/lagu-uji.mp3
           printf '#EXTM3U\nlagu-uji.mp3\n' > uji-musik/daftar.m3u
+          ffmpeg -loglevel error -f lavfi -i "testsrc=duration=8:size=1280x720:rate=25" -f lavfi -i "sine=frequency=660:duration=8" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest uji-musik/video-uji.mp4
+          ffmpeg -loglevel error -f lavfi -i "testsrc2=size=1280x720" -frames:v 1 uji-musik/foto-uji.jpg
       - name: Uji di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -122,6 +124,10 @@ jobs:
             adb shell mkdir -p /sdcard/Music/Uji
             adb push uji-musik/lagu-uji.mp3 /sdcard/Music/Uji/lagu-uji.mp3
             adb push uji-musik/daftar.m3u /sdcard/Music/Uji/daftar.m3u
+            adb shell mkdir -p /sdcard/DCIM/Camera "/sdcard/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video"
+            adb push uji-musik/video-uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4
+            adb push uji-musik/video-uji.mp4 "/sdcard/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video/VID-WA-uji.mp4"
+            adb push uji-musik/foto-uji.jpg /sdcard/DCIM/Camera/IMG_uji.jpg
             adb shell content call --uri content://media/ --method scan_volume --arg external_primary || true
             sleep 8
             adb shell am force-stop id.autohub.app
@@ -129,6 +135,11 @@ jobs:
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel apps
             sleep 8
             adb exec-out screencap -p > diag/panel-apps.png || true
+            adb shell am force-stop id.autohub.app
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel gallery
+            sleep 10
+            adb exec-out screencap -p > diag/panel-galeri.png || true
+            adb logcat -d | grep -E "GALERI" > diag/galeri-log.txt || true
             adb shell am force-stop id.autohub.app
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel music --ez play true
             sleep 15

@@ -386,10 +386,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES
             else android.Manifest.permission.READ_EXTERNAL_STORAGE
         val pm = android.content.pm.PackageManager.PERMISSION_GRANTED
-        val ok = context.checkSelfPermission(perm) == pm
-        if (ok && android.os.Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(android.Manifest.permission.READ_MEDIA_VIDEO) != pm)
-            notice("Video belum diizinkan. Buka AutoHub di ponsel lalu izinkan akses video.")
+        val all = android.os.Environment.isExternalStorageManager()
+        val video = android.os.Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(android.Manifest.permission.READ_MEDIA_VIDEO) == pm
+        val ok = all || context.checkSelfPermission(perm) == pm || video
+        if (ok && !video && !all)
+            notice("Video belum diizinkan. Buka AutoHub di HP, lalu izinkan \"Foto dan video\" → Izinkan semua.")
         if (!ok) notice("Izin media belum ada. Buka AutoHub di ponsel lalu izinkan akses foto & media.")
         return ok
     }

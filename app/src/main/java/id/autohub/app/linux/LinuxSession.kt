@@ -325,8 +325,35 @@ object LinuxSession {
         val button = if (steps > 0) 5 else 4
         send("click --repeat ${kotlin.math.abs(steps).coerceAtMost(15)} --delay 8 $button")
     }
-    fun type(text: String) = send("type --delay 15 -- ${quote(text)}")
-    fun key(name: String) = send("key $name")
+    /**
+     * Ketik teks: langsung ke halaman lewat jalur kendali Chrome (sekali kirim, tanpa menjalankan program per huruf).
+     * xdotool hanya cadangan; dulu tiap huruf menjalankan proses baru di proot, sehingga mengetik terasa sangat lambat.
+     */
+    fun type(text: String) {
+        val sid = pageSession ?: return send("type --delay 15 -- ${quote(text)}")
+        val t0 = android.os.SystemClock.uptimeMillis()
+        cdp("Input.insertText", org.json.JSONObject().put("text", text), sid) {
+            Log.i(TAG, "KETIK ${text.length} huruf masuk dalam ${android.os.SystemClock.uptimeMillis() - t0} ms")
+        }
+    }
+
+    private val CDP_KEYS = mapOf(
+        "BackSpace" to Triple("Backspace", 8, ""), "Return" to Triple("Enter", 13, "\r"),
+        "Tab" to Triple("Tab", 9, ""), "Escape" to Triple("Escape", 27, ""),
+    )
+
+    fun key(name: String) {
+        val k = CDP_KEYS[name]
+        val sid = pageSession
+        if (k == null || sid == null) { send("key $name"); return }
+        val (key, code, text) = k
+        val down = org.json.JSONObject().put("type", if (text.isEmpty()) "rawKeyDown" else "keyDown").put("key", key).put("code", key)
+            .put("windowsVirtualKeyCode", code).put("nativeVirtualKeyCode", code)
+        if (text.isNotEmpty()) down.put("text", text).put("unmodifiedText", text)
+        cdp("Input.dispatchKeyEvent", down, sid)
+        cdp("Input.dispatchKeyEvent", org.json.JSONObject().put("type", "keyUp").put("key", key).put("code", key)
+            .put("windowsVirtualKeyCode", code).put("nativeVirtualKeyCode", code), sid)
+    }
 
     // ---------------- suara ----------------
 

@@ -177,14 +177,38 @@ object MediaQueries {
     fun load(context: Context, kinds: Set<Entry.Kind>, done: (List<Entry>) -> Unit) {
         ioPool.execute {
             val out = mutableListOf<Entry>()
-            try {
-                if (Entry.Kind.IMAGE in kinds) query(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Entry.Kind.IMAGE, out)
-                if (Entry.Kind.VIDEO in kinds) query(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Entry.Kind.VIDEO, out)
-                if (Entry.Kind.AUDIO in kinds) query(context, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Entry.Kind.AUDIO, out)
-            } catch (_: Throwable) {}
+            // Tiap jenis dicari terpisah: kalau satu gagal (mis. izin video belum ada), yang lain tetap tampil
+            fun safe(kind: Entry.Kind, base: Uri) {
+                if (kind !in kinds) return
+                val n0 = out.size
+                try { query(context, base, kind, out) } catch (t: Throwable) { android.util.Log.w("AutoHub", "GALERI $kind gagal: $t") }
+                // Cadangan: bila MediaStore tidak memberi video, cari langsung di folder kamera, WhatsApp, unduhan
+                if (kind == Entry.Kind.VIDEO && out.size == n0 && Environment.isExternalStorageManager()) scanVideos(out)
+                android.util.Log.i("AutoHub", "GALERI $kind = ${out.size - n0}")
+            }
+            safe(Entry.Kind.IMAGE, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+            safe(Entry.Kind.VIDEO, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+            safe(Entry.Kind.AUDIO, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)
             val sorted = out.sortedByDescending { it.subtitle }
             mainHandler.post { done(sorted) }
         }
+    }
+
+    private fun scanVideos(out: MutableList<Entry>) {
+        val root = Environment.getExternalStorageDirectory()
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+        val dirs = listOf("DCIM", "Movies", "Download", "Pictures", "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video",
+            "WhatsApp/Media/WhatsApp Video", "Telegram/Telegram Video").map { File(root, it) }
+        fun walk(d: File, depth: Int) {
+            if (depth > 4 || out.size >= 3000) return
+            for (f in d.listFiles() ?: return) {
+                if (f.name.startsWith(".")) continue
+                if (f.isDirectory) walk(f, depth + 1)
+                else if (kindOf(f.name) == Entry.Kind.VIDEO)
+                    out += Entry(f.name, fmt.format(java.util.Date(f.lastModified())), Uri.fromFile(f), Entry.Kind.VIDEO, f)
+            }
+        }
+        dirs.forEach { if (it.isDirectory) walk(it, 0) }
     }
 
     private fun query(c: Context, base: Uri, kind: Entry.Kind, out: MutableList<Entry>) {
