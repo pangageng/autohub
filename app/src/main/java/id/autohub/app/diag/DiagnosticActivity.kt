@@ -35,6 +35,9 @@ class DiagnosticActivity : Activity() {
         val url = intent.getStringExtra("url") ?: "https://appassets.androidplatform.net/assets/drmtest.html"
         val mode = intent.getStringExtra("mode") ?: "phone"
         Log.i(TAG, "mulai mode=$mode url=$url")
+        // Uji layar mobil hanya boleh berjalan sekali; pembukaan kedua (mis. dari sistem) diabaikan agar jadwal uji tidak dobel
+        if (mode == "vd" && vdRunning) { Log.i(TAG, "uji vd sudah berjalan, pembukaan kedua diabaikan"); finish(); return }
+        if (mode == "vd") vdRunning = true
         if (mode == "linux") { startLinux(); return }
         if (mode == "panel") {
             startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtras(intent))
@@ -285,6 +288,7 @@ class DiagnosticActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (hub != null && presentation != null) vdRunning = false
         frame?.stop()
         linuxProcs.forEach { it.destroy() }
         main.removeCallbacksAndMessages(null)
@@ -296,6 +300,7 @@ class DiagnosticActivity : Activity() {
     }
 
     companion object {
+        @Volatile private var vdRunning = false
         const val FOCUS_FIRST_JS = "(()=>{const e=document.querySelector('input[type=email],input[type=text],input[name=userLoginId],input:not([type=hidden])');if(!e)return 'tidak ada';e.scrollIntoView({block:'center'});e.focus();return e.name||e.type})()"
         const val TAG = "AutoHubDiag"
         @Volatile private var linuxStarted = false

@@ -124,7 +124,7 @@ jobs:
             adb shell mkdir -p /sdcard/Music/Uji
             adb push uji-musik/lagu-uji.mp3 /sdcard/Music/Uji/lagu-uji.mp3
             adb push uji-musik/daftar.m3u /sdcard/Music/Uji/daftar.m3u
-            adb shell mkdir -p /sdcard/DCIM/Camera "/sdcard/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video"
+            adb shell "mkdir -p /sdcard/DCIM/Camera '/sdcard/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video'"
             adb push uji-musik/video-uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4
             adb push uji-musik/video-uji.mp4 "/sdcard/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video/VID-WA-uji.mp4"
             adb push uji-musik/foto-uji.jpg /sdcard/DCIM/Camera/IMG_uji.jpg
