@@ -62,6 +62,10 @@ class PhoneHubActivity : AppCompatActivity() {
             id.autohub.app.linux.LinuxSession.evaluate(id.autohub.app.diag.DiagnosticActivity.FOCUS_FIRST_JS) { r ->
                 android.util.Log.i("AutoHubDiag", "KETIK HP fokus=$r") }
         }, after)
+        hub.postDelayed({
+            id.autohub.app.linux.LinuxSession.evaluate("(document.activeElement||{}).value") { v ->
+                android.util.Log.i("AutoHubDiag", "KETIK HP isi kolom=[$v]") }
+        }, after + 14_000L)
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {

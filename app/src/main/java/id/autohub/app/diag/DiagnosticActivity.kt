@@ -125,6 +125,8 @@ class DiagnosticActivity : Activity() {
                         Thread.sleep(2000)
                     } catch (t: Throwable) { rt.log("LINUX GAGAL $t") }
                     main.post {
+                        // Aktivitas sempat dibuat ulang: jadwal uji milik yang lama tidak boleh ikut jalan (dulu membuat ketikan dobel)
+                        if (isDestroyed || isFinishing) { Log.i(TAG, "uji lama diabaikan"); return@post }
                         Log.i(TAG, "LINUX CAR mulai")
                         v.showChrome(url)
                         val inj = id.autohub.app.car.TouchInjector { v }
@@ -301,7 +303,7 @@ class DiagnosticActivity : Activity() {
 
     companion object {
         @Volatile private var vdRunning = false
-        const val FOCUS_FIRST_JS = "(()=>{const e=document.querySelector('input[type=email],input[type=text],input[name=userLoginId],input:not([type=hidden])');if(!e)return 'tidak ada';e.scrollIntoView({block:'center'});e.focus();return e.name||e.type})()"
+        const val FOCUS_FIRST_JS = "(()=>{const e=document.querySelector('input[type=email],input[type=text],input[name=userLoginId],input:not([type=hidden])');if(!e)return 'tidak ada';e.value='';e.scrollIntoView({block:'center'});e.focus();return e.name||e.type})()"
         const val TAG = "AutoHubDiag"
         @Volatile private var linuxStarted = false
         @Volatile private var carStarted = false

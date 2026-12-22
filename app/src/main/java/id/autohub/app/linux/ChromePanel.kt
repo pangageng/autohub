@@ -255,6 +255,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             if (!covered && LinuxSession.running) LinuxSession.evaluate(FOCUS_JS) { r ->
                 val f = r == "true"
                 main.post {
+                    if (f && coveredPx > 0) panToField()
                     if (f != fieldFocused) {
                         fieldFocused = f
                         if (inCar) onFieldFocus(f) else if (f) ime.show() else ime.hide()
@@ -277,16 +278,33 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     }
 
     /** Bagian bawah halaman tertutup keyboard sebanyak px: halaman Chrome menyusut ke atas, kolom aktif digulir agar terlihat. */
+    private var coveredPx = 0
+
     fun coverBottom(px: Int) {
+        coveredPx = px.coerceIn(0, maxOf(holder.height, 0))
+        panToField()
+    }
+
+    /**
+     * Seperti HP (adjustPan): bila kolom yang diisi tertutup keyboard, gambar halaman digeser naik secukupnya
+     * sampai kolom itu terlihat tepat di atas keyboard. Keyboard turun = gambar kembali ke tempatnya.
+     * Sentuhan tetap tepat karena pergeseran berlaku untuk tampilan gambar itu sendiri.
+     */
+    private fun panToField() {
         val f = frame ?: return
-        if (f.frameHeight <= 0 || holder.height <= 0) return
-        val c = px.coerceIn(0, holder.height)
-        if (c == 0) { LinuxSession.setViewportHeight(null); return }
-        // Bagian layar yang masih terlihat, diubah ke ukuran halaman Chrome (FrameView bisa memperkecil gambar)
-        val visibleView = holder.height - c
-        val shown = f.drawnHeight().coerceAtLeast(1)
-        val frac = ((visibleView - f.drawnTop()).toFloat() / shown).coerceIn(0.2f, 1f)
-        LinuxSession.setViewportHeight((LinuxSession.height * frac).toInt())
+        if (coveredPx == 0 || f.frameHeight <= 0) { f.animate().translationY(0f).setDuration(120).start(); return }
+        LinuxSession.evaluate(FIELD_RECT_JS) { r ->
+            val bottom = r?.toDoubleOrNull() ?: return@evaluate
+            main.post {
+                val ff = frame ?: return@post
+                if (coveredPx == 0) return@post
+                val scale = ff.drawnHeight().toFloat() / maxOf(ff.frameHeight, 1)
+                val fieldBottom = ff.drawnTop() + (bottom * scale).toFloat()
+                val visibleBottom = holder.height - coveredPx
+                val shift = (fieldBottom + dp(16) - visibleBottom).coerceIn(0f, coveredPx.toFloat())
+                ff.animate().translationY(-shift).setDuration(120).start()
+            }
+        }
     }
 
     /** Untuk keyboard AutoHub di layar mobil: hitung berapa bagian halaman yang tertutup. */
@@ -302,7 +320,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     fun enter() { frame?.poke(); LinuxSession.key("Return") }
 
     fun release() {
-        if (!inCar) { ime.hide(); LinuxSession.setViewportHeight(null) }
+        if (!inCar) ime.hide()
         frame?.stop(); LinuxSession.onStatus = null
         if (attached) { attached = false; LinuxSession.detach() }
     }
@@ -318,6 +336,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        /** Batas bawah kolom yang sedang diisi (piksel halaman), setelah digulir agar terlihat bila halaman bisa digulir. */
+        const val FIELD_RECT_JS = """(()=>{let e=document.activeElement;if(!e||e===document.body)return null;
+e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return r.bottom})()"""
         /** Apakah yang sedang aktif di halaman adalah kolom ketik (termasuk di dalam iframe yang bisa dibaca). */
         const val FOCUS_JS = """(()=>{let e=document.activeElement;try{while(e&&e.tagName==='IFRAME'&&e.contentDocument)e=e.contentDocument.activeElement}catch(x){}
 if(!e)return false;if(e.isContentEditable)return true;if(e.tagName==='TEXTAREA')return !e.readOnly&&!e.disabled;
