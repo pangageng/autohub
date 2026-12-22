@@ -44,7 +44,6 @@ object WebApps {
 
     // Saran sekali ketuk. Semua dibuka di Chrome komputer (DRM dan sentuhan sudah terbukti di sana).
     val SUGGESTIONS = listOf(
-        WebApp("Poki (game)", "https://poki.com/id", true),
         WebApp("Spotify", "https://open.spotify.com", true),
         WebApp("YouTube Music", "https://music.youtube.com", true),
         WebApp("Vidio", "https://www.vidio.com", true),

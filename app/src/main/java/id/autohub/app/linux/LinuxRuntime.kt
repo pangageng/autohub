@@ -203,7 +203,7 @@ class LinuxRuntime(private val context: Context) {
             "--disable-backgrounding-occluded-windows", "--disable-hang-monitor",
             "--disable-namespace-sandbox", "--disable-sync", "--password-store=basic",
             "--enable-features=NetworkServiceInProcess2",
-            "--disable-features=NetworkServiceSandbox,AudioServiceOutOfProcess,MediaRouter,GlobalMediaControls,HardwareMediaKeyHandling,VaapiVideoDecoder",
+            "--disable-features=NetworkServiceSandbox,AudioServiceOutOfProcess,MediaRouter,GlobalMediaControls,HardwareMediaKeyHandling,VaapiVideoDecoder,Translate,TranslateUI",
             "--autoplay-policy=no-user-gesture-required",
             "--enable-logging=stderr", "--v=0", "--start-fullscreen",
             "--hide-crash-restore-bubble", "--disable-session-crashed-bubble",

@@ -115,7 +115,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun openApps() {
         val p = AppsPanel(context, onAddTyped = {
-            addingApp = true; startAddressEdit(); notice("Ketik alamat situs (mis. poki.com), lalu Enter")
+            addingApp = true; startAddressEdit(); notice("Ketik alamat situs (mis. vidio.com), lalu Enter")
         }, onChanged = {})
         appsPanel = p
         showPanel(p)
@@ -885,9 +885,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
   const v = vs.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   v.muted = false; v.volume = 1;
   if (v.paused) v.play().catch(() => {});
-  if (v.readyState < 2) return 'tunggu';
   if (document.fullscreenElement) return 'penuh';
-  v.requestFullscreen().catch(() => {});
+  // Wadah pemutar ikut penuh layar supaya iklan pembuka dan tombol "Lewati" tetap terlihat
+  const box = v.parentElement && v.parentElement.clientWidth <= v.clientWidth * 1.3 ? v.parentElement : v;
+  box.requestFullscreen().catch(() => {});
   return 'main';
 })()"""
 

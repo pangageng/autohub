@@ -210,7 +210,9 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
             val lm = carContext.getSystemService(LocationManager::class.java)
             val l = LocationListener { loc ->
                 val fresh = System.currentTimeMillis() - lastCarSpeedAt < 5000
-                if (!fresh && loc.hasSpeed()) onSpeed(loc.speed)
+                // GPS saat parkir bisa melompat-lompat: abaikan bacaan yang tidak akurat
+                val accurate = !loc.hasSpeedAccuracy() || loc.speedAccuracyMetersPerSecond < 2f
+                if (!fresh && loc.hasSpeed() && accurate) onSpeed(loc.speed)
             }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, l)
             locationListener = l
@@ -219,11 +221,16 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
         }
     }
 
+    private var fastCount = 0
+
     private fun onSpeed(metersPerSecond: Float) {
         // > 8 km/j dianggap berjalan; < 3 km/j dianggap berhenti
+        // Baru dianggap berjalan setelah 3 bacaan berturut-turut di atas 8 km/j, agar lonjakan sesaat
+        // saat parkir tidak mengunci layar.
         val kmh = metersPerSecond * 3.6f
+        fastCount = if (kmh > 8f) fastCount + 1 else 0
         when {
-            kmh > 8f -> {
+            fastCount >= 3 -> {
                 if (mirroring) MirrorController.stop()
                 hub?.setDriving(true)
             }

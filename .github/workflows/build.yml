@@ -111,7 +111,7 @@ jobs:
             mkdir -p diag
             adb install -r -g apk/*.apk
             adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --ez chrome true --es url "http://localhost:8080/drmtest.html?unmute" --es tv "https://www.rctiplus.com/tv/rcti,https://www.vidio.com/live/204-sctv"
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --ez chrome true --es url "http://localhost:8080/drmtest.html?unmute" --es tv "https://www.rctiplus.com/tv/rcti,https://www.rctiplus.com/tv/gtv"
             for i in $(seq 1 120); do sleep 10; if adb logcat -d | grep -q "TV selesai"; then break; fi; if adb logcat -d | grep -q "LINUX GAGAL"; then break; fi; done
             adb logcat -d | grep -E "AutoHubLinux|AutoHubDiag|AutoHub|AndroidRuntime" | grep -v "\[chrome\].*:INFO:" | tail -800 > diag/car-log.txt || true
             adb logcat -d | grep -E "DIAG|AUDIO|uji |CDP|cdp" > diag/car-console.txt || true
