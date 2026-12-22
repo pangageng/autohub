@@ -206,6 +206,7 @@ class LinuxRuntime(private val context: Context) {
             "--disable-features=NetworkServiceSandbox,AudioServiceOutOfProcess,MediaRouter,GlobalMediaControls,HardwareMediaKeyHandling,VaapiVideoDecoder",
             "--autoplay-policy=no-user-gesture-required",
             "--enable-logging=stderr", "--v=0", "--start-fullscreen",
+            "--hide-crash-restore-bubble", "--disable-session-crashed-bubble",
         ).joinToString(" ")
     }
 }

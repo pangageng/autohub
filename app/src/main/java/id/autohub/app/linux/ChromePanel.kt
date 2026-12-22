@@ -39,6 +39,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(btn("←") { LinuxSession.key("alt+Left") })
             addView(btn("→") { LinuxSession.key("alt+Right") })
             addView(btn("⟳") { LinuxSession.key("F5") })
+            addView(btn("✕ Tab") { LinuxSession.key("ctrl+w") })
             addView(btn("⛶") { LinuxSession.key("F11") })
             addView(btn("⌨ Ketik") { onKeyboard() })
         }

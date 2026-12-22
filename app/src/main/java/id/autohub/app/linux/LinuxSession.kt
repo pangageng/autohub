@@ -32,11 +32,13 @@ object LinuxSession {
     @Synchronized
     fun open(ctx: Context, url: String, w: Int, h: Int) {
         val rt = LinuxRuntime(ctx.applicationContext)
-        if (running) { navigate(rt, url); return }
+        // Sesi sudah jalan: tampilkan apa adanya. Jangan buka tab baru (Netflix menolak banyak tab: M7020)
+        if (running) return
         ready = false
         width = w; height = h
         rt.prepareFiles()
         writePulseConfig(rt)
+        markCleanExit(rt)
         File(rt.tmp, "fb").mkdirs()
         File(rt.tmp, "fb/Xvfb_screen0").delete()
         File(rt.tmp, "xdg").mkdirs()
@@ -71,9 +73,23 @@ object LinuxSession {
         startAudio(rt)
     }
 
-    private fun navigate(rt: LinuxRuntime, url: String) {
-        // Chrome yang sudah berjalan menerima alamat baru (membuka tab baru)
-        rt.start("export DISPLAY=:1; exec /opt/google/chrome/chrome ${LinuxRuntime.CHROME_FLAGS} --user-data-dir=/root/chrome-profile ${quote(url)}")
+    /** Buka alamat di tab yang sedang tampil (tanpa tab baru). */
+    fun navigate(url: String) { send("key ctrl+l"); send("type --delay 5 -- ${quote(url)}"); send("key Return") }
+
+    /** Chrome dihentikan paksa saat sesi selesai; tandai "keluar normal" agar tidak memulihkan tab lama. */
+    private fun markCleanExit(rt: LinuxRuntime) {
+        try {
+            val f = File(rt.rootfs, "root/chrome-profile/Default/Preferences")
+            if (f.exists()) {
+                val j = org.json.JSONObject(f.readText())
+                val prof = j.optJSONObject("profile") ?: org.json.JSONObject().also { j.put("profile", it) }
+                prof.put("exited_cleanly", true); prof.put("exit_type", "Normal")
+                val sess = j.optJSONObject("session") ?: org.json.JSONObject().also { j.put("session", it) }
+                sess.put("restore_on_startup", 5)
+                f.writeText(j.toString())
+            }
+            File(rt.rootfs, "root/chrome-profile/Default/Sessions").deleteRecursively()
+        } catch (t: Throwable) { Log.w(TAG, "profil: $t") }
     }
 
     private fun writePulseConfig(rt: LinuxRuntime) {
