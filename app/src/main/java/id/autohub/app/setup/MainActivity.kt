@@ -64,6 +64,11 @@ class MainActivity : AppCompatActivity() {
         list.addView(text("AutoHub", 28f, bold = true))
         list.addView(text("YouTube, Netflix, browser, dan mirroring di Android Auto. " +
                 "Ikuti langkah di bawah sekali saja, sebaiknya di rumah dan tersambung Wi-Fi.", 15f, Color.LTGRAY))
+        list.addView(button("🎬  Mode Penumpang: tonton di HP ini", true) {
+            startActivity(Intent(this, PhoneHubActivity::class.java))
+        }.apply { textSize = 18f })
+        list.addView(text("Untuk penumpang selama perjalanan: YouTube, Netflix, TV dan video diputar di layar HP ini, " +
+                "suaranya keluar lewat speaker mobil saat HP tersambung Android Auto. Layar mobil tetap aman untuk pengemudi.", 14f, Color.LTGRAY))
 
         val devOn = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
         val paired = PairingStore.isPaired(this)

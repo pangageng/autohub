@@ -195,7 +195,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             row.addView(big("⏭") { it.seekToNext() }, LinearLayout.LayoutParams(dp(110), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
             addView(row)
             addView(TextView(context).apply {
-                text = "Daftar lagu lengkap ada di menu Musik saat mobil berhenti."
+                text = "Penumpang bisa tetap menonton: buka AutoHub di HP, pilih Mode Penumpang. Suaranya keluar lewat speaker mobil."
                 textSize = 16f; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(dp(16), dp(20), dp(16), 0)
             })
         }

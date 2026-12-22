@@ -19,6 +19,8 @@ class PhoneHubActivity : AppCompatActivity() {
         else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
         requestPermissions(perms, 2)
         setContentView(hub)
+        // Mode Penumpang: layar HP tetap menyala selama menonton
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         intent.getStringExtra("chrome")?.let { hub.showChrome(it) }
         intent.getStringExtra("panel")?.let { hub.openNamed(it) }
         if (intent.getBooleanExtra("play", false)) Thread {
