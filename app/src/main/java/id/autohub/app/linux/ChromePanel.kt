@@ -11,6 +11,8 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import id.autohub.app.hub.DriveCover
+import id.autohub.app.hub.HubView
 import kotlin.math.abs
 
 /**
@@ -57,7 +59,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(btn("→") { LinuxSession.key("alt+Right") })
             addView(btn("⟳") { LinuxSession.key("F5") })
             addView(btn("✕ Tab") { LinuxSession.key("ctrl+w") })
-            addView(btn("⛶ Layar penuh") { setFull(true) })
+            addView(btn("⛶ Layar penuh") { if (!covered) setFull(true) })
             addView(btn("Ukuran: ${scaleNow().label}") { scaleBtn?.let { cycleScale(it) } }.also { scaleBtn = it })
             addView(btn(modeLabel()) { modeBtn?.let { toggleMode(it) } }.also { modeBtn = it })
             addView(btn("⌨ Ketik") { onKeyboard() })
@@ -74,6 +76,31 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         }
         holder.addView(exitFull, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START))
         LinuxSession.onStatus = { msg -> main.post { status.text = msg } }
+    }
+
+    // Saat mobil berjalan: hanya kotak gambar Chrome yang ditutup, bar di atas tetap bisa dipakai
+    private val cover = DriveCover(context) { a ->
+        when (a) {
+            "menu" -> onExit()
+            "play" -> LinuxSession.evaluate(HubView.DRIVE_TOGGLE_JS) { refreshCover() }
+            "prev" -> LinuxSession.evaluate(HubView.DRIVE_SEEK_JS.replace("STEP", "-10")) {}
+            "next" -> LinuxSession.evaluate(HubView.DRIVE_SEEK_JS.replace("STEP", "10")) {}
+        }
+    }
+    var covered = false; private set
+
+    fun setCovered(on: Boolean) {
+        if (on == covered) return
+        covered = on
+        if (on && full) setFull(false)
+        if (cover.parent == null) holder.addView(cover, FrameLayout.LayoutParams(-1, -1))
+        cover.visibility = if (on) View.VISIBLE else View.GONE
+        cover.bringToFront()
+        if (on) refreshCover()
+    }
+
+    private fun refreshCover() {
+        LinuxSession.evaluate("document.title") { t -> main.post { cover.setTitle(t?.takeIf { it != "galat" && it != "belum-tersambung" }) } }
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {

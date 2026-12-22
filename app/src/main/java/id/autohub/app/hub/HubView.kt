@@ -51,8 +51,6 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private val addressText = TextView(context)
     private val keyboard = HubKeyboard(context) { onKeyboard(it) }
     private val fullscreenBox = FrameLayout(context)
-    private val drivingOverlay = LinearLayout(context)
-    private val drivingTitle = TextView(context)
     private var home: View? = null
     private var web: WebView? = null
     private var gecko: GeckoBrowser? = null
@@ -171,8 +169,6 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         fullscreenBox.setBackgroundColor(Color.BLACK)
         fullscreenBox.visibility = GONE
         addView(fullscreenBox, LayoutParams(-1, -1))
-        buildDrivingOverlay()
-        addView(drivingOverlay, LayoutParams(-1, -1))
         showHome()
     }
 
@@ -679,6 +675,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- keyboard ----------------
 
     private fun startAddressEdit() {
+        if (driving) { notice("Mengetik tersedia saat mobil berhenti"); return }
         editingAddress = true
         addressDraft = StringBuilder()
         addressText.text = "▌"
@@ -686,6 +683,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun toggleKeyboard() {
+        if (driving) { notice("Mengetik tersedia saat mobil berhenti"); return }
         if (keyboard.visibility == VISIBLE) hideKeyboard()
         else { editingAddress = false; keyboard.visibility = VISIBLE }
     }
@@ -804,153 +802,73 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (on) setPadding(0, 0, 0, 0) else setPadding(area[0], area[1], area[2], area[3])
     }
 
-    // ---------------- Mode Pengemudi (mobil berjalan) ----------------
-    // Seperti aplikasi musik di Android Auto: gambar video, halaman web, mirroring dan keyboard ditutup,
-    // tetapi suara yang sedang diputar tetap bisa dikendalikan dengan tombol besar.
+    // ---------------- Saat mobil berjalan ----------------
+    // Tampilan AutoHub tetap seperti biasa. Yang ditutup hanya kotak gambar (video, halaman web, Chrome),
+    // dengan tombol kecil di dalamnya. Menu, bilah atas, Musik, TV, File tetap bisa dipakai, jadi tidak pernah terjebak.
 
-    private val drivingSub = TextView(context)
-    private val drivingPrev = TextView(context)
-    private val drivingPlay = TextView(context)
-    private val drivingNext = TextView(context)
-    private val drivingChips = LinearLayout(context)
-    private var chromeSource = false
-    private val drivingTick = object : Runnable {
+    private val webCover = DriveCover(context) { a -> coverAction(a) }
+    private val driveTick = object : Runnable {
         override fun run() {
             if (!driving) return
-            refreshDriving()
-            postDelayed(this, 2000)
-        }
-    }
-
-    private fun buildDrivingOverlay() {
-        drivingOverlay.apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(0xFF0B0E12.toInt())
-            visibility = GONE
-            isClickable = true
-            addView(TextView(context).apply {
-                text = "🚗  Mobil berjalan: gambar disembunyikan, suara tetap bisa diatur"
-                textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.GRAY)
-            })
-            drivingTitle.apply { textSize = 24f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setPadding(dp(16), dp(16), dp(16), 0); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
-            addView(drivingTitle)
-            drivingSub.apply { textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.LTGRAY); setPadding(dp(16), dp(4), dp(16), dp(12)); maxLines = 1 }
-            addView(drivingSub)
-            val row = LinearLayout(context).apply { gravity = Gravity.CENTER }
-            fun style(v: TextView, size: Float, click: () -> Unit) = v.apply {
-                textSize = size; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-                background = GradientDrawable().apply { cornerRadius = dp(48).toFloat(); setColor(0xFF24313D.toInt()) }
-                setOnClickListener { click(); postDelayed({ refreshDriving() }, 400) }
-            }
-            row.addView(style(drivingPrev, 30f) { drivingAction("prev") }, LinearLayout.LayoutParams(dp(130), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
-            row.addView(style(drivingPlay, 40f) { drivingAction("play") }, LinearLayout.LayoutParams(dp(150), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
-            row.addView(style(drivingNext, 30f) { drivingAction("next") }, LinearLayout.LayoutParams(dp(130), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
-            addView(row)
-            drivingChips.gravity = Gravity.CENTER
-            drivingChips.setPadding(0, dp(18), 0, 0)
-            addView(drivingChips)
-            addView(TextView(context).apply {
-                text = "Penumpang tetap bisa menonton: buka AutoHub di HP → Mode Penumpang. Suaranya lewat speaker mobil."
-                textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(dp(16), dp(16), dp(16), 0)
-            })
+            updateCovers()
+            postDelayed(this, 700)
         }
     }
 
     fun setDriving(moving: Boolean) {
         if (!inCar || moving == driving) return
         driving = moving
-        drivingOverlay.visibility = if (moving) VISIBLE else GONE
-        removeCallbacks(drivingTick)
+        removeCallbacks(driveTick)
         if (moving) {
             keyboard.visibility = GONE
-            buildDrivingChips()
-            post(drivingTick)
+            exitFullscreen()
         }
+        updateCovers()
+        if (moving) post(driveTick)
         Log.i("AutoHub", "mode berkendara: ${if (moving) "jalan" else "parkir"}")
     }
 
-    /** Sumber suara yang dikendalikan: musik AutoHub bila sedang main, selain itu video di Chrome komputer. */
-    private fun refreshDriving() {
-        val music = MusicControl.current()
-        chromeSource = LinuxSession.running && music?.isPlaying != true
-        if (chromeSource) {
-            drivingPrev.text = "⏪ 10"; drivingNext.text = "10 ⏩"
-            LinuxSession.evaluate(DRIVE_STATE_JS) { r ->
-                post {
-                    val parts = (r ?: "").split("\u0001")
-                    drivingTitle.text = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "Chrome"
-                    drivingPlay.text = if (parts.getOrNull(0) == "main") "⏸" else "▶"
-                    drivingSub.text = if (parts.getOrNull(0) == "tanpa-video") "Tidak ada video yang diputar" else "Suara dari Chrome"
-                }
-            }
-        } else {
-            drivingPrev.text = "⏮"; drivingNext.text = "⏭"
-            val m = music?.currentMediaItem?.mediaMetadata
-            drivingTitle.text = m?.title ?: (Resume.title(context)?.let { "Lanjutkan: $it" } ?: "Musik")
-            drivingSub.text = m?.artist?.takeIf { it.isNotBlank() }?.toString() ?: "Musik AutoHub"
-            drivingPlay.text = if (music?.isPlaying == true) "⏸" else "▶"
+    /** Tutup kotak gambar yang sedang tampil, dan hanya itu. */
+    private fun updateCovers() {
+        val top = panels.lastOrNull()
+        (top as? ChromePanel)?.setCovered(driving)
+        val needWebCover = driving && when {
+            top is ChromePanel -> false
+            top is PlayerPanel -> true
+            top is ViewerPanel -> top.showingVideo
+            top != null -> false
+            else -> web?.visibility == VISIBLE || geckoVisible
         }
+        if (needWebCover) {
+            if (webCover.parent == null) content.addView(webCover, LayoutParams(-1, -1))
+            if (webCover.visibility != VISIBLE) {
+                webCover.visibility = VISIBLE
+                webCover.setTitle(when (top) { is PlayerPanel -> top.nowTitle; null -> web?.title; else -> null })
+            }
+            webCover.bringToFront()
+        } else webCover.visibility = GONE
     }
 
-    private fun drivingAction(a: String) {
-        if (chromeSource) {
-            LinuxSession.evaluate(when (a) {
+    private fun coverAction(a: String) {
+        if (a == "menu") { showHome(); updateCovers(); return }
+        when (val top = panels.lastOrNull()) {
+            is PlayerPanel -> top.control(a)
+            is ViewerPanel -> top.control(a)
+            null -> web?.evaluateJavascript(when (a) {
                 "play" -> DRIVE_TOGGLE_JS
                 "prev" -> DRIVE_SEEK_JS.replace("STEP", "-10")
                 else -> DRIVE_SEEK_JS.replace("STEP", "10")
-            }) { r -> Log.i("AutoHub", "kendali Chrome $a: $r") }
-            return
-        }
-        MusicControl.with(context) { c ->
-            when (a) {
-                "play" -> if (c.isPlaying) c.pause() else if (c.mediaItemCount == 0) MusicControl.playId(context, MusicLibrary.RESUME) else c.play()
-                "prev" -> c.seekToPrevious()
-                else -> c.seekToNext()
-            }
+            }, null)
+            else -> {}
         }
     }
 
-    /** Pilihan singkat (paling banyak 4) supaya tidak perlu menggulir daftar saat berkendara. */
-    private fun buildDrivingChips() {
-        drivingChips.removeAllViews()
-        val ctx = context.applicationContext
-        Thread {
-            val chips = ArrayList<Pair<String, String>>() // judul ke induk pustaka
-            try {
-                if (MusicLibrary.children(ctx, MusicLibrary.FAV).isNotEmpty()) chips += "★ Favorit" to MusicLibrary.FAV
-                if (MusicLibrary.children(ctx, MusicLibrary.ALL).isNotEmpty()) chips += "🔀 Acak semua lagu" to MusicLibrary.ALL
-                MusicLibrary.children(ctx, MusicLibrary.PLAYLISTS).take(2).forEach { chips += "📃 ${it.mediaMetadata.title}" to it.mediaId }
-            } catch (_: Throwable) {}
-            post {
-                chips.take(4).forEach { (label, parent) ->
-                    drivingChips.addView(TextView(context).apply {
-                        text = label; textSize = 18f; setTextColor(Color.WHITE); maxLines = 1
-                        setPadding(dp(18), dp(14), dp(18), dp(14))
-                        background = GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(0xFF2B3440.toInt()) }
-                        setOnClickListener { playParent(parent, shuffle = parent == MusicLibrary.ALL) }
-                    }, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(8), 0, dp(8), 0) })
-                }
-            }
-        }.start()
+    /** Dipakai uji otomatis: tombol di penutup kotak Chrome. */
+    fun drivingPressForTest(a: String) {
+        val top = panels.lastOrNull()
+        if (top is ChromePanel) LinuxSession.evaluate(if (a == "play") DRIVE_TOGGLE_JS else DRIVE_STATE_JS) { r -> Log.i("AutoHub", "kendali Chrome $a: $r") }
+        else coverAction(a)
     }
-
-    private fun playParent(parent: String, shuffle: Boolean) {
-        val ctx = context.applicationContext
-        Thread {
-            val items = try { MusicLibrary.children(ctx, parent) } catch (_: Throwable) { emptyList() }
-            if (items.isEmpty()) return@Thread
-            val first = if (shuffle) items.random() else items.first()
-            post {
-                if (chromeSource) LinuxSession.evaluate(DRIVE_PAUSE_JS) { }
-                MusicControl.with(context) { c -> c.shuffleModeEnabled = shuffle; MusicControl.playId(context, first.mediaId) }
-                postDelayed({ refreshDriving() }, 600)
-            }
-        }.start()
-    }
-
-    /** Dipakai uji otomatis: tekan tombol putar/jeda layar berkendara. */
-    fun drivingPressForTest(a: String) { refreshDriving(); postDelayed({ drivingAction(a) }, 800) }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 

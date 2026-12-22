@@ -265,6 +265,16 @@ class PlayerPanel(context: Context) : FrameLayout(context) {
         player.play()
     }
 
+    /** Kendali dari penutup saat mobil berjalan. */
+    fun control(a: String) {
+        when (a) {
+            "play" -> player.playWhenReady = !player.playWhenReady
+            "prev" -> player.seekTo(maxOf(0, player.currentPosition - 10_000))
+            "next" -> player.seekTo(player.currentPosition + 10_000)
+        }
+    }
+    val nowTitle: CharSequence? get() = player.mediaMetadata.title ?: player.currentMediaItem?.localConfiguration?.uri?.lastPathSegment
+
     fun release() {
         VideoResume.save(context, player.currentMediaItem?.localConfiguration?.uri, player.currentPosition, player.duration)
         view.player = null
@@ -414,6 +424,15 @@ class ViewerPanel(context: Context, private val list: List<Entry>, private var i
                 else c.contentResolver.loadThumbnail(e.uri, Size(target, target), null)
             } catch (_: Throwable) { null }
             mainHandler.post { if (list[index] === e && bmp != null) image.setImageBitmap(bmp) }
+        }
+    }
+
+    val showingVideo: Boolean get() = list[index].kind == Entry.Kind.VIDEO
+    fun control(a: String) {
+        when (a) {
+            "play" -> player.playWhenReady = !player.playWhenReady
+            "prev" -> player.seekTo(maxOf(0, player.currentPosition - 10_000))
+            "next" -> player.seekTo(player.currentPosition + 10_000)
         }
     }
 
