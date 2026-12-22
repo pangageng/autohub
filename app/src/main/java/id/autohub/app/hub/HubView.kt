@@ -230,17 +230,15 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         addressText.text = "Cari atau ketik alamat"
         home?.let { content.removeView(it) }
         val tiles = listOf(
-            Tile("▶  YouTube", 0xFFCC2B2B.toInt()) { open("https://m.youtube.com", desktop = false) },
+            Tile("▶  YouTube", 0xFFCC2B2B.toInt()) { openChannel("https://www.youtube.com") },
             Tile("N  Netflix", 0xFF8E0E14.toInt()) { openNetflix() },
-            Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
-            Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
-            Tile("🖥  Chrome komputer", 0xFF1F5FA8.toInt()) { showChrome("https://www.google.com") },
             Tile("📺  TV", 0xFF7A3B1F.toInt()) { openTv() },
+            Tile("🎤  Karaoke", 0xFF8A2D6B.toInt()) { openChannel("https://www.youtube.com/results?search_query=karaoke+lirik") },
+            Tile("🎵  Musik", 0xFF2F4F6B.toInt()) { openMusic() },
+            Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
+            Tile("🌐  Chrome", 0xFF1F5FA8.toInt()) { showChrome("https://www.google.com") },
             Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
             Tile("📁  File", 0xFF6B5B2F.toInt()) { openFolder(MediaQueries.storageRoot) },
-            Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
-            Tile("🎵  Musik", 0xFF2F4F6B.toInt()) { openMusic() },
-            Tile("🧪  Tes DRM", 0xFF444B55.toInt()) { open("https://appassets.androidplatform.net/assets/drmtest.html", desktop = null) },
         ) + WebApps.load(context).map { a -> Tile("⭐  ${a.name}", 0xFF35506B.toInt()) { openWebApp(a) } } +
             Tile("➕  Tambah Aplikasi", 0xFF2B3440.toInt()) { openApps() }
         val grid = GridLayout(context).apply {
@@ -262,6 +260,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         }
         val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         box.addView(grid)
+        id.autohub.app.music.Resume.title(context)?.let { t ->
+            box.addView(TextView(context).apply {
+                text = "▶  Lanjutkan musik: $t"; textSize = 17f; setTextColor(Color.WHITE)
+                setPadding(dp(18), dp(12), dp(18), dp(12))
+                background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(0xFF2D6BE0.toInt()) }
+                setOnClickListener { MusicControl.playId(context, MusicLibrary.RESUME); openMusic() }
+            }, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(20), 0, dp(20), dp(8)) })
+        }
         val recent = history()
         if (recent.isNotEmpty()) {
             box.addView(TextView(context).apply {

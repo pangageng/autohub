@@ -122,15 +122,17 @@ jobs:
             adb push uji-musik/daftar.m3u /sdcard/Music/Uji/daftar.m3u
             adb shell content call --uri content://media/ --method scan_volume --arg external_primary || true
             sleep 8
+            adb shell am force-stop id.autohub.app
             adb logcat -c
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel apps
             sleep 8
             adb exec-out screencap -p > diag/panel-apps.png || true
+            adb shell am force-stop id.autohub.app
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel music --ez play true
             sleep 15
             adb exec-out screencap -p > diag/panel-music.png || true
             adb shell dumpsys media_session > diag/media-session.txt || true
-            adb logcat -d | grep -E "DIAG MUSIK|AndroidRuntime|FATAL" > diag/music-log.txt || true
+            adb logcat -d | grep -E "DIAG MUSIK|AndroidRuntime|FATAL|ActivityTaskManager: START" > diag/music-log.txt || true
             adb shell cat /sdcard/Android/data/id.autohub.app/files/crash.txt > diag/crash.txt || true
             ls -la diag
       - name: Simpan hasil uji
