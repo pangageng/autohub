@@ -106,6 +106,10 @@ class DiagnosticActivity : Activity() {
             p.show()
             presentation = p
             hub = v
+            // Uji tampilan: layar utama dan Setelan di layar mobil
+            main.postDelayed({ grab("diag_home.png") }, 8_000L)
+            main.postDelayed({ v.openNamed("settings") }, 10_000L)
+            main.postDelayed({ grab("diag_settings.png"); v.goBack() }, 14_000L)
             if (intent.getBooleanExtra("chrome", false)) {
                 // Uji tahap 3: Chrome komputer di layar mobil (VD), lalu ketukan & geseran dari "mobil"
                 val rt = id.autohub.app.linux.LinuxRuntime(this)
@@ -161,7 +165,12 @@ class DiagnosticActivity : Activity() {
 
     private fun grab(name: String) {
         val r = reader ?: return
-        val img = try { r.acquireLatestImage() } catch (_: Throwable) { null } ?: run { Log.i(TAG, "grab $name kosong"); return }
+        val img = try { r.acquireLatestImage() } catch (_: Throwable) { null } ?: run {
+            // Gambar tidak berubah sejak sampel terakhir: simpan sampel terakhir itu
+            lastFrame?.let { b -> File(getExternalFilesDir(null), name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; Log.i(TAG, "grab $name (sampel terakhir)") }
+                ?: Log.i(TAG, "grab $name kosong")
+            return
+        }
         try {
             val plane = img.planes[0]
             val bmp = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, img.height, Bitmap.Config.ARGB_8888)
@@ -172,6 +181,7 @@ class DiagnosticActivity : Activity() {
         } catch (t: Throwable) { Log.w(TAG, "grab $name: $t") } finally { img.close() }
     }
 
+    private var lastFrame: Bitmap? = null
     private var samples = 0
     private fun sample() {
         val r = reader ?: return
@@ -192,6 +202,7 @@ class DiagnosticActivity : Activity() {
             }
             Log.i(TAG, "FRAME #$samples lum=${sum / maxOf(n, 1)} warna=${distinct.size}")
             preview.setImageBitmap(crop)
+            lastFrame = crop
             if (samples % 10 == 0) try {
                 File(getExternalFilesDir(null), "diag_vd_$samples.png").outputStream().use {
                     crop.compress(Bitmap.CompressFormat.PNG, 100, it)

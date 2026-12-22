@@ -1,0 +1,154 @@
+package id.autohub.app.hub
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/** Urutan dan ikon yang disembunyikan di layar utama. */
+object HomeLayout {
+    private fun p(c: Context) = HomeTheme.prefs(c)
+    fun order(c: Context): List<String> = p(c).getString("order", "")!!.split('\n').filter { it.isNotBlank() }
+    fun hidden(c: Context): Set<String> = p(c).getStringSet("hidden", emptySet()) ?: emptySet()
+
+    fun arrange(c: Context, all: List<HomeApp>): List<HomeApp> {
+        val o = order(c)
+        return all.sortedBy { a -> o.indexOf(a.id).let { if (it < 0) 1000 + all.indexOf(a) else it } }
+    }
+
+    fun visible(c: Context, all: List<HomeApp>): List<HomeApp> = hidden(c).let { h -> arrange(c, all).filter { it.id !in h } }
+
+    fun move(c: Context, all: List<HomeApp>, id: String, d: Int) {
+        val ids = arrange(c, all).map { it.id }.toMutableList()
+        val i = ids.indexOf(id); val j = i + d
+        if (i < 0 || j !in ids.indices) return
+        ids[i] = ids[j].also { ids[j] = ids[i] }
+        p(c).edit().putString("order", ids.joinToString("\n")).apply()
+    }
+
+    fun toggle(c: Context, id: String) {
+        val h = HashSet(hidden(c))
+        if (!h.remove(id)) h.add(id)
+        p(c).edit().putStringSet("hidden", h).apply()
+    }
+}
+
+/**
+ * ⚙️ Setelan, bisa dibuka dari layar mobil (tanpa menyentuh HP), bentuknya seperti menu Setelan di HP:
+ * judul bagian, lalu pilihan besar yang tinggal diketuk.
+ */
+@SuppressLint("ViewConstructor")
+class SettingsPanel(
+    context: Context,
+    private val allApps: () -> List<HomeApp>,
+    private val onPickWallpaper: () -> Unit,
+    private val onReport: () -> Unit,
+) : LinearLayout(context) {
+    private val body = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(40)) }
+    private var page = "utama"
+
+    init {
+        orientation = VERTICAL
+        setBackgroundColor(0xFF101418.toInt())
+        addView(ScrollView(context).apply { addView(body) }, LayoutParams(-1, -1))
+        render()
+    }
+
+    fun back(): Boolean { if (page == "utama") return false; page = "utama"; render(); return true }
+
+    fun refresh() = render()
+
+    private fun render() {
+        body.removeAllViews()
+        if (page == "ikon") { renderIcons(); return }
+        title("⚙️  Setelan")
+        section("Tema")
+        choices(listOf(HomeTheme.AUTO to "🌗 Otomatis siang/malam", HomeTheme.LIGHT to "☀️ Selalu terang", HomeTheme.DARK to "🌙 Selalu gelap"),
+            HomeTheme.mode(context)) { HomeTheme.prefs(context).edit().putString("theme", it).apply(); render() }
+        section("Wallpaper (dipakai saat tema terang)")
+        choices(HomeTheme.WALLS.keys.map { it to it.replaceFirstChar { c -> c.uppercase() } } + ("galeri" to "🖼 Dari Galeri…"),
+            HomeTheme.wallpaper(context)) {
+            if (it == "galeri") onPickWallpaper() else { HomeTheme.prefs(context).edit().putString("wall", it).apply(); render() }
+        }
+        section("Bentuk ikon")
+        choices(listOf("kotak" to "▢ Kotak", "bulat" to "◯ Bulat"), if (HomeTheme.roundIcons(context)) "bulat" else "kotak") {
+            HomeTheme.prefs(context).edit().putBoolean("round", it == "bulat").apply(); render()
+        }
+        section("Layar utama")
+        row("☰  Atur urutan dan ikon yang tampil  ›") { page = "ikon"; render() }
+        section("Chrome komputer (Netflix, YouTube, TV)")
+        val chrome = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
+        choices(listOf("sentuh" to "👆 Sentuh langsung", "mouse" to "🖱 Mouse"), if (chrome.getBoolean("mouse", false)) "mouse" else "sentuh") {
+            chrome.edit().putBoolean("mouse", it == "mouse").apply(); render()
+        }
+        section("Bantuan")
+        row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
+    }
+
+    private fun renderIcons() {
+        title("‹  Atur layar utama") { back() }
+        hint("Ketuk ▲ ▼ untuk memindah, ketuk nama untuk menampilkan atau menyembunyikan.")
+        val all = allApps()
+        val hidden = HomeLayout.hidden(context)
+        HomeLayout.arrange(context, all).forEach { a ->
+            val r = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(4), 0, dp(4)) }
+            val shown = a.id !in hidden
+            r.addView(TextView(context).apply {
+                text = "${if (shown) "✅" else "⬜"}  ${a.glyph}  ${a.label}"; textSize = 19f
+                setTextColor(if (shown) Color.WHITE else Color.GRAY); setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0xFF1E2731.toInt()) }
+                setOnClickListener { HomeLayout.toggle(context, a.id); render() }
+            }, LayoutParams(0, -2, 1f))
+            r.addView(small("▲") { HomeLayout.move(context, all, a.id, -1); render() })
+            r.addView(small("▼") { HomeLayout.move(context, all, a.id, 1); render() })
+            body.addView(r)
+        }
+    }
+
+    private fun title(s: String, click: (() -> Unit)? = null) = body.addView(TextView(context).apply {
+        text = s; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(8))
+        click?.let { c -> setOnClickListener { c() } }
+    })
+
+    private fun section(s: String) = body.addView(TextView(context).apply {
+        text = s; textSize = 15f; setTextColor(0xFF8FB8FF.toInt()); setPadding(dp(4), dp(18), 0, dp(6))
+    })
+
+    private fun hint(s: String) = body.addView(TextView(context).apply { text = s; textSize = 15f; setTextColor(Color.LTGRAY); setPadding(0, 0, 0, dp(10)) })
+
+    private fun row(s: String, click: () -> Unit) = body.addView(TextView(context).apply {
+        text = s; textSize = 19f; setTextColor(Color.WHITE); setPadding(dp(18), dp(16), dp(18), dp(16))
+        background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFF1E2731.toInt()) }
+        setOnClickListener { click() }
+    }, LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+
+    private fun choices(opts: List<Pair<String, String>>, current: String, pick: (String) -> Unit) {
+        val wrap = android.widget.HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+        val r = LinearLayout(context)
+        opts.forEach { (key, label) ->
+            val on = key == current
+            r.addView(TextView(context).apply {
+                text = label; textSize = 18f; setTextColor(Color.WHITE)
+                setPadding(dp(20), dp(14), dp(20), dp(14))
+                background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(if (on) 0xFF2D6BE0.toInt() else 0xFF2B3440.toInt()) }
+                setOnClickListener { pick(key) }
+            }, LayoutParams(-2, -2).apply { rightMargin = dp(10) })
+        }
+        wrap.addView(r)
+        body.addView(wrap)
+    }
+
+    private fun small(s: String, click: () -> Unit) = TextView(context).apply {
+        text = s; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0xFF2B3440.toInt()) }
+        setOnClickListener { click() }
+        layoutParams = LayoutParams(dp(60), dp(56)).apply { leftMargin = dp(8) }
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}

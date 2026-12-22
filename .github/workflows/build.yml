@@ -117,7 +117,7 @@ jobs:
             adb logcat -d | grep -E "DIAG|AUDIO|uji |CDP|cdp" > diag/car-console.txt || true
             for n in 50 60 70 80 90 100 110; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_$n.png diag/car-$n.png || true; done
             adb pull /sdcard/Android/data/id.autohub.app/files/linux-log.txt diag/linux-install-log.txt || true
-            for k in tv_0 tv_1 drive_0 drive_1 park; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
+            for k in home settings tv_0 tv_1 drive_0 drive_1 park; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
             adb logcat -d | grep -E "TV |grab |berkendara|kendali Chrome|HEMAT|dihentikan|SUARA|AUDIO" > diag/tv-log.txt || true
             adb shell mkdir -p /sdcard/Music/Uji
             adb push uji-musik/lagu-uji.mp3 /sdcard/Music/Uji/lagu-uji.mp3

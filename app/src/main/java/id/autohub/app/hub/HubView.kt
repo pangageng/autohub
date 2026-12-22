@@ -35,6 +35,7 @@ import id.autohub.app.music.MusicControl
 import id.autohub.app.music.MusicLibrary
 import id.autohub.app.music.MusicPanel
 import id.autohub.app.music.Resume
+import id.autohub.app.diag.Report
 import id.autohub.app.linux.LinuxSession
 import androidx.webkit.WebViewFeature
 
@@ -228,65 +229,81 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         web?.visibility = GONE
         addressText.text = "Cari atau ketik alamat"
         home?.let { content.removeView(it) }
-        val tiles = listOf(
-            Tile("▶  YouTube", 0xFFCC2B2B.toInt()) { openChannel("https://www.youtube.com") },
-            Tile("N  Netflix", 0xFF8E0E14.toInt()) { openNetflix() },
-            Tile("📺  TV", 0xFF7A3B1F.toInt()) { openTv() },
-            Tile("🎤  Karaoke", 0xFF8A2D6B.toInt()) { openChannel("https://www.youtube.com/results?search_query=karaoke+lirik") },
-            Tile("🎵  Musik", 0xFF2F4F6B.toInt()) { openMusic() },
-            Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
-            Tile("🌐  Chrome", 0xFF1F5FA8.toInt()) { showChrome("https://www.google.com") },
-            Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
-            Tile("📁  File", 0xFF6B5B2F.toInt()) { openFolder(MediaQueries.storageRoot) },
-        ) + WebApps.load(context).map { a -> Tile("⭐  ${a.name}", 0xFF35506B.toInt()) { openWebApp(a) } } +
-            Tile("➕  Tambah Aplikasi", 0xFF2B3440.toInt()) { openApps() }
-        val grid = GridLayout(context).apply {
-            columnCount = 4
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-        }
-        tiles.forEach { t ->
-            grid.addView(TextView(context).apply {
-                text = t.label
-                textSize = 20f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(t.color) }
-                setOnClickListener { t.action() }
-            }, GridLayout.LayoutParams(
-                GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)
-            ).apply { width = 0; height = dp(96); setMargins(dp(8), dp(8), dp(8), dp(8)) })
-        }
-        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(grid)
-        Resume.title(context)?.let { t ->
-            box.addView(TextView(context).apply {
-                text = "▶  Lanjutkan musik: $t"; textSize = 17f; setTextColor(Color.WHITE)
-                setPadding(dp(18), dp(12), dp(18), dp(12))
-                background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(0xFF2D6BE0.toInt()) }
-                setOnClickListener { MusicControl.playId(context, MusicLibrary.RESUME); openMusic() }
-            }, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(20), 0, dp(20), dp(8)) })
-        }
-        val recent = history()
-        if (recent.isNotEmpty()) {
-            box.addView(TextView(context).apply {
-                text = "Terakhir dibuka"; textSize = 16f; setTextColor(Color.LTGRAY)
-                setPadding(dp(20), dp(4), dp(20), dp(4))
-            })
-            val chips = LinearLayout(context).apply { setPadding(dp(14), 0, dp(14), 0) }
-            recent.take(12).forEach { url ->
-                chips.addView(TextView(context).apply {
-                    text = Uri.parse(url).host?.removePrefix("www.") ?: url
-                    textSize = 15f; setTextColor(Color.WHITE)
-                    setPadding(dp(14), dp(8), dp(14), dp(8))
-                    background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0xFF2B3440.toInt()) }
-                    setOnClickListener { open(url, desktop = null) }
-                }, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(6), 0, dp(6), 0) })
-            }
-            box.addView(HorizontalScrollView(context).apply { addView(chips) })
-        }
-        home = ScrollView(context).apply { addView(box) }
+        home = HomeScreen(context, HomeLayout.visible(context, homeApps()),
+            onSearch = { setChromeMode(false); startAddressEdit() },
+            onMic = { notice("Input suara sedang disiapkan") },
+            onSettings = { openSettings() },
+            nowPlaying = nowPlayingDock())
         content.addView(home, LayoutParams(-1, -1))
+        setChromeMode(true)
+    }
+
+    /** Semua ikon yang bisa tampil di layar utama (bawaan + situs dari Tambah Aplikasi). */
+    private fun homeApps(): List<HomeApp> = listOf(
+        HomeApp("youtube", "YouTube", "▶", 0xFFFF0033.toInt(), 0xFFE0002A.toInt()) { openChannel("https://www.youtube.com") },
+        HomeApp("netflix", "Netflix", "N", 0xFF141414.toInt(), 0xFF000000.toInt(), 0xFFE50914.toInt()) { openNetflix() },
+        HomeApp("tv", "TV", "📺", 0xFFFF8A3D.toInt(), 0xFFE0453A.toInt()) { openTv() },
+        HomeApp("music", "Musik", "🎵", 0xFF7B5CFF.toInt(), 0xFFC04DD8.toInt()) { openMusic() },
+        HomeApp("karaoke", "Karaoke", "🎤", 0xFFFF5FA2.toInt(), 0xFFFF8D5C.toInt()) { openChannel("https://www.youtube.com/results?search_query=karaoke+lirik") },
+        HomeApp("gallery", "Galeri", "🖼", 0xFF3DD6C6.toInt(), 0xFF2E8BEA.toInt()) { openGallery() },
+        HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt()) { showChrome("https://www.google.com") },
+        HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
+        HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFolder(MediaQueries.storageRoot) },
+    ) + WebApps.load(context).map { a ->
+        HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt()) { openWebApp(a) }
+    } + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
+
+    private fun nowPlayingDock(): View? {
+        val c = MusicControl.current()
+        val title = c?.currentMediaItem?.mediaMetadata?.title ?: Resume.title(context) ?: return null
+        return LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(6), dp(10), dp(6))
+            background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(0x66000000) }
+            addView(TextView(context).apply {
+                text = "${if (c?.isPlaying == true) "Sedang diputar" else "Lanjutkan"}\n$title"; textSize = 15f; setTextColor(Color.WHITE)
+                maxLines = 2; setPadding(0, 0, dp(12), 0)
+                setOnClickListener { openMusic() }
+            }, LinearLayout.LayoutParams(dp(260), -2))
+            fun b(s: String, act: (androidx.media3.session.MediaController) -> Unit) = addView(TextView(context).apply {
+                text = s; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                setOnClickListener { MusicControl.with(context) { m -> act(m) } }
+            }, LinearLayout.LayoutParams(dp(52), dp(52)))
+            b("⏮") { it.seekToPrevious() }
+            b("⏯") { m -> if (m.isPlaying) m.pause() else if (m.mediaItemCount == 0) MusicControl.playId(context, MusicLibrary.RESUME) else m.play() }
+            b("⏭") { it.seekToNext() }
+        }
+    }
+
+    private fun openSettings() {
+        if (driving) { notice("Setelan bisa dibuka saat mobil berhenti"); return }
+        showPanel(SettingsPanel(context, allApps = { homeApps() }, onPickWallpaper = { pickWallpaper() }, onReport = {
+            notice("Membuat laporan…")
+            Thread {
+                val r = try { "Laporan tersimpan: Download/" + Report.save(context) } catch (t: Throwable) { "Gagal: ${t.message}" }
+                post { notice(r) }
+            }.start()
+        }))
+    }
+
+    private fun pickWallpaper() {
+        if (!hasMediaPermission()) return
+        val panel = ListPanel(context, "🖼  Pilih wallpaper", grid = true) { e ->
+            notice("Memasang wallpaper…")
+            Thread {
+                val ok = try {
+                    val target = 1600
+                    val bmp = if (e.file != null) decodeSampled(e.file.absolutePath, target)
+                        else context.contentResolver.loadThumbnail(e.uri, android.util.Size(target, target), null)
+                    bmp != null && HomeTheme.customWallFile(context).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                } catch (_: Throwable) { false }
+                post {
+                    if (ok) { HomeTheme.prefs(context).edit().putString("wall", "galeri").putString("theme", if (HomeTheme.mode(context) == HomeTheme.DARK) HomeTheme.AUTO else HomeTheme.mode(context)).apply(); popPanel(); (panels.lastOrNull() as? SettingsPanel)?.refresh(); notice("Wallpaper terpasang") }
+                    else notice("Foto ini tidak bisa dipakai")
+                }
+            }.start()
+        }
+        showPanel(panel)
+        MediaQueries.load(context, setOf(Entry.Kind.IMAGE)) { panel.show(it, "Belum ada foto") }
     }
 
     // ---------------- File, Galeri, Media ----------------
@@ -302,6 +319,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         panels.lastOrNull()?.visibility = GONE
         panels += v
         content.addView(v, LayoutParams(-1, -1))
+        if (v !is ChromePanel) setChromeMode(false)
     }
 
     private fun popPanel(): Boolean {
@@ -312,7 +330,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
-        if (prev != null) prev.visibility = VISIBLE else showHome()
+        if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel) } else showHome()
         return true
     }
 
@@ -392,6 +410,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "music" -> openMusic()
         "tv" -> openTv()
         "gallery" -> openGallery()
+        "settings" -> openSettings()
         else -> {}
     }
 
@@ -442,6 +461,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (desktop != null && desktop != desktopMode) setDesktop(desktop, reload = false)
         home?.let { content.removeView(it) }
         home = null
+        setChromeMode(false)
         w.visibility = VISIBLE
         w.onResume()
         w.loadUrl(url)
@@ -657,6 +677,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (customView != null) { exitFullscreen(); return true }
         if (keyboard.visibility == VISIBLE) { hideKeyboard(); return true }
         if ((panels.lastOrNull() as? MusicPanel)?.back() == true) return true
+        if ((panels.lastOrNull() as? SettingsPanel)?.back() == true) return true
         if (panels.isNotEmpty()) return popPanel()
         gecko?.let { g ->
             if (g.visibility == VISIBLE) { if (g.canGoBack) g.goBack() else showHome(); return true }
@@ -700,6 +721,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (editingAddress) {
             editingAddress = false
             addressText.text = web?.url ?: "Cari atau ketik alamat"
+            if (home != null && panels.isEmpty()) setChromeMode(true)
         }
     }
 
@@ -716,6 +738,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                     hideKeyboard()
                     if (tv) { tvPanel?.add(q); return }
                     if (app) { appsPanel?.add(q); return }
+                    homeApps().firstOrNull { it.id != "add" && it.label.equals(q, ignoreCase = true) }?.let { it.action(); return }
                     if (q.isNotEmpty()) open(toUrl(q), desktop = null)
                     return
                 }
