@@ -5,7 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for a in arm64 amd64; do
-            echo "== $a"
-            curl -fsSL https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-$a/Packages | awk '/^Package: google-chrome-stable$/{p=1} p&&/^(Version|Filename|Size):/{print} p&&/^$/{exit}'
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          for u in https://www.vidio.com/live https://www.vidio.com/live/204-sctv https://www.vidio.com/live/205-indosiar https://www.vidio.com/live/206-moji https://www.rctiplus.com/tv/rcti https://www.rctiplus.com/tv/mnctv https://www.rctiplus.com/tv/gtv https://www.rctiplus.com/tv/inews https://klik.tvri.go.id https://www.tvri.go.id/live https://klik.tvri.go.id/live/tvri-nasional https://20.detik.com/live/transtv https://20.detik.com/live/trans7 https://www.transtv.co.id/live https://www.trans7.co.id/live https://www.metrotvnews.com/live https://www.kompas.tv/live https://www.cnnindonesia.com/tv/live https://www.tvonenews.com/live https://www.antvklik.com/live https://www.beritasatu.com/tv; do
+            r=$(curl -s -o /tmp/p -A "$UA" -L --max-time 20 -w "%{http_code} %{url_effective}" "$u"); t=$(grep -o "<title>[^<]*" /tmp/p | head -1 | cut -c8-90)
+            echo "$u => $r | $t"
           done
