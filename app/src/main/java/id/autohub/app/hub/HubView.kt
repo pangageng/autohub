@@ -101,7 +101,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private var addingTv = false
 
     private fun openTv() {
-        val p = TvPanel(context, onOpen = { url -> openChannel(url) }, onAdd = {
+        val p = TvPanel(context, onOpen = { url -> playTv(url) }, onAdd = {
             addingTv = true; startAddressEdit(); notice("Ketik alamat siaran (mis. vidio.com/live/...), lalu Enter")
         })
         tvPanel = p
@@ -124,6 +124,30 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun openWebApp(a: WebApp) {
         if (a.chrome) openChannel(a.url) else open(a.url, desktop = null)
     }
+
+    /** TV: buka siaran lalu langsung tampilkan videonya penuh layar (tanpa halaman web di sekitarnya). */
+    fun playTv(url: String) {
+        openChannel(url)
+        val token = Any()
+        tvToken = token
+        var tries = 0
+        val step = object : Runnable {
+            override fun run() {
+                if (tvToken !== token || chromePanel == null) return
+                tries++
+                LinuxSession.evaluate(TV_JS) { r ->
+                    post {
+                        Log.i("AutoHub", "TV coba #$tries: $r")
+                        if (r == "penuh") { chromePanel?.setFull(true); tvToken = null }
+                        else if (tries < 25) postDelayed(this, 3000)
+                        else notice("Siaran belum bisa diputar otomatis. Ketuk videonya, atau masuk akun di situs itu dulu.")
+                    }
+                }
+            }
+        }
+        postDelayed(step, 4000)
+    }
+    private var tvToken: Any? = null
 
     private fun openChannel(url: String) {
         val running = LinuxSession.running
@@ -171,7 +195,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             row.addView(big("⏭") { it.seekToNext() }, LinearLayout.LayoutParams(dp(110), dp(96)).apply { setMargins(dp(12), 0, dp(12), 0) })
             addView(row)
             addView(TextView(context).apply {
-                text = "Daftar lagu lengkap: buka \"AutoHub Musik\" di menu aplikasi Android Auto."
+                text = "Daftar lagu lengkap ada di menu Musik saat mobil berhenti."
                 textSize = 16f; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(dp(16), dp(20), dp(16), 0)
             })
         }
@@ -907,4 +931,19 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         CookieManager.getInstance().flush()
     }
 
+
+    companion object {
+        /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
+        const val TV_JS = """(() => {
+  const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
+  if (!vs.length) return 'tanpa-video';
+  const v = vs.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+  v.muted = false; v.volume = 1;
+  if (v.paused) v.play().catch(() => {});
+  if (v.readyState < 2) return 'tunggu';
+  if (document.fullscreenElement) return 'penuh';
+  v.requestFullscreen().catch(() => {});
+  return 'main';
+})()"""
+    }
 }

@@ -124,6 +124,13 @@ class DiagnosticActivity : Activity() {
                         for (k in 1..4) main.postDelayed({ Log.i(TAG, "uji ketuk #$k"); inj.click(640f, 300f) }, 60_000L + k * 10_000L)
                         main.postDelayed({ Log.i(TAG, "uji gulir"); for (j in 1..10) main.postDelayed({ inj.scroll(0f, 30f) }, j * 30L) }, 120_000L)
                         main.postDelayed({ Log.i(TAG, "LINUX CAR selesai") }, 150_000L)
+                        // Uji TV: siaran langsung harus tampil penuh layar
+                        val tvs = intent.getStringExtra("tv")?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
+                        tvs.forEachIndexed { k, tv ->
+                            main.postDelayed({ Log.i(TAG, "TV uji #$k $tv"); v.playTv(tv) }, 160_000L + k * 70_000L)
+                            main.postDelayed({ grab("diag_tv_$k.png") }, 160_000L + k * 70_000L + 60_000L)
+                        }
+                        if (tvs.isNotEmpty()) main.postDelayed({ Log.i(TAG, "TV selesai") }, 160_000L + tvs.size * 70_000L)
                     }
                 }.start()
             } else v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
@@ -134,6 +141,19 @@ class DiagnosticActivity : Activity() {
             hub = v
             v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
         }
+    }
+
+    private fun grab(name: String) {
+        val r = reader ?: return
+        val img = try { r.acquireLatestImage() } catch (_: Throwable) { null } ?: run { Log.i(TAG, "grab $name kosong"); return }
+        try {
+            val plane = img.planes[0]
+            val bmp = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, img.height, Bitmap.Config.ARGB_8888)
+            bmp.copyPixelsFromBuffer(plane.buffer)
+            val crop = Bitmap.createBitmap(bmp, 0, 0, img.width, img.height)
+            File(getExternalFilesDir(null), name).outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Log.i(TAG, "grab $name")
+        } catch (t: Throwable) { Log.w(TAG, "grab $name: $t") } finally { img.close() }
     }
 
     private var samples = 0

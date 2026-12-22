@@ -132,12 +132,52 @@ object LinuxSession {
         }
     }
 
+    // Anti-macet sentuhan: paling banyak satu geseran yang sedang diproses Chrome. Geseran yang datang
+    // saat Chrome masih sibuk tidak diantrekan, hanya posisi terakhir yang dikirim. Tanpa ini, halaman berat
+    // membuat antrean menumpuk dan sentuhan terasa membeku.
+    private val touchLock = Any()
+    private var moveInFlight = false
+    private var moveSentAt = 0L
+    private var pendingMove: IntArray? = null
+
     /** Sentuhan asli: type = touchStart / touchMove / touchEnd. */
     fun touch(type: String, x: Int, y: Int) {
         val sid = pageSession ?: run { if (type == "touchEnd") tap(x, y); return }
+        if (type == "touchMove") {
+            synchronized(touchLock) {
+                // Jawaban yang tak kunjung datang (mis. tab berganti) tidak boleh mengunci geseran
+                if (moveInFlight && android.os.SystemClock.uptimeMillis() - moveSentAt < 400) { pendingMove = intArrayOf(x, y); return }
+                moveInFlight = true; moveSentAt = android.os.SystemClock.uptimeMillis()
+            }
+            sendTouch(sid, type, x, y) { onMoveDone(sid) }
+            return
+        }
+        synchronized(touchLock) { pendingMove = null }
+        sendTouch(sid, type, x, y, null)
+    }
+
+    private fun onMoveDone(sid: String) {
+        val next = synchronized(touchLock) {
+            val p = pendingMove; pendingMove = null
+            if (p == null) moveInFlight = false else moveSentAt = android.os.SystemClock.uptimeMillis()
+            p
+        } ?: return
+        sendTouch(sid, "touchMove", next[0], next[1]) { onMoveDone(sid) }
+    }
+
+    private fun sendTouch(sid: String, type: String, x: Int, y: Int, done: (() -> Unit)?) {
         val pts = org.json.JSONArray()
         if (type != "touchEnd") pts.put(org.json.JSONObject().put("x", x).put("y", y).put("radiusX", 6).put("radiusY", 6).put("force", 1))
-        cdp("Input.dispatchTouchEvent", org.json.JSONObject().put("type", type).put("touchPoints", pts), sid)
+        cdp("Input.dispatchTouchEvent", org.json.JSONObject().put("type", type).put("touchPoints", pts), sid,
+            if (done != null) { _ -> done() } else null)
+    }
+
+    /** Jalankan JavaScript di tab yang tampil, seolah dipicu sentuhan pengguna (boleh layar penuh). */
+    fun evaluate(js: String, cb: (String?) -> Unit) {
+        val sid = pageSession ?: run { cb("belum-tersambung"); return }
+        cdp("Runtime.evaluate", org.json.JSONObject().put("expression", js).put("userGesture", true).put("returnByValue", true), sid) { r ->
+            cb(r?.optJSONObject("result")?.opt("value")?.toString() ?: "galat")
+        }
     }
 
     /** Buka alamat di tab yang sedang tampil (tanpa tab baru). */

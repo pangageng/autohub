@@ -104,15 +104,14 @@
             </intent-filter>
         </service>
 
-        <!-- Musik: tampil sebagai aplikasi musik di Android Auto (aman saat berkendara) -->
+        <!-- Musik di dalam AutoHub. Sengaja TIDAK didaftarkan sebagai aplikasi musik Android Auto:
+             versi 0.1.48-0.1.51 yang mendaftarkannya membuat Android Auto terputus berulang di mobil. -->
         <service
             android:name=".music.MusicService"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback"
-            android:label="AutoHub Musik">
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
     </application>

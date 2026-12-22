@@ -70,8 +70,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v0.1.${{ github.run_number }}" out/*.apk \
-            --title "AutoHub 0.1.${{ github.run_number }}" \
-            --notes "Build otomatis dari commit ${{ github.sha }}" --prerelease
+            --title "AutoHub 0.1.${{ github.run_number }} (uji otomatis, belum dicek - jangan dipasang)" \
+            --notes "Build uji otomatis dari commit ${{ github.sha }}. Belum dicek. Pakai versi yang judulnya bertanda SIAP PAKAI." --prerelease
 
   diag:
     needs: build
@@ -111,12 +111,14 @@ jobs:
             mkdir -p diag
             adb install -r -g apk/*.apk
             adb logcat -c
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --ez chrome true --es url "http://localhost:8080/drmtest.html?unmute"
-            for i in $(seq 1 100); do sleep 10; if adb logcat -d | grep -q "LINUX CAR selesai"; then break; fi; if adb logcat -d | grep -q "LINUX GAGAL"; then break; fi; done
-            adb logcat -d | grep -E "AutoHubLinux|AutoHubDiag|AndroidRuntime" | grep -v "\[chrome\].*:INFO:" | tail -800 > diag/car-log.txt || true
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --ez chrome true --es url "http://localhost:8080/drmtest.html?unmute" --es tv "https://www.rctiplus.com/tv/rcti,https://www.vidio.com/live/204-sctv"
+            for i in $(seq 1 120); do sleep 10; if adb logcat -d | grep -q "TV selesai"; then break; fi; if adb logcat -d | grep -q "LINUX GAGAL"; then break; fi; done
+            adb logcat -d | grep -E "AutoHubLinux|AutoHubDiag|AutoHub|AndroidRuntime" | grep -v "\[chrome\].*:INFO:" | tail -800 > diag/car-log.txt || true
             adb logcat -d | grep -E "DIAG|AUDIO|uji |CDP|cdp" > diag/car-console.txt || true
             for n in 50 60 70 80 90 100 110; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_$n.png diag/car-$n.png || true; done
             adb pull /sdcard/Android/data/id.autohub.app/files/linux-log.txt diag/linux-install-log.txt || true
+            for k in 0 1; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_tv_$k.png diag/tv-$k.png || true; done
+            adb logcat -d | grep -E "TV |grab " > diag/tv-log.txt || true
             adb shell mkdir -p /sdcard/Music/Uji
             adb push uji-musik/lagu-uji.mp3 /sdcard/Music/Uji/lagu-uji.mp3
             adb push uji-musik/daftar.m3u /sdcard/Music/Uji/daftar.m3u
