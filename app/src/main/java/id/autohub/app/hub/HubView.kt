@@ -103,6 +103,23 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         showPanel(p)
     }
 
+    // ---------------- Tambah Aplikasi ----------------
+
+    private var appsPanel: AppsPanel? = null
+    private var addingApp = false
+
+    private fun openApps() {
+        val p = AppsPanel(context, onAddTyped = {
+            addingApp = true; startAddressEdit(); notice("Ketik alamat situs (mis. poki.com), lalu Enter")
+        }, onChanged = {})
+        appsPanel = p
+        showPanel(p)
+    }
+
+    private fun openWebApp(a: WebApp) {
+        if (a.chrome) openChannel(a.url) else open(a.url, desktop = null)
+    }
+
     private fun openChannel(url: String) {
         val running = LinuxSession.running
         showChrome(url)
@@ -201,7 +218,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
             Tile("🎵  Media", 0xFF2F4F6B.toInt()) { openMedia() },
             Tile("🧪  Tes DRM", 0xFF444B55.toInt()) { open("https://appassets.androidplatform.net/assets/drmtest.html", desktop = null) },
-        )
+        ) + WebApps.load(context).map { a -> Tile("⭐  ${a.name}", 0xFF35506B.toInt()) { openWebApp(a) } } +
+            Tile("➕  Tambah Aplikasi", 0xFF2B3440.toInt()) { openApps() }
         val grid = GridLayout(context).apply {
             columnCount = 4
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -628,6 +646,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun hideKeyboard() {
         keyboard.visibility = GONE
         addingTv = false
+        addingApp = false
         if (editingAddress) {
             editingAddress = false
             addressText.text = web?.url ?: "Cari atau ketik alamat"
@@ -643,9 +662,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 HubKeyboard.Key.Enter -> {
                     val q = addressDraft.toString().trim()
                     val tv = addingTv
-                    addingTv = false
+                    val app = addingApp
                     hideKeyboard()
                     if (tv) { tvPanel?.add(q); return }
+                    if (app) { appsPanel?.add(q); return }
                     if (q.isNotEmpty()) open(toUrl(q), desktop = null)
                     return
                 }
