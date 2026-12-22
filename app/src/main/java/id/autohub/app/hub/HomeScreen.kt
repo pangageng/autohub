@@ -69,13 +69,24 @@ class HomeScreen(
     onMic: () -> Unit,
     onSettings: () -> Unit,
     nowPlaying: View?,
+    micReady: Boolean = false,
 ) : FrameLayout(context) {
+    private val col = LinearLayout(context)
+    private var banner: View? = null
+
+    /** Kartu pemberitahuan (misal pembaruan) di bawah jam, di atas kolom cari. */
+    fun setBanner(v: View?) {
+        banner?.let { col.removeView(it) }
+        banner = v
+        v?.let { col.addView(it, 1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }) }
+    }
+
     init {
         val dark = HomeTheme.isDark(context)
         background = HomeTheme.background(context)
         if (!dark && HomeTheme.wallpaper(context) == "galeri") // gelapkan foto sedikit supaya tulisan terbaca
             addView(View(context).apply { setBackgroundColor(0x55000000) }, LayoutParams(-1, -1))
-        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(32), dp(14), dp(32), dp(12)) }
+        col.apply { orientation = LinearLayout.VERTICAL; setPadding(dp(32), dp(14), dp(32), dp(12)) }
 
         val top = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
         val clockBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -103,7 +114,7 @@ class HomeScreen(
             text = "🔍   Cari aplikasi, lagu, video, situs…"; textSize = 18f; setTextColor(0xCCFFFFFF.toInt())
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        search.addView(TextView(context).apply {
+        if (micReady) search.addView(TextView(context).apply {
             text = "🎤"; textSize = 20f; gravity = Gravity.CENTER
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x40FFFFFF) }
             setOnClickListener { onMic() }

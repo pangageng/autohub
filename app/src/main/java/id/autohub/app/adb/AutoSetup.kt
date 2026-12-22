@@ -83,6 +83,7 @@ object AutoSetup {
             "pm grant $p android.permission.READ_MEDIA_VIDEO",
             "pm grant $p android.permission.READ_MEDIA_AUDIO",
             "appops set $p MANAGE_EXTERNAL_STORAGE allow",
+            "pm grant $p android.permission.WRITE_SECURE_SETTINGS",
         )
         for (c in cmds) try { adb.shell("$c 2>&1") } catch (_: Throwable) {}
         // Izin tampil di atas aplikasi lain: agar mirroring bisa dimulai dari layar mobil

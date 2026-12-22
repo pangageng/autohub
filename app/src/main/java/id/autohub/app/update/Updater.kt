@@ -1,0 +1,153 @@
+package id.autohub.app.update
+
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import android.util.Base64
+import id.autohub.app.adb.AdbManager
+import id.autohub.app.adb.AutoSetup
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/**
+ * Pembaruan dari dalam aplikasi.
+ * - Info versi diambil dari repo publik khusus unduhan (tanpa token di APK).
+ * - Hanya versi yang sudah dipromosikan (lolos uji) yang ada di sana.
+ * - APK dicek: sidik SHA-256, nama paket, versi lebih baru, dan tanda tangan harus sama dengan AutoHub terpasang.
+ * - Dipasang lewat ADB bawaan dengan sumber "Play Store", sama seperti pemasangan awal,
+ *   supaya AutoHub tetap muncul di Android Auto dan data (login) tetap tersimpan.
+ */
+object Updater {
+    const val INFO_URL = "https://github.com/pangageng/autohub-update/releases/latest/download/update.json"
+    private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
+
+    data class Info(val code: Int, val name: String, val notes: String, val apkUrl: String, val sha256: String, val size: Long)
+
+    private fun prefs(c: Context) = c.getSharedPreferences("update", Context.MODE_PRIVATE)
+
+    fun currentCode(c: Context): Int = info(c.packageManager, c.packageName).longVersionCode.toInt()
+    fun currentName(c: Context): String = info(c.packageManager, c.packageName).versionName ?: "?"
+
+    private fun info(pm: PackageManager, pkg: String): PackageInfo =
+        if (Build.VERSION.SDK_INT >= 33) pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()))
+        else @Suppress("DEPRECATION") pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
+
+    private fun parse(s: String): Info? = try {
+        val j = JSONObject(s)
+        Info(j.getInt("versionCode"), j.getString("versionName"), j.optString("notes"), j.getString("apk"),
+            j.getString("sha256").lowercase(), j.optLong("size"))
+    } catch (_: Throwable) { null }
+
+    /** Versi baru yang belum diabaikan pengguna (dari pemeriksaan terakhir), atau null. */
+    fun pending(c: Context): Info? {
+        val i = parse(prefs(c).getString("info", null) ?: return null) ?: return null
+        if (i.code <= currentCode(c) || i.code == prefs(c).getInt("skip", -1)) return null
+        return i
+    }
+
+    fun due(c: Context) = System.currentTimeMillis() - prefs(c).getLong("checked", 0) > CHECK_EVERY_MS
+
+    /** Periksa versi terbaru. Panggil di luar thread utama. */
+    fun check(c: Context): Info? {
+        val text = get(INFO_URL).toString(Charsets.UTF_8)
+        if (parse(text) == null) throw IllegalStateException("Info pembaruan tidak terbaca")
+        prefs(c).edit().putString("info", text).putLong("checked", System.currentTimeMillis()).apply()
+        return pending(c)
+    }
+
+    /** "Nanti": versi ini tidak ditawarkan lagi di layar utama (masih bisa dari Setelan). */
+    fun skip(c: Context, i: Info) = prefs(c).edit().putInt("skip", i.code).apply()
+
+    private fun open(url: String): HttpURLConnection {
+        var u = url
+        repeat(6) {
+            val con = (URL(u).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000; readTimeout = 30_000; instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "AutoHub-updater")
+            }
+            val code = con.responseCode
+            if (code in 300..399) { u = URL(URL(u), con.getHeaderField("Location")).toString(); con.disconnect(); return@repeat }
+            if (code != 200) { con.disconnect(); throw IllegalStateException("Server menjawab $code") }
+            return con
+        }
+        throw IllegalStateException("Terlalu banyak pengalihan")
+    }
+
+    private fun get(url: String): ByteArray = open(url).let { con -> con.inputStream.use { it.readBytes() }.also { con.disconnect() } }
+
+    /** Unduh lalu periksa APK. Mengembalikan file yang siap dipasang. */
+    fun download(c: Context, i: Info, progress: (Int) -> Unit): File {
+        val dir = c.getExternalFilesDir(null) ?: throw IllegalStateException("Penyimpanan tidak tersedia")
+        val apk = File(dir, "update.apk")
+        val md = MessageDigest.getInstance("SHA-256")
+        val con = open(i.apkUrl)
+        val total = if (con.contentLengthLong > 0) con.contentLengthLong else i.size
+        con.inputStream.use { input ->
+            apk.outputStream().use { out ->
+                val buf = ByteArray(64 * 1024); var got = 0L; var last = -1
+                while (true) {
+                    val n = input.read(buf); if (n < 0) break
+                    out.write(buf, 0, n); md.update(buf, 0, n); got += n
+                    if (total > 0) { val p = (got * 100 / total).toInt(); if (p != last) { last = p; progress(p) } }
+                }
+            }
+        }
+        con.disconnect()
+        val sum = md.digest().joinToString("") { "%02x".format(it) }
+        if (sum != i.sha256) { apk.delete(); throw SecurityException("File unduhan rusak atau tidak cocok, dibatalkan") }
+        verify(c, apk, i)
+        return apk
+    }
+
+    private fun verify(c: Context, apk: File, i: Info) {
+        val pm = c.packageManager
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES
+        val arch = (if (Build.VERSION.SDK_INT >= 33) pm.getPackageArchiveInfo(apk.path, PackageManager.PackageInfoFlags.of(flags.toLong()))
+            else @Suppress("DEPRECATION") pm.getPackageArchiveInfo(apk.path, flags))
+            ?: run { apk.delete(); throw SecurityException("File bukan aplikasi yang sah") }
+        fun signers(p: PackageInfo) = p.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet() ?: emptySet()
+        val mine = signers(info(pm, c.packageName))
+        when {
+            arch.packageName != c.packageName -> SecurityException("Bukan AutoHub")
+            arch.longVersionCode.toInt() != i.code || i.code <= currentCode(c) -> SecurityException("Versi tidak lebih baru")
+            mine.isEmpty() || signers(arch) != mine -> SecurityException("Tanda tangan tidak cocok dengan AutoHub terpasang")
+            else -> null
+        }?.let { apk.delete(); throw it }
+    }
+
+    /**
+     * Pasang lewat ADB bawaan (sumber "Play Store"). AutoHub tertutup sebentar lalu terbuka lagi di HP.
+     * Kalau Wireless debugging mati, coba nyalakan sendiri (butuh izin dari pemasangan awal) dan HP harus tersambung Wi-Fi.
+     */
+    fun install(c: Context, apk: File) {
+        val adb = try { AdbManager.connect(c) } catch (e: Throwable) {
+            if (!enableWirelessDebugging(c)) throw e
+            Thread.sleep(3000)
+            AdbManager.connect(c)
+        }
+        AutoSetup.applyTweaks(c, adb)
+        val p = c.packageName
+        val tmp = "/data/local/tmp/autohub_update.apk"
+        val script = """
+            LOG=/data/local/tmp/autohub_update.log
+            echo "mulai ${'$'}(date)" > ${'$'}LOG
+            cp '${apk.absolutePath}' $tmp >> ${'$'}LOG 2>&1
+            pm install -r -i ${AutoSetup.PLAY_STORE} --user 0 $tmp >> ${'$'}LOG 2>&1
+            rm -f $tmp '${apk.absolutePath}'
+            sleep 1; am start -n $p/.setup.MainActivity >> ${'$'}LOG 2>&1
+            echo "selesai" >> ${'$'}LOG
+        """.trimIndent()
+        val b64 = Base64.encodeToString(script.toByteArray(), Base64.NO_WRAP)
+        adb.shell("echo $b64 | base64 -d > /data/local/tmp/autohub_update.sh && chmod 755 /data/local/tmp/autohub_update.sh")
+        adb.shell("nohup sh /data/local/tmp/autohub_update.sh > /dev/null 2>&1 &")
+    }
+
+    private fun enableWirelessDebugging(c: Context): Boolean = try {
+        Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1); true
+    } catch (_: Throwable) { false }
+}

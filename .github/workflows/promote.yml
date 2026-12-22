@@ -1,0 +1,56 @@
+name: Terbitkan pembaruan (versi lolos uji)
+
+# Dijalankan manual setelah sebuah build uji lolos uji emulator dan dicek.
+# Menyalin APK ke repo publik pangageng/autohub-update, tempat AutoHub memeriksa versi baru.
+# Repo kode ini tetap privat; token hanya disimpan sebagai secret UPDATE_TOKEN, tidak pernah di APK.
+on:
+  workflow_dispatch:
+    inputs:
+      versi:
+        description: "Nomor build, misal 62 untuk v0.1.62"
+        required: true
+      catatan:
+        description: "Ringkasan perubahan untuk pengguna (pisahkan baris dengan \\n)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil APK dari rilis uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ inputs.versi }}
+        run: |
+          gh release download "v0.1.$N" -R "${{ github.repository }}" -p "AutoHub-0.1.$N.apk" -D out
+          ls -la out
+      - name: Tulis update.json
+        env:
+          N: ${{ inputs.versi }}
+          NOTES: ${{ inputs.catatan }}
+        run: |
+          F="out/AutoHub-0.1.$N.apk"
+          python3 - "$F" <<'PY'
+          import hashlib, json, os, sys
+          f = sys.argv[1]; n = int(os.environ["N"])
+          json.dump({
+            "versionCode": n,
+            "versionName": f"0.1.{n}",
+            "notes": os.environ["NOTES"].replace("\\n", "\n"),
+            "apk": f"https://github.com/pangageng/autohub-update/releases/download/v0.1.{n}/AutoHub-0.1.{n}.apk",
+            "sha256": hashlib.sha256(open(f, "rb").read()).hexdigest(),
+            "size": os.path.getsize(f),
+          }, open("out/update.json", "w"), ensure_ascii=False, indent=1)
+          PY
+          cat out/update.json
+      - name: Terbitkan di repo unduhan publik
+        env:
+          GH_TOKEN: ${{ secrets.UPDATE_TOKEN }}
+          N: ${{ inputs.versi }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "Secret UPDATE_TOKEN belum diisi"; exit 1; fi
+          gh release create "v0.1.$N" out/* -R pangageng/autohub-update \
+            --title "AutoHub 0.1.$N" --notes "$(python3 -c 'import json;print(json.load(open("out/update.json"))["notes"])')" --latest

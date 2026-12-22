@@ -1,5 +1,6 @@
 package id.autohub.app.hub
 
+import id.autohub.app.update.Updater
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -48,6 +49,7 @@ class SettingsPanel(
     private val allApps: () -> List<HomeApp>,
     private val onPickWallpaper: () -> Unit,
     private val onReport: () -> Unit,
+    private val onCheckUpdate: () -> Unit = {},
 ) : LinearLayout(context) {
     private val body = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(40)) }
     private var page = "utama"
@@ -81,13 +83,15 @@ class SettingsPanel(
         }
         section("Layar utama")
         row("☰  Atur urutan dan ikon yang tampil  ›") { page = "ikon"; render() }
-        section("Chrome komputer (Netflix, YouTube, TV)")
+        section("Chrome komputer (Netflix, TV, Chrome)")
         val chrome = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
         choices(listOf("sentuh" to "👆 Sentuh langsung", "mouse" to "🖱 Mouse"), if (chrome.getBoolean("mouse", false)) "mouse" else "sentuh") {
             chrome.edit().putBoolean("mouse", it == "mouse").apply(); render()
         }
         section("Bantuan")
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
+        section("Tentang")
+        row("⬆️  Periksa pembaruan  ·  versi sekarang ${Updater.currentName(context)}") { onCheckUpdate() }
     }
 
     private fun renderIcons() {

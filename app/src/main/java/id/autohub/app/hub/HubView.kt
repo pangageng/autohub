@@ -36,6 +36,7 @@ import id.autohub.app.music.MusicLibrary
 import id.autohub.app.music.MusicPanel
 import id.autohub.app.music.Resume
 import id.autohub.app.diag.Report
+import id.autohub.app.update.Updater
 import id.autohub.app.linux.LinuxSession
 import androidx.webkit.WebViewFeature
 
@@ -237,6 +238,36 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             nowPlaying = nowPlayingDock())
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
+        offerUpdate()
+    }
+
+    /** Tawarkan versi baru di layar utama (diperiksa paling sering tiap 6 jam, tanpa memasang sendiri). */
+    private fun offerUpdate(force: Boolean = false) {
+        val shown = home ?: return
+        Updater.pending(context)?.let { shown.setBanner(updateCard(it, shown)); return }
+        if (!force && !Updater.due(context)) return
+        Thread {
+            val r = try { Result.success(Updater.check(context)) } catch (e: Throwable) { Result.failure(e) }
+            post {
+                val i = r.getOrNull()
+                if (i != null && home === shown) shown.setBanner(updateCard(i, shown))
+                if (force) notice(when {
+                    r.isFailure -> "Tidak bisa memeriksa pembaruan. Periksa koneksi internet."
+                    i == null -> "AutoHub sudah versi terbaru (${Updater.currentName(context)})"
+                    else -> "Versi ${i.name} tersedia, lihat di layar utama"
+                })
+            }
+        }.start()
+    }
+
+    private fun updateCard(i: Updater.Info, shown: HomeScreen) =
+        UpdateCard(context, i, isDriving = { driving }, onDismiss = { shown.setBanner(null) })
+
+    /** Dari Setelan: periksa sekarang, termasuk versi yang tadi dipilih "Nanti". */
+    private fun checkUpdateNow() {
+        context.getSharedPreferences("update", Context.MODE_PRIVATE).edit().remove("skip").apply()
+        showHome()
+        offerUpdate(force = true)
     }
 
     /** Semua ikon yang bisa tampil di layar utama (bawaan + situs dari Tambah Aplikasi). */
@@ -277,7 +308,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun openSettings() {
         if (driving) { notice("Setelan bisa dibuka saat mobil berhenti"); return }
-        showPanel(SettingsPanel(context, allApps = { homeApps() }, onPickWallpaper = { pickWallpaper() }, onReport = {
+        showPanel(SettingsPanel(context, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onReport = {
             notice("Membuat laporan…")
             Thread {
                 val r = try { "Laporan tersimpan: Download/" + Report.save(context) } catch (t: Throwable) { "Gagal: ${t.message}" }
