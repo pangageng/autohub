@@ -12,6 +12,8 @@
 const T0 = Date.now();
 if (location.search.indexOf('unmute') >= 0) { const vv = document.getElementById('v'); vv.muted = false; vv.volume = 1; }
 document.addEventListener('click', e => log('KLIK ' + e.clientX + ',' + e.clientY));
+document.addEventListener('touchstart', e => log('SENTUH ' + Math.round(e.touches[0].clientX) + ',' + Math.round(e.touches[0].clientY)), {passive:true});
+let lastS = 0; window.addEventListener('scroll', () => { if (Math.abs(scrollY - lastS) > 40) { lastS = scrollY; log('GULIR ' + Math.round(scrollY)); } });
 document.addEventListener('wheel', e => log('RODA ' + e.deltaY), {passive:true});
 function log(m){ console.log('DIAG ' + m); document.getElementById('log').textContent += m + '\n'; }
 function res(m){ console.log('DIAG RESULT ' + m); document.getElementById('res').textContent = m; }

@@ -42,10 +42,13 @@ object LinuxSession {
         File(rt.tmp, "fb").mkdirs()
         File(rt.tmp, "fb/Xvfb_screen0").delete()
         File(rt.tmp, "xdg").mkdirs()
+        // Jembatan kendali Chrome (sentuhan asli, navigasi) lewat pipa, bukan port jaringan
+        File(rt.rootfs, "root/.autohub").mkdirs()
+        ctx.assets.open("cdp_relay.py").use { i -> File(rt.rootfs, "root/.autohub/cdp_relay.py").outputStream().use { i.copyTo(it) } }
         val script = """
             export DISPLAY=:1 PULSE_SERVER=unix:/tmp/pulse.sock XDG_RUNTIME_DIR=/tmp/xdg
             rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 /tmp/pulse.sock
-            Xvfb :1 -screen 0 ${w}x${h}x24 -fbdir /tmp/fb -nolisten tcp -ac &
+            Xvfb :1 -screen 0 ${w}x${h}x24 -fbdir /tmp/fb -nolisten tcp -ac -nocursor &
             for i in $(seq 1 20); do [ -e /tmp/.X11-unix/X1 ] && break; sleep 0.5; done
             pulseaudio --daemonize=no --exit-idle-time=-1 -n --disable-shm=yes --log-level=error \
               --load="module-native-protocol-unix socket=/tmp/pulse.sock auth-anonymous=1" \
@@ -54,27 +57,95 @@ object LinuxSession {
             for i in $(seq 1 20); do pactl info >/dev/null 2>&1 && break; sleep 0.5; done
             pactl set-default-sink out || true
             echo "SESI SIAP"
-            exec /opt/google/chrome/chrome ${LinuxRuntime.CHROME_FLAGS} --window-size=$w,$h --window-position=0,0 \
-                --user-data-dir=/root/chrome-profile ${quote(url)}
+            exec python3 -u /root/.autohub/cdp_relay.py ${LinuxRuntime.CHROME_FLAGS} --touch-events=enabled \
+                --window-size=$w,$h --window-position=0,0 --user-data-dir=/root/chrome-profile ${quote(url)}
         """.trimIndent()
         val p = rt.start(script)
         main = p
+        cdpOut = OutputStreamWriter(p.outputStream)
         Thread {
             try {
                 p.inputStream.bufferedReader().forEachLine { line ->
-                    if (line.contains("SESI SIAP")) { ready = true; onStatus?.invoke("Chrome dimulai…") }
-                    if (line.contains("CONSOLE") || !line.contains(":INFO:")) Log.i(TAG, "[chrome] $line")
+                    when {
+                        line.startsWith("{") -> onCdp(line)
+                        line.contains("SESI SIAP") -> { ready = true; onStatus?.invoke("Chrome dimulai…") }
+                        line.contains("CDP SIAP") -> Thread { Thread.sleep(1500); attachPage() }.start()
+                        line.contains("CONSOLE") || !line.contains(":INFO:") -> Log.i(TAG, "[chrome] $line")
+                    }
                 }
             } catch (_: Throwable) {}
             Log.i(TAG, "sesi Chrome berhenti")
-            ready = false
+            ready = false; pageSession = null
         }.start()
         startInput(rt)
         startAudio(rt)
     }
 
+    // ---------------- kendali Chrome (DevTools lewat pipa) ----------------
+
+    private var cdpOut: OutputStreamWriter? = null
+    private val cdpQueue = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val nextId = java.util.concurrent.atomic.AtomicInteger(1)
+    private val pending = java.util.concurrent.ConcurrentHashMap<Int, (org.json.JSONObject?) -> Unit>()
+    @Volatile private var pageSession: String? = null
+    @Volatile private var pageTarget: String? = null
+
+    private fun cdp(method: String, params: org.json.JSONObject = org.json.JSONObject(), session: String? = null,
+                    cb: ((org.json.JSONObject?) -> Unit)? = null) {
+        val w = cdpOut ?: return
+        val id = nextId.getAndIncrement()
+        if (cb != null) pending[id] = cb
+        val msg = org.json.JSONObject().put("id", id).put("method", method).put("params", params)
+        if (session != null) msg.put("sessionId", session)
+        cdpQueue.execute { try { w.write(msg.toString() + "\n"); w.flush() } catch (t: Throwable) { Log.w(TAG, "cdp: $t") } }
+    }
+
+    private fun onCdp(line: String) {
+        try {
+            val j = org.json.JSONObject(line)
+            if (j.has("id")) {
+                pending.remove(j.getInt("id"))?.invoke(j.optJSONObject("result"))
+                j.optJSONObject("error")?.let { Log.w(TAG, "cdp galat: $it") }
+            } else when (j.optString("method")) {
+                "Target.targetCreated", "Target.targetDestroyed" -> attachPage()
+            }
+        } catch (_: Throwable) {}
+    }
+
+    /** Sambungkan ke tab yang tampil, lalu aktifkan sentuhan seperti layar HP. */
+    private fun attachPage() {
+        cdp("Target.setDiscoverTargets", org.json.JSONObject().put("discover", true))
+        cdp("Target.getTargets") { r ->
+            val infos = r?.optJSONArray("targetInfos") ?: return@cdp
+            var target: String? = null
+            for (i in 0 until infos.length()) {
+                val t = infos.getJSONObject(i)
+                if (t.optString("type") == "page") { target = t.getString("targetId"); break }
+            }
+            if (target == null || target == pageTarget) return@cdp
+            cdp("Target.attachToTarget", org.json.JSONObject().put("targetId", target).put("flatten", true)) { a ->
+                val sid = a?.optString("sessionId") ?: return@cdp
+                pageTarget = target; pageSession = sid
+                cdp("Emulation.setTouchEmulationEnabled", org.json.JSONObject().put("enabled", true).put("maxTouchPoints", 5), sid)
+                Log.i(TAG, "CDP tersambung ke tab $target")
+            }
+        }
+    }
+
+    /** Sentuhan asli: type = touchStart / touchMove / touchEnd. */
+    fun touch(type: String, x: Int, y: Int) {
+        val sid = pageSession ?: run { if (type == "touchEnd") tap(x, y); return }
+        val pts = org.json.JSONArray()
+        if (type != "touchEnd") pts.put(org.json.JSONObject().put("x", x).put("y", y).put("radiusX", 6).put("radiusY", 6).put("force", 1))
+        cdp("Input.dispatchTouchEvent", org.json.JSONObject().put("type", type).put("touchPoints", pts), sid)
+    }
+
     /** Buka alamat di tab yang sedang tampil (tanpa tab baru). */
-    fun navigate(url: String) { send("key ctrl+l"); send("type --delay 5 -- ${quote(url)}"); send("key Return") }
+    fun navigate(url: String) {
+        val sid = pageSession
+        if (sid != null) cdp("Page.navigate", org.json.JSONObject().put("url", url), sid)
+        else { send("key ctrl+l"); send("type --delay 5 -- ${quote(url)}"); send("key Return") }
+    }
 
     /** Chrome dihentikan paksa saat sesi selesai; tandai "keluar normal" agar tidak memulihkan tab lama. */
     private fun markCleanExit(rt: LinuxRuntime) {
@@ -171,6 +242,7 @@ object LinuxSession {
     fun stop() {
         listOf(audio, input, main).forEach { try { it?.destroy() } catch (_: Throwable) {} }
         audio = null; input = null; main = null; inputWriter = null; ready = false
+        cdpOut = null; pageSession = null; pageTarget = null; pending.clear()
     }
 
     private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"

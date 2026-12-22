@@ -98,11 +98,45 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
 
     init { setBackgroundColor(android.graphics.Color.BLACK) }
 
+    // Kursor buatan untuk mode mouse (kursor asli Linux disembunyikan)
+    var showCursor = false
+        set(v) { field = v; invalidate() }
+    private var curX = -1f; private var curY = -1f
+    private val cursorPath = android.graphics.Path()
+    private val cursorFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+    private val cursorEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 2f }
+
+    fun moveCursorBy(dx: Float, dy: Float) {
+        if (curX < 0) { curX = width / 2f; curY = height / 2f }
+        curX = (curX + dx * 1.4f).coerceIn(0f, width - 1f)
+        curY = (curY + dy * 1.4f).coerceIn(0f, height - 1f)
+        invalidate()
+    }
+
+    fun cursorFrame(): Pair<Int, Int> {
+        if (curX < 0) { curX = width / 2f; curY = height / 2f }
+        return toFrame(curX, curY)
+    }
+
     override fun onDraw(canvas: Canvas) {
         val b = bitmap ?: return
         src.set(0, 0, frameWidth, frameHeight)
         layoutDst()
         canvas.drawBitmap(b, src, dst, paint)
+        if (showCursor) {
+            if (curX < 0) { curX = width / 2f; curY = height / 2f }
+            val k = resources.displayMetrics.density * 1.6f
+            cursorPath.reset()
+            cursorPath.moveTo(curX, curY)
+            cursorPath.lineTo(curX, curY + 18 * k)
+            cursorPath.lineTo(curX + 5 * k, curY + 14 * k)
+            cursorPath.lineTo(curX + 9 * k, curY + 22 * k)
+            cursorPath.lineTo(curX + 12 * k, curY + 20 * k)
+            cursorPath.lineTo(curX + 8 * k, curY + 13 * k)
+            cursorPath.lineTo(curX + 14 * k, curY + 13 * k)
+            cursorPath.close()
+            canvas.drawPath(cursorPath, cursorFill); canvas.drawPath(cursorPath, cursorEdge)
+        }
     }
 
     /** Salinan gambar saat ini (warna sudah benar), untuk diagnosa. */

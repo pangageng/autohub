@@ -26,6 +26,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private val holder = FrameLayout(context)
     private val prefs = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
     private var scaleBtn: TextView? = null
+    private var modeBtn: TextView? = null
+    private var mouseMode = prefs.getBoolean("mouse", false)
     private val status = TextView(context).apply {
         setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; setPadding(dp(24), dp(24), dp(24), dp(24))
     }
@@ -57,6 +59,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(btn("✕ Tab") { LinuxSession.key("ctrl+w") })
             addView(btn("⛶ Layar penuh") { setFull(true) })
             addView(btn("Ukuran: ${scaleNow().label}") { scaleBtn?.let { cycleScale(it) } }.also { scaleBtn = it })
+            addView(btn(modeLabel()) { modeBtn?.let { toggleMode(it) } }.also { modeBtn = it })
             addView(btn("⌨ Ketik") { onKeyboard() })
         }
         addView(bar, LayoutParams(-1, dp(44)))
@@ -113,6 +116,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         val f = FrameView(context, LinuxSession.frameFile(context))
         f.setOnTouchListener(touch)
         f.scale = scaleNow()
+        f.showCursor = mouseMode
         holder.addView(f, 0, FrameLayout.LayoutParams(-1, -1))
         frame = f
         f.start()
@@ -128,24 +132,48 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         }, 500)
     }
 
-    // Ketuk = klik; geser = gulir (roda tetikus)
+    /** Mode sentuh (bawaan): yang diklik = titik di ujung jari, geser = gulir halus seperti HP.
+     *  Mode mouse (ala Velvet): geser = gerakkan kursor, ketuk = klik di kursor. */
+
+    private fun toggleMode(label: TextView) {
+        mouseMode = !mouseMode
+        prefs.edit().putBoolean("mouse", mouseMode).apply()
+        label.text = modeLabel()
+        frame?.showCursor = mouseMode
+    }
+    private fun modeLabel() = if (mouseMode) "🖱 Mouse" else "👆 Sentuh"
+
     private val touch = object : OnTouchListener {
-        var downX = 0f; var downY = 0f; var lastY = 0f; var moved = false; var acc = 0f
+        var downX = 0f; var downY = 0f; var lastX = 0f; var lastY = 0f; var moved = false; var lastMoveAt = 0L
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouch(v: View, e: MotionEvent): Boolean {
             val f = frame ?: return false
+            if (mouseMode) return mouse(f, e)
+            val (x, y) = f.toFrame(e.x, e.y)
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; lastY = e.y; moved = false; acc = 0f }
+                MotionEvent.ACTION_DOWN -> LinuxSession.touch("touchStart", x, y)
                 MotionEvent.ACTION_MOVE -> {
-                    if (abs(e.y - downY) > dp(12) || abs(e.x - downX) > dp(12)) moved = true
+                    val now = System.currentTimeMillis()
+                    if (now - lastMoveAt >= 16) { lastMoveAt = now; LinuxSession.touch("touchMove", x, y) }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> LinuxSession.touch("touchEnd", x, y)
+            }
+            return true
+        }
+
+        fun mouse(f: FrameView, e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; lastX = e.x; lastY = e.y; moved = false }
+                MotionEvent.ACTION_MOVE -> {
+                    if (abs(e.x - downX) > dp(10) || abs(e.y - downY) > dp(10)) moved = true
                     if (moved) {
-                        acc += lastY - e.y; lastY = e.y
-                        val step = dp(40).toFloat()
-                        val n = (acc / step).toInt()
-                        if (n != 0) { LinuxSession.wheel(n); acc -= n * step }
+                        f.moveCursorBy(e.x - lastX, e.y - lastY)
+                        lastX = e.x; lastY = e.y
+                        val (cx, cy) = f.cursorFrame()
+                        LinuxSession.move(cx, cy)
                     }
                 }
-                MotionEvent.ACTION_UP -> if (!moved) { val (x, y) = f.toFrame(e.x, e.y); LinuxSession.tap(x, y) }
+                MotionEvent.ACTION_UP -> if (!moved) { val (cx, cy) = f.cursorFrame(); LinuxSession.tap(cx, cy) }
             }
             return true
         }

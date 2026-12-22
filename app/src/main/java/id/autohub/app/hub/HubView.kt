@@ -90,6 +90,25 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         setChromeMode(true)
     }
 
+    // ---------------- TV ----------------
+
+    private var tvPanel: TvPanel? = null
+    private var addingTv = false
+
+    private fun openTv() {
+        val p = TvPanel(context, onOpen = { url -> openChannel(url) }, onAdd = {
+            addingTv = true; startAddressEdit(); notice("Ketik alamat siaran (mis. vidio.com/live/...), lalu Enter")
+        })
+        tvPanel = p
+        showPanel(p)
+    }
+
+    private fun openChannel(url: String) {
+        val running = LinuxSession.running
+        showChrome(url)
+        if (running) LinuxSession.navigate(url)
+    }
+
     private fun setChromeMode(on: Boolean) {
         topBar.visibility = if (on) GONE else VISIBLE
         (content.layoutParams as LayoutParams).topMargin = if (on) 0 else dp(52)
@@ -176,6 +195,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             Tile("G  Google", 0xFF2D6BE0.toInt()) { open("https://www.google.com", desktop = null) },
             Tile("🌐  Browser", 0xFF3A4656.toInt()) { startAddressEdit() },
             Tile("🖥  Chrome komputer", 0xFF1F5FA8.toInt()) { showChrome("https://www.google.com") },
+            Tile("📺  TV", 0xFF7A3B1F.toInt()) { openTv() },
             Tile("📱  Mirroring", 0xFF2F7A5B.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
             Tile("📁  File", 0xFF6B5B2F.toInt()) { openFolder(MediaQueries.storageRoot) },
             Tile("🖼  Galeri", 0xFF5B2F6B.toInt()) { openGallery() },
@@ -607,6 +627,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun hideKeyboard() {
         keyboard.visibility = GONE
+        addingTv = false
         if (editingAddress) {
             editingAddress = false
             addressText.text = web?.url ?: "Cari atau ketik alamat"
@@ -621,7 +642,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 HubKeyboard.Key.Backspace -> if (addressDraft.isNotEmpty()) addressDraft.setLength(addressDraft.length - 1)
                 HubKeyboard.Key.Enter -> {
                     val q = addressDraft.toString().trim()
+                    val tv = addingTv
+                    addingTv = false
                     hideKeyboard()
+                    if (tv) { tvPanel?.add(q); return }
                     if (q.isNotEmpty()) open(toUrl(q), desktop = null)
                     return
                 }
