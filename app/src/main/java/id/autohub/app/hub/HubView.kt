@@ -34,6 +34,7 @@ import id.autohub.app.linux.ChromePanel
 import id.autohub.app.music.MusicControl
 import id.autohub.app.music.MusicLibrary
 import id.autohub.app.music.MusicPanel
+import id.autohub.app.music.Resume
 import id.autohub.app.linux.LinuxSession
 import androidx.webkit.WebViewFeature
 
@@ -260,7 +261,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         }
         val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         box.addView(grid)
-        id.autohub.app.music.Resume.title(context)?.let { t ->
+        Resume.title(context)?.let { t ->
             box.addView(TextView(context).apply {
                 text = "▶  Lanjutkan musik: $t"; textSize = 17f; setTextColor(Color.WHITE)
                 setPadding(dp(18), dp(12), dp(18), dp(12))
