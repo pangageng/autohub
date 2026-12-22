@@ -90,6 +90,20 @@ class LinuxRuntime(private val context: Context) {
         File(rootfs, "etc/apt/apt.conf.d/99autohub").writeText(
             "APT::Sandbox::User \"root\";\nAcquire::Retries \"3\";\nDpkg::Use-Pty \"0\";\n")
         File(rootfs, "root").mkdirs()
+        // Kebijakan Chrome: kotak izin/simpan sandi/terjemah adalah bagian Chrome (bukan halaman), sentuhan tidak sampai ke sana.
+        // Supaya pengguna tidak terjebak, kotak-kotak itu dimatikan dari awal (notifikasi dan lokasi otomatis ditolak).
+        File(rootfs, "etc/opt/chrome/policies/managed").mkdirs()
+        File(rootfs, "etc/opt/chrome/policies/managed/autohub.json").writeText("""{
+          "DefaultNotificationsSetting": 2,
+          "DefaultGeolocationSetting": 2,
+          "PasswordManagerEnabled": false,
+          "AutofillAddressEnabled": false,
+          "AutofillCreditCardEnabled": false,
+          "TranslateEnabled": false,
+          "PromptForDownloadLocation": false,
+          "BrowserSignin": 0,
+          "PromotionalTabsEnabled": false
+        }""")
     }
 
     /** Jalankan skrip sh di Linux, tunggu selesai, keluaran masuk ke log. */
@@ -206,7 +220,7 @@ class LinuxRuntime(private val context: Context) {
             "--disable-features=NetworkServiceSandbox,AudioServiceOutOfProcess,MediaRouter,GlobalMediaControls,HardwareMediaKeyHandling,VaapiVideoDecoder,Translate,TranslateUI",
             "--autoplay-policy=no-user-gesture-required",
             "--enable-logging=stderr", "--v=0", "--start-fullscreen",
-            "--hide-crash-restore-bubble", "--disable-session-crashed-bubble",
+            "--hide-crash-restore-bubble", "--disable-session-crashed-bubble", "--deny-permission-prompts",
         ).joinToString(" ")
     }
 }

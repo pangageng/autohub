@@ -27,9 +27,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                   private val onFieldFocus: (Boolean) -> Unit = {}) : LinearLayout(context) {
     // Di HP: keyboard HP asli. Di layar mobil: keyboard AutoHub (lewat onKeyboard/onFieldFocus).
     private val ime = ImeBridge(context, object : ImeBridge.Out {
-        override fun text(s: String) = LinuxSession.type(s)
-        override fun backspace(n: Int) { repeat(n.coerceAtMost(50)) { LinuxSession.key("BackSpace") } }
-        override fun enter() = LinuxSession.key("Return")
+        override fun text(s: String) { frame?.poke(); LinuxSession.type(s) }
+        override fun backspace(n: Int) { frame?.poke(); repeat(n.coerceAtMost(50)) { LinuxSession.key("BackSpace") } }
+        override fun enter() { frame?.poke(); LinuxSession.key("Return") }
     })
     private var imeHeight = 0
     private val rt = LinuxRuntime(context.applicationContext)
@@ -211,6 +211,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouch(v: View, e: MotionEvent): Boolean {
             val f = frame ?: return false
+            f.poke()
             if (mouseMode) return mouse(f, e)
             val (x, y) = f.toFrame(e.x, e.y)
             when (e.actionMasked) {
@@ -296,9 +297,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         coverBottom(a[1] + holder.height - b[1])
     }
 
-    fun typeText(s: String) = LinuxSession.type(s)
-    fun backspace() = LinuxSession.key("BackSpace")
-    fun enter() = LinuxSession.key("Return")
+    fun typeText(s: String) { frame?.poke(); LinuxSession.type(s) }
+    fun backspace() { frame?.poke(); LinuxSession.key("BackSpace") }
+    fun enter() { frame?.poke(); LinuxSession.key("Return") }
 
     fun release() {
         if (!inCar) { ime.hide(); LinuxSession.setViewportHeight(null) }

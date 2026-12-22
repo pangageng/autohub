@@ -42,6 +42,12 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
             0f, 0f, 0f, 0f, 255f)))
     }
 
+    private var lastCopy = 0L
+    @Volatile private var activeUntil = 0L
+
+    /** Ada sentuhan atau ketikan: perbarui gambar setiap frame selama 2 detik. */
+    fun poke() { activeUntil = System.nanoTime() + 2_000_000_000L }
+
     fun start() { if (!running) { running = true; Choreographer.getInstance().postFrameCallback(this) } }
     fun stop() { running = false; Choreographer.getInstance().removeFrameCallback(this) }
 
@@ -88,8 +94,11 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
             while (col < stride) { sig = sig * 31 + m.getInt(base + col); col += 64 }
             row += 9
         }
-        if (sig == lastSig && bitmapFilled) return
-        lastSig = sig; bitmapFilled = true
+        // Sampel di atas jarang (tiap 9 baris, tiap 16 piksel), jadi perubahan kecil seperti satu huruf bisa terlewat.
+        // Karena itu gambar tetap disalin paling lambat tiap 200 ms, dan tiap frame selama 2 detik setelah sentuhan/ketikan.
+        val forced = now - lastCopy > 200_000_000L || now < activeUntil
+        if (sig == lastSig && bitmapFilled && !forced) return
+        lastSig = sig; bitmapFilled = true; lastCopy = now
         val slice: ByteBuffer = m.duplicate().apply { position(offset); limit(offset + stride * frameHeight) }
         b.copyPixelsFromBuffer(slice)
         b.setHasAlpha(false)

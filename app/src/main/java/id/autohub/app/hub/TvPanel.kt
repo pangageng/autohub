@@ -53,7 +53,7 @@ class TvPanel(context: Context, private val onOpen: (String) -> Unit, private va
                 setOnClickListener { c.fav = !c.fav; save(); render() }
             }, LayoutParams(dp(56), dp(56)))
             row.addView(TextView(context).apply {
-                text = c.name; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
+                text = c.name + access(c.url); textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), 0, dp(16), 0)
                 background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(0xFF1E2731.toInt()) }
                 setOnClickListener { onOpen(c.url) }
@@ -100,5 +100,12 @@ class TvPanel(context: Context, private val onOpen: (String) -> Unit, private va
             Channel("Moji", "https://www.vidio.com/live/206-moji", false, false),
             Channel("Semua channel di Vidio", "https://www.vidio.com/live", false, false),
         )
+    }
+
+    /** Tanda di samping nama: langsung tonton atau perlu masuk akun dulu. */
+    private fun access(url: String) = when {
+        "rctiplus.com" in url -> "   · Gratis"
+        "vidio.com" in url -> "   · Perlu masuk akun Vidio (sebagian berbayar)"
+        else -> ""
     }
 }
