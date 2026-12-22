@@ -878,6 +878,19 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     companion object {
+        /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
+        const val TV_JS = """(() => {
+  const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
+  if (!vs.length) return 'tanpa-video';
+  const v = vs.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+  v.muted = false; v.volume = 1;
+  if (v.paused) v.play().catch(() => {});
+  if (v.readyState < 2) return 'tunggu';
+  if (document.fullscreenElement) return 'penuh';
+  v.requestFullscreen().catch(() => {});
+  return 'main';
+})()"""
+
         private const val CHROME_SHIM = """
             (function(){ try {
               if (!window.chrome) {
@@ -932,18 +945,4 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
 
-    companion object {
-        /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
-        const val TV_JS = """(() => {
-  const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
-  if (!vs.length) return 'tanpa-video';
-  const v = vs.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
-  v.muted = false; v.volume = 1;
-  if (v.paused) v.play().catch(() => {});
-  if (v.readyState < 2) return 'tunggu';
-  if (document.fullscreenElement) return 'penuh';
-  v.requestFullscreen().catch(() => {});
-  return 'main';
-})()"""
-    }
 }

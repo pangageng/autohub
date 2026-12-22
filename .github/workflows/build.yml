@@ -70,8 +70,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v0.1.${{ github.run_number }}" out/*.apk \
-            --title "AutoHub 0.1.${{ github.run_number }} (uji otomatis, belum dicek - jangan dipasang)" \
-            --notes "Build uji otomatis dari commit ${{ github.sha }}. Belum dicek. Pakai versi yang judulnya bertanda SIAP PAKAI." --prerelease
+            --title "AutoHub 0.1.${{ github.run_number }} (build uji)" \
+            --notes "Build uji otomatis dari commit ${{ github.sha }}. Belum tentu sudah dicek. Pasang hanya versi yang dikirim lewat chat." --prerelease
 
   diag:
     needs: build
