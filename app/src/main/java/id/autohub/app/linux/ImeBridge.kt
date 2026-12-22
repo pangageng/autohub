@@ -57,6 +57,17 @@ class ImeBridge(context: Context, private val out: Out) : View(context) {
         }
     }
 
+    /** Keyboard fisik (Bluetooth/USB) juga diteruskan ke halaman. */
+    override fun onKeyDown(keyCode: Int, e: KeyEvent): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_DEL -> out.backspace(1)
+            KeyEvent.KEYCODE_ENTER -> out.enter()
+            KeyEvent.KEYCODE_BACK -> return super.onKeyDown(keyCode, e)
+            else -> { val c = e.unicodeChar; if (c > 0) out.text(c.toChar().toString()) else return super.onKeyDown(keyCode, e) }
+        }
+        return true
+    }
+
     private val imm get() = context.getSystemService(InputMethodManager::class.java)
 
     fun show() {

@@ -236,11 +236,15 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         web?.visibility = GONE
         addressText.text = "Cari atau ketik alamat"
         home?.let { content.removeView(it) }
-        home = HomeScreen(context, HomeLayout.visible(context, homeApps()),
+        val all = homeApps().map { a -> HomeApp(a.id, a.label, a.glyph, a.c1, a.c2, a.glyphColor) { HomeTheme.markOpened(context, a.id); a.action() } }
+        val byId = all.associateBy { it.id }
+        home = HomeScreen(context, HomeLayout.visible(context, all),
             onSearch = { setChromeMode(false); startAddressEdit() },
             onMic = { notice("Input suara sedang disiapkan") },
             onSettings = { openSettings() },
-            nowPlaying = nowPlayingDock())
+            nowPlaying = nowPlayingDock(),
+            recent = HomeTheme.recentIds(context).mapNotNull { byId[it] },
+            onMusic = { openMusic() })
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
         offerUpdate()
@@ -916,6 +920,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun applyVisibleArea(l: Int, t: Int, r: Int, b: Int) {
         area[0] = l; area[1] = t; area[2] = r; area[3] = b
         if (!immersive) setPadding(l, t, r, b)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        if (ow > 0 && (w > h) != (ow > oh) && home != null && panels.isEmpty() && web?.visibility != VISIBLE) post { showHome() }
     }
 
     fun setImmersive(on: Boolean) {

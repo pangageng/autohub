@@ -51,9 +51,27 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
     fun start() { if (!running) { running = true; Choreographer.getInstance().postFrameCallback(this) } }
     fun stop() { running = false; Choreographer.getInstance().removeFrameCallback(this) }
 
+    private var mappedKey: Any? = null
+    private var lastKeyCheck = 0L
+
+    private fun fileKey(): Any? = try {
+        java.nio.file.Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java).fileKey()
+    } catch (_: Throwable) { null }
+
     private fun open(): Boolean {
-        if (map != null) return true
+        // Layar Linux bisa dibuat ulang (HP diputar, Chrome dimulai ulang). File lama yang sudah terpetakan
+        // tidak pernah berubah lagi, jadi gambar akan membeku. Periksa tiap 0,5 detik apakah file sudah berganti.
+        if (map != null) {
+            val now = System.nanoTime()
+            if (now - lastKeyCheck < 500_000_000L) return true
+            lastKeyCheck = now
+            val k = fileKey()
+            if (k != null && k == mappedKey) return true
+            map = null; bitmap = null; bitmapFilled = false; frameWidth = 0; frameHeight = 0
+            android.util.Log.i("AutoHub", "layar Linux berganti, gambar dipetakan ulang")
+        }
         if (!file.exists() || file.length() < 100) return false
+        mappedKey = fileKey()
         try {
             RandomAccessFile(file, "r").use { raf ->
                 val m = raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, raf.length())
