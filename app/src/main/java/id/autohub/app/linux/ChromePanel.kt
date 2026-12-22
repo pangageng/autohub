@@ -22,7 +22,16 @@ import kotlin.math.abs
 @SuppressLint("ViewConstructor")
 class ChromePanel(context: Context, private val startUrl: String, private val onExit: () -> Unit,
                   private val onKeyboard: () -> Unit,
-                  private val onFullscreen: (Boolean) -> Unit = {}) : LinearLayout(context) {
+                  private val onFullscreen: (Boolean) -> Unit = {},
+                  private val inCar: Boolean = true,
+                  private val onFieldFocus: (Boolean) -> Unit = {}) : LinearLayout(context) {
+    // Di HP: keyboard HP asli. Di layar mobil: keyboard AutoHub (lewat onKeyboard/onFieldFocus).
+    private val ime = ImeBridge(context, object : ImeBridge.Out {
+        override fun text(s: String) = LinuxSession.type(s)
+        override fun backspace(n: Int) { repeat(n.coerceAtMost(50)) { LinuxSession.key("BackSpace") } }
+        override fun enter() = LinuxSession.key("Return")
+    })
+    private var imeHeight = 0
     private val rt = LinuxRuntime(context.applicationContext)
     private val main = Handler(Looper.getMainLooper())
     private val holder = FrameLayout(context)
@@ -51,10 +60,10 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     init {
         orientation = VERTICAL
         setBackgroundColor(Color.BLACK)
-        val bar = LinearLayout(context).apply {
+        val row = LinearLayout(context).apply {
             orientation = HORIZONTAL
-            setBackgroundColor(0xFF1B222B.toInt())
             addView(btn("⌂ AutoHub") { onExit() })
+            addView(btn("⌨ Ketik") { keyboardButton() })
             addView(btn("←") { LinuxSession.key("alt+Left") })
             addView(btn("→") { LinuxSession.key("alt+Right") })
             addView(btn("⟳") { LinuxSession.key("F5") })
@@ -62,9 +71,14 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(btn("⛶ Layar penuh") { if (!covered) setFull(true) })
             addView(btn("Ukuran: ${scaleNow().label}") { scaleBtn?.let { cycleScale(it) } }.also { scaleBtn = it })
             addView(btn(modeLabel()) { modeBtn?.let { toggleMode(it) } }.also { modeBtn = it })
-            addView(btn("⌨ Ketik") { onKeyboard() })
+        }
+        // Bar bisa digeser ke samping, jadi tidak ada tombol yang terdorong keluar layar (HP posisi tegak)
+        val bar = android.widget.HorizontalScrollView(context).apply {
+            setBackgroundColor(0xFF1B222B.toInt()); isHorizontalScrollBarEnabled = false
+            addView(row, android.widget.FrameLayout.LayoutParams(-2, -1))
         }
         addView(bar, LayoutParams(-1, dp(44)))
+        addView(ime, LayoutParams(1, 1))
         addView(holder, LayoutParams(-1, 0, 1f))
         holder.addView(status, FrameLayout.LayoutParams(-1, -1))
         this.bar = bar
@@ -106,6 +120,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
         if (frame == null && !installing) main.post { begin() }
+        // HP diputar (tegak <-> mendatar): Chrome menyesuaikan ukuran layarnya, login tetap tersimpan
+        else if (frame != null && !inCar && w > 0 && h > 0 && ow > 0 && (h > w) != launchedPortrait) main.postDelayed({ relaunch() }, 300)
     }
 
     private fun begin() {
@@ -134,13 +150,27 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         label.text = "Ukuran: ${next.label}"
     }
 
+    private var launchedPortrait = false
+
+    private fun relaunch() {
+        val f = frame ?: return
+        if ((height > width) == launchedPortrait) return
+        ime.hide()
+        f.stop(); holder.removeView(f); frame = null
+        status.visibility = View.VISIBLE; status.text = "Menyesuaikan layar…"
+        launch()
+    }
+
     private fun launch() {
-        if (!attached) { attached = true; LinuxSession.attach() }
+        if (!attached) { attached = true; LinuxSession.attach(); main.postDelayed(focusPoll, 1000) }
         status.text = "Membuka Chrome…"
         // Resolusi Linux mengikuti bentuk layar, tinggi 720 agar ringan dan tulisan cukup besar
-        val hh = 720
+        // HP posisi tegak: lebar 720, tinggi mengikuti layar, supaya halaman memenuhi layar (bukan pita kecil)
         val fullH = maxOf(height, holder.height)
-        val ww = ((width.toFloat() / maxOf(fullH, 1)) * hh).toInt().coerceIn(960, 1600) / 2 * 2
+        val portrait = fullH > width
+        launchedPortrait = portrait
+        val hh = if (portrait) ((fullH.toFloat() / maxOf(width, 1)) * 720).toInt().coerceIn(960, 1600) / 2 * 2 else 720
+        val ww = if (portrait) 720 else ((width.toFloat() / maxOf(fullH, 1)) * hh).toInt().coerceIn(960, 1600) / 2 * 2
         val f = FrameView(context, LinuxSession.frameFile(context))
         f.setOnTouchListener(touch)
         f.scale = scaleNow()
@@ -212,11 +242,66 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         }
     }
 
+    private fun keyboardButton() {
+        if (inCar) onKeyboard() else if (imeHeight > 0) ime.hide() else ime.show()
+    }
+
+    // Kolom teks di halaman disentuh -> keyboard muncul sendiri; pindah dari kolom -> keyboard turun
+    private var fieldFocused = false
+    private val focusPoll = object : Runnable {
+        override fun run() {
+            if (!attached) return
+            if (!covered && LinuxSession.running) LinuxSession.evaluate(FOCUS_JS) { r ->
+                val f = r == "true"
+                main.post {
+                    if (f != fieldFocused) {
+                        fieldFocused = f
+                        if (inCar) onFieldFocus(f) else if (f) ime.show() else ime.hide()
+                    }
+                }
+            }
+            main.postDelayed(this, 450)
+        }
+    }
+
+    // Keyboard HP muncul: halaman Chrome menyusut ke bagian atas, kolom yang diisi digeser agar terlihat
+    override fun onApplyWindowInsets(insets: android.view.WindowInsets): android.view.WindowInsets {
+        val h = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+        if (h != imeHeight && !inCar) {
+            imeHeight = h
+            val loc = IntArray(2); holder.getLocationOnScreen(loc)
+            coverBottom(if (h == 0) 0 else loc[1] + holder.height - (rootView.height - h))
+        }
+        return super.onApplyWindowInsets(insets)
+    }
+
+    /** Bagian bawah halaman tertutup keyboard sebanyak px: halaman Chrome menyusut ke atas, kolom aktif digulir agar terlihat. */
+    fun coverBottom(px: Int) {
+        val f = frame ?: return
+        if (f.frameHeight <= 0 || holder.height <= 0) return
+        val c = px.coerceIn(0, holder.height)
+        if (c == 0) { LinuxSession.setViewportHeight(null); return }
+        // Bagian layar yang masih terlihat, diubah ke ukuran halaman Chrome (FrameView bisa memperkecil gambar)
+        val visibleView = holder.height - c
+        val shown = f.drawnHeight().coerceAtLeast(1)
+        val frac = ((visibleView - f.drawnTop()).toFloat() / shown).coerceIn(0.2f, 1f)
+        LinuxSession.setViewportHeight((LinuxSession.height * frac).toInt())
+    }
+
+    /** Untuk keyboard AutoHub di layar mobil: hitung berapa bagian halaman yang tertutup. */
+    fun coverBottomBy(keyboard: View) {
+        if (keyboard.visibility != View.VISIBLE || keyboard.height == 0) { coverBottom(0); return }
+        val a = IntArray(2); val b = IntArray(2)
+        holder.getLocationOnScreen(a); keyboard.getLocationOnScreen(b)
+        coverBottom(a[1] + holder.height - b[1])
+    }
+
     fun typeText(s: String) = LinuxSession.type(s)
     fun backspace() = LinuxSession.key("BackSpace")
     fun enter() = LinuxSession.key("Return")
 
     fun release() {
+        if (!inCar) { ime.hide(); LinuxSession.setViewportHeight(null) }
         frame?.stop(); LinuxSession.onStatus = null
         if (attached) { attached = false; LinuxSession.detach() }
     }
@@ -230,4 +315,12 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    companion object {
+        /** Apakah yang sedang aktif di halaman adalah kolom ketik (termasuk di dalam iframe yang bisa dibaca). */
+        const val FOCUS_JS = """(()=>{let e=document.activeElement;try{while(e&&e.tagName==='IFRAME'&&e.contentDocument)e=e.contentDocument.activeElement}catch(x){}
+if(!e)return false;if(e.isContentEditable)return true;if(e.tagName==='TEXTAREA')return !e.readOnly&&!e.disabled;
+if(e.tagName!=='INPUT'||e.readOnly||e.disabled)return false;
+return !/^(button|checkbox|radio|submit|reset|range|color|file|image|hidden)$/i.test(e.type||'')})()"""
+    }
 }

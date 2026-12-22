@@ -18,11 +18,22 @@ class PhoneHubActivity : AppCompatActivity() {
             android.Manifest.permission.READ_MEDIA_AUDIO)
         else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
         requestPermissions(perms, 2)
-        setContentView(hub)
+        // Keyboard HP: AutoHub sendiri yang mengatur ruang untuk keyboard (halaman Chrome menyusut di atasnya)
+        val root = android.widget.FrameLayout(this)
+        root.addView(hub, android.widget.FrameLayout.LayoutParams(-1, -1))
+        window.setDecorFitsSystemWindows(false)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        root.setOnApplyWindowInsetsListener { v, ins ->
+            val b = ins.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            ins
+        }
+        setContentView(root)
         // Mode Penumpang: layar HP tetap menyala selama menonton
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         intent.getStringExtra("chrome")?.let { hub.showChrome(it) }
         intent.getStringExtra("panel")?.let { hub.openNamed(it) }
+        if (intent.getBooleanExtra("focus", false)) focusTest(intent.getLongExtra("focusAt", 35_000L))
         if (intent.getBooleanExtra("play", false)) Thread {
             // Uji otomatis: catat isi pustaka lalu putar lagu pertama
             val ctx = applicationContext
@@ -38,6 +49,21 @@ class PhoneHubActivity : AppCompatActivity() {
                 if (!hub.goBack()) finish()
             }
         })
+    }
+
+    /** Uji otomatis: aktifkan kolom teks pertama, seperti pengguna menyentuh kolom email. */
+    private var focusTesting = false
+    private fun focusTest(after: Long) {
+        focusTesting = true
+        hub.postDelayed({
+            id.autohub.app.linux.LinuxSession.evaluate(id.autohub.app.diag.DiagnosticActivity.FOCUS_FIRST_JS) { r ->
+                android.util.Log.i("AutoHubDiag", "KETIK HP fokus=$r") }
+        }, after)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (focusTesting) focusTest(30_000L)
     }
 
     override fun onDestroy() {

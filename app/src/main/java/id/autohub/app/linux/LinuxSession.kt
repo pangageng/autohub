@@ -96,6 +96,9 @@ object LinuxSession {
         val rt = LinuxRuntime(ctx.applicationContext)
         // Sesi sudah jalan: tampilkan apa adanya. Jangan buka tab baru (Netflix menolak banyak tab: M7020)
         appCtx = ctx.applicationContext
+        // Sesi jalan dengan arah layar lain (mobil mendatar <-> HP tegak): mulai ulang dengan ukuran baru.
+        // Chrome ditutup rapi dulu, jadi login tetap tersimpan.
+        if (running && (w > h) != (width > height)) { Log.i(TAG, "arah layar berubah, Chrome dimulai ulang ${width}x$height -> ${w}x$h"); stop() }
         if (running) return
         ready = false
         width = w; height = h

@@ -22,7 +22,17 @@ object WebApps {
         val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("list", null) ?: return mutableListOf()
         return try {
             val a = JSONArray(raw)
-            MutableList(a.length()) { i -> a.getJSONObject(i).let { WebApp(it.getString("n"), it.getString("u"), it.optBoolean("c", true)) } }
+            val list = MutableList(a.length()) { i -> a.getJSONObject(i).let { WebApp(it.getString("n"), it.getString("u"), it.optBoolean("c", true)) } }
+            // Perbaiki pintasan lama yang dulu ditebak jadi situs asing (mis. "playstore" -> playstore.com)
+            var fixed = false
+            val out = list.map { w ->
+                val host = try { java.net.URI(w.url).host ?: "" } catch (_: Throwable) { "" }
+                val guess = host.removePrefix("www.").substringBeforeLast('.')
+                val k = if (host.substringAfterLast('.') == "com" && !guess.contains('.')) known(guess) else null
+                if (k != null && !w.url.startsWith(k.second)) { fixed = true; WebApp(k.first, k.second, chrome = !k.second.contains("m.youtube")) } else w
+            }.toMutableList()
+            if (fixed) save(ctx, out)
+            out
         } catch (_: Throwable) { mutableListOf() }
     }
 

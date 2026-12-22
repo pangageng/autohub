@@ -153,7 +153,13 @@ class DiagnosticActivity : Activity() {
                             v.showChrome("http://localhost:8080/drmtest.html")
                             Log.i(TAG, "TV selesai")
                         }, t0 + 20_000L + 180_000L)
-                        main.postDelayed({ Log.i(TAG, "UKUR selesai") }, t0 + 20_000L + 180_000L + 30_000L)
+                        // Uji keyboard di layar mobil: halaman login Netflix, kolom email aktif -> keyboard muncul, halaman menyusut di atasnya
+                        val tk = t0 + 20_000L + 180_000L + 30_000L
+                        main.postDelayed({ Log.i(TAG, "KETIK mobil buka login"); id.autohub.app.linux.LinuxSession.navigate("https://www.netflix.com/login") }, tk)
+                        main.postDelayed({ id.autohub.app.linux.LinuxSession.evaluate(FOCUS_FIRST_JS) { r -> Log.i(TAG, "KETIK mobil fokus=$r") } }, tk + 25_000L)
+                        main.postDelayed({ grab("diag_car_ketik.png") }, tk + 31_000L)
+                        main.postDelayed({ id.autohub.app.linux.LinuxSession.type("contoh@email.com") }, tk + 32_000L)
+                        main.postDelayed({ grab("diag_car_isi.png"); Log.i(TAG, "UKUR selesai") }, tk + 38_000L)
                     }
                 }.start()
             } else v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
@@ -290,6 +296,7 @@ class DiagnosticActivity : Activity() {
     }
 
     companion object {
+        const val FOCUS_FIRST_JS = "(()=>{const e=document.querySelector('input[type=email],input[type=text],input[name=userLoginId],input:not([type=hidden])');if(!e)return 'tidak ada';e.scrollIntoView({block:'center'});e.focus();return e.name||e.type})()"
         const val TAG = "AutoHubDiag"
         @Volatile private var linuxStarted = false
         @Volatile private var carStarted = false

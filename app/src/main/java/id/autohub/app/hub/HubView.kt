@@ -90,7 +90,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         }
         val panel = (existing as? ChromePanel)?.takeIf { LinuxSession.running }
             ?: ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() },
-                onFullscreen = { setImmersive(it) })
+                onFullscreen = { setImmersive(it) }, inCar = inCar, onFieldFocus = { onChromeField(it) })
         showPanel(panel)
         setChromeMode(true)
     }
@@ -123,6 +123,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun openWebApp(a: WebApp) {
+        // Di HP: Play Store dibuka dengan aplikasi Play Store asli
+        if (!inCar && a.url.contains("play.google.com")) try {
+            val i = context.packageManager.getLaunchIntentForPackage("com.android.vending")
+            if (i != null) { context.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return }
+        } catch (_: Throwable) {}
         if (a.chrome) openChannel(a.url) else open(a.url, desktop = null)
     }
 
@@ -243,7 +248,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Tawarkan versi baru di layar utama (diperiksa paling sering tiap 6 jam, tanpa memasang sendiri). */
     private fun offerUpdate(force: Boolean = false) {
-        val shown = home ?: return
+        val shown = home as? HomeScreen ?: return
         Updater.pending(context)?.let { shown.setBanner(updateCard(it, shown)); return }
         if (!force && !Updater.due(context)) return
         Thread {
@@ -748,14 +753,32 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         keyboard.visibility = VISIBLE
     }
 
+    /** Layar mobil: kolom teks di Chrome disentuh -> keyboard AutoHub muncul (hanya saat parkir), dilepas -> turun. */
+    private fun onChromeField(focused: Boolean) {
+        if (focused) {
+            if (driving || keyboard.visibility == VISIBLE) return
+            editingAddress = false; keyboard.visibility = VISIBLE
+        } else if (keyboard.visibility == VISIBLE && !editingAddress) {
+            keyboard.visibility = GONE
+        }
+        syncKeyboardSpace()
+    }
+
+    /** Halaman Chrome menyusut di atas keyboard (seperti HP), lalu kembali penuh saat keyboard turun. */
+    private fun syncKeyboardSpace() {
+        post { chromePanel?.coverBottomBy(keyboard) }
+    }
+
     private fun toggleKeyboard() {
         if (driving) { notice("Mengetik tersedia saat mobil berhenti"); return }
         if (keyboard.visibility == VISIBLE) hideKeyboard()
         else { editingAddress = false; keyboard.visibility = VISIBLE }
+        syncKeyboardSpace()
     }
 
     private fun hideKeyboard() {
         keyboard.visibility = GONE
+        syncKeyboardSpace()
         addingTv = false
         addingApp = false
         if (editingAddress) {

@@ -117,8 +117,8 @@ jobs:
             adb logcat -d | grep -E "DIAG|AUDIO|uji |CDP|cdp" > diag/car-console.txt || true
             for n in 50 60 70 80 90 100 110; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_$n.png diag/car-$n.png || true; done
             adb pull /sdcard/Android/data/id.autohub.app/files/linux-log.txt diag/linux-install-log.txt || true
-            for k in home settings tv_0 tv_1 drive_0 drive_1 park; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
-            adb logcat -d | grep -E "TV |grab |berkendara|kendali Chrome|HEMAT|dihentikan|SUARA|AUDIO|UKUR|fokus suara" > diag/tv-log.txt || true
+            for k in home settings tv_0 tv_1 drive_0 drive_1 park car_ketik car_isi; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
+            adb logcat -d | grep -E "KETIK|TV |grab |berkendara|kendali Chrome|HEMAT|dihentikan|SUARA|AUDIO|UKUR|fokus suara" > diag/tv-log.txt || true
             adb shell mkdir -p /sdcard/Music/Uji
             adb push uji-musik/lagu-uji.mp3 /sdcard/Music/Uji/lagu-uji.mp3
             adb push uji-musik/daftar.m3u /sdcard/Music/Uji/daftar.m3u
@@ -135,6 +135,31 @@ jobs:
             adb exec-out screencap -p > diag/panel-music.png || true
             adb shell dumpsys media_session > diag/media-session.txt || true
             adb logcat -d | grep -E "DIAG MUSIK|AndroidRuntime|FATAL|ActivityTaskManager: START" > diag/music-log.txt || true
+            # Uji keyboard HP: login Netflix di HP tegak lalu mendatar, kolom email aktif, keyboard HP muncul, ketik
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            adb shell am force-stop id.autohub.app
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es chrome "https://www.netflix.com/login" --ez focus true --el focusAt 40000
+            sleep 38
+            adb exec-out screencap -p > diag/hp-tegak-awal.png || true
+            sleep 10
+            adb exec-out screencap -p > diag/hp-tegak-ketik.png || true
+            adb shell input text "contoh@email.com"
+            sleep 4
+            adb exec-out screencap -p > diag/hp-tegak-isi.png || true
+            adb shell input keyevent KEYCODE_BACK
+            adb shell settings put system user_rotation 1
+            sleep 26
+            adb exec-out screencap -p > diag/hp-datar-awal.png || true
+            sleep 10
+            adb exec-out screencap -p > diag/hp-datar-ketik.png || true
+            adb shell input text "contoh@email.com"
+            sleep 4
+            adb exec-out screencap -p > diag/hp-datar-isi.png || true
+            adb shell settings put system user_rotation 0
+            adb logcat -d | grep -E "KETIK|arah layar|AndroidRuntime|FATAL|UKUR" > diag/ketik-log.txt || true
             adb shell cat /sdcard/Android/data/id.autohub.app/files/crash.txt > diag/crash.txt || true
             ls -la diag
       - name: Simpan hasil uji

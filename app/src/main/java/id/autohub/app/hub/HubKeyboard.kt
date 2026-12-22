@@ -73,7 +73,7 @@ class HubKeyboard(context: Context, private val onKey: (Key) -> Unit) : LinearLa
         gravity = Gravity.CENTER
         background = GradientDrawable().apply { cornerRadius = dp(6).toFloat(); setColor(0xFF2B3440.toInt()) }
         setOnClickListener { click() }
-        layoutParams = LayoutParams(0, dp(46), weight).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }
+        layoutParams = LayoutParams(0, dp(40), weight).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

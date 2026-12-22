@@ -153,6 +153,10 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
         set(v) { field = v; invalidate() }
 
     /** Bagian atas layar Linux yang ditampilkan (1 = semua). Dipakai saat keyboard muncul: halaman naik, bawah tertutup keyboard. */
+    /** Letak gambar Chrome di dalam tampilan (piksel tampilan). */
+    fun drawnTop() = dst.top
+    fun drawnHeight() = dst.height()
+
     var visibleFrac = 1f
         set(v) { field = v.coerceIn(0.2f, 1f); invalidate() }
     private val shownHeight get() = maxOf(1, (frameHeight * visibleFrac).toInt())
