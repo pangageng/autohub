@@ -255,6 +255,20 @@ object LinuxSession {
         }
     }
 
+    /** Catat keadaan PulseAudio (sink, aliran suara Chrome, perekam) ke log, untuk laporan diagnosa. */
+    fun debugAudio(ctx: Context, label: String) {
+        if (!running) return
+        Thread {
+            try {
+                val p = LinuxRuntime(ctx.applicationContext).start("export PULSE_SERVER=unix:/tmp/pulse.sock; " +
+                    "echo default=$(pactl get-default-sink); pactl list short sinks; echo '-- aliran:'; pactl list short sink-inputs; " +
+                    "echo '-- perekam:'; pactl list short source-outputs; pactl list sink-inputs | grep -iE 'mute|volume|application.name|corked' | head -12")
+                p.inputStream.bufferedReader().forEachLine { Log.i(TAG, "SUARA[$label] $it") }
+                p.waitFor()
+            } catch (t: Throwable) { Log.w(TAG, "SUARA[$label] gagal: $t") }
+        }.start()
+    }
+
     fun tap(x: Int, y: Int) = send("mousemove $x $y click 1")
     fun move(x: Int, y: Int) = send("mousemove $x $y")
     /** Roda tetikus: positif = gulir ke bawah. */

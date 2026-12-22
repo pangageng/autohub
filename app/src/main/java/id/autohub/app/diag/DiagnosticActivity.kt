@@ -121,6 +121,7 @@ class DiagnosticActivity : Activity() {
                         Log.i(TAG, "LINUX CAR mulai")
                         v.showChrome(url)
                         val inj = id.autohub.app.car.TouchInjector { v }
+                        main.postDelayed({ id.autohub.app.linux.LinuxSession.debugAudio(this, "drm") }, 75_000L)
                         for (k in 1..4) main.postDelayed({ Log.i(TAG, "uji ketuk #$k"); inj.click(640f, 300f) }, 60_000L + k * 10_000L)
                         main.postDelayed({ Log.i(TAG, "uji gulir"); for (j in 1..10) main.postDelayed({ inj.scroll(0f, 30f) }, j * 30L) }, 120_000L)
                         main.postDelayed({ Log.i(TAG, "LINUX CAR selesai") }, 150_000L)
@@ -129,6 +130,7 @@ class DiagnosticActivity : Activity() {
                         tvs.forEachIndexed { k, tv ->
                             main.postDelayed({ Log.i(TAG, "TV uji #$k $tv"); v.playTv(tv) }, 160_000L + k * 70_000L)
                             main.postDelayed({ grab("diag_tv_$k.png") }, 160_000L + k * 70_000L + 60_000L)
+                            main.postDelayed({ id.autohub.app.linux.LinuxSession.debugAudio(this, "tv$k") }, 160_000L + k * 70_000L + 55_000L)
                         }
                         // Uji peralihan jalan -> parkir: layar berkendara tampil, tombol jeda bekerja, lalu tampilan kembali
                         val t0 = 160_000L + tvs.size * 70_000L

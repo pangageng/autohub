@@ -136,7 +136,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 LinuxSession.evaluate(TV_JS) { r ->
                     post {
                         Log.i("AutoHub", "TV coba #$tries: $r")
-                        if (r == "penuh") { chromePanel?.setFull(true); tvToken = null }
+                        if (r == "penuh") {
+                            chromePanel?.setFull(true)
+                            // Iklan pembuka sering dimulai tanpa suara: nyalakan suara berkala selama 2 menit
+                            for (k in 1..24) postDelayed({ if (tvToken === token) LinuxSession.evaluate(TV_UNMUTE_JS) { u -> if (k % 6 == 0) Log.i("AutoHub", "TV suara: $u") } }, k * 5000L)
+                            postDelayed({ if (tvToken === token) tvToken = null }, 125_000L)
+                        }
                         else if (tries < 25) postDelayed(this, 3000)
                         else notice("Siaran belum bisa diputar otomatis. Ketuk videonya, atau masuk akun di situs itu dulu.")
                     }
@@ -910,6 +915,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         const val DRIVE_TOGGLE_JS = "(() => { const v = $DRIVE_VIDEO; if (!v) return 'tanpa-video'; if (v.paused) { v.play(); return 'main'; } v.pause(); return 'jeda'; })()"
         const val DRIVE_PAUSE_JS = "(() => { const v = $DRIVE_VIDEO; if (v) v.pause(); return 'jeda'; })()"
         const val DRIVE_SEEK_JS = "(() => { const v = $DRIVE_VIDEO; if (!v) return 'tanpa-video'; v.currentTime = Math.max(0, v.currentTime + (STEP)); return 'ok ' + Math.round(v.currentTime); })()"
+        const val TV_UNMUTE_JS = """(() => {
+  let n = 0;
+  document.querySelectorAll('video').forEach(v => { if (v.muted || v.volume === 0) { v.muted = false; v.volume = 1; n++; } });
+  [...document.querySelectorAll('button,div,span,a')].filter(e => /unmute|nyalakan suara|aktifkan suara/i.test(e.textContent || '') && e.children.length < 3 && e.offsetParent)
+    .slice(0, 2).forEach(e => { e.click(); n++; });
+  const v = [...document.querySelectorAll('video')].find(v => !v.paused);
+  return 'diubah=' + n + ' main=' + (v ? (v.muted ? 'bisu' : 'bersuara') : 'tidak');
+})()"""
         /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
         const val TV_JS = """(() => {
   const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
