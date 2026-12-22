@@ -338,7 +338,7 @@ class ViewerPanel(context: Context, private val list: List<Entry>, private var i
         }
         addView(hint, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         // Lapisan penangkap gerakan di atas semuanya
-        addView(object : View(context) {}.apply { setOnTouchListener(gestures) }, LayoutParams(-1, -1))
+        addView(object : View(context) {}.apply { setOnTouchListener { v, e -> gestures.onTouch(v, e) } }, LayoutParams(-1, -1))
         show()
         postDelayed({ hint.visibility = View.GONE }, 4000)
     }
