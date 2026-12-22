@@ -121,7 +121,7 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
         val vd = virtualDisplay ?: return
         val w = vd.display.mode.physicalWidth
         val h = vd.display.mode.physicalHeight
-        v.setPadding(visibleArea.left, visibleArea.top,
+        v.applyVisibleArea(visibleArea.left, visibleArea.top,
             (w - visibleArea.right).coerceAtLeast(0), (h - visibleArea.bottom).coerceAtLeast(0))
     }
 

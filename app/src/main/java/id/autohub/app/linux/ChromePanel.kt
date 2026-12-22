@@ -19,7 +19,8 @@ import kotlin.math.abs
  */
 @SuppressLint("ViewConstructor")
 class ChromePanel(context: Context, private val startUrl: String, private val onExit: () -> Unit,
-                  private val onKeyboard: () -> Unit) : LinearLayout(context) {
+                  private val onKeyboard: () -> Unit,
+                  private val onFullscreen: (Boolean) -> Unit = {}) : LinearLayout(context) {
     private val rt = LinuxRuntime(context.applicationContext)
     private val main = Handler(Looper.getMainLooper())
     private val holder = FrameLayout(context)
@@ -28,6 +29,18 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     }
     private var frame: FrameView? = null
     private var installing = false
+    private var bar: View? = null
+    private val exitFull = TextView(context)
+    var full = false; private set
+
+    /** Layar penuh: bar AutoHub & batas aman disembunyikan, Netflix memenuhi layar. */
+    fun setFull(on: Boolean) {
+        full = on
+        bar?.visibility = if (on) View.GONE else View.VISIBLE
+        exitFull.visibility = if (on) View.VISIBLE else View.GONE
+        exitFull.bringToFront()
+        onFullscreen(on)
+    }
 
     init {
         orientation = VERTICAL
@@ -40,12 +53,20 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(btn("→") { LinuxSession.key("alt+Right") })
             addView(btn("⟳") { LinuxSession.key("F5") })
             addView(btn("✕ Tab") { LinuxSession.key("ctrl+w") })
-            addView(btn("⛶") { LinuxSession.key("F11") })
+            addView(btn("⛶ Layar penuh") { setFull(true) })
             addView(btn("⌨ Ketik") { onKeyboard() })
         }
         addView(bar, LayoutParams(-1, dp(44)))
         addView(holder, LayoutParams(-1, 0, 1f))
         holder.addView(status, FrameLayout.LayoutParams(-1, -1))
+        this.bar = bar
+        // Tombol kecil untuk keluar dari layar penuh (pojok kiri atas, samar)
+        exitFull.apply {
+            text = "⤢"; setTextColor(0xCCFFFFFF.toInt()); textSize = 20f; gravity = Gravity.CENTER
+            setBackgroundColor(0x66000000); visibility = View.GONE
+            setOnClickListener { setFull(false) }
+        }
+        holder.addView(exitFull, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START))
         LinuxSession.onStatus = { msg -> main.post { status.text = msg } }
     }
 
@@ -76,7 +97,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         status.text = "Membuka Chrome…"
         // Resolusi Linux mengikuti bentuk layar, tinggi 720 agar ringan dan tulisan cukup besar
         val hh = 720
-        val ww = ((holder.width.toFloat() / maxOf(holder.height, 1)) * hh).toInt().coerceIn(960, 1600) / 2 * 2
+        val fullH = maxOf(height, holder.height)
+        val ww = ((width.toFloat() / maxOf(fullH, 1)) * hh).toInt().coerceIn(960, 1600) / 2 * 2
         val f = FrameView(context, LinuxSession.frameFile(context))
         f.setOnTouchListener(touch)
         holder.addView(f, 0, FrameLayout.LayoutParams(-1, -1))

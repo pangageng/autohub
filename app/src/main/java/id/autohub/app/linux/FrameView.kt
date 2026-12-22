@@ -96,10 +96,12 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
         invalidate()
     }
 
+    init { setBackgroundColor(android.graphics.Color.BLACK) }
+
     override fun onDraw(canvas: Canvas) {
         val b = bitmap ?: return
         src.set(0, 0, frameWidth, frameHeight)
-        dst.set(0, 0, width, height)
+        layoutDst()
         canvas.drawBitmap(b, src, dst, paint)
     }
 
@@ -111,7 +113,20 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
         return out
     }
 
+    /** Gambar dipas tanpa mengubah perbandingan (sisa area hitam). */
+    private fun layoutDst() {
+        if (frameWidth <= 0 || frameHeight <= 0) { dst.set(0, 0, width, height); return }
+        val scale = minOf(width.toFloat() / frameWidth, height.toFloat() / frameHeight)
+        val w = (frameWidth * scale).toInt(); val h = (frameHeight * scale).toInt()
+        val l = (width - w) / 2; val t = (height - h) / 2
+        dst.set(l, t, l + w, t + h)
+    }
+
     /** Ubah titik di tampilan menjadi titik di layar Linux. */
-    fun toFrame(x: Float, y: Float): Pair<Int, Int> =
-        (x * frameWidth / maxOf(width, 1)).toInt() to (y * frameHeight / maxOf(height, 1)).toInt()
+    fun toFrame(x: Float, y: Float): Pair<Int, Int> {
+        layoutDst()
+        val fx = ((x - dst.left) * frameWidth / maxOf(dst.width(), 1)).toInt().coerceIn(0, maxOf(frameWidth - 1, 0))
+        val fy = ((y - dst.top) * frameHeight / maxOf(dst.height(), 1)).toInt().coerceIn(0, maxOf(frameHeight - 1, 0))
+        return fx to fy
+    }
 }

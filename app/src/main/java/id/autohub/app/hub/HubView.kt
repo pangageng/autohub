@@ -84,7 +84,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             (existing as ChromePanel).release()
         }
         val panel = (existing as? ChromePanel)?.takeIf { LinuxSession.running }
-            ?: ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() })
+            ?: ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() },
+                onFullscreen = { setImmersive(it) })
         showPanel(panel)
         setChromeMode(true)
     }
@@ -240,7 +241,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun popPanel(): Boolean {
         val top = panels.removeLastOrNull() ?: return false
         if (top is PlayerPanel) top.release()
-        if (top is ChromePanel) { top.release(); setChromeMode(false) }
+        if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
         if (prev != null) prev.visibility = VISIBLE else showHome()
@@ -251,7 +252,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         while (panels.isNotEmpty()) {
             val top = panels.removeAt(panels.size - 1)
             if (top is PlayerPanel) top.release()
-            if (top is ChromePanel) { top.release(); setChromeMode(false) }
+            if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
             content.removeView(top)
         }
     }
@@ -688,6 +689,22 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- keselamatan ----------------
 
     /** Saat mobil berjalan: gambar ditutup, suara tetap jalan. */
+    // ---------------- layar penuh ----------------
+
+    private val area = IntArray(4)
+    private var immersive = false
+
+    /** Batas area aman dari Android Auto (tombol di pinggir). Diabaikan saat layar penuh. */
+    fun applyVisibleArea(l: Int, t: Int, r: Int, b: Int) {
+        area[0] = l; area[1] = t; area[2] = r; area[3] = b
+        if (!immersive) setPadding(l, t, r, b)
+    }
+
+    fun setImmersive(on: Boolean) {
+        immersive = on
+        if (on) setPadding(0, 0, 0, 0) else setPadding(area[0], area[1], area[2], area[3])
+    }
+
     fun setDriving(moving: Boolean) {
         if (!inCar || moving == driving) return
         driving = moving
