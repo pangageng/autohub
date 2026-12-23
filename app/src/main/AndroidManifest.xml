@@ -116,6 +116,20 @@
             </intent-filter>
         </service>
 
+        <!-- Ikon kedua di Android Auto: AutoHub Mirroring (satu pemasangan, dua ikon, seperti Fermata).
+             Mati sampai dinyalakan di Setelan, supaya bisa dicoba di mobil tanpa mengubah ikon utama. -->
+        <service
+            android:name=".car.MirrorCarAppService"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_mirror"
+            android:label="AutoHub Mirroring">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.NAVIGATION" />
+            </intent-filter>
+        </service>
+
         <!-- Musik di dalam AutoHub. Sengaja TIDAK didaftarkan sebagai aplikasi musik Android Auto:
              versi 0.1.48-0.1.51 yang mendaftarkannya membuat Android Auto terputus berulang di mobil. -->
         <service

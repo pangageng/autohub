@@ -37,11 +37,16 @@ import id.autohub.app.mirror.TouchHelp
  * Layar AutoHub di mobil. Android Auto memberi "surface" (kanvas) kepada aplikasi navigasi;
  * AutoHub menggambar tampilannya sendiri di sana lewat VirtualDisplay + Presentation.
  */
-class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, MirrorController.CarCanvas {
+class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false) : Screen(carContext), SurfaceCallback, MirrorController.CarCanvas {
 
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
     private var hub: HubView? = null
+    private var lobby: MirrorLobbyView? = null
+    private var autoStarted = false
+    private var moving = false
+
+    private fun say(msg: String) { hub?.notice(msg); lobby?.setStatus(msg) }
     private val touch = TouchInjector { hub }
 
     private var carSpeedListener: OnCarDataAvailableListener<Speed>? = null
@@ -63,8 +68,8 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
 
     override fun onGetTemplate(): Template {
         val strip = ActionStrip.Builder()
-            .addAction(Action.Builder().setTitle(if (mirroring) "Stop mirror" else "Beranda").setOnClickListener {
-                if (mirroring) MirrorController.stop() else hub?.showHome()
+            .addAction(Action.Builder().setTitle(if (mirroring) "Stop mirror" else if (mirrorOnly) "Mulai" else "Beranda").setOnClickListener {
+                if (mirroring) MirrorController.stop() else if (mirrorOnly) requestMirror() else hub?.showHome()
             }.build())
             .addAction(Action.Builder().setTitle("Kembali").setOnClickListener {
                 if (mirroring) TouchService.instance?.back() else hub?.goBack()
@@ -103,6 +108,15 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
             val created = dm.createVirtualDisplay("AutoHub", w, h, dpi, surface, 0)
             virtualDisplay = created
             val p = Presentation(carContext, created.display, R.style.Theme_AutoHub)
+            if (mirrorOnly) {
+                // Ikon "AutoHub Mirroring": layar awal sederhana, mirroring dimulai sendiri sekali
+                val l = MirrorLobbyView(p.context) { requestMirror() }
+                p.setContentView(l, ViewGroup.LayoutParams(-1, -1))
+                p.setCancelable(false); p.show()
+                presentation = p; lobby = l
+                if (!autoStarted && !moving) { autoStarted = true; requestMirror() }
+                return
+            }
             val view = HubView(p.context, inCar = true)
             p.setContentView(view, ViewGroup.LayoutParams(-1, -1))
             p.setCancelable(false)
@@ -172,13 +186,14 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
     }
 
     private fun requestMirror() {
+        if (moving) { say("Mirroring tersedia saat mobil berhenti"); return }
         if (TouchService.instance == null) touchMissing()
         try {
             carContext.startActivity(Intent(carContext, MirrorPermissionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            hub?.notice("Memulai mirroring… buka kunci ponsel bila diminta")
+            say("Memulai mirroring… buka kunci HP lalu ketuk \"Mulai sekarang\" bila diminta")
         } catch (t: Throwable) {
-            hub?.notice("Buka kunci ponsel lalu coba lagi")
+            say("Buka kunci HP lalu coba lagi")
         }
     }
 
@@ -196,7 +211,7 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
     override fun onMirrorChanged(active: Boolean, message: String?) {
         mirroring = active
         invalidate()
-        if (message != null) hub?.notice(message)
+        if (message != null) say(message)
     }
 
     override fun onFling(velocityX: Float, velocityY: Float) {}
@@ -249,9 +264,9 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
         when {
             fastCount >= 3 -> {
                 if (mirroring) MirrorController.stop()
-                hub?.setDriving(true)
+                hub?.setDriving(true); lobby?.setDriving(true); moving = true
             }
-            kmh < 3f -> hub?.setDriving(false)
+            kmh < 3f -> { hub?.setDriving(false); lobby?.setDriving(false); moving = false }
         }
     }
 

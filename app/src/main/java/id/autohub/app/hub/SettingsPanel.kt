@@ -1,6 +1,7 @@
 package id.autohub.app.hub
 
 import id.autohub.app.update.Updater
+import id.autohub.app.car.MirrorCarAppService
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -93,6 +94,12 @@ class SettingsPanel(
         choices(listOf("sentuh" to "👆 Sentuh langsung", "mouse" to "🖱 Mouse"), if (chrome.getBoolean("mouse", false)) "mouse" else "sentuh") {
             chrome.edit().putBoolean("mouse", it == "mouse").apply(); render()
         }
+        section("Android Auto")
+        val mirrorOn = MirrorCarAppService.isEnabled(context)
+        choices(listOf("off" to "Satu ikon", "on" to "📱 Tambah ikon Mirroring"), if (mirrorOn) "on" else "off") {
+            MirrorCarAppService.setEnabled(context, it == "on"); render()
+        }
+        hint("Ikon \"AutoHub Mirroring\" langsung membuka layar HP. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
         section("Bantuan")
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
         section("Tentang")

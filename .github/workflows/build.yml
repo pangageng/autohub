@@ -163,6 +163,12 @@ jobs:
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode touch
             sleep 12
             adb logcat -d | grep -E "SENTUH-HP|layanan sentuh|ketuk .* terkirim|geser gagal" > diag/mirror-sentuh-log.txt || true
+            echo "-- layanan Android Auto (bawaan):" >> diag/mirror-sentuh-log.txt
+            adb shell pm query-services -a androidx.car.app.CarAppService | grep -E "autohub|Service" >> diag/mirror-sentuh-log.txt || true
+            adb shell pm enable id.autohub.app/.car.MirrorCarAppService >> diag/mirror-sentuh-log.txt 2>&1 || true
+            echo "-- setelah ikon Mirroring dinyalakan:" >> diag/mirror-sentuh-log.txt
+            adb shell pm query-services -a androidx.car.app.CarAppService | grep -E "autohub|Service" >> diag/mirror-sentuh-log.txt || true
+            adb shell pm disable-user id.autohub.app/.car.MirrorCarAppService >/dev/null 2>&1 || true
             # Uji keyboard HP: login Netflix di HP tegak lalu mendatar, kolom email aktif, keyboard HP muncul, ketik
             adb shell settings put secure show_ime_with_hard_keyboard 1
             adb shell wm size 1080x2400
