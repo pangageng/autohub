@@ -57,11 +57,12 @@ object PhoneApps {
         return changed.packageNames.filter { pkg -> isFreshInstall(c, pkg, since) }
     }
 
-    fun isFreshInstall(c: Context, pkg: String, since: Long = 0L): Boolean {
+    /** Benar-benar baru dipasang (bukan aplikasi bawaan yang sekadar berubah/diperbarui). */
+    fun isFreshInstall(c: Context, pkg: String, since: Long = System.currentTimeMillis() - 5 * 60_000L): Boolean {
         if (pkg == c.packageName || offered(c, pkg) || pkg in list(c) || launch(c, pkg) == null) return false
         return try {
             val i = c.packageManager.getPackageInfo(pkg, 0)
-            i.firstInstallTime == i.lastUpdateTime || i.firstInstallTime >= since
+            i.firstInstallTime >= since
         } catch (_: PackageManager.NameNotFoundException) { false }
     }
 }
