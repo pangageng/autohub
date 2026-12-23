@@ -68,6 +68,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Diisi oleh layar mobil untuk memulai mirroring. */
     var onMirrorRequest: (() -> Unit)? = null
+    /** Di mobil: buka aplikasi HP lewat Mirroring. */
+    var onPhoneAppRequest: ((String) -> Unit)? = null
 
     /** Diisi oleh layar mobil: buka alamat di Chrome asli lalu tampilkan lewat mirroring. */
     var onChromeRequest: ((String) -> Unit)? = null
@@ -239,7 +241,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         web?.visibility = GONE
         addressText.text = "Cari atau ketik alamat"
         home?.let { content.removeView(it) }
-        val all = homeApps().map { a -> HomeApp(a.id, a.label, a.glyph, a.c1, a.c2, a.glyphColor) { HomeTheme.markOpened(context, a.id); a.action() } }
+        val all = homeApps().map { a -> HomeApp(a.id, a.label, a.glyph, a.c1, a.c2, a.glyphColor, a.image) { HomeTheme.markOpened(context, a.id); a.action() } }
         val byId = all.associateBy { it.id }
         home = HomeScreen(context, HomeLayout.visible(context, all),
             onSearch = { setChromeMode(false); startAddressEdit() },
@@ -251,7 +253,80 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
         offerUpdate()
+        offerNewApp()
     }
+
+    // ---------------- Aplikasi HP baru dari Play Store ----------------
+
+    private var pendingNewApp: String? = null
+    private val installReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: android.content.Intent) {
+            if (i.getBooleanExtra(android.content.Intent.EXTRA_REPLACING, false)) return
+            val pkg = i.data?.schemeSpecificPart ?: return
+            postDelayed({
+                if (!PhoneApps.isFreshInstall(context, pkg)) return@postDelayed
+                pendingNewApp = pkg
+                if (home?.isShown == true) offerNewApp()
+                else notice("${PhoneApps.label(context, pkg)} sudah terpasang di HP. Buka layar utama untuk menambahkannya ke AutoHub")
+            }, 800)
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        try {
+            val f = android.content.IntentFilter(android.content.Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
+            context.applicationContext.registerReceiver(installReceiver, f)
+        } catch (t: Throwable) { android.util.Log.w("AutoHub", "pemantau pemasangan gagal: $t") }
+    }
+
+    override fun onDetachedFromWindow() {
+        try { context.applicationContext.unregisterReceiver(installReceiver) } catch (_: Throwable) {}
+        super.onDetachedFromWindow()
+    }
+
+    /** Aplikasi yang baru terpasang di HP ditawarkan sekali: "Tambahkan ke AutoHub?" dengan ikon aslinya. */
+    private fun offerNewApp() {
+        val shown = home as? HomeScreen ?: return
+        val pkg = pendingNewApp?.takeIf { PhoneApps.isFreshInstall(context, it) }
+            ?: PhoneApps.newlyInstalled(context).firstOrNull() ?: return
+        pendingNewApp = null
+        val name = PhoneApps.label(context, pkg)
+        android.util.Log.i("AutoHub", "TAWARAN aplikasi baru $pkg ($name)")
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xE61E2731.toInt()) }
+            addView(android.widget.ImageView(context).apply { setImageDrawable(PhoneApps.icon(context, pkg)) }, LinearLayout.LayoutParams(dp(52), dp(52)))
+            addView(TextView(context).apply {
+                text = "$name sudah terpasang di HP\nTambahkan ke layar AutoHub?"; textSize = 16f; setTextColor(Color.WHITE)
+                setPadding(dp(14), 0, dp(8), 0)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            fun b(label: String, color: Int, act: () -> Unit) = addView(TextView(context).apply {
+                text = label; textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0)
+                background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(color) }
+                setOnClickListener { act() }
+            }, LinearLayout.LayoutParams(-2, dp(48)).apply { leftMargin = dp(8) })
+            b("Nanti", 0x33FFFFFF) { PhoneApps.markOffered(context, pkg); shown.setBanner(null) }
+            b("Tambahkan", 0xFF2F80ED.toInt()) {
+                PhoneApps.markOffered(context, pkg); PhoneApps.add(context, pkg)
+                android.util.Log.i("AutoHub", "TAWARAN $pkg ditambahkan")
+                showHome(); notice("$name ditambahkan ke layar utama")
+            }
+        }
+        shown.setBanner(card)
+    }
+
+    /** Aplikasi HP: di HP langsung dibuka; di mobil dibuka di HP dan tampil lewat Mirroring. */
+    private fun openPhoneApp(pkg: String) {
+        if (inCar) { onPhoneAppRequest?.invoke(pkg) ?: notice("Mirroring hanya tersedia di layar mobil"); return }
+        val i = PhoneApps.launch(context, pkg) ?: run { notice("Aplikasi tidak ditemukan di HP"); return }
+        try { context.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) { notice("Aplikasi tidak bisa dibuka") }
+    }
+
+    /** Ikon situs selesai diambil: layar utama digambar ulang sekali (bila sedang tampil). */
+    private val refreshIcons = Runnable { if (home?.isShown == true && home?.parent != null) showHome() }
+    private fun iconReady() { removeCallbacks(refreshIcons); postDelayed(refreshIcons, 600) }
+    private fun site(url: String) = SiteIcons.get(context, url) { iconReady() }
 
     /** Tawarkan versi baru di layar utama (diperiksa paling sering tiap 6 jam, tanpa memasang sendiri). */
     private fun offerUpdate(force: Boolean = false) {
@@ -284,17 +359,19 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Semua ikon yang bisa tampil di layar utama (bawaan + situs dari Tambah Aplikasi). */
     private fun homeApps(): List<HomeApp> = listOf(
-        HomeApp("youtube", "YouTube", "▶", 0xFFFF0033.toInt(), 0xFFE0002A.toInt()) { open("https://m.youtube.com", desktop = false) },
-        HomeApp("netflix", "Netflix", "N", 0xFF141414.toInt(), 0xFF000000.toInt(), 0xFFE50914.toInt()) { openNetflix() },
+        HomeApp("youtube", "YouTube", "▶", 0xFFFF0033.toInt(), 0xFFE0002A.toInt(), image = site("https://www.youtube.com")) { open("https://m.youtube.com", desktop = false) },
+        HomeApp("netflix", "Netflix", "N", 0xFF141414.toInt(), 0xFF000000.toInt(), 0xFFE50914.toInt(), image = site("https://www.netflix.com")) { openNetflix() },
         HomeApp("tv", "TV", "📺", 0xFFFF8A3D.toInt(), 0xFFE0453A.toInt()) { openTv() },
         HomeApp("music", "Musik", "🎵", 0xFF7B5CFF.toInt(), 0xFFC04DD8.toInt()) { openMusic() },
         HomeApp("karaoke", "Karaoke", "🎤", 0xFFFF5FA2.toInt(), 0xFFFF8D5C.toInt()) { open("https://m.youtube.com/results?search_query=karaoke+lirik", desktop = false) },
         HomeApp("gallery", "Galeri", "🖼", 0xFF3DD6C6.toInt(), 0xFF2E8BEA.toInt()) { openGallery() },
-        HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt()) { showChrome("https://www.google.com") },
+        HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome("https://www.google.com") },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
     ) + WebApps.load(context).map { a ->
-        HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt()) { openWebApp(a) }
+        HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = site(a.url)) { openWebApp(a) }
+    } + PhoneApps.list(context).map { pkg ->
+        HomeApp("app:$pkg", PhoneApps.label(context, pkg), "📱", 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = PhoneApps.icon(context, pkg)) { openPhoneApp(pkg) }
     } + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
 
     private fun nowPlayingDock(): View? {

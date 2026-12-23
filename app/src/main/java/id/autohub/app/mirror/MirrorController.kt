@@ -33,6 +33,8 @@ object MirrorController {
 
     /** Alamat yang dibuka di Chrome asli setelah mirroring mulai (mis. Netflix). */
     @Volatile var pendingUrl: String? = null
+    /** Aplikasi HP yang dibuka begitu mirroring dimulai. */
+    @Volatile var pendingPackage: String? = null
 
     fun start(context: Context, mp: MediaProjection) {
         main.post {

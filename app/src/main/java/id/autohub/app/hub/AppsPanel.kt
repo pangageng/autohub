@@ -148,6 +148,23 @@ class AppsPanel(
             }, LayoutParams(dp(110), dp(56)).apply { leftMargin = dp(8) })
             rows.addView(row)
         }
+        val phone = PhoneApps.list(context)
+        if (phone.isNotEmpty()) {
+            rows.addView(label("Aplikasi HP (di mobil dibuka lewat Mirroring):"))
+            phone.forEach { pkg ->
+                val row = row()
+                row.addView(android.widget.ImageView(context).apply { setImageDrawable(PhoneApps.icon(context, pkg)) }, LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(10) })
+                row.addView(TextView(context).apply {
+                    text = PhoneApps.label(context, pkg); textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
+                }, LayoutParams(0, dp(64), 1f))
+                row.addView(TextView(context).apply {
+                    text = "🗑 Hapus"; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                    background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xFF8A2B2B.toInt()) }
+                    setOnClickListener { PhoneApps.remove(context, pkg); onChanged(); render() }
+                }, LayoutParams(dp(110), dp(56)).apply { leftMargin = dp(8) })
+                rows.addView(row)
+            }
+        }
         val rest = WebApps.SUGGESTIONS.filter { s -> apps.none { it.url == s.url } }
         if (rest.isNotEmpty()) {
             rows.addView(label("Saran (ketuk untuk menambahkan):"))

@@ -124,6 +124,12 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             presentation = p
             hub = view
             view.onMirrorRequest = { requestMirror() }
+            view.onPhoneAppRequest = { pkg ->
+                val launch = carContext.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (launch == null) say("Aplikasi tidak ditemukan di HP")
+                else if (MirrorController.isActive) try { carContext.startActivity(launch) } catch (_: Throwable) { say("Buka kunci HP lalu coba lagi") }
+                else { MirrorController.pendingPackage = pkg; requestMirror() }
+            }
             view.onChromeRequest = { url ->
                 // Mirroring sudah berjalan: langsung buka Chrome HP, layar mobil otomatis menampilkannya
                 if (MirrorController.isActive) id.autohub.app.mirror.ChromeLauncher.open(carContext, url)

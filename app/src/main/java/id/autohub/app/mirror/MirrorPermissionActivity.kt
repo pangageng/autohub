@@ -25,6 +25,10 @@ class MirrorPermissionActivity : Activity() {
                 MirrorController.pendingUrl = null
                 ChromeLauncher.open(this, url)
             }
+            MirrorController.pendingPackage?.let { pkg ->
+                MirrorController.pendingPackage = null
+                packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
         } else {
             MirrorController.canvas?.onMirrorChanged(false, "Izin mirroring ditolak di ponsel")
         }

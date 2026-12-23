@@ -142,6 +142,13 @@ jobs:
             sleep 8
             adb shell am force-stop id.autohub.app
             adb logcat -c
+            # Ikon asli di layar utama + tawaran "Tambahkan ke AutoHub?" setelah aplikasi baru terpasang
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel
+            sleep 25
+            adb exec-out screencap -p > diag/home-ikon.png || true
+            bash .github/diag/tawaran.sh || true
+            adb shell am force-stop id.autohub.app
+            adb logcat -c
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel apps
             sleep 8
             adb exec-out screencap -p > diag/panel-apps.png || true

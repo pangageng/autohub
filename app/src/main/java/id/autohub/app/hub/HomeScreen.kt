@@ -20,7 +20,9 @@ import android.widget.TextView
 import java.io.File
 
 /** Satu ikon di layar utama. */
-class HomeApp(val id: String, val label: String, val glyph: String, val c1: Int, val c2: Int, val glyphColor: Int = Color.WHITE, val action: () -> Unit)
+class HomeApp(val id: String, val label: String, val glyph: String, val c1: Int, val c2: Int, val glyphColor: Int = Color.WHITE,
+              /** Ikon asli (aplikasi HP atau ikon resmi situs); bila tidak ada, dipakai huruf/emoji di atas warna. */
+              val image: android.graphics.drawable.Drawable? = null, val action: () -> Unit)
 
 /** Tema layar utama: disimpan di prefs "home", bisa diubah dari layar mobil lewat ⚙️ Setelan. */
 object HomeTheme {
@@ -266,7 +268,22 @@ class HomeScreen(
         }
     }
 
-    private fun icon(a: HomeApp, sizeDp: Int) = TextView(context).apply {
+    private fun icon(a: HomeApp, sizeDp: Int): View = a.image?.let { img ->
+        android.widget.ImageView(context).apply {
+            setImageDrawable(img)
+            // Ikon aplikasi Android sudah berbentuk sendiri; ikon situs diberi alas putih membulat seperti di HP
+            val isApp = a.id.startsWith("app:")
+            if (!isApp) {
+                background = GradientDrawable().apply {
+                    setColor(Color.WHITE); if (round) shape = GradientDrawable.OVAL else cornerRadius = dp(sizeDp * 22 / 80).toFloat()
+                }
+                val pad = dp(sizeDp / 7); setPadding(pad, pad, pad, pad)
+                clipToOutline = true; elevation = dp(4).toFloat()
+            }
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            setOnClickListener { a.action() }
+        }
+    } ?: TextView(context).apply {
         text = a.glyph; textSize = sizeDp * 0.42f; gravity = Gravity.CENTER; setTextColor(a.glyphColor); typeface = Typeface.DEFAULT_BOLD
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.c1, a.c2)).apply {
             if (round) shape = GradientDrawable.OVAL else cornerRadius = dp(sizeDp * 22 / 80).toFloat()
