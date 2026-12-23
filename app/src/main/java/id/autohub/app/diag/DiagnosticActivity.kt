@@ -190,6 +190,9 @@ class DiagnosticActivity : Activity() {
                     main.postDelayed({ grab("diag_web_jalan.png"); Log.i(TAG, "JALAN-WEB layar diambil") }, 36_000L)
                     main.postDelayed({ v.setDriving(false) }, 38_000L)
                     main.postDelayed({ grab("diag_web_berhenti.png"); Log.i(TAG, "JALAN-WEB selesai") }, 42_000L)
+                    // Tampilan saat Mirroring dijeda karena mobil berjalan (aplikasi video di HP)
+                    main.postDelayed({ v.showMirrorGuard("YouTube") }, 43_000L)
+                    main.postDelayed({ grab("diag_mirror_jeda.png"); v.hideMirrorGuard(); Log.i(TAG, "JEDA-MIRROR layar diambil") }, 46_000L)
                 } else v.open(url, desktop = desk)
             }
             main.postDelayed(::sample, 5000)
