@@ -121,6 +121,16 @@ jobs:
             adb pull /sdcard/Android/data/id.autohub.app/files/linux-log.txt diag/linux-install-log.txt || true
             for k in home settings tv_0 tv_1 drive_0 drive_1 park car_ketik car_isi; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
             adb logcat -d | grep -E "KETIK|TV |grab |berkendara|kendali Chrome|HEMAT|dihentikan|SUARA|AUDIO|UKUR|fokus suara" > diag/tv-log.txt || true
+            # Login harus bertahan: AutoHub dihentikan paksa (seperti ditutup/HP mati), lalu diperbarui di atasnya
+            adb shell am force-stop id.autohub.app; sleep 5
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode loginkeep --es tahap setelah-ditutup
+            for i in $(seq 1 50); do sleep 10; adb logcat -d | grep -q "LOGIN-UJI setelah-ditutup" && break; done
+            adb shell am force-stop id.autohub.app; sleep 3
+            adb install -r -g apk/*.apk
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode loginkeep --es tahap setelah-diperbarui
+            for i in $(seq 1 50); do sleep 10; adb logcat -d | grep -q "LOGIN-UJI setelah-diperbarui" && break; done
+            adb logcat -d | grep "LOGIN-UJI" > diag/login-tersimpan.txt || true
+            adb shell am force-stop id.autohub.app
             adb shell mkdir -p /sdcard/Music/Uji
             adb push uji-musik/lagu-uji.mp3 /sdcard/Music/Uji/lagu-uji.mp3
             adb push uji-musik/daftar.m3u /sdcard/Music/Uji/daftar.m3u

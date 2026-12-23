@@ -41,6 +41,7 @@ class DiagnosticActivity : Activity() {
         if (mode == "vd") vdRunning = true
         if (mode == "linux") { startLinux(); return }
         if (mode == "touch") { touchTest(); return }
+        if (mode == "loginkeep") { loginKeepTest(); return }
         if (mode == "mirroricon") {
             // Uji ikon kedua: nyalakan/matikan dari dalam aplikasi, sama seperti tombol di Setelan
             val on = intent.getBooleanExtra("on", true)
@@ -173,7 +174,10 @@ class DiagnosticActivity : Activity() {
                         main.postDelayed({ id.autohub.app.linux.LinuxSession.evaluate(FOCUS_FIRST_JS) { r -> Log.i(TAG, "KETIK mobil fokus=$r") } }, tk + 25_000L)
                         main.postDelayed({ grab("diag_car_ketik.png") }, tk + 31_000L)
                         main.postDelayed({ id.autohub.app.linux.LinuxSession.type("contoh@email.com") }, tk + 32_000L)
-                        main.postDelayed({ grab("diag_car_isi.png"); Log.i(TAG, "UKUR selesai") }, tk + 38_000L)
+                        main.postDelayed({ grab("diag_car_isi.png") }, tk + 38_000L)
+                        // Uji login tersimpan: tanda masuk (cookie tahunan + localStorage) ditulis, lalu AutoHub dihentikan paksa dari luar
+                        main.postDelayed({ id.autohub.app.linux.LinuxSession.evaluate(LOGIN_SET_JS) { r -> Log.i(TAG, "LOGIN-UJI simpan=$r") } }, tk + 40_000L)
+                        main.postDelayed({ Log.i(TAG, "UKUR selesai") }, tk + 80_000L)
                     }
                 }.start()
             } else v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
@@ -184,6 +188,21 @@ class DiagnosticActivity : Activity() {
             hub = v
             v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
         }
+    }
+
+    /** Setelah AutoHub dihentikan paksa / diperbarui: buka lagi Netflix, tanda masuk harus masih ada. */
+    private fun loginKeepTest() {
+        val v = HubView(this, inCar = false)
+        setContentView(v); hub = v
+        val tag = intent.getStringExtra("tahap") ?: "?"
+        v.showChrome("https://www.netflix.com/login")
+        var tries = 0
+        fun check() {
+            if (isDestroyed) return
+            if (!id.autohub.app.linux.LinuxSession.running || ++tries < 4) { if (tries < 40) main.postDelayed(::check, 10_000L); return }
+            id.autohub.app.linux.LinuxSession.evaluate(LOGIN_GET_JS) { r -> Log.i(TAG, "LOGIN-UJI $tag bertahan=$r") }
+        }
+        main.postDelayed(::check, 10_000L)
     }
 
     private fun grab(name: String) {
@@ -338,6 +357,8 @@ class DiagnosticActivity : Activity() {
 
     companion object {
         @Volatile private var vdRunning = false
+        const val LOGIN_SET_JS = """(()=>{document.cookie='autohub_uji=tetap; max-age=31536000; path=/';localStorage.setItem('autohub_uji','tetap');return location.host+' '+document.cookie.includes('autohub_uji=tetap')})()"""
+        const val LOGIN_GET_JS = """(()=>location.host+' cookie='+document.cookie.includes('autohub_uji=tetap')+' simpanan='+(localStorage.getItem('autohub_uji')==='tetap'))()"""
         const val FOCUS_FIRST_JS = "(()=>{const e=document.querySelector('input[type=email],input[type=text],input[name=userLoginId],input:not([type=hidden])');if(!e)return 'tidak ada';e.value='';e.scrollIntoView({block:'center'});e.focus();return e.name||e.type})()"
         const val TAG = "AutoHubDiag"
         @Volatile private var linuxStarted = false
