@@ -41,6 +41,13 @@ class DiagnosticActivity : Activity() {
         if (mode == "vd") vdRunning = true
         if (mode == "linux") { startLinux(); return }
         if (mode == "touch") { touchTest(); return }
+        if (mode == "mirroricon") {
+            // Uji ikon kedua: nyalakan/matikan dari dalam aplikasi, sama seperti tombol di Setelan
+            val on = intent.getBooleanExtra("on", true)
+            id.autohub.app.car.MirrorCarAppService.setEnabled(this, on)
+            android.util.Log.i("AutoHubDiag", "IKON-MIRROR diminta=$on sekarang=${id.autohub.app.car.MirrorCarAppService.isEnabled(this)}")
+            finish(); return
+        }
         if (mode == "panel") {
             startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtras(intent))
             finish(); return

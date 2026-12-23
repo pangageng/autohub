@@ -90,7 +90,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         }
         val panel = (existing as? ChromePanel)?.takeIf { LinuxSession.running }
             ?: ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() },
-                onFullscreen = { setImmersive(it) }, inCar = inCar, onFieldFocus = { onChromeField(it) })
+                onFullscreen = { setImmersive(it) }, inCar = inCar, onFieldFocus = { onChromeField(it) },
+                onOpenInPhoneChrome = { site ->
+                    if (inCar) onChromeRequest?.invoke(site) else id.autohub.app.mirror.ChromeLauncher.open(context, site)
+                })
         showPanel(panel)
         setChromeMode(true)
     }

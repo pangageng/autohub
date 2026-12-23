@@ -124,7 +124,11 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             presentation = p
             hub = view
             view.onMirrorRequest = { requestMirror() }
-            view.onChromeRequest = { url -> MirrorController.pendingUrl = url; requestMirror() }
+            view.onChromeRequest = { url ->
+                // Mirroring sudah berjalan: langsung buka Chrome HP, layar mobil otomatis menampilkannya
+                if (MirrorController.isActive) id.autohub.app.mirror.ChromeLauncher.open(carContext, url)
+                else { MirrorController.pendingUrl = url; requestMirror() }
+            }
         } catch (t: Throwable) {
             Log.e("AutoHub", "Gagal menyiapkan layar mobil", t)
         }

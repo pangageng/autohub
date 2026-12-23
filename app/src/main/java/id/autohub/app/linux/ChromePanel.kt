@@ -24,7 +24,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                   private val onKeyboard: () -> Unit,
                   private val onFullscreen: (Boolean) -> Unit = {},
                   private val inCar: Boolean = true,
-                  private val onFieldFocus: (Boolean) -> Unit = {}) : LinearLayout(context) {
+                  private val onFieldFocus: (Boolean) -> Unit = {},
+                  private val onOpenInPhoneChrome: (String) -> Unit = {}) : LinearLayout(context) {
     // Di HP: keyboard HP asli. Di layar mobil: keyboard AutoHub (lewat onKeyboard/onFieldFocus).
     private val ime = ImeBridge(context, object : ImeBridge.Out {
         override fun text(s: String) { frame?.poke(); LinuxSession.type(s) }
@@ -277,11 +278,18 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(TextView(context).apply {
                 text = "Ini aturan keamanan Google untuk browser yang dijalankan di dalam aplikasi lain, jadi tombol \"Masuk dengan Google\" tidak bisa dipakai di AutoHub.\n\n" +
                     "Yang bisa dipakai:\n• Kembali, lalu pilih masuk dengan email atau nomor HP milik layanan itu (Spotify: \"Lanjutkan dengan email\", kode masuk dikirim ke email).\n" +
-                    "• Untuk Spotify di mobil, aplikasi Spotify resmi di HP sudah tampil di Android Auto."
+                    "• Kalau situs itu hanya bisa dengan akun Google: buka di Chrome HP. Di sana akun Google Anda sudah masuk" +
+                    (if (inCar) ", dan layar HP tampil di sini lewat Mirroring." else ".")
                 textSize = 16f; setTextColor(0xDDFFFFFF.toInt()); setPadding(0, dp(10), 0, dp(14))
             })
             val row = LinearLayout(context).apply { gravity = Gravity.END }
             row.addView(btn("Tutup") { googleHint?.visibility = View.GONE })
+            row.addView(btn("Buka di Chrome HP") {
+                googleHint?.visibility = View.GONE
+                val site = LinuxSession.siteBeforeGoogle ?: hintShownFor ?: return@btn
+                LinuxSession.pageBack()
+                onOpenInPhoneChrome(site)
+            })
             row.addView(btn("⟵ Kembali") { googleHint?.visibility = View.GONE; LinuxSession.pageBack() }.apply {
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(0xFF2F80ED.toInt()) }
             })
