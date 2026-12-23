@@ -84,6 +84,8 @@ object AutoSetup {
             "pm grant $p android.permission.READ_MEDIA_AUDIO",
             "appops set $p MANAGE_EXTERNAL_STORAGE allow",
             "pm grant $p android.permission.WRITE_SECURE_SETTINGS",
+            // Buka "Setelan terbatas" Android 13+ agar layanan sentuh mobil bisa dinyalakan
+            "appops set $p ACCESS_RESTRICTED_SETTINGS allow",
         )
         for (c in cmds) try { adb.shell("$c 2>&1") } catch (_: Throwable) {}
         // Izin tampil di atas aplikasi lain: agar mirroring bisa dimulai dari layar mobil
