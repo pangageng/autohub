@@ -1,5 +1,6 @@
 package id.autohub.app.linux
 
+import id.autohub.app.hub.DriveMask
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -97,9 +98,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 
     private fun applyMask() {
         if (!LinuxSession.running) return
-        val m = id.autohub.app.hub.DriveMask.js(true)
+        val m = DriveMask.js(true)
         LinuxSession.setNewDocumentScript(if (covered) "try{$m}catch(e){};document.addEventListener('DOMContentLoaded',()=>{try{$m}catch(e){}})" else null)
-        LinuxSession.evaluate(id.autohub.app.hub.DriveMask.js(covered)) { r -> android.util.Log.i("AutoHub", "penutup video Chrome: $r") }
+        LinuxSession.evaluate(DriveMask.js(covered)) { r -> android.util.Log.i("AutoHub", "penutup video Chrome: $r") }
     }
 
     private fun buildBar(compact: Boolean) {
@@ -299,7 +300,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private val focusPoll = object : Runnable {
         override fun run() {
             if (!attached) return
-            if (covered && LinuxSession.running) LinuxSession.evaluate(id.autohub.app.hub.DriveMask.js(true)) {}
+            if (covered && LinuxSession.running) LinuxSession.evaluate(DriveMask.js(true)) {}
             if (LinuxSession.running) {
                 LinuxSession.refreshHistory()
                 if (++tick % 4 == 0) LinuxSession.evaluate(GOOGLE_REJECT_JS) { u ->
