@@ -10,7 +10,8 @@ import android.widget.TextView
 
 /** Layar awal ikon "AutoHub Mirroring": satu tombol besar, keterangan singkat, pesan keadaan. */
 @SuppressLint("ViewConstructor")
-class MirrorLobbyView(context: Context, private val onStart: () -> Unit) : LinearLayout(context) {
+class MirrorLobbyView(context: Context, private val onStart: () -> Unit,
+                      private val onOpenApp: (String) -> Unit = {}) : LinearLayout(context) {
     private val status = TextView(context)
     private val button = TextView(context)
 
@@ -36,11 +37,17 @@ class MirrorLobbyView(context: Context, private val onStart: () -> Unit) : Linea
 
     fun setStatus(s: String?) { status.text = s ?: "" }
 
-    /** Saat mobil berjalan mirroring tidak tersedia. */
-    fun setDriving(moving: Boolean) {
-        button.isEnabled = !moving
-        button.alpha = if (moving) 0.4f else 1f
-        if (moving) setStatus("Mirroring tersedia saat mobil berhenti") else if (status.text.startsWith("Mirroring tersedia")) setStatus(null)
+    /** Saat mobil berjalan mirroring tetap bisa dipakai untuk navigasi, telepon, dan musik. */
+    fun setDriving(moving: Boolean) {}
+
+    /** Mirroring dijeda karena aplikasi di HP bisa menampilkan video: tawarkan Maps untuk melanjutkan. */
+    fun setPausedApp(app: String?) {
+        if (app == null) {
+            button.text = "Mulai mirroring"; button.setOnClickListener { onStart() }; setStatus(null); return
+        }
+        setStatus("$app dijeda selama mobil berjalan karena bisa menampilkan video. Navigasi, telepon, dan musik tetap bisa.")
+        button.text = "🗺  Buka Maps"
+        button.setOnClickListener { onOpenApp("com.google.android.apps.maps") }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

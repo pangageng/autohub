@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -68,6 +69,42 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Diisi oleh layar mobil untuk memulai mirroring. */
     var onMirrorRequest: (() -> Unit)? = null
+    var onMirrorStop: (() -> Unit)? = null
+
+    // Mirroring dijeda saat mobil berjalan (aplikasi di HP bisa menampilkan video): bukan layar hitam kosong,
+    // tapi pilihan yang tetap aman dipakai sambil jalan.
+    private var mirrorGuard: View? = null
+    fun showMirrorGuard(app: String) {
+        hideMirrorGuard()
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(0xFF0D1117.toInt())
+            isClickable = true; setPadding(dp(32), dp(24), dp(32), dp(24))
+        }
+        box.addView(TextView(context).apply {
+            text = "📱  Mirroring dijeda selama mobil berjalan"; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        })
+        box.addView(TextView(context).apply {
+            text = "$app bisa menampilkan video. Navigasi, telepon, dan musik di HP tetap tampil di sini dan bisa disentuh."
+            textSize = 16f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(20))
+        })
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER }
+        fun b(label: String, act: () -> Unit) = row.addView(TextView(context).apply {
+            text = label; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0)
+            background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(0xFF24313D.toInt()) }
+            setOnClickListener { act() }
+        }, LinearLayout.LayoutParams(-2, dp(60)).apply { setMargins(dp(8), 0, dp(8), 0) })
+        if (PhoneApps.launch(context, "com.google.android.apps.maps") != null) b("🗺  Maps") { onPhoneAppRequest?.invoke("com.google.android.apps.maps") }
+        if (PhoneApps.launch(context, "com.waze") != null) b("🚗  Waze") { onPhoneAppRequest?.invoke("com.waze") }
+        if (PhoneApps.launch(context, "com.spotify.music") != null) b("🎵  Spotify") { onPhoneAppRequest?.invoke("com.spotify.music") }
+        b("⌂  Beranda AutoHub") { hideMirrorGuard(); onMirrorStop?.invoke(); showHome() }
+        box.addView(row)
+        mirrorGuard = box
+        addView(box, LayoutParams(-1, -1))
+        box.bringToFront()
+    }
+
+    fun hideMirrorGuard() { mirrorGuard?.let { removeView(it) }; mirrorGuard = null }
+
     /** Di mobil: buka aplikasi HP lewat Mirroring. */
     var onPhoneAppRequest: ((String) -> Unit)? = null
 
@@ -408,7 +445,6 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun openSettings() {
-        if (driving) { notice("Setelan bisa dibuka saat mobil berhenti"); return }
         showPanel(SettingsPanel(context, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onReport = {
             notice("Membuat laporan…")
             Thread {
@@ -648,6 +684,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun configure(w: WebView) {
         w.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        // Digulir saat mobil berjalan: kotak penutup video langsung ikut pindah
+        w.setOnScrollChangeListener { _, _, _, _, _ -> if (driving) maskWeb(w) }
         w.setBackgroundColor(Color.BLACK)
         w.isFocusable = true
         w.isFocusableInTouchMode = true
@@ -703,6 +741,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                if (driving && webMaskOk) { webMaskOk = false; updateCovers() } // halaman baru: tutup dulu sampai letak videonya diketahui
                 if (!editingAddress) addressText.text = url
             }
 
@@ -1034,7 +1073,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         override fun run() {
             if (!driving) return
             updateCovers()
-            postDelayed(this, 700)
+            web?.takeIf { it.visibility == VISIBLE && panels.isEmpty() }?.let { maskWeb(it) }
+            postDelayed(this, 300)
         }
     }
 
@@ -1044,26 +1084,67 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         removeCallbacks(driveTick)
         if (moving) {
             keyboard.visibility = GONE
-            exitFullscreen()
+            webMaskOk = false
         }
         updateCovers()
         if (moving) post(driveTick)
         Log.i("AutoHub", "mode berkendara: ${if (moving) "jalan" else "parkir"}")
     }
 
-    /** Tutup kotak gambar yang sedang tampil, dan hanya itu. */
+    // Browser ringan: kotak hitam asli ditaruh tepat di atas setiap video/gambar bergerak; sisa halaman tetap bisa dipakai
+    private val webBoxes = FrameLayout(context).apply { isClickable = false; isFocusable = false }
+    private var webMaskOk = false
+
+    private fun maskWeb(w: WebView) {
+        w.evaluateJavascript(DriveMask.js(true), null) // subtitle disembunyikan, video ikut dihitamkan bila bisa
+        w.evaluateJavascript(DriveMask.RECTS_JS) { raw ->
+            if (!driving || web !== w || w.visibility != VISIBLE) return@evaluateJavascript
+            val boxes = try {
+                val j = org.json.JSONObject(org.json.JSONTokener(raw).nextValue() as String)
+                val scale = w.width.toFloat() / j.getDouble("w").toFloat().coerceAtLeast(1f)
+                val arr = j.getJSONArray("r")
+                (0 until arr.length()).map { i -> arr.getJSONArray(i).let { a -> IntArray(4) { k -> (a.getInt(k) * scale).toInt() } } }
+            } catch (_: Throwable) { null }
+            if (boxes == null) { if (webMaskOk) { webMaskOk = false; updateCovers() }; return@evaluateJavascript }
+            if (!webMaskOk) { webMaskOk = true; updateCovers() }
+            if (webBoxes.parent == null) content.addView(webBoxes, LayoutParams(-1, -1))
+            webBoxes.visibility = VISIBLE; webBoxes.bringToFront()
+            val ox = w.left; val oy = w.top
+            while (webBoxes.childCount > boxes.size) webBoxes.removeViewAt(webBoxes.childCount - 1)
+            boxes.forEachIndexed { i, b ->
+                val v = webBoxes.getChildAt(i) ?: TextView(context).apply {
+                    setBackgroundColor(Color.BLACK); setTextColor(0x99FFFFFF.toInt()); textSize = 13f; gravity = Gravity.CENTER
+                    text = "Video ditutup selama mobil berjalan"; isClickable = false
+                }.also { webBoxes.addView(it) }
+                v.layoutParams = LayoutParams(b[2] + 2, b[3] + 2).apply { leftMargin = ox + b[0] - 1; topMargin = oy + b[1] - 1 }
+            }
+            webBoxes.requestLayout()
+        }
+    }
+
+    private fun unmaskWeb() {
+        webBoxes.removeAllViews(); webBoxes.visibility = GONE
+        web?.evaluateJavascript(DriveMask.js(false), null)
+    }
+
+    /** Tutup hanya gambar bergerak: video di halaman, video penuh layar, dan pemutar video AutoHub. */
     private fun updateCovers() {
         val top = panels.lastOrNull()
         (top as? ChromePanel)?.setCovered(driving)
+        val webShown = top == null && web?.visibility == VISIBLE
+        if (!driving || !webShown) unmaskWeb()
         val needWebCover = driving && when {
+            fullscreenBox.visibility == VISIBLE -> true
             top is ChromePanel -> false
             top is PlayerPanel -> true
             top is ViewerPanel -> top.showingVideo
             top != null -> false
-            else -> web?.visibility == VISIBLE || geckoVisible
+            webShown -> !webMaskOk // letak video belum bisa dipastikan: tutup dulu
+            else -> geckoVisible
         }
         if (needWebCover) {
-            if (webCover.parent == null) content.addView(webCover, LayoutParams(-1, -1))
+            val parentBox = if (fullscreenBox.visibility == VISIBLE) this else content
+            if (webCover.parent !== parentBox) { (webCover.parent as? ViewGroup)?.removeView(webCover); parentBox.addView(webCover, LayoutParams(-1, -1)) }
             if (webCover.visibility != VISIBLE) {
                 webCover.visibility = VISIBLE
                 webCover.setTitle(when (top) { is PlayerPanel -> top.nowTitle; null -> web?.title; else -> null })

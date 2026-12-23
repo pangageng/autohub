@@ -180,7 +180,16 @@ class DiagnosticActivity : Activity() {
                         main.postDelayed({ Log.i(TAG, "UKUR selesai") }, tk + 80_000L)
                     }
                 }.start()
-            } else v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
+            } else {
+                v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
+                if (intent.getBooleanExtra("drive", false)) {
+                    // Browser ringan saat mobil berjalan: halaman tetap tampil, hanya kotak video yang hitam
+                    main.postDelayed({ grab("diag_web_parkir.png"); v.setDriving(true) }, 15_000L)
+                    main.postDelayed({ grab("diag_web_jalan.png"); Log.i(TAG, "JALAN-WEB layar diambil") }, 20_000L)
+                    main.postDelayed({ v.setDriving(false) }, 22_000L)
+                    main.postDelayed({ grab("diag_web_berhenti.png"); Log.i(TAG, "JALAN-WEB selesai") }, 25_000L)
+                }
+            }
             main.postDelayed(::sample, 5000)
         } else {
             val v = HubView(this, inCar = false)

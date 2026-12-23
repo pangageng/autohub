@@ -18,6 +18,7 @@ object MirrorController {
         fun takeSurface(): CanvasInfo?
         fun giveSurfaceBack()
         fun onMirrorChanged(active: Boolean, message: String?)
+        fun onMirrorPaused(paused: Boolean) {}
     }
 
     data class CanvasInfo(val surface: Surface, val width: Int, val height: Int, val dpi: Int)
@@ -65,10 +66,28 @@ object MirrorController {
         }
     }
 
+    /**
+     * Saat mobil berjalan dan aplikasi di HP bisa menampilkan video: gambar HP berhenti dikirim ke mobil
+     * (layar mobil kembali ke AutoHub dengan pilihan navigasi/musik), mirroring tetap siap dilanjutkan.
+     */
+    @Volatile var paused = false; private set
+    fun setPaused(on: Boolean) {
+        val d = display ?: run { paused = false; return }
+        if (on == paused) return
+        paused = on
+        try {
+            if (on) { d.surface = null; canvas?.giveSurfaceBack() }
+            else { val t = canvas?.takeSurface() ?: info; if (t != null) { info = t; d.surface = t.surface } }
+        } catch (t: Throwable) { Log.w("AutoHub", "jeda mirroring: $t") }
+        Log.i("AutoHub", "mirroring ${if (on) "dijeda (mobil berjalan)" else "dilanjutkan"}")
+        canvas?.onMirrorPaused(on)
+    }
+
     /** Surface mobil berganti (mis. ukuran berubah). */
     fun updateSurface(newInfo: CanvasInfo) {
         val d = display ?: return
         info = newInfo
+        if (paused) return
         try {
             d.resize(newInfo.width, newInfo.height, newInfo.dpi)
             d.surface = newInfo.surface
@@ -76,6 +95,7 @@ object MirrorController {
     }
 
     fun stop() {
+        paused = false
         val wasActive = display != null || projection != null
         try { display?.release() } catch (_: Throwable) {}
         display = null

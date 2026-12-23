@@ -282,6 +282,17 @@ object LinuxSession {
         }
     }
 
+    /** Skrip yang dijalankan di setiap halaman baru sejak awal dimuat (penutup video saat mobil berjalan). */
+    private var newDocScript: String? = null
+    fun setNewDocumentScript(js: String?) {
+        val sid = pageSession ?: return
+        newDocScript?.let { cdp("Page.removeScriptToEvaluateOnNewDocument", org.json.JSONObject().put("identifier", it), sid) }
+        newDocScript = null
+        if (js != null) cdp("Page.addScriptToEvaluateOnNewDocument", org.json.JSONObject().put("source", js), sid) { r ->
+            newDocScript = r?.optString("identifier")?.takeIf { it.isNotBlank() }
+        }
+    }
+
     /** Buka alamat di tab yang sedang tampil (tanpa tab baru). */
     fun navigate(url: String) {
         val sid = pageSession

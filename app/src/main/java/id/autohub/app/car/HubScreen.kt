@@ -31,6 +31,7 @@ import id.autohub.app.hub.HubView
 import id.autohub.app.mirror.MirrorController
 import id.autohub.app.mirror.MirrorPermissionActivity
 import id.autohub.app.mirror.TouchService
+import id.autohub.app.mirror.DriveSafeApps
 import id.autohub.app.mirror.TouchHelp
 
 /**
@@ -58,6 +59,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     private var lastY = -1f
 
     init {
+        TouchService.onForeground = { pkg -> checkMirrorWhileDriving(pkg) }
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         MirrorController.canvas = this
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -91,7 +93,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         val dpi = container.dpi
         if (w <= 0 || h <= 0) return
         canvasInfo = MirrorController.CanvasInfo(surface, w, h, dpi)
-        if (mirroring) {
+        if (mirroring && !MirrorController.paused) {
             MirrorController.updateSurface(canvasInfo!!)
             try { virtualDisplay?.resize(w, h, dpi) } catch (_: Throwable) {}
             return
@@ -110,7 +112,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             val p = Presentation(carContext, created.display, R.style.Theme_AutoHub)
             if (mirrorOnly) {
                 // Ikon "AutoHub Mirroring": layar awal sederhana, mirroring dimulai sendiri sekali
-                val l = MirrorLobbyView(p.context) { requestMirror() }
+                val l = MirrorLobbyView(p.context, onStart = { requestMirror() }, onOpenApp = { pkg -> openPhoneApp(pkg) })
                 p.setContentView(l, ViewGroup.LayoutParams(-1, -1))
                 p.setCancelable(false); p.show()
                 presentation = p; lobby = l
@@ -124,12 +126,8 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             presentation = p
             hub = view
             view.onMirrorRequest = { requestMirror() }
-            view.onPhoneAppRequest = { pkg ->
-                val launch = carContext.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (launch == null) say("Aplikasi tidak ditemukan di HP")
-                else if (MirrorController.isActive) try { carContext.startActivity(launch) } catch (_: Throwable) { say("Buka kunci HP lalu coba lagi") }
-                else { MirrorController.pendingPackage = pkg; requestMirror() }
-            }
+            view.onMirrorStop = { MirrorController.stop() }
+            view.onPhoneAppRequest = { pkg -> openPhoneApp(pkg) }
             view.onChromeRequest = { url ->
                 // Mirroring sudah berjalan: langsung buka Chrome HP, layar mobil otomatis menampilkannya
                 if (MirrorController.isActive) id.autohub.app.mirror.ChromeLauncher.open(carContext, url)
@@ -159,14 +157,14 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     override fun onClick(x: Float, y: Float) {
         Log.i("AutoHub", "ketuk mobil $x,$y mirror=$mirroring touch=${TouchService.instance != null}")
         lastX = x; lastY = y
-        if (!mirroring) { touch.click(x, y); return }
+        if (!mirroring || MirrorController.paused) { touch.click(x, y); return }
         val ts = TouchService.instance
         if (ts == null) { touchMissing(); return }
         MirrorController.mapToPhone(carContext, x, y)?.let { (px, py) -> ts.tap(px, py) }
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
-        if (!mirroring) { touch.scroll(distanceX, distanceY); return }
+        if (!mirroring || MirrorController.paused) { touch.scroll(distanceX, distanceY); return }
         val ts = TouchService.instance ?: run { touchMissing(); return }
         val info = canvasInfo ?: return
         // Layar mobil tidak memberi titik awal geseran; mulai dari tengah supaya daftar/halaman yang digeser
@@ -195,8 +193,14 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         }, 1500)
     }
 
+    private fun openPhoneApp(pkg: String) {
+        val launch = carContext.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (launch == null) say("Aplikasi tidak ditemukan di HP")
+        else if (MirrorController.isActive) try { carContext.startActivity(launch) } catch (_: Throwable) { say("Buka kunci HP lalu coba lagi") }
+        else { MirrorController.pendingPackage = pkg; requestMirror() }
+    }
+
     private fun requestMirror() {
-        if (moving) { say("Mirroring tersedia saat mobil berhenti"); return }
         if (TouchService.instance == null) touchMissing()
         try {
             carContext.startActivity(Intent(carContext, MirrorPermissionActivity::class.java)
@@ -220,6 +224,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
 
     override fun onMirrorChanged(active: Boolean, message: String?) {
         mirroring = active
+        if (active) checkMirrorWhileDriving() else { hub?.hideMirrorGuard(); lobby?.setPausedApp(null) }
         invalidate()
         if (message != null) say(message)
     }
@@ -273,14 +278,33 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         fastCount = if (kmh > 8f) fastCount + 1 else 0
         when {
             fastCount >= 3 -> {
-                if (mirroring) MirrorController.stop()
                 hub?.setDriving(true); lobby?.setDriving(true); moving = true
+                checkMirrorWhileDriving()
             }
-            kmh < 3f -> { hub?.setDriving(false); lobby?.setDriving(false); moving = false }
+            kmh < 3f -> {
+                hub?.setDriving(false); lobby?.setDriving(false); moving = false
+                if (MirrorController.paused) MirrorController.setPaused(false)
+            }
         }
     }
 
+    /**
+     * Mirroring saat mobil berjalan: navigasi, telepon, layar utama HP, dan musik tetap tampil dan bisa disentuh.
+     * Aplikasi lain (video, browser, game, tak dikenal) dijeda dengan pilihan ke Maps, musik, atau Beranda.
+     */
+    private fun checkMirrorWhileDriving(pkg: String? = TouchService.foreground) {
+        if (!moving || !mirroring) return
+        MirrorController.setPaused(!DriveSafeApps.isSafe(carContext, pkg))
+    }
+
+    override fun onMirrorPaused(paused: Boolean) {
+        val app = DriveSafeApps.label(carContext, TouchService.foreground)
+        if (paused) { hub?.showMirrorGuard(app); lobby?.setPausedApp(app) } else { hub?.hideMirrorGuard(); lobby?.setPausedApp(null) }
+        invalidate()
+    }
+
     private fun release() {
+        if (TouchService.onForeground != null) TouchService.onForeground = null
         if (MirrorController.canvas === this) {
             MirrorController.stop()
             MirrorController.canvas = null

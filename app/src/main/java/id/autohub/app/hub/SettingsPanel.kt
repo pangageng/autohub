@@ -96,10 +96,10 @@ class SettingsPanel(
         }
         section("Android Auto")
         val mirrorOn = MirrorCarAppService.isEnabled(context)
-        choices(listOf("off" to "Satu ikon", "on" to "📱 Tambah ikon Mirroring"), if (mirrorOn) "on" else "off") {
+        choices(listOf("on" to "📱 Dua ikon (Dashboard + Mirroring)", "off" to "Satu ikon"), if (mirrorOn) "on" else "off") {
             MirrorCarAppService.setEnabled(context, it == "on"); render()
         }
-        hint("Ikon \"AutoHub Mirroring\" langsung membuka layar HP. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
+        hint("Ikon \"AutoHub Mirroring\" di Android Auto langsung membuka layar HP, seperti Fermata. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
         section("Bantuan")
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
         section("Tentang")

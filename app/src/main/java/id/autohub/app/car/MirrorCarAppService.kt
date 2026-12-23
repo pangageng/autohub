@@ -23,8 +23,8 @@ class MirrorCarAppService : CarAppService() {
     companion object {
         private fun comp(c: Context) = ComponentName(c, MirrorCarAppService::class.java)
 
-        fun isEnabled(c: Context) = c.packageManager.getComponentEnabledSetting(comp(c)) ==
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        fun isEnabled(c: Context) = c.packageManager.getComponentEnabledSetting(comp(c)) !=
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 
         fun setEnabled(c: Context, on: Boolean) = c.packageManager.setComponentEnabledSetting(comp(c),
             if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,

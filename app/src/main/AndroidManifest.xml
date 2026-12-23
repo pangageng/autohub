@@ -125,10 +125,10 @@
         </service>
 
         <!-- Ikon kedua di Android Auto: AutoHub Mirroring (satu pemasangan, dua ikon, seperti Fermata).
-             Mati sampai dinyalakan di Setelan, supaya bisa dicoba di mobil tanpa mengubah ikon utama. -->
+             Aktif sejak awal; bisa dimatikan di Setelan > Android Auto bila mengganggu sambungan. -->
         <service
             android:name=".car.MirrorCarAppService"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:icon="@drawable/ic_mirror"
             android:label="AutoHub Mirroring">

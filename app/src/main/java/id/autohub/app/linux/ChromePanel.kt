@@ -85,29 +85,21 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         LinuxSession.onStatus = { msg -> main.post { status.text = msg } }
     }
 
-    // Saat mobil berjalan: hanya kotak gambar Chrome yang ditutup, bar di atas tetap bisa dipakai
-    private val cover = DriveCover(context) { a ->
-        when (a) {
-            "menu" -> onExit()
-            "play" -> LinuxSession.evaluate(HubView.DRIVE_TOGGLE_JS) { refreshCover() }
-            "prev" -> LinuxSession.evaluate(HubView.DRIVE_SEEK_JS.replace("STEP", "-10")) {}
-            "next" -> LinuxSession.evaluate(HubView.DRIVE_SEEK_JS.replace("STEP", "10")) {}
-        }
-    }
+    // Saat mobil berjalan: halaman tetap tampil dan bisa disentuh; hanya video/gambar bergerak yang dihitamkan
+    // di dalam halaman (mengikuti letak dan ukurannya), subtitle disembunyikan, suara tetap jalan.
     var covered = false; private set
 
     fun setCovered(on: Boolean) {
         if (on == covered) return
         covered = on
-        if (on && full) setFull(false)
-        if (cover.parent == null) holder.addView(cover, FrameLayout.LayoutParams(-1, -1))
-        cover.visibility = if (on) View.VISIBLE else View.GONE
-        cover.bringToFront()
-        if (on) refreshCover()
+        applyMask()
     }
 
-    private fun refreshCover() {
-        LinuxSession.evaluate("document.title") { t -> main.post { cover.setTitle(t?.takeIf { it != "galat" && it != "belum-tersambung" }) } }
+    private fun applyMask() {
+        if (!LinuxSession.running) return
+        val m = id.autohub.app.hub.DriveMask.js(true)
+        LinuxSession.setNewDocumentScript(if (covered) "try{$m}catch(e){};document.addEventListener('DOMContentLoaded',()=>{try{$m}catch(e){}})" else null)
+        LinuxSession.evaluate(id.autohub.app.hub.DriveMask.js(covered)) { r -> android.util.Log.i("AutoHub", "penutup video Chrome: $r") }
     }
 
     private fun buildBar(compact: Boolean) {
@@ -120,7 +112,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         add("→", "→") { LinuxSession.key("alt+Right") }
         add("⟳", "⟳") { LinuxSession.key("F5") }
         add("✕ Tab", "✕") { LinuxSession.key("ctrl+w") }
-        add("⛶ Layar penuh", "⛶") { if (!covered) setFull(true) }
+        add("⛶ Layar penuh", "⛶") { setFull(true) }
         scaleBtn = add(scaleLabel(), scaleLabel(true)) { scaleBtn?.let { cycleScale(it) } }
         modeBtn = add(modeLabel(), if (mouseMode) "🖱" else "👆") { modeBtn?.let { toggleMode(it) } }
     }
@@ -307,7 +299,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private val focusPoll = object : Runnable {
         override fun run() {
             if (!attached) return
-            if (!covered && LinuxSession.running) {
+            if (covered && LinuxSession.running) LinuxSession.evaluate(id.autohub.app.hub.DriveMask.js(true)) {}
+            if (LinuxSession.running) {
                 LinuxSession.refreshHistory()
                 if (++tick % 4 == 0) LinuxSession.evaluate(GOOGLE_REJECT_JS) { u ->
                     if (u != null && u.startsWith("http")) main.post { showGoogleHint(u) }
@@ -316,9 +309,10 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             if (!covered && LinuxSession.running) LinuxSession.evaluate(FOCUS_JS) { r ->
                 val f = r == "true"
                 main.post {
-                    if (f && coveredPx > 0) panToField()
                     if (f != fieldFocused) {
                         fieldFocused = f
+                        // Hanya saat kolom baru dipilih; sesudahnya halaman bebas digeser naik turun
+                        if (f && coveredPx > 0) panToField()
                         if (inCar) onFieldFocus(f) else if (f) ime.show() else ime.hide()
                     }
                 }
@@ -347,20 +341,27 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     }
 
     /**
-     * Seperti HP (adjustPan): bila kolom yang diisi tertutup keyboard, gambar halaman digeser naik secukupnya
-     * sampai kolom itu terlihat tepat di atas keyboard. Keyboard turun = gambar kembali ke tempatnya.
-     * Sentuhan tetap tepat karena pergeseran berlaku untuk tampilan gambar itu sendiri.
+     * Keyboard terbuka: halaman diberi ruang kosong setinggi keyboard di bagian bawah, lalu kolom yang diisi digulir
+     * tepat di atas keyboard. Halaman tetap bisa digeser naik turun dengan jari sampai atas dan bawah tanpa menutup
+     * keyboard. Hanya bila halaman memang tidak bisa digulir, gambar halaman digeser naik secukupnya (cadangan).
      */
     private fun panToField() {
         val f = frame ?: return
-        if (coveredPx == 0 || f.frameHeight <= 0) { f.animate().translationY(0f).setDuration(120).start(); return }
-        LinuxSession.evaluate(FIELD_RECT_JS) { r ->
+        if (coveredPx == 0 || f.frameHeight <= 0) {
+            f.animate().translationY(0f).setDuration(120).start()
+            if (LinuxSession.running) LinuxSession.evaluate(KB_SPACE_JS.replace("KPX", "0")) {}
+            return
+        }
+        val scale = f.drawnHeight().toFloat() / maxOf(f.frameHeight, 1)
+        val k = kotlin.math.ceil(coveredPx / scale.coerceAtLeast(0.01f)).toInt()
+        LinuxSession.evaluate(KB_SPACE_JS.replace("KPX", k.toString())) { r ->
             val bottom = r?.toDoubleOrNull() ?: return@evaluate
             main.post {
                 val ff = frame ?: return@post
                 if (coveredPx == 0) return@post
-                val scale = ff.drawnHeight().toFloat() / maxOf(ff.frameHeight, 1)
-                val fieldBottom = ff.drawnTop() + (bottom * scale).toFloat()
+                if (bottom < 0) { ff.animate().translationY(0f).setDuration(120).start(); return@post }
+                val sc = ff.drawnHeight().toFloat() / maxOf(ff.frameHeight, 1)
+                val fieldBottom = ff.drawnTop() + (bottom * sc).toFloat()
                 val visibleBottom = holder.height - coveredPx
                 val shift = (fieldBottom + dp(16) - visibleBottom).coerceIn(0f, coveredPx.toFloat())
                 ff.animate().translationY(-shift).setDuration(120).start()
@@ -381,6 +382,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     fun enter() { frame?.poke(); LinuxSession.key("Return") }
 
     fun release() {
+        // Penutup video jangan tertinggal di Chrome setelah panel ditutup (supaya tidak hitam saat parkir nanti)
+        if (covered) { covered = false; applyMask() }
         if (!inCar) ime.hide()
         frame?.stop(); LinuxSession.onStatus = null
         if (attached) { attached = false; LinuxSession.detach() }
@@ -404,6 +407,17 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 const t=(document.body&&document.body.innerText)||'';
 return (/rejected/.test(location.href)||/may not be secure|mungkin tidak aman|Couldn.t sign you in|Tidak dapat memproses login/i.test(t))?location.href:null})()"""
         /** Batas bawah kolom yang sedang diisi (piksel halaman), setelah digulir agar terlihat bila halaman bisa digulir. */
+        /** Ruang kosong di bawah halaman setinggi keyboard (KPX piksel), lalu kolom aktif digulir ke atas keyboard. */
+        const val KB_SPACE_JS = """(()=>{const k=KPX;let s=document.getElementById('autohub-kb');
+if(k<=0){if(s)s.remove();return '-1'}
+if(!s){s=document.createElement('style');s.id='autohub-kb';document.documentElement.appendChild(s)}
+s.textContent='html{padding-bottom:'+k+'px!important}';
+const e=document.activeElement;if(!e||e===document.body)return '-1';
+let r=e.getBoundingClientRect();const lim=innerHeight-k-16;
+if(r.bottom>lim){window.scrollBy(0,r.bottom-lim);r=e.getBoundingClientRect();}
+if(r.bottom>lim){let p=e.parentElement;while(p&&p!==document.body){const cs=getComputedStyle(p);
+if(/(auto|scroll)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight){p.scrollTop+=r.bottom-lim;r=e.getBoundingClientRect();if(r.bottom<=lim)break}p=p.parentElement}}
+return String(Math.round(r.bottom))})()"""
         const val FIELD_RECT_JS = """(()=>{let e=document.activeElement;if(!e||e===document.body)return null;
 e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return r.bottom})()"""
         /** Apakah yang sedang aktif di halaman adalah kolom ketik (termasuk di dalam iframe yang bisa dibaca). */

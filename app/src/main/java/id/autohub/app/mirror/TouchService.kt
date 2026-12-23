@@ -25,7 +25,15 @@ class TouchService : AccessibilityService() {
 
     override fun onServiceConnected() { instance = this; Log.i(TAG, "layanan sentuh aktif") }
     override fun onDestroy() { if (instance === this) instance = null; super.onDestroy() }
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Aplikasi yang sedang tampil di HP (untuk Mirroring saat mobil berjalan)
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        if (DriveSafeApps.isTransient(this, pkg) || pkg == foreground) return
+        foreground = pkg
+        Log.i(TAG, "aplikasi di HP: $pkg")
+        onForeground?.let { cb -> handler.post { cb(pkg) } }
+    }
     override fun onInterrupt() {}
 
     fun tap(x: Float, y: Float) {
@@ -82,5 +90,7 @@ class TouchService : AccessibilityService() {
     companion object {
         private const val TAG = "AutoHub"
         @Volatile var instance: TouchService? = null
+        @Volatile var foreground: String? = null
+        @Volatile var onForeground: ((String) -> Unit)? = null
     }
 }
