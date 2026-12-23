@@ -126,7 +126,7 @@ class AppsPanel(
 
     private fun render() {
         rows.removeAllViews()
-        rows.addView(label(if (apps.isEmpty()) "Belum ada. Pilih dari saran di bawah, atau ketik alamat situs." else "Di menu utama (ketuk ✕ untuk hapus, ketuk mesin untuk ganti):"))
+        rows.addView(label(if (apps.isEmpty()) "Belum ada pintasan situs. Pilih dari saran di bawah, atau ketik alamat situs." else "Di menu utama (ketuk ✕ untuk hapus, ketuk mesin untuk ganti):"))
         apps.forEach { a ->
             val row = row()
             row.addView(TextView(context).apply {

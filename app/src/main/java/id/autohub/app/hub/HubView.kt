@@ -293,25 +293,30 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         pendingNewApp = null
         val name = PhoneApps.label(context, pkg)
         android.util.Log.i("AutoHub", "TAWARAN aplikasi baru $pkg ($name)")
+        // Dua baris agar muat di HP tegak maupun layar mobil: ikon + tulisan, lalu tombol di kanan bawah
         val card = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(10), dp(10), dp(10))
+            orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(12), dp(10))
             background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xE61E2731.toInt()) }
-            addView(android.widget.ImageView(context).apply { setImageDrawable(PhoneApps.icon(context, pkg)) }, LinearLayout.LayoutParams(dp(52), dp(52)))
-            addView(TextView(context).apply {
+            val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            top.addView(android.widget.ImageView(context).apply { setImageDrawable(PhoneApps.icon(context, pkg)) }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            top.addView(TextView(context).apply {
                 text = "$name sudah terpasang di HP\nTambahkan ke layar AutoHub?"; textSize = 16f; setTextColor(Color.WHITE)
-                setPadding(dp(14), 0, dp(8), 0)
+                setPadding(dp(14), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            fun b(label: String, color: Int, act: () -> Unit) = addView(TextView(context).apply {
-                text = label; textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0)
+            addView(top, LinearLayout.LayoutParams(-1, -2))
+            val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; setPadding(0, dp(8), 0, 0) }
+            fun b(label: String, color: Int, act: () -> Unit) = buttons.addView(TextView(context).apply {
+                text = label; textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
                 background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(color) }
                 setOnClickListener { act() }
-            }, LinearLayout.LayoutParams(-2, dp(48)).apply { leftMargin = dp(8) })
+            }, LinearLayout.LayoutParams(-2, dp(44)).apply { leftMargin = dp(8) })
             b("Nanti", 0x33FFFFFF) { PhoneApps.markOffered(context, pkg); shown.setBanner(null) }
             b("Tambahkan", 0xFF2F80ED.toInt()) {
                 PhoneApps.markOffered(context, pkg); PhoneApps.add(context, pkg)
                 android.util.Log.i("AutoHub", "TAWARAN $pkg ditambahkan")
                 showHome(); notice("$name ditambahkan ke layar utama")
             }
+            addView(buttons, LinearLayout.LayoutParams(-1, -2))
         }
         shown.setBanner(card)
     }
