@@ -24,6 +24,8 @@ class UpdateCard(
     private val bodyView = TextView(context)
     private val buttons = LinearLayout(context)
     private var busy = false
+    val installing get() = busy
+    val code get() = info.code
 
     init {
         orientation = VERTICAL
@@ -67,9 +69,11 @@ class UpdateCard(
                 fail("Dibatalkan demi keamanan: ${e.message}")
             } catch (e: Throwable) {
                 val m = e.message ?: e.javaClass.simpleName
-                fail(if ("Wireless debugging" in m)
-                    "Belum bisa memasang: sambungkan HP ke Wi-Fi, lalu buka AutoHub di HP dan ketuk Perbarui lagi."
-                else "Gagal: $m. Coba lagi nanti.")
+                fail(when {
+                    m == Updater.NO_WIFI || m == Updater.NO_ADB -> m
+                    "Wireless debugging" in m || "host address" in m -> Updater.NO_ADB
+                    else -> "Gagal: $m. Coba lagi nanti."
+                })
             }
         }.start()
     }

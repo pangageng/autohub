@@ -125,10 +125,16 @@ object Updater {
      * Kalau Wireless debugging mati, coba nyalakan sendiri (butuh izin dari pemasangan awal) dan HP harus tersambung Wi-Fi.
      */
     fun install(c: Context, apk: File) {
+        if (!onWifi(c)) throw IllegalStateException(NO_WIFI)
         val adb = try { AdbManager.connect(c) } catch (e: Throwable) {
-            if (!enableWirelessDebugging(c)) throw e
-            Thread.sleep(3000)
-            AdbManager.connect(c)
+            android.util.Log.w("AutoHub", "pembaruan: sambungan pertama gagal: $e")
+            // Debug nirkabel dimatikan lalu dinyalakan lagi agar HP mengumumkan alamatnya ulang (HyperOS kadang diam)
+            if (!enableWirelessDebugging(c)) throw IllegalStateException(NO_ADB)
+            Thread.sleep(4000)
+            try { AdbManager.connect(c) } catch (e2: Throwable) {
+                android.util.Log.w("AutoHub", "pembaruan: sambungan kedua gagal: $e2")
+                throw IllegalStateException(NO_ADB)
+            }
         }
         AutoSetup.applyTweaks(c, adb)
         val p = c.packageName
@@ -148,6 +154,16 @@ object Updater {
     }
 
     private fun enableWirelessDebugging(c: Context): Boolean = try {
+        Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 0)
+        Thread.sleep(1500)
         Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1); true
     } catch (_: Throwable) { false }
+
+    private fun onWifi(c: Context): Boolean = try {
+        val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+        cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true }
+    } catch (_: Throwable) { true }
+
+    const val NO_WIFI = "Sambungkan HP ke Wi-Fi dulu (Wi-Fi rumah, hotspot, atau Wi-Fi mobil), lalu ketuk Perbarui lagi. Pemasangan memakai Debug nirkabel yang butuh Wi-Fi."
+    const val NO_ADB = "Debug nirkabel HP belum menyala. Di HP: Setelan → Setelan tambahan → Opsi pengembang → Debug nirkabel, nyalakan, lalu ketuk Perbarui lagi."
 }

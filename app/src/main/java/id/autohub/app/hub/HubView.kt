@@ -249,7 +249,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             onSettings = { openSettings() },
             nowPlaying = nowPlayingDock(),
             recent = HomeTheme.recentIds(context).mapNotNull { byId[it] },
-            onMusic = { openMusic() })
+            onMusic = { openMusic() },
+            onAddApp = { openApps() },
+            onCheckUpdate = { checkUpdateNow() })
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
         offerUpdate()
@@ -310,7 +312,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(color) }
                 setOnClickListener { act() }
             }, LinearLayout.LayoutParams(-2, dp(44)).apply { leftMargin = dp(8) })
-            b("Nanti", 0x33FFFFFF) { PhoneApps.markOffered(context, pkg); shown.setBanner(null) }
+            b("Nanti", 0x33FFFFFF) { PhoneApps.markOffered(context, pkg); shown.closeNotice("app") }
             b("Tambahkan", 0xFF2F80ED.toInt()) {
                 PhoneApps.markOffered(context, pkg); PhoneApps.add(context, pkg)
                 android.util.Log.i("AutoHub", "TAWARAN $pkg ditambahkan")
@@ -318,7 +320,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             }
             addView(buttons, LinearLayout.LayoutParams(-1, -2))
         }
-        shown.setBanner(card)
+        shown.setNotice("app", "📲 Aplikasi baru", card)
     }
 
     /** Aplikasi HP: di HP langsung dibuka; di mobil dibuka di HP dan tampil lewat Mirroring. */
@@ -336,24 +338,29 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** Tawarkan versi baru di layar utama (diperiksa paling sering tiap 6 jam, tanpa memasang sendiri). */
     private fun offerUpdate(force: Boolean = false) {
         val shown = home as? HomeScreen ?: return
-        Updater.pending(context)?.let { shown.setBanner(updateCard(it, shown)); return }
+        Updater.pending(context)?.let { val c = updateCard(it, shown); shown.setNotice("update", "⬆️ Versi baru", c, open = force || c.installing); return }
         if (!force && !Updater.due(context)) return
         Thread {
             val r = try { Result.success(Updater.check(context)) } catch (e: Throwable) { Result.failure(e) }
             post {
                 val i = r.getOrNull()
-                if (i != null && home === shown) shown.setBanner(updateCard(i, shown))
+                if (i != null && home === shown) shown.setNotice("update", "⬆️ Versi baru", updateCard(i, shown), open = force)
                 if (force) notice(when {
                     r.isFailure -> "Tidak bisa memeriksa pembaruan. Periksa koneksi internet."
                     i == null -> "AutoHub sudah versi terbaru (${Updater.currentName(context)})"
-                    else -> "Versi ${i.name} tersedia, lihat di layar utama"
+                    else -> "Versi ${i.name} tersedia"
                 })
             }
         }.start()
     }
 
-    private fun updateCard(i: Updater.Info, shown: HomeScreen) =
-        UpdateCard(context, i, isDriving = { driving }, onDismiss = { shown.setBanner(null) })
+    // Kartu yang sedang mengunduh/memasang dipakai lagi saat layar utama digambar ulang (putar layar, ikon baru)
+    private var lastUpdateCard: UpdateCard? = null
+    private fun updateCard(i: Updater.Info, shown: HomeScreen): UpdateCard {
+        lastUpdateCard?.takeIf { it.installing && it.code == i.code }?.let { return it }
+        return UpdateCard(context, i, isDriving = { driving }, onDismiss = { (home as? HomeScreen)?.closeNotice("update") })
+            .also { lastUpdateCard = it }
+    }
 
     /** Dari Setelan: periksa sekarang, termasuk versi yang tadi dipilih "Nanti". */
     private fun checkUpdateNow() {

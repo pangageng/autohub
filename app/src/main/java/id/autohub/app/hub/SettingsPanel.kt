@@ -103,7 +103,7 @@ class SettingsPanel(
         section("Bantuan")
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
         section("Tentang")
-        row("⬆️  Periksa pembaruan  ·  versi sekarang ${Updater.currentName(context)}") { onCheckUpdate() }
+        hint("AutoHub versi ${Updater.currentName(context)}. Periksa pembaruan lewat ⋮ di baris atas layar utama.")
     }
 
     private fun renderIcons() {

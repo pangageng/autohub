@@ -87,37 +87,141 @@ class HomeScreen(
     private val micReady: Boolean = false,
     private val recent: List<HomeApp> = emptyList(),
     private val onMusic: () -> Unit = {},
+    private val onAddApp: () -> Unit = {},
+    private val onCheckUpdate: () -> Unit = {},
 ) : FrameLayout(context) {
     private val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private var banner: View? = null
+    /** Pemberitahuan: tampil sebagai chip kecil di baris atas; diketuk baru terbuka kartu lengkapnya di atas layar. */
+    private val notices = LinkedHashMap<String, Pair<String, View>>()
+    private val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private val overlay = FrameLayout(context).apply { visibility = View.GONE }
+    private val statusText = TextView(context)
     private val aiBox = HomeTheme.style(context) == HomeTheme.STYLE_AIBOX
     private val dark = aiBox || HomeTheme.isDark(context)
     private val round = HomeTheme.roundIcons(context)
     private val portrait = resources.displayMetrics.heightPixels > resources.displayMetrics.widthPixels &&
         resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
 
-    /** Kartu pemberitahuan (misal pembaruan) di atas isi layar utama. */
-    fun setBanner(v: View?) {
-        banner?.let { col.removeView(it) }
-        banner = v
-        v?.let { col.addView(it, 0, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }) }
+    /**
+     * Pemberitahuan (pembaruan, aplikasi baru). Isi layar utama tidak bergeser: hanya muncul chip kecil di baris atas.
+     * v = null menghapusnya. open = langsung tampilkan kartunya (misal saat sedang memasang).
+     */
+    fun setNotice(key: String, label: String, v: View?, open: Boolean = false) {
+        val old = notices.remove(key)
+        if (old != null && overlayKey == key) closeOverlay()
+        if (v != null) notices[key] = label to v
+        renderChips()
+        if (v != null && open) openNotice(key)
+    }
+
+    fun closeNotice(key: String) = setNotice(key, "", null)
+
+    private var overlayKey: String? = null
+    private fun openNotice(key: String) {
+        val (_, v) = notices[key] ?: return
+        showOverlay(v); overlayKey = key
+    }
+
+    private fun showOverlay(v: View) {
+        overlay.removeAllViews()
+        (v.parent as? android.view.ViewGroup)?.removeView(v)
+        overlay.addView(View(context).apply { setBackgroundColor(0x66000000); setOnClickListener { closeOverlay() } }, LayoutParams(-1, -1))
+        val w = minOf(resources.displayMetrics.widthPixels - dp(24), dp(560))
+        overlay.addView(v, LayoutParams(w, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(BAR_DP + 6); rightMargin = dp(12) })
+        overlay.visibility = View.VISIBLE; overlay.bringToFront()
+    }
+
+    private fun closeOverlay() { overlay.visibility = View.GONE; overlay.removeAllViews(); overlayKey = null }
+
+    private fun renderChips() {
+        chips.removeAllViews()
+        notices.forEach { (key, n) ->
+            chips.addView(TextView(context).apply {
+                text = n.first; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                setPadding(dp(12), 0, dp(12), 0); maxLines = 1
+                background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFF2F80ED.toInt()) }
+                setOnClickListener { if (overlayKey == key) closeOverlay() else openNotice(key) }
+            }, LinearLayout.LayoutParams(-2, dp(28)).apply { marginEnd = dp(6) })
+        }
+    }
+
+    /** Baris tipis di atas: keadaan HP (jaringan, baterai), pemberitahuan, dan ⋮ untuk menu lainnya termasuk Setelan. */
+    private fun topBar(): View = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL; setPadding(dp(18), 0, dp(4), 0)
+        if (aiBox) setBackgroundColor(0xFF151B23.toInt())
+        statusText.apply { textSize = 13f; setTextColor(0xDDFFFFFF.toInt()); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        addView(statusText, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(chips, LinearLayout.LayoutParams(-2, -1))
+        addView(TextView(context).apply {
+            text = "⋮"; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setOnClickListener { showMenu() }
+        }, LinearLayout.LayoutParams(dp(48), -1))
+    }
+
+    private fun showMenu() {
+        val m = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, dp(6))
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0xF2222B36.toInt()) }
+            elevation = dp(8).toFloat()
+        }
+        fun item(t: String, act: () -> Unit) = m.addView(TextView(context).apply {
+            text = t; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), 0, dp(24), 0)
+            setOnClickListener { closeOverlay(); act() }
+        }, LinearLayout.LayoutParams(-1, dp(52)))
+        item("⚙️   Setelan") { onSettings() }
+        item("⬆️   Periksa pembaruan") { onCheckUpdate() }
+        overlay.removeAllViews()
+        overlay.addView(View(context).apply { setOnClickListener { closeOverlay() } }, LayoutParams(-1, -1))
+        overlay.addView(m, LayoutParams(dp(280), -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(BAR_DP); rightMargin = dp(8) })
+        overlay.visibility = View.VISIBLE; overlay.bringToFront(); overlayKey = null
+    }
+
+    private val statusTick = object : Runnable {
+        override fun run() { statusText.text = phoneStatus(); postDelayed(this, 30_000) }
+    }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); removeCallbacks(statusTick); statusTick.run() }
+    override fun onDetachedFromWindow() { removeCallbacks(statusTick); super.onDetachedFromWindow() }
+
+    private fun phoneStatus(): String {
+        val net = try {
+            val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            when {
+                caps == null -> "Tanpa internet"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Data seluler"
+                else -> "Internet"
+            }
+        } catch (_: Throwable) { "" }
+        val bat = try {
+            val i = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            val lvl = i?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val sc = i?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val ch = (i?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+            if (lvl >= 0) "HP ${lvl * 100 / sc}%" + (if (ch) " ⚡" else "") else ""
+        } catch (_: Throwable) { "" }
+        return listOf(net, bat).filter { it.isNotBlank() }.joinToString("  ·  ")
     }
 
     init {
         background = if (aiBox) GradientDrawable().apply { setColor(0xFF0D1117.toInt()) } else HomeTheme.background(context)
         if (!dark && HomeTheme.wallpaper(context) == "galeri") // gelapkan foto sedikit supaya tulisan terbaca
             addView(View(context).apply { setBackgroundColor(0x55000000) }, LayoutParams(-1, -1))
-        if (aiBox) buildAiBox() else buildTablet()
+        val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(topBar(), LinearLayout.LayoutParams(-1, dp(BAR_DP)))
+        val body = FrameLayout(context)
+        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        addView(root, LayoutParams(-1, -1))
+        if (aiBox) buildAiBox(body) else buildTablet(body)
+        addView(overlay, LayoutParams(-1, -1))
     }
 
     // ---------------- gaya Tablet ----------------
 
-    private fun buildTablet() {
-        col.setPadding(dp(28), dp(16), dp(28), dp(12))
-        val gearRow = FrameLayout(context)
-        gearRow.addView(gear(), LayoutParams(dp(48), dp(48), Gravity.END))
+    private fun buildTablet(body: FrameLayout) {
+        col.setPadding(dp(28), dp(4), dp(28), dp(12))
         if (portrait) {
-            col.addView(gearRow)
             col.addView(clock(56f, 16f))
             col.addView(musicCard(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
             col.addView(searchPill(), LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(14) })
@@ -130,14 +234,17 @@ class HomeScreen(
             left.addView(searchPill(), LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(16) })
             row.addView(left, LinearLayout.LayoutParams(0, -2, 0.40f))
             val right = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            right.addView(gearRow)
             right.addView(grid(4, 76))
             row.addView(right, LinearLayout.LayoutParams(0, -2, 0.60f))
             col.addView(row)
         }
-        col.addView(View(context), LinearLayout.LayoutParams(-1, dp(if (recent.isEmpty()) 20 else 110)))
-        addView(ScrollView(context).apply { addView(col); isVerticalScrollBarEnabled = false }, LayoutParams(-1, -1))
-        if (recent.isNotEmpty()) addView(dock(), LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(14) })
+        // Dok di bawah, tidak menimpa ikon: ikon yang tidak muat digulir di atas dok
+        val stack = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        stack.addView(ScrollView(context).apply { addView(col); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (recent.isNotEmpty()) stack.addView(dock(), LinearLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6); bottomMargin = dp(12)
+        })
+        body.addView(stack, LayoutParams(-1, -1))
     }
 
     /** Dok seperti tablet Android: aplikasi yang terakhir dibuka. */
@@ -149,7 +256,7 @@ class HomeScreen(
 
     // ---------------- gaya AI Box ----------------
 
-    private fun buildAiBox() {
+    private fun buildAiBox(body: FrameLayout) {
         val card = { GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(0x14FFFFFF) } }
         val rail = LinearLayout(context).apply {
             orientation = if (portrait) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -165,7 +272,6 @@ class HomeScreen(
         if (last != null) railBtn("⟲", last.label) { last.action() }
         railBtn("🎵", "Musik") { onMusic() }
         railBtn("🔍", "Cari") { onSearch() }
-        railBtn("⚙️", "Setelan") { onSettings() }
 
         val clockCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; background = card(); setPadding(dp(24), dp(20), dp(24), dp(20))
@@ -183,7 +289,7 @@ class HomeScreen(
             val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             root.addView(ScrollView(context).apply { addView(col); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(-1, 0, 1f))
             root.addView(rail, LinearLayout.LayoutParams(-1, dp(68)))
-            addView(root, LayoutParams(-1, -1))
+            body.addView(root, LayoutParams(-1, -1))
         } else {
             val row = LinearLayout(context)
             val left = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, dp(14), 0) }
@@ -195,7 +301,7 @@ class HomeScreen(
             val root = LinearLayout(context)
             root.addView(rail, LinearLayout.LayoutParams(dp(86), -1))
             root.addView(ScrollView(context).apply { addView(col); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(0, -1, 1f))
-            addView(root, LayoutParams(-1, -1))
+            body.addView(root, LayoutParams(-1, -1))
         }
     }
 
@@ -211,12 +317,6 @@ class HomeScreen(
             format24Hour = "EEEE, d MMMM"; format12Hour = "EEEE, d MMMM"; textSize = small; setTextColor(0xDDFFFFFF.toInt())
             textLocale = java.util.Locale("id", "ID")
         })
-    }
-
-    private fun gear() = TextView(context).apply {
-        text = "⚙️"; textSize = 22f; gravity = Gravity.CENTER
-        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x33FFFFFF) }
-        setOnClickListener { onSettings() }
     }
 
     private fun searchPill() = LinearLayout(context).apply {
@@ -293,4 +393,6 @@ class HomeScreen(
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    companion object { private const val BAR_DP = 40 }
 }
