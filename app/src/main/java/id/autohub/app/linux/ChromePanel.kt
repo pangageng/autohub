@@ -36,6 +36,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private val main = Handler(Looper.getMainLooper())
     private val holder = FrameLayout(context)
     private val prefs = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
+    private val barRow = LinearLayout(context)
+    private var compactBar = false
     private var scaleBtn: TextView? = null
     private var modeBtn: TextView? = null
     private var mouseMode = prefs.getBoolean("mouse", false)
@@ -60,22 +62,12 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     init {
         orientation = VERTICAL
         setBackgroundColor(Color.BLACK)
-        val row = LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            addView(btn("⌂ AutoHub") { onExit() })
-            addView(btn("⌨ Ketik") { keyboardButton() })
-            addView(btn("←") { LinuxSession.key("alt+Left") })
-            addView(btn("→") { LinuxSession.key("alt+Right") })
-            addView(btn("⟳") { LinuxSession.key("F5") })
-            addView(btn("✕ Tab") { LinuxSession.key("ctrl+w") })
-            addView(btn("⛶ Layar penuh") { if (!covered) setFull(true) })
-            addView(btn("Ukuran: ${scaleNow().label}") { scaleBtn?.let { cycleScale(it) } }.also { scaleBtn = it })
-            addView(btn(modeLabel()) { modeBtn?.let { toggleMode(it) } }.also { modeBtn = it })
-        }
-        // Bar bisa digeser ke samping, jadi tidak ada tombol yang terdorong keluar layar (HP posisi tegak)
+        barRow.orientation = HORIZONTAL
+        buildBar(compact = false)
+        // Mendatar: label lengkap, bisa digeser. HP tegak: ikon saja, rapat, semua tombol tampil sekaligus.
         val bar = android.widget.HorizontalScrollView(context).apply {
-            setBackgroundColor(0xFF1B222B.toInt()); isHorizontalScrollBarEnabled = false
-            addView(row, android.widget.FrameLayout.LayoutParams(-2, -1))
+            setBackgroundColor(0xFF1B222B.toInt()); isHorizontalScrollBarEnabled = false; isFillViewport = true
+            addView(barRow, android.widget.FrameLayout.LayoutParams(-2, -1))
         }
         addView(bar, LayoutParams(-1, dp(44)))
         addView(ime, LayoutParams(1, 1))
@@ -117,8 +109,27 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         LinuxSession.evaluate("document.title") { t -> main.post { cover.setTitle(t?.takeIf { it != "galat" && it != "belum-tersambung" }) } }
     }
 
+    private fun buildBar(compact: Boolean) {
+        compactBar = compact
+        barRow.removeAllViews()
+        fun add(full: String, short: String, click: () -> Unit) = btn(if (compact) short else full, compact, click).also { barRow.addView(it) }
+        add("⌂ AutoHub", "⌂") { onExit() }
+        add("⌨ Ketik", "⌨") { keyboardButton() }
+        add("←", "←") { LinuxSession.pageBack() }
+        add("→", "→") { LinuxSession.key("alt+Right") }
+        add("⟳", "⟳") { LinuxSession.key("F5") }
+        add("✕ Tab", "✕") { LinuxSession.key("ctrl+w") }
+        add("⛶ Layar penuh", "⛶") { if (!covered) setFull(true) }
+        scaleBtn = add(scaleLabel(), scaleLabel(true)) { scaleBtn?.let { cycleScale(it) } }
+        modeBtn = add(modeLabel(), if (mouseMode) "🖱" else "👆") { modeBtn?.let { toggleMode(it) } }
+    }
+
+    private fun scaleLabel(short: Boolean = compactBar) = if (short) scaleNow().label else "Ukuran: ${scaleNow().label}"
+
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
+        val compact = !inCar && h > w
+        if (compact != compactBar) main.post { buildBar(compact) }
         if (frame == null && !installing) main.post { begin() }
         // HP diputar (tegak <-> mendatar): Chrome menyesuaikan ukuran layarnya, login tetap tersimpan
         else if (frame != null && !inCar && w > 0 && h > 0 && ow > 0 && (h > w) != launchedPortrait) main.postDelayed({ relaunch() }, 300)
@@ -147,7 +158,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         val next = FrameView.Scale.values()[(scaleNow().ordinal + 1) % 3]
         prefs.edit().putInt("scale", next.ordinal).apply()
         frame?.scale = next
-        label.text = "Ukuran: ${next.label}"
+        label.text = scaleLabel()
     }
 
     private var launchedPortrait = false
@@ -201,7 +212,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private fun toggleMode(label: TextView) {
         mouseMode = !mouseMode
         prefs.edit().putBoolean("mouse", mouseMode).apply()
-        label.text = modeLabel()
+        label.text = if (compactBar) (if (mouseMode) "🖱" else "👆") else modeLabel()
         frame?.showCursor = mouseMode
     }
     private fun modeLabel() = if (mouseMode) "🖱 Mouse" else "👆 Sentuh"
@@ -243,6 +254,42 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         }
     }
 
+    /** Tombol kembali HP: mundur halaman dulu (seperti browser di HP), baru keluar dari Chrome. */
+    fun pageBack(): Boolean {
+        if (googleHint?.visibility == View.VISIBLE) { googleHint?.visibility = View.GONE; LinuxSession.pageBack(); return true }
+        if (!LinuxSession.canGoBack) return false
+        frame?.poke(); LinuxSession.pageBack(); return true
+    }
+
+    // Google menolak masuk dari Chrome yang dikendalikan aplikasi. Aturan keamanan Google, tidak diakali:
+    // beri tahu dengan jelas dan arahkan ke cara masuk resmi lain.
+    private var googleHint: View? = null
+    private var hintShownFor: String? = null
+    private var tick = 0
+
+    private fun showGoogleHint(url: String) {
+        if (hintShownFor == url) return
+        hintShownFor = url
+        val v = googleHint ?: LinearLayout(context).apply {
+            orientation = VERTICAL; setPadding(dp(24), dp(20), dp(24), dp(20))
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xF01E2731.toInt()) }
+            addView(TextView(context).apply { text = "Google tidak mengizinkan masuk dari sini"; textSize = 20f; setTextColor(Color.WHITE) })
+            addView(TextView(context).apply {
+                text = "Ini aturan keamanan Google untuk browser yang dijalankan di dalam aplikasi lain, jadi tombol \"Masuk dengan Google\" tidak bisa dipakai di AutoHub.\n\n" +
+                    "Yang bisa dipakai:\n• Kembali, lalu pilih masuk dengan email atau nomor HP milik layanan itu (Spotify: \"Lanjutkan dengan email\", kode masuk dikirim ke email).\n" +
+                    "• Untuk Spotify di mobil, aplikasi Spotify resmi di HP sudah tampil di Android Auto."
+                textSize = 16f; setTextColor(0xDDFFFFFF.toInt()); setPadding(0, dp(10), 0, dp(14))
+            })
+            val row = LinearLayout(context).apply { gravity = Gravity.END }
+            row.addView(btn("Tutup") { googleHint?.visibility = View.GONE })
+            row.addView(btn("⟵ Kembali") { googleHint?.visibility = View.GONE; LinuxSession.pageBack() }.apply {
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(0xFF2F80ED.toInt()) }
+            })
+            addView(row, LayoutParams(-1, dp(48)))
+        }.also { googleHint = it; holder.addView(it, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { setMargins(dp(24), 0, dp(24), 0) }) }
+        v.visibility = View.VISIBLE; v.bringToFront()
+    }
+
     private fun keyboardButton() {
         if (inCar) onKeyboard() else if (imeHeight > 0) ime.hide() else ime.show()
     }
@@ -252,6 +299,12 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private val focusPoll = object : Runnable {
         override fun run() {
             if (!attached) return
+            if (!covered && LinuxSession.running) {
+                LinuxSession.refreshHistory()
+                if (++tick % 4 == 0) LinuxSession.evaluate(GOOGLE_REJECT_JS) { u ->
+                    if (u != null && u.startsWith("http")) main.post { showGoogleHint(u) }
+                }
+            }
             if (!covered && LinuxSession.running) LinuxSession.evaluate(FOCUS_JS) { r ->
                 val f = r == "true"
                 main.post {
@@ -326,16 +379,22 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     }
     private var attached = false
 
-    private fun btn(label: String, click: () -> Unit) = TextView(context).apply {
-        text = label; setTextColor(Color.WHITE); textSize = 17f; gravity = Gravity.CENTER
-        setPadding(dp(16), 0, dp(16), 0)
-        layoutParams = LayoutParams(-2, -1)
+    private fun btn(label: String, compact: Boolean = false, click: () -> Unit) = TextView(context).apply {
+        text = label; setTextColor(Color.WHITE); textSize = if (compact) 18f else 17f; gravity = Gravity.CENTER
+        setPadding(if (compact) 0 else dp(16), 0, if (compact) 0 else dp(16), 0)
+        layoutParams = if (compact) LayoutParams(0, -1, 1f) else LayoutParams(-2, -1)
+        minimumWidth = if (compact) dp(36) else 0
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), null,
+            android.graphics.drawable.ColorDrawable(Color.WHITE))
         setOnClickListener { click() }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        const val GOOGLE_REJECT_JS = """(()=>{if(location.host!=='accounts.google.com')return null;
+const t=(document.body&&document.body.innerText)||'';
+return (/rejected/.test(location.href)||/may not be secure|mungkin tidak aman|Couldn.t sign you in|Tidak dapat memproses login/i.test(t))?location.href:null})()"""
         /** Batas bawah kolom yang sedang diisi (piksel halaman), setelah digulir agar terlihat bila halaman bisa digulir. */
         const val FIELD_RECT_JS = """(()=>{let e=document.activeElement;if(!e||e===document.body)return null;
 e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return r.bottom})()"""

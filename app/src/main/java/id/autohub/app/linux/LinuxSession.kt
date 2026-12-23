@@ -249,6 +249,27 @@ object LinuxSession {
         }
     }
 
+    /** Apakah halaman yang tampil punya halaman sebelumnya (untuk tombol kembali HP). */
+    @Volatile var canGoBack = false; private set
+    private var historyBack: Int? = null
+
+    fun refreshHistory() {
+        val sid = pageSession ?: return
+        cdp("Page.getNavigationHistory", org.json.JSONObject(), sid) { r ->
+            val i = r?.optInt("currentIndex", 0) ?: 0
+            val e = r?.optJSONArray("entries")
+            historyBack = if (i > 0 && e != null) e.optJSONObject(i - 1)?.optInt("id") else null
+            canGoBack = historyBack != null
+        }
+    }
+
+    /** Mundur satu halaman. */
+    fun pageBack() {
+        val sid = pageSession; val id = historyBack
+        if (sid != null && id != null) { cdp("Page.navigateToHistoryEntry", org.json.JSONObject().put("entryId", id), sid); canGoBack = false; historyBack = null }
+        else key("alt+Left")
+    }
+
     /** Jalankan JavaScript di tab yang tampil, seolah dipicu sentuhan pengguna (boleh layar penuh). */
     fun evaluate(js: String, cb: (String?) -> Unit) {
         val sid = pageSession ?: run { cb("belum-tersambung"); return }

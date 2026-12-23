@@ -756,6 +756,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if ((panels.lastOrNull() as? MusicPanel)?.back() == true) return true
         if ((panels.lastOrNull() as? SettingsPanel)?.back() == true) return true
         if ((panels.lastOrNull() as? FilesPanel)?.back() == true) return true
+        (panels.lastOrNull() as? ChromePanel)?.let { cp -> if (cp.full) { cp.setFull(false); return true }; if (cp.pageBack()) return true }
         if (panels.isNotEmpty()) return popPanel()
         gecko?.let { g ->
             if (g.visibility == VISIBLE) { if (g.canGoBack) g.goBack() else showHome(); return true }
