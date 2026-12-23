@@ -87,6 +87,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Ambil skrip uji
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/diag
       - name: Ambil APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -182,11 +186,11 @@ jobs:
             adb logcat -d | grep -E "SENTUH-HP|layanan sentuh|ketuk .* terkirim|geser gagal" > diag/mirror-sentuh-log.txt || true
             echo "-- layanan Android Auto (bawaan):" >> diag/mirror-sentuh-log.txt
             adb shell pm query-services -a androidx.car.app.CarAppService | grep -E "name=id.autohub.app.car" >> diag/mirror-sentuh-log.txt || true
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode mirroricon --ez on true >/dev/null; sleep 3
+            adb shell am start -S -W -n id.autohub.app/.diag.DiagnosticActivity --es mode mirroricon --ez on true >/dev/null; sleep 3
             echo "-- setelah ikon Mirroring dinyalakan:" >> diag/mirror-sentuh-log.txt
             adb shell pm query-services -a androidx.car.app.CarAppService | grep -E "name=id.autohub.app.car" >> diag/mirror-sentuh-log.txt || true
             adb shell pidof id.autohub.app >> diag/mirror-sentuh-log.txt || echo "proses AutoHub berhenti!" >> diag/mirror-sentuh-log.txt
-            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode mirroricon --ez on false >/dev/null; sleep 3
+            adb shell am start -S -W -n id.autohub.app/.diag.DiagnosticActivity --es mode mirroricon --ez on false >/dev/null; sleep 3
             echo "-- setelah dimatikan lagi:" >> diag/mirror-sentuh-log.txt
             adb shell pm query-services -a androidx.car.app.CarAppService | grep -E "name=id.autohub.app.car" >> diag/mirror-sentuh-log.txt || true
             adb logcat -d | grep "IKON-MIRROR" >> diag/mirror-sentuh-log.txt || true
