@@ -93,8 +93,16 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     fun setCovered(on: Boolean) {
         if (on == covered) return
         covered = on
+        // Layar penuh membuat videonya memenuhi layar (jadi hitam semua): keluar dulu supaya halaman
+        // dan tombolnya tetap terlihat; dikembalikan saat berhenti.
+        if (on) {
+            fullBeforeDrive = full
+            if (full) setFull(false)
+            if (LinuxSession.running) LinuxSession.evaluate("(function(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}})()") { }
+        } else if (fullBeforeDrive) { fullBeforeDrive = false; setFull(true) }
         applyMask()
     }
+    private var fullBeforeDrive = false
 
     private fun applyMask() {
         if (!LinuxSession.running) return

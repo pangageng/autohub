@@ -3,7 +3,7 @@
 tap_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   local B
-  B=$(adb shell cat /sdcard/ui.xml | tr -d '\r' | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+  B=$(adb shell cat /sdcard/ui.xml | tr -d '\r' | grep -oE "text=\"[^\"]*$1[^\"]*\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
   echo "tombol $1: $B" >> diag/tawaran-log.txt
   [ -z "$B" ] && return 1
   set -- $(echo "$B" | tr -c '0-9' ' ')
@@ -16,7 +16,7 @@ sleep 3
 adb shell cmd package install-existing "$P" >> diag/tawaran-log.txt 2>&1
 sleep 6
 adb exec-out screencap -p > diag/tawaran-chip.png
-tap_text "📲 Aplikasi baru"; sleep 2
+tap_text "Aplikasi baru"; sleep 2
 adb exec-out screencap -p > diag/tawaran-aplikasi.png
 tap_text "Tambahkan"; sleep 4
 adb exec-out screencap -p > diag/tawaran-ditambahkan.png

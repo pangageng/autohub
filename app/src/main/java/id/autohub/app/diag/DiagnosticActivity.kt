@@ -181,14 +181,16 @@ class DiagnosticActivity : Activity() {
                     }
                 }.start()
             } else {
-                v.open(url, desktop = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") })
+                val desk = intent.getBooleanExtra("desktop", false).takeIf { intent.hasExtra("desktop") }
                 if (intent.getBooleanExtra("drive", false)) {
-                    // Browser ringan saat mobil berjalan: halaman tetap tampil, hanya kotak video yang hitam
-                    main.postDelayed({ grab("diag_web_parkir.png"); v.setDriving(true) }, 15_000L)
-                    main.postDelayed({ grab("diag_web_jalan.png"); Log.i(TAG, "JALAN-WEB layar diambil") }, 20_000L)
-                    main.postDelayed({ v.setDriving(false) }, 22_000L)
-                    main.postDelayed({ grab("diag_web_berhenti.png"); Log.i(TAG, "JALAN-WEB selesai") }, 25_000L)
-                }
+                    // Browser ringan saat mobil berjalan: halaman tetap tampil, hanya kotak video yang hitam.
+                    // Dibuka setelah uji layar utama/Setelan selesai supaya tidak tertimpa.
+                    main.postDelayed({ v.open(url, desktop = desk) }, 17_000L)
+                    main.postDelayed({ grab("diag_web_parkir.png"); v.setDriving(true) }, 30_000L)
+                    main.postDelayed({ grab("diag_web_jalan.png"); Log.i(TAG, "JALAN-WEB layar diambil") }, 36_000L)
+                    main.postDelayed({ v.setDriving(false) }, 38_000L)
+                    main.postDelayed({ grab("diag_web_berhenti.png"); Log.i(TAG, "JALAN-WEB selesai") }, 42_000L)
+                } else v.open(url, desktop = desk)
             }
             main.postDelayed(::sample, 5000)
         } else {
