@@ -137,16 +137,18 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
         lastX = x; lastY = y
         if (!mirroring) { touch.click(x, y); return }
         val ts = TouchService.instance
-        if (ts == null) { TouchHelp.warn(carContext); return }
+        if (ts == null) { touchMissing(); return }
         MirrorController.mapToPhone(carContext, x, y)?.let { (px, py) -> ts.tap(px, py) }
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
         if (!mirroring) { touch.scroll(distanceX, distanceY); return }
-        val ts = TouchService.instance ?: return
+        val ts = TouchService.instance ?: run { touchMissing(); return }
         val info = canvasInfo ?: return
-        val cx = if (lastX >= 0) lastX else info.width / 2f
-        val cy = if (lastY >= 0) lastY else info.height / 2f
+        // Layar mobil tidak memberi titik awal geseran; mulai dari tengah supaya daftar/halaman yang digeser
+        // (bukan tombol yang terakhir diketuk)
+        val cx = info.width / 2f
+        val cy = info.height / 2f
         val start = MirrorController.mapToPhone(carContext, cx, cy) ?: return
         val end = MirrorController.mapToPhone(carContext, cx - distanceX, cy - distanceY) ?: return
         ts.scroll(start.first, start.second, start.first - end.first, start.second - end.second)
@@ -154,8 +156,23 @@ class HubScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback, M
 
     // ---------------- mirroring ----------------
 
+    /** Sentuhan mirroring belum jalan: coba nyalakan sendiri, kalau tidak bisa beri tahu di layar mobil dan HP. */
+    private var lastMissing = 0L
+    private fun touchMissing() {
+        TouchHelp.ensure(carContext)
+        val now = System.currentTimeMillis()
+        if (now - lastMissing < 8000) return
+        lastMissing = now
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (TouchService.instance == null) {
+                TouchHelp.warn(carContext)
+                try { androidx.car.app.CarToast.makeText(carContext, "Sentuhan belum aktif. Di HP: Setelan → Aksesibilitas → AutoHub sentuh mobil → Aktifkan", androidx.car.app.CarToast.LENGTH_LONG).show() } catch (_: Throwable) {}
+            }
+        }, 1500)
+    }
+
     private fun requestMirror() {
-        if (TouchService.instance == null) TouchHelp.warn(carContext)
+        if (TouchService.instance == null) touchMissing()
         try {
             carContext.startActivity(Intent(carContext, MirrorPermissionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import id.autohub.app.R
@@ -39,6 +40,7 @@ class DiagnosticActivity : Activity() {
         if (mode == "vd" && vdRunning) { Log.i(TAG, "uji vd sudah berjalan, pembukaan kedua diabaikan"); finish(); return }
         if (mode == "vd") vdRunning = true
         if (mode == "linux") { startLinux(); return }
+        if (mode == "touch") { touchTest(); return }
         if (mode == "panel") {
             startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtras(intent))
             finish(); return
@@ -287,6 +289,32 @@ class DiagnosticActivity : Activity() {
         }
         linuxSamples++
         if (linuxSamples < 20) main.postDelayed(::sampleLinux, 15000)
+    }
+
+    /** Uji sentuhan mirroring: ketuk dan geser bersambung lewat layanan sentuh harus sampai ke layar HP. */
+    private fun touchTest() {
+        var taps = 0; var downY = 0f; var maxDrag = 0f; var moves = 0
+        val v = object : View(this) {
+            override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> downY = e.y
+                    android.view.MotionEvent.ACTION_MOVE -> { moves++; maxDrag = maxOf(maxDrag, kotlin.math.abs(e.y - downY)) }
+                    android.view.MotionEvent.ACTION_UP -> if (kotlin.math.abs(e.y - downY) < 10) taps++
+                }
+                return true
+            }
+        }.apply { setBackgroundColor(0xFF203040.toInt()) }
+        setContentView(v)
+        id.autohub.app.mirror.TouchHelp.ensure(this)
+        main.postDelayed({
+            val ts = id.autohub.app.mirror.TouchService.instance
+            Log.i(TAG, "SENTUH-HP layanan aktif=${ts != null}")
+            if (ts == null) return@postDelayed
+            val cx = v.width / 2f; val cy = v.height / 2f
+            ts.tap(cx, cy)
+            main.postDelayed({ for (k in 1..12) main.postDelayed({ ts.scroll(cx, cy, 0f, -25f) }, k * 30L) }, 1500)
+            main.postDelayed({ Log.i(TAG, "SENTUH-HP ketuk=$taps gerak=$moves jarak geser=${maxDrag.toInt()}px (harapan ±300)") }, 4500)
+        }, 4000)
     }
 
     override fun onDestroy() {

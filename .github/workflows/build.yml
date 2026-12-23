@@ -155,6 +155,14 @@ jobs:
             adb exec-out screencap -p > diag/panel-music.png || true
             adb shell dumpsys media_session > diag/media-session.txt || true
             adb logcat -d | grep -E "DIAG MUSIK|AndroidRuntime|FATAL|ActivityTaskManager: START" > diag/music-log.txt || true
+            # Uji sentuhan mirroring (layanan aksesibilitas): ketuk dan geser bersambung
+            adb shell am force-stop id.autohub.app
+            adb shell settings put secure enabled_accessibility_services id.autohub.app/id.autohub.app.mirror.TouchService
+            adb shell settings put secure accessibility_enabled 1
+            adb logcat -c
+            adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode touch
+            sleep 12
+            adb logcat -d | grep -E "SENTUH-HP|layanan sentuh|ketuk .* terkirim|geser gagal" > diag/mirror-sentuh-log.txt || true
             # Uji keyboard HP: login Netflix di HP tegak lalu mendatar, kolom email aktif, keyboard HP muncul, ketik
             adb shell settings put secure show_ime_with_hard_keyboard 1
             adb shell wm size 1080x2400

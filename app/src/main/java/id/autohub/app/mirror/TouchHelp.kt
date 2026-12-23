@@ -20,6 +20,29 @@ object TouchHelp {
         return list.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
+    /**
+     * Layanan sentuh sering berhenti tanpa terlihat (aplikasi dihentikan paksa, HP menghemat baterai, sesudah pembaruan).
+     * Bila AutoHub punya izin pengaturan sistem (diberikan saat pemasangan/pembaruan lewat AutoHub), layanan
+     * dinyalakan ulang sendiri tanpa pengguna membuka menu Aksesibilitas. Mengembalikan true bila sudah berjalan.
+     */
+    fun ensure(c: Context): Boolean {
+        if (TouchService.instance != null) return true
+        val me = component(c).flattenToString()
+        return try {
+            val cur = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+            val others = cur.split(':').filter { it.isNotBlank() && it != "null" && ComponentName.unflattenFromString(it) != component(c) }
+            // Lepas lalu pasang lagi supaya sistem mengikat ulang layanannya
+            Settings.Secure.putString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others.joinToString(":"))
+            Settings.Secure.putString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (others + me).joinToString(":"))
+            Settings.Secure.putInt(c.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+            android.util.Log.i("AutoHub", "layanan sentuh dinyalakan ulang otomatis")
+            false
+        } catch (t: Throwable) {
+            android.util.Log.w("AutoHub", "layanan sentuh tidak bisa dinyalakan otomatis: $t")
+            false
+        }
+    }
+
     private var lastWarn = 0L
 
     /** Notifikasi di ponsel: sentuhan dari layar mobil belum aktif. */
