@@ -98,15 +98,15 @@ T="640,444" # tombol Sign in Play Store di layar 1280x720
 if true; then
   aksi jalan ya 3; fotomobil jalan-ditutup
   cek "mobil jalan: Play Store ditutup" "$(ada 'RUANG penutup=true')" "$(log | tail -3)"
-  # Ketukan diuji di Setelan, karena Play Store dan Maps di emulator sering ditutup sistem yang memperbarui diri
   T="640,300"; hitung() { adb logcat -d | grep -cE "$1"; }
-  bukaSetelan() { adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 6; }
-  adb shell pm install-existing --user "$U" com.android.settings >/dev/null; bukaSetelan
-  B=$(hitung "START u$U"); aksi ketuk "$T" 6; N=$(hitung "START u$U"); [ "$N" = "$B" ] && [ -n "$(atas | grep settings)" ] && R=ya || R=tidak
-  cek "mobil jalan: ketukan tidak tembus" $R "$B $N $(atas)"
+  B=$(hitung "RUANG sentuhan diteruskan"); aksi ketuk "$T" 3; aksi ketuk "$T" 3; N=$(hitung "RUANG sentuhan diteruskan"); [ "$N" = "$B" ] && [ "$(log | grep -oE 'RUANG penutup=(true|false)' | tail -1)" = "RUANG penutup=true" ] && R=ya || R=tidak
+  cek "mobil jalan: ketukan tidak tembus" $R "$B $N $(log | tail -3)"
   aksi jalan tidak 3; cek "mobil berhenti: penutup dibuka" "$(ada 'RUANG penutup=false')" "$(log | tail -3)"
-  B=$(hitung "START u$U"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u$U"); [ "$N" -gt "$B" ] && R=ya || R=tidak
+  # Setelan dipakai karena Play Store dan Maps di emulator sering ditutup sistem yang memperbarui diri
+  adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
+  B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
+  adb shell am force-stop com.android.settings
   tulis "== Play Store ditutup sistem (pembaruan sendiri): dibuka lagi"
   aksi panel ruang 3; aksi buka com.android.vending 8; adb shell pm disable-user --user "$U" com.android.vending >/dev/null
   sleep 7; adb shell pm enable --user "$U" com.android.vending >/dev/null; sleep 12 # tidak bisa dibuka 7 detik, seperti saat diperbarui

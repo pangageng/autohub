@@ -227,6 +227,7 @@ class RuangPanel(
         jalankan(cepat) {
             val turun = salin.actionMasked == MotionEvent.ACTION_DOWN
             val r = RuangLink.sentuh(salin, turun)
+            if (turun) Log.i("AutoHub", "RUANG sentuhan diteruskan: $r")
             salin.recycle()
             if (turun && r.contains(RuangServer.TANPA_LAYAR)) post { tampilBeranda() }
             else if (turun && !r.startsWith("OK true") && !sentuhGagal) {
