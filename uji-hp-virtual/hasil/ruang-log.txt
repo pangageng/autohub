@@ -16,11 +16,11 @@ LULUS  ruang setengah jadi dilengkapi, nomornya tetap
 == ruang dalam keadaan mati: dinyalakan lagi saat dibuka
  User is not started: 10
 LULUS  ruang yang mati dinyalakan lagi, isinya tetap
-12-24 11:44:30.725 10578 10627 I AutoHub : RUANG langkah keadaan 10
-12-24 11:44:30.921 10578 10627 I AutoHub : RUANG keadaan 10: OK User is not started: 10
-12-24 11:44:30.923 10578 10627 I AutoHub : RUANG jeda 10: OK tidak dijeda
-12-24 11:44:32.562 10578 10627 I AutoHub : RUANG langkah keadaan 10
-12-24 11:44:32.667 10578 10627 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 11:59:55.904 10024 10079 I AutoHub : RUANG langkah keadaan 10
+12-24 11:59:56.064 10024 10079 I AutoHub : RUANG keadaan 10: OK User is not started: 10
+12-24 11:59:56.072 10024 10079 I AutoHub : RUANG jeda 10: OK tidak dijeda
+12-24 11:59:57.274 10024 10079 I AutoHub : RUANG langkah keadaan 10
+12-24 11:59:57.396 10024 10079 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
 == apakah ruang kedua bisa dibuat
 max-users: Maximum supported users: 4
 profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
@@ -41,61 +41,62 @@ ruang versi sama: Success
 == AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri
 == layar mobil 1280x720
 LULUS  menyambung lagi tanpa ADB
-LULUS  Play Store di layar mobil
-LULUS  mobil jalan: Play Store ditutup
+GAGAL  Play Store di layar mobil ()
+GAGAL  mobil jalan: Play Store ditutup (12-24 12:01:33.684 14486 14486 I AutoHubDiag: RUANG uji foto playstore
+12-24 12:01:34.874 14486 14486 I AutoHubDiag: RUANG uji jalan ya
+12-24 12:01:37.903 14486 14486 I AutoHubDiag: RUANG uji foto jalan-ditutup)
+GAGAL  mobil jalan: ketukan tidak tembus (0 0 12-24 12:01:37.903 14486 14486 I AutoHubDiag: RUANG uji foto jalan-ditutup
+12-24 12:01:39.117 14486 14486 I AutoHubDiag: RUANG uji ketuk 640,300
+12-24 12:01:42.143 14486 14486 I AutoHubDiag: RUANG uji ketuk 640,300)
+GAGAL  mobil berhenti: penutup dibuka (12-24 12:01:39.117 14486 14486 I AutoHubDiag: RUANG uji ketuk 640,300
+12-24 12:01:42.143 14486 14486 I AutoHubDiag: RUANG uji ketuk 640,300
+12-24 12:01:45.421 14486 14486 I AutoHubDiag: RUANG uji jalan tidak)
 Starting: Intent { act=android.settings.SETTINGS flg=0x10008000 }
-LULUS  mobil jalan: ketukan tidak tembus
-LULUS  mobil berhenti: penutup dibuka
-GAGAL  ketukan layar mobil sampai ke aplikasi (3 3     topResumedActivity=ActivityRecord{8b30bcc u0 com.android.settings/.SubSettings t22})
-12-24 11:42:04.057   499   527 I am_proc_start: [0,4334,10129,com.google.android.apps.messaging,content provider,{com.google.android.apps.messaging/com.google.android.apps.messaging.settings.search.MessagesSearchIndexablesProvider}]
-12-24 11:42:33.609   499   527 I am_proc_start: [10,5547,1001000,com.android.settings,broadcast,{com.android.settings/com.android.settings.SettingsInitialize}]
-12-24 11:42:45.138   499   527 I am_proc_start: [10,6363,1010131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
-12-24 11:43:18.798   499   527 I am_proc_start: [10,7744,1010123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
-12-24 11:43:22.656   499   549 I am_kill : [10,7744,com.google.android.settings.intelligence,925,change com.google.android.settings.intelligence]
-12-24 11:43:45.868   499   549 I am_kill : [0,4142,com.google.android.settings.intelligence,0,change com.google.android.settings.intelligence]
-12-24 11:43:48.537   499   527 I am_proc_start: [0,8956,10123,com.google.android.settings.intelligence,service,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.RoutinesJobIntentService}]
-12-24 11:43:59.029   499   527 I am_proc_start: [10,9360,1010123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
-12-24 11:44:26.103   499   527 I am_proc_start: [10,10351,1010131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
-12-24 11:44:28.634   499   526 I am_kill : [10,5547,com.android.settings,999,stop user 10 due to finish user]
-12-24 11:44:28.634   499   526 I am_kill : [10,9360,com.google.android.settings.intelligence,935,stop user 10 due to finish user]
-12-24 11:44:37.557   499   527 I am_proc_start: [10,11500,1001000,com.android.settings,broadcast,{com.android.settings/com.android.settings.fuelgauge.batteryusage.BootBroadcastReceiver}]
-12-24 11:44:39.193   499   527 I am_proc_start: [10,11830,1010131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
-12-24 11:44:39.552   499   527 I am_proc_start: [10,11919,1010123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.batterywidget.impl.BatteryWidgetBootBroadcastReceive
-12-24 11:45:28.023   499  1708 I am_proc_start: [11,16022,1110131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
-12-24 11:45:30.850   499   527 I am_proc_start: [11,16508,1101000,com.android.settings,broadcast,{com.android.settings/com.android.settings.SettingsInitialize}]
-12-24 11:46:16.853   499   526 I ActivityManager: Killing 16508:com.android.settings/u11s1000 (adj 999): stop user 11 due to finish user
-12-24 11:46:16.853   499   526 I am_kill : [11,16508,com.android.settings,999,stop user 11 due to finish user]
-12-24 11:46:36.440   499   513 I ActivityTaskManager: START u10 {act=android.settings.SETTINGS flg=0x10008000 cmp=android/com.android.internal.app.ForwardIntentToParent} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
-12-24 11:46:36.763   499   513 I ActivityTaskManager: START u0 {act=android.settings.SETTINGS flg=0x13808000 cmp=com.android.settings/.homepage.SettingsHomepageActivity u=10} with LAUNCH_MULTIPLE from uid 2000 (realCallingUid=1001000) (BAL_ALLOW_PENDING_INTENT
-12-24 11:46:37.595   499  1305 I ActivityTaskManager: START u0 {cmp=com.android.settings/.Settings$NetworkDashboardActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
-12-24 11:46:42.635   499  3092 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cmp=com.android.settings/.SubSettings (has extras)} with LAUNCH_MULTIPLE from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
-12-24 11:46:47.903   499   527 I am_proc_start: [10,19090,1010129,com.google.android.apps.messaging,content provider,{com.google.android.apps.messaging/com.google.android.apps.messaging.settings.search.MessagesSearchIndexablesProvider}]
-12-24 11:46:47.984   499   527 I am_proc_start: [10,19154,1010131,com.google.android.gms.ui,content provider,{com.google.android.gms/com.google.android.gms.accountsettings.content.SettingsSearchContentProvider}]
-12-24 11:46:48.028   499   527 I am_proc_start: [10,19185,1010132,com.google.android.googlequicksearchbox:search,content provider,{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.assistant.settings.search.AssistantSettingsProvider}]
+GAGAL  ketukan layar mobil sampai ke aplikasi (0 0 )
+12-24 11:57:57.711   498   525 I am_proc_start: [0,1836,10131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 11:57:59.480   498   517 I wm_destroy_activity: [0,137480280,5,com.android.settings/.FallbackHome,finish-transit]
+12-24 11:57:59.733   498  2029 I wm_task_removed: [5,1,0,removeChild, last child = ActivityRecord{831c858 u0 com.android.settings/.FallbackHome t-1 f}} in Task{44d4db1 #5 type=home A=1000:com.android.settings.FallbackHome}]
+12-24 11:58:10.801   498   525 I am_proc_start: [0,3981,10123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 11:58:11.546   498   547 I am_kill : [0,3981,com.google.android.settings.intelligence,915,change com.google.android.settings.intelligence]
+12-24 11:58:33.520   498   525 I am_proc_start: [10,5176,1001000,com.android.settings,broadcast,{com.android.settings/com.android.settings.SettingsInitialize}]
+12-24 11:58:37.701   498   525 I am_proc_start: [10,6078,1010131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 11:58:50.516   498   525 I am_proc_start: [0,6639,10123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 11:58:56.651   498   525 I am_proc_start: [10,7337,1010123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 11:58:56.861   498   547 I am_kill : [10,7337,com.google.android.settings.intelligence,0,change com.google.android.settings.intelligence]
+12-24 11:58:56.924   498   525 I am_proc_start: [10,7398,1010123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.batterywidget.impl.BatteryWidgetBootBroadcastReceiver
+12-24 11:59:41.759   498  3024 I am_proc_died: [0,995,com.android.settings,999,19]
+12-24 11:59:41.796   498   525 I am_proc_start: [0,9120,1000,com.android.settings,content provider,{com.android.settings/com.android.settings.homepage.contextualcards.CardContentProvider}]
+12-24 11:59:50.340   498   525 I am_proc_start: [10,9573,1010131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 11:59:53.735   498   524 I am_kill : [10,5176,com.android.settings,999,stop user 10 due to finish user]
+12-24 11:59:53.735   498   524 I am_kill : [10,7398,com.google.android.settings.intelligence,985,stop user 10 due to finish user]
+12-24 11:59:58.318   498   525 I am_proc_start: [10,10790,1010131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 11:59:59.039   498   525 I am_proc_start: [10,11008,1001000,com.android.settings,broadcast,{com.android.settings/com.android.settings.fuelgauge.batteryusage.BootBroadcastReceiver}]
+12-24 12:00:04.930   498   525 I am_proc_start: [11,12187,1101000,com.android.settings,broadcast,{com.android.settings/com.android.settings.SettingsInitialize}]
+12-24 12:00:05.996   498   525 I am_proc_start: [10,12528,1010123,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 12:00:07.330   498   525 I am_proc_start: [11,12757,1110131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 12:00:22.750   498   524 I am_kill : [11,12187,com.android.settings,955,stop user 11 due to finish user]
+12-24 12:01:48.692   498  1043 I ActivityTaskManager: START u10 {act=android.settings.SETTINGS flg=0x10008000 cmp=android/com.android.internal.app.ForwardIntentToParent} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-24 12:01:48.742   498  1043 I ActivityTaskManager: START u0 {act=android.settings.SETTINGS flg=0x13808000 cmp=com.android.settings/.homepage.SettingsHomepageActivity u=10} with LAUNCH_MULTIPLE from uid 2000 (realCallingUid=1001000) (BAL_ALLOW_PENDING_INTENT
+12-24 12:01:48.911   498  2308 I ActivityTaskManager: START u0 {cmp=com.android.settings/.Settings$NetworkDashboardActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
 == Play Store ditutup sistem (pembaruan sendiri): dibuka lagi
-GAGAL  Play Store dibuka lagi sendiri (12-24 11:47:05.127 17771 17771 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 11:47:05.136 17771 19980 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
-12-24 11:47:05.289 17771 19959 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 11:47:05.408 17771 17771 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-12-24 11:47:14.025 17771 17771 I AutoHub : RUANG terlihat [com.android.settings] aman=true)
+LULUS  Play Store dibuka lagi sendiri
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='2940ca6 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity', pointerIds=00000000000000000000000000000001, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=385714000000, mHover
-        1 : name='28714ca com.android.settings/com.android.settings.SubSettings', pointerIds=00000000000000000000000000000010, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=385714000000, mHoveringPointerIdsByDevice=
+        0 : name='9b382fd com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
   RecentQueue: length=10
-    MotionEvent, age=7098ms
-    FocusEvent(hasFocus=false), age=7063ms
-    FocusEvent(hasFocus=true), age=7063ms
-    FocusEvent(hasFocus=false), age=7063ms
-    FocusEvent(hasFocus=true), age=7063ms
-    MotionEvent, age=3098ms
-    MotionEvent, age=3097ms
-    KeyEvent, age=3097ms
-    KeyEvent, age=3097ms
-    TouchModeEvent(inTouchMode=false), age=3094ms
+    FocusEvent(hasFocus=false), age=34385ms
+    FocusEvent(hasFocus=true), age=33918ms
+    FocusEvent(hasFocus=true), age=18387ms
+    MotionEvent, age=7067ms
+    MotionEvent, age=7067ms
+    MotionEvent, age=3067ms
+    MotionEvent, age=3067ms
+    KeyEvent, age=3067ms
+    KeyEvent, age=3067ms
+    TouchModeEvent(inTouchMode=false), age=3064ms
   PendingEvent: <none>
   InboundQueue: <empty>
-jari: pointerIds=00000000000000000000000000000001 pointerIds=00000000000000000000000000000010 
+jari: pointerIds=00000000000000000000000000000011 
 == HP jadi joystick untuk game di Ruang Virtual (dua jari sebagai sentuhan, lalu satu tombol gamepad)
 LULUS  joystick: dua jari sampai ke layar game
 LULUS  joystick: tombol gamepad terkirim
@@ -112,44 +113,44 @@ LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
 == izin shell berhenti saat aplikasi tampil: harus pulih sendiri
-12-24 11:48:15.291 17771 17771 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 11:48:15.291 17771 17771 I AutoHub : RUANG penutup=true
-12-24 11:48:19.340 17771 17771 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 11:48:20.498 17771 17771 I AutoHubDiag: RUANG uji jalan tidak
-12-24 11:48:20.498 17771 17771 I AutoHub : RUANG penutup=false
-12-24 11:48:24.529 17771 17771 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 11:49:28.839 17771 17771 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 11:49:29.880 17771 17771 I AutoHubDiag: RUANG uji beranda 
-12-24 11:49:32.914 17771 17771 I AutoHubDiag: RUANG uji foto beranda
-12-24 11:49:33.952 17771 17771 I AutoHubDiag: RUANG uji panel ruang
-12-24 11:49:34.056 17771 21835 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 11:49:34.056 17771 21835 I AutoHub : RUANG langkah keadaan 10
-12-24 11:49:34.157 17771 21835 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 11:49:34.157 17771 21835 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 11:49:34.258 17771 21835 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 11:49:34.270 17771 17771 I AutoHub : RUANG beranda 16 aplikasi
-12-24 11:49:39.984 17771 17771 I AutoHubDiag: RUANG uji foto daftar-lagi
-12-24 11:49:41.092 17771 17771 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 11:49:41.095 17771 21854 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
-12-24 11:49:41.199 17771 21835 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 11:49:41.301 17771 17771 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-24 12:03:15.425 14486 14486 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 12:03:15.425 14486 14486 I AutoHub : RUANG penutup=true
+12-24 12:03:19.346 14486 14486 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 12:03:20.643 14486 14486 I AutoHubDiag: RUANG uji jalan tidak
+12-24 12:03:20.643 14486 14486 I AutoHub : RUANG penutup=false
+12-24 12:03:24.691 14486 14486 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 12:04:28.928 14486 14486 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 12:04:29.960 14486 14486 I AutoHubDiag: RUANG uji beranda 
+12-24 12:04:32.993 14486 14486 I AutoHubDiag: RUANG uji foto beranda
+12-24 12:04:34.065 14486 14486 I AutoHubDiag: RUANG uji panel ruang
+12-24 12:04:34.168 14486 20024 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 12:04:34.168 14486 20024 I AutoHub : RUANG langkah keadaan 10
+12-24 12:04:34.269 14486 20024 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 12:04:34.269 14486 20024 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 12:04:34.370 14486 20024 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 12:04:34.381 14486 14486 I AutoHub : RUANG beranda 16 aplikasi
+12-24 12:04:40.090 14486 14486 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 12:04:41.186 14486 14486 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 12:04:41.188 14486 20043 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
+12-24 12:04:41.291 14486 20024 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 12:04:41.443 14486 14486 I AutoHub : RUANG terlihat [com.android.vending] aman=false
 LULUS  pulih sendiri setelah izin shell berhenti
 LULUS  aplikasi bisa dibuka lagi di layar virtual baru
-12-24 11:49:49.221 17771 18709 W AutoHub : RUANG proses shell berhenti
-12-24 11:49:50.473 22126 22126 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 11:49:50.483 22126 22126 I AndroidRuntime: Using default boot image
-12-24 11:49:50.483 22126 22126 I AndroidRuntime: Leaving lock profiling enabled
-12-24 11:49:50.725 22126 22126 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-24 11:49:51.000 17771 21835 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 11:49:51.000 17771 21835 I AutoHub : RUANG langkah keadaan 10
-12-24 11:49:51.102 17771 21835 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 11:49:51.102 17771 21835 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 11:49:51.203 17771 21835 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 11:49:51.205 17771 17771 I AutoHub : RUANG beranda 16 aplikasi
-12-24 11:49:52.546 17771 17771 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 11:49:52.571 17771 21854 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
-12-24 11:49:52.715 17771 21835 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 11:50:27.278 17771 17771 I AutoHubDiag: RUANG uji foto pulih
+12-24 12:04:49.257 14486 14502 W AutoHub : RUANG proses shell berhenti
+12-24 12:04:50.324 20095 20095 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 12:04:50.327 20095 20095 I AndroidRuntime: Using default boot image
+12-24 12:04:50.327 20095 20095 I AndroidRuntime: Leaving lock profiling enabled
+12-24 12:04:50.403 20095 20095 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-24 12:04:50.646 14486 20024 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 12:04:50.646 14486 20024 I AutoHub : RUANG langkah keadaan 10
+12-24 12:04:50.747 14486 20024 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 12:04:50.747 14486 20024 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 12:04:50.848 14486 20024 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 12:04:50.849 14486 14486 I AutoHub : RUANG beranda 16 aplikasi
+12-24 12:04:52.371 14486 14486 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 12:04:52.396 14486 20043 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
+12-24 12:04:52.505 14486 20024 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 12:05:26.788 14486 14486 I AutoHubDiag: RUANG uji foto pulih
 tersambung
 LULUS  tidak ada crash
 UJI RUANG ADA YANG GAGAL
