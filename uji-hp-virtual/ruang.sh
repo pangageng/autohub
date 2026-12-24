@@ -15,7 +15,7 @@ echo "perintah: $CMD"
 adb shell "$CMD"
 for i in $(seq 1 40); do sleep 3; adb logcat -d | grep -q "RUANG buka" && break; adb logcat -d | grep -q "FATAL" && break; done
 echo "--- ruang.log"; adb shell cat /data/local/tmp/ruang.log
-sleep 15; catatan; foto play
+sleep 15; catatan; foto play; BUKA=$(adb logcat -d | grep 'RUANG buka')
 adb shell dumpsys activity activities | grep -E "^Display #|topResumedActivity" 
 echo "--- ketuk Sign in lewat layar HP (diteruskan ke layar virtual)"
 adb shell uiautomator dump --display-id $(adb logcat -d | grep -o 'RUANG layar .*OK [0-9]*' | tail -1 | grep -o '[0-9]*$') /sdcard/v.xml
@@ -40,5 +40,5 @@ adb shell input tap 325 1857; sleep 3; catatan | tail -2
 echo "--- layar HP mati lalu nyala"
 adb shell input keyevent KEYCODE_SLEEP; sleep 3; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 6; foto nyala; catatan | tail -4
 adb logcat -d | grep -q "FATAL" && echo "ADA CRASH"
-adb logcat -d | grep "RUANG buka" | grep -q "OK" || { echo "UJI GAGAL"; exit 1; }
+echo "$BUKA" | grep -q "OK" || { echo "UJI GAGAL"; exit 1; }
 echo "UJI SELESAI"
