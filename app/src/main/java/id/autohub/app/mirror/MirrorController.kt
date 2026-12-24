@@ -57,6 +57,7 @@ object MirrorController {
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, target.surface, null, main)
                 appContext = context.applicationContext
                 LandscapeLock.on(context.applicationContext)
+                mintaSuara(context.applicationContext)
                 c.onMirrorChanged(true, null)
             } catch (t: Throwable) {
                 Log.e("AutoHub", "Mirroring gagal", t)
@@ -94,6 +95,34 @@ object MirrorController {
         } catch (_: Throwable) {}
     }
 
+    /**
+     * Android Auto baru membuka jalur suara HP ke speaker mobil bila ada aplikasi yang memegang fokus suara.
+     * Game sering memutar suara tanpa meminta fokus, jadi suaranya hilang. Seperti Fermata: selama Mirroring
+     * AutoHub memegang fokus suara (aplikasi lain yang minta fokus, mis. Spotify, tetap bisa mengambilnya).
+     */
+    private var fokus: android.media.AudioFocusRequest? = null
+
+    private fun mintaSuara(c: Context) {
+        if (fokus != null) return
+        val am = c.getSystemService(android.media.AudioManager::class.java) ?: return
+        val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener { ch -> Log.i("AutoHub", "MIRROR-SUARA fokus berubah $ch") }.build()
+        val r = try { am.requestAudioFocus(req) } catch (t: Throwable) { -1 }
+        Log.i("AutoHub", "MIRROR-SUARA minta fokus hasil=$r")
+        if (r == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) fokus = req
+    }
+
+    private fun lepasSuara(c: Context) {
+        val req = fokus ?: return
+        fokus = null
+        try { c.getSystemService(android.media.AudioManager::class.java)?.abandonAudioFocusRequest(req) } catch (_: Throwable) {}
+        Log.i("AutoHub", "MIRROR-SUARA fokus dilepas")
+    }
+
     fun stop() {
         paused = false
         val wasActive = display != null || projection != null
@@ -102,7 +131,7 @@ object MirrorController {
         try { projection?.stop() } catch (_: Throwable) {}
         projection = null
         info = null
-        appContext?.let { LandscapeLock.off(it) }
+        appContext?.let { LandscapeLock.off(it); lepasSuara(it) }
         if (wasActive) {
             canvas?.giveSurfaceBack()
             canvas?.onMirrorChanged(false, null)
