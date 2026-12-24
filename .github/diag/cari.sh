@@ -13,26 +13,26 @@ tap_text() {
 adb shell am force-stop id.autohub.app
 adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel search >/dev/null
 sleep 6
-adb shell input text "net"
+for c in n e t; do adb shell input text $c; sleep 0.7; done
 sleep 3
 adb exec-out screencap -p > diag/cari-ketik.png
 adb shell dumpsys input_method | grep -E "mInputShown" >> $L
 tap_text "Netflix" && sleep 6 && adb exec-out screencap -p > diag/cari-buka.png
 adb shell am force-stop id.autohub.app
 adb logcat -c
-adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "buka file" >/dev/null
+adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "'buka file'" >/dev/null
 sleep 9
 adb exec-out screencap -p > diag/perintah-buka-file.png
 adb logcat -d | grep -E "PERINTAH" >> $L
 adb shell am force-stop id.autohub.app
-adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "sebutkan voice command" >/dev/null
+adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "'sebutkan voice command'" >/dev/null
 sleep 8
 adb exec-out screencap -p > diag/perintah-daftar.png
 adb shell am force-stop id.autohub.app
-adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "buat perintah santai untuk buka file" >/dev/null
+adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "'buat perintah santai untuk buka file'" >/dev/null
 sleep 8
 adb shell am force-stop id.autohub.app
-adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "santai dong" >/dev/null
+adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "'santai dong'" >/dev/null
 sleep 8
 adb exec-out screencap -p > diag/perintah-sendiri.png
 adb logcat -d | grep -E "PERINTAH" >> $L

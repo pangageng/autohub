@@ -91,9 +91,9 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
         top.addView(title)
         if (!editing) {
             top.addView(btn("✏ Atur tombol") { editing = true; selected = null; buildBars(); surface.invalidate() })
-            top.addView(btn("Tata letak: ganti") {
+            top.addView(btn("⇄ Tata letak") {
                 val list = presets()
-                val i = (prefs.getInt("preset_$site", 0) + 1) % list.size
+                val i = (prefs.getInt("preset_$site", 1) + 1) % list.size
                 prefs.edit().putInt("preset_$site", i).apply()
                 pads = list[i].second.map { Pad(it.type, it.key, it.x, it.y, it.size, it.alpha, it.round) }.toMutableList()
                 save(); toast(list[i].first); surface.invalidate()
