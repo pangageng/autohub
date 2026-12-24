@@ -46,6 +46,9 @@ class SearchPanel(
         fun close()
         fun notice(msg: String)
         fun driving(): Boolean
+        fun media(cmd: String)
+        fun navigate(place: String)
+        fun home()
     }
 
     private class Result(val icon: Drawable?, val glyph: String, val title: String, val sub: String, val go: () -> Unit)
@@ -183,7 +186,9 @@ class SearchPanel(
             override fun onResults(b: Bundle?) {
                 val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 done()
-                if (!t.isNullOrBlank()) { input.setText(t); input.setSelection(t.length) }
+                if (t.isNullOrBlank()) return
+                if (command(t)) return
+                input.setText(t); input.setSelection(t.length)
             }
             override fun onPartialResults(b: Bundle?) {
                 b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { input.hint = it }
@@ -200,6 +205,41 @@ class SearchPanel(
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
+    }
+
+
+    /**
+     * Perintah suara tanpa AI (seperti perintah suara bawaan mobil): kata kunci tetap, jalan walau tanpa internet
+     * ke Claude. Contoh: "buka Netflix", "putar lagu Separuh Aku", "putar Upin Ipin di YouTube", "cari resep",
+     * "navigasi ke Monas", "jeda", "lanjut", "lagu berikutnya", "beranda". Selain itu jadi kata pencarian.
+     */
+    fun command(raw: String): Boolean {
+        val t = raw.trim().lowercase().replace(Regex("\\s+"), " ")
+        fun after(vararg w: String): String? = w.firstNotNullOfOrNull { k -> if (t.startsWith("$k ")) t.removePrefix("$k ").trim() else null }
+        when (t) {
+            "jeda", "pause", "stop", "berhenti", "hentikan musik", "jeda musik" -> { actions.media("pause"); return true }
+            "lanjut", "lanjutkan", "play", "putar", "putar musik", "mainkan" -> { actions.media("play"); return true }
+            "berikutnya", "lagu berikutnya", "next", "selanjutnya", "lagu selanjutnya" -> { actions.media("next"); return true }
+            "sebelumnya", "lagu sebelumnya", "previous", "kembali ke lagu sebelumnya" -> { actions.media("prev"); return true }
+            "beranda", "home", "layar utama", "kembali ke beranda" -> { actions.home(); return true }
+        }
+        after("navigasi ke", "arahkan ke", "rute ke", "antar ke", "pergi ke")?.let { actions.navigate(it); return true }
+        after("putar lagu", "mainkan lagu", "setel lagu")?.let { q ->
+            val songs = try { MusicLibrary.songs(context).filter { it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) } } catch (_: Throwable) { emptyList() }
+            if (songs.isNotEmpty()) actions.playSong("${MusicLibrary.ALL}|${songs[0].id}") else actions.searchYouTube(q)
+            return true
+        }
+        Regex("^(?:putar|tonton|mainkan|setel) (.+) di youtube$").find(t)?.let { actions.searchYouTube(it.groupValues[1]); return true }
+        after("cari di youtube", "youtube")?.let { actions.searchYouTube(it); return true }
+        after("unduh", "download", "pasang aplikasi", "install")?.let { actions.searchPlayStore(it); return true }
+        after("buka", "jalankan", "open")?.let { q ->
+            input.setText(q)
+            val r = results.firstOrNull()
+            if (r != null && !r.title.startsWith("Cari")) { r.go(); return true }
+            return false
+        }
+        after("cari", "carikan", "search")?.let { actions.searchWeb(it); return true }
+        return false
     }
 
     private fun done() { mic.text = "🎤"; input.hint = "Cari aplikasi, lagu, video, situs…" }

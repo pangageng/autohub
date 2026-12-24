@@ -73,6 +73,44 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     var onMirrorStop: (() -> Unit)? = null
 
 
+
+    // ---------------- joystick game web ----------------
+    /** HP jadi joystick: kontrol di layar HP, game tampil di layar mobil (Chrome komputer yang sama). */
+    private fun openGamepad() {
+        if (!LinuxSession.running) { notice("Buka game di Chrome dulu"); return }
+        showPanel(GamepadPanel(context) { goBack() })
+    }
+
+    /**
+     * Setir satu jari di layar mobil (layar mobil tidak meneruskan tekan-tahan atau dua jari): selama jari
+     * digeser, gas ditahan; ke kiri/kanan = belok, ke bawah = rem; jari diangkat = semua dilepas.
+     */
+    private var carSteer = false
+    private var steerX = 0f; private var steerY = 0f
+    private var steerKeys = emptySet<String>()
+
+    private fun toggleCarSteer() {
+        if (driving) { notice("Game hanya saat mobil berhenti"); return }
+        carSteer = !carSteer
+        notice(if (carSteer) "🎮 Setir aktif: geser kiri/kanan untuk belok, ke bawah untuk rem. Ketuk 🎮 lagi untuk mematikan." else "Setir dimatikan")
+    }
+
+    private fun steerTo(keys: Set<String>) {
+        (steerKeys - keys).forEach { LinuxSession.keyEvent(it, false) }
+        (keys - steerKeys).forEach { LinuxSession.keyEvent(it, true) }
+        steerKeys = keys
+    }
+
+    private fun steerDrag(dx: Float, dy: Float, first: Boolean) {
+        if (first) { steerX = 0f; steerY = 0f }
+        steerX += dx; steerY += dy
+        val t = dp(40).toFloat()
+        val k = HashSet<String>()
+        if (steerY > t) k += "ArrowDown" else k += "ArrowUp"
+        if (steerX < -t) k += "ArrowLeft" else if (steerX > t) k += "ArrowRight"
+        steerTo(k)
+    }
+
     // ---------------- maju/mundur video dari layar mobil ----------------
     // Layar mobil hanya memberi jarak geseran, tanpa titik awal jari, jadi garis waktu video tidak bisa
     // "dipegang". Gantinya, seperti pemutar video di HP: geser mendatar di halaman tontonan = maju/mundur.
@@ -98,6 +136,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun seekSeconds(): Int = (seekDx / width.coerceAtLeast(1) * 120f / 10f).toInt() * 10
 
     override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
+        if (carSteer && !driving && panels.lastOrNull() is ChromePanel) { steerDrag(dx, dy, first); seekDx = Float.NaN; return true }
         if (first) {
             if (!inCar || abs(dx) <= abs(dy) || watchUrl() == null) return false
             seekDx = 0f
@@ -112,6 +151,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     override fun carDragEnd() {
+        if (seekDx.isNaN()) { steerTo(emptySet()); seekDx = 0f; return }
         val s = seekSeconds()
         postDelayed({ seekLabel.visibility = GONE }, 700)
         if (s == 0) return
@@ -181,7 +221,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 onFullscreen = { setImmersive(it) }, inCar = inCar, onFieldFocus = { onChromeField(it) },
                 onOpenInPhoneChrome = { site ->
                     if (inCar) onChromeRequest?.invoke(site) else ChromeLauncher.open(context, site)
-                })
+                },
+                onGamepad = { if (inCar) toggleCarSteer() else openGamepad() })
         showPanel(panel)
         setChromeMode(true)
     }
@@ -635,6 +676,26 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun close() { closeSearch() }
             override fun notice(msg: String) { this@HubView.notice(msg) }
             override fun driving(): Boolean = driving
+            override fun media(cmd: String) {
+                closeSearch()
+                MusicControl.with(context) { m ->
+                    when (cmd) {
+                        "pause" -> m.pause()
+                        "play" -> if (m.mediaItemCount == 0) MusicControl.playId(context, MusicLibrary.RESUME) else m.play()
+                        "next" -> m.seekToNext()
+                        "prev" -> m.seekToPrevious()
+                    }
+                }
+                if (cmd == "pause" && LinuxSession.running) LinuxSession.evaluate(DRIVE_PAUSE_JS) { }
+            }
+            override fun navigate(place: String) {
+                closeSearch()
+                val i = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(place)))
+                    .setPackage("com.google.android.apps.maps").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (inCar) { try { context.startActivity(i) } catch (_: Throwable) {}; onPhoneAppRequest?.invoke("com.google.android.apps.maps") }
+                else try { context.startActivity(i) } catch (_: Throwable) { notice("Google Maps tidak ditemukan") }
+            }
+            override fun home() { closeSearch(); showHome() }
         })
         searchPanel = p
         showPanel(p)
@@ -657,6 +718,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is ViewerPanel) top.release()
         if (top is MusicPanel) top.release()
         if (top is PdfPanel) top.release()
+        if (top is GamepadPanel) top.release()
         if (top is SearchPanel) { top.release(); keyboard.visibility = GONE; if (searchPanel === top) searchPanel = null }
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)

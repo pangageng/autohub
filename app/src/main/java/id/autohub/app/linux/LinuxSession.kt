@@ -381,6 +381,31 @@ object LinuxSession {
         "Tab" to Triple("Tab", 9, ""), "Escape" to Triple("Escape", 27, ""),
     )
 
+    /**
+     * Tekan/lepas satu tombol keyboard di halaman (untuk joystick game web). Nama mengikuti KeyboardEvent.key:
+     * "ArrowUp", "ArrowLeft", " " (spasi), "Enter", "Shift", "Control", huruf "a"-"z", angka "0"-"9".
+     */
+    fun keyEvent(key: String, down: Boolean) {
+        val sid = pageSession ?: return
+        val (code, vk) = when (key) {
+            "ArrowUp" -> "ArrowUp" to 38; "ArrowDown" -> "ArrowDown" to 40
+            "ArrowLeft" -> "ArrowLeft" to 37; "ArrowRight" -> "ArrowRight" to 39
+            " " -> "Space" to 32; "Enter" -> "Enter" to 13; "Escape" -> "Escape" to 27
+            "Shift" -> "ShiftLeft" to 16; "Control" -> "ControlLeft" to 17; "Alt" -> "AltLeft" to 18
+            else -> {
+                val c = key.firstOrNull() ?: return
+                if (c.isLetter()) "Key${c.uppercaseChar()}" to c.uppercaseChar().code
+                else if (c.isDigit()) "Digit$c" to c.code else return
+            }
+        }
+        val printable = key.length == 1
+        val p = org.json.JSONObject().put("type", if (!down) "keyUp" else if (printable) "keyDown" else "rawKeyDown")
+            .put("key", key).put("code", code).put("windowsVirtualKeyCode", vk).put("nativeVirtualKeyCode", vk)
+        if (down && printable) p.put("text", key).put("unmodifiedText", key)
+        if (key.startsWith("Arrow")) p.put("location", 0)
+        cdp("Input.dispatchKeyEvent", p, sid)
+    }
+
     fun key(name: String) {
         val k = CDP_KEYS[name]
         val sid = pageSession
