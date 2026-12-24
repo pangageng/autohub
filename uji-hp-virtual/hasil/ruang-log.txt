@@ -16,12 +16,11 @@ LULUS  ruang setengah jadi dilengkapi, nomornya tetap
 == ruang dalam keadaan mati: dinyalakan lagi saat dibuka
  User is not started: 10
 LULUS  ruang yang mati dinyalakan lagi, isinya tetap
-12-24 12:26:36.274 10625 10712 I AutoHub : RUANG langkah keadaan 10
-12-24 12:26:36.544 10625 10712 I AutoHub : RUANG keadaan 10: OK User is not started: 10
-12-24 12:26:36.562 10625 10712 I AutoHub : RUANG jeda 10: OK tidak dijeda
-12-24 12:26:49.697 10625 10712 I AutoHub : RUANG langkah keadaan 10
-12-24 12:26:49.799 10625 10712 I AutoHub : RUANG keadaan 10: OK BOOTING
-12-24 12:26:50.800 10625 10712 I AutoHub : RUANG langkah keadaan 10
+12-24 12:49:14.400  9663  9724 I AutoHub : RUANG langkah keadaan 10
+12-24 12:49:14.512  9663  9724 I AutoHub : RUANG keadaan 10: OK User is not started: 10
+12-24 12:49:14.514  9663  9724 I AutoHub : RUANG jeda 10: OK tidak dijeda
+12-24 12:49:16.311  9663  9724 I AutoHub : RUANG langkah keadaan 10
+12-24 12:49:16.528  9663  9724 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
 == apakah ruang kedua bisa dibuat
 max-users: Maximum supported users: 4
 profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
@@ -48,31 +47,37 @@ LULUS  mobil jalan: ketukan tidak tembus
 LULUS  mobil berhenti: penutup dibuka
 Starting: Intent { act=android.settings.SETTINGS flg=0x10008000 }
 LULUS  ketukan layar mobil sampai ke aplikasi
-beban 10 detik (1/100 detik CPU): AutoHub=33 surfaceflinger=331 shell=0 Total frames rendered: 0 Janky frames: 0 (0.00%) 
+Starting: Intent { flg=0x10000000 cmp=id.autohub.app/.diag.UjiTegakActivity }
+RUANG TEGAK 674x1280 Physical size: 1280x674 
+ketuk 640,337 seharusnya 337 640 dapat RUANG TITIK 337 640
+ketuk 520,150 seharusnya 109 284 dapat RUANG TITIK 109 284
+ketuk 740,600 seharusnya 526 1139 dapat RUANG TITIK 526 1139
+LULUS  ketukan tepat di aplikasi tegak
+beban 10 detik (1/100 detik CPU): AutoHub=28 surfaceflinger=316 shell=0 Total frames rendered: 0 Janky frames: 0 (0.00%) 
 $ am get-started-user-state 10
 OK RUNNING_UNLOCKED
 $ ps -A -o PID,ETIME,ARGS | grep [R]uangServer
-OK 10335       02:11 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
+OK 9216       02:02 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
 $ top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
 OK PID USER         PCY %CPU  RES[CMDLINE]
-  334 root          ta  0.0 120M zygote64
-12586 webview_zygote fg 0.0  64M webview_zygote
-18368 shell         fg  0.5 5.3M top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE
-18369 shell         fg  0.0 4.4M tail -19
-  505 system        fg  2.5 395M system_server
-16953 u10_system    bg  0.0 110M system
-18366 shell         fg  0.0 3.2M sh -c top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
-  463 mediacodec    fg  0.0  10M media.swcodec oid.media.swcodec/bin/mediaswcodec
-  454 media         fg  0.0 6.3M media.metrics diametrics
-  451 mediaex       fg  0.0  13M media.extractor aextractor
-17212 u0_a190       ta  0.5 145M id.autohub.app
-13175 u10_a130      bg  0.0  80M com.google.process.gservices
- 1483 u0_a130       bg  0.0  77M com.google.process.gservices
-13828 u10_a130      bg  0.0  80M com.google.process.gapps
- 1826 u0_a130       bg  0.0  75M com.google.process.gapps
- 2780 u0_a133       bg  0.0  75M com.google.android.webview:webview_service
-17823 u0_a133       bg  0.0  74M com.google.android.webview
- 2588 u0_a140       bg  0.0 107M com.google.android.tts
+  334 root          ta  0.5 163M zygote64
+ 9486 webview_zygote fg 0.0  85M webview_zygote
+16033 shell         fg  1.0 5.5M top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE
+16034 shell         fg  0.0 3.6M tail -19
+  501 system        fg  3.0 352M system_server
+13367 u10_system    bg  0.0 119M system
+16031 shell         fg  0.0 3.3M sh -c top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
+  461 mediacodec    fg  0.0  16M media.swcodec oid.media.swcodec/bin/mediaswcodec
+  450 media         fg  0.0 8.2M media.metrics diametrics
+  449 mediaex       fg  0.0  22M media.extractor aextractor
+13681 u0_a190       ta  0.5 173M id.autohub.app
+ 9844 u10_a130      bg  0.0 102M com.google.process.gservices
+ 1607 u0_a130       bg  0.0 100M com.google.process.gservices
+10362 u10_a130      bg  0.0  97M com.google.process.gapps
+ 1577 u0_a130       bg  0.0 100M com.google.process.gapps
+ 2584 u0_a133       bg  0.0 103M com.google.android.webview:webview_service
+ 9464 u0_a133       bg  0.0  95M com.google.android.webview
+ 2560 u0_a139       bg  0.0 121M com.google.android.tts
 $ dumpsys battery | grep -E 'powered|level|temperature|current|voltage'
 OK AC powered: true
   USB powered: false
@@ -96,65 +101,63 @@ OK mViewports=[DisplayViewport{type=INTERNAL, valid=true, isActive=true, display
   DisplayDeviceInfo{"AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 674, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=674
     mUniqueId=virtual:com.android.shell,2000,AutoHubRuang,0
 $ for p in $(ps -A -o PID,USER | grep u10_ | awk '{print $1}' | head -40); do echo $p $(cat 
-OK 12494 com.google.android.permissioncontroller /background 915
-12594 com.android.printspooler /background 999
-12727 com.google.android.providers.media.module /foreground -700
-12736 com.google.android.as /foreground 100
-12743 com.google.android.ext.services /foreground 100
-12789 android.process.acore /background 700
-12832 com.android.keychain /background 999
-12856 com.android.phone /background 999
-12901 com.google.android.apps.wellbeing /background 999
-12950 com.google.android.devicelockcontroller /background 999
-13008 com.google.android.gms /background 500
-13100 com.google.android.onetimeinitializer /background 999
-13175 com.google.process.gservices /background 945
-13226 com.google.android.dialer /background 999
-13253 com.google.android.as.oss /background 955
-13364 com.google.android.contacts /background 955
-13418 com.android.camera2 /background 999
-13464 com.android.dynsystem /background 999
-13546 com.android.imsserviceentitlement /background 999
-13617 com.android.managedprovisioning /background 999
-13675 com.android.providers.calendar /background 999
-13708 com.android.settings /background 999
-13778 com.android.shell /background 999
-13809 com.google.android.apps.wallpaper /background 999
-13828 com.google.process.gapps /background 995
-13852 com.google.android.cellbroadcastreceiver /background 999
-13926 com.google.android.configupdater /background 995
-14153 com.android.vending /background 700
-14349 com.android.vending:background /background 700
-14556 com.google.android.gms.unstable /background 905
-14675 com.google.android.inputmethod.latin /background 905
-14746 com.google.android.packageinstaller /background 999
-14782 com.google.android.partnersetup /background 999
-14995 com.google.android.gm /background 999
-15014 com.google.android.projection.gearhead:shared /background 999
-15134 com.google.android.rkpdapp /background 999
-15225 com.google.android.settings.intelligence /background 999
-15588 com.android.externalstorage /background 999
-15721 android.process.media /background 999
-16822 com.android.vending:quick_launch /background 905
+OK 9807 com.google.android.providers.media.module /foreground -700
+9817 com.google.android.as /foreground 100
+9844 com.google.process.gservices /background 700
+9851 com.google.android.ext.services /foreground 100
+9889 com.android.phone /background 999
+9923 com.android.printspooler /background 999
+9933 com.google.android.apps.wellbeing /background 965
+9987 android.process.acore /foreground 0
+10029 com.google.android.devicelockcontroller /background 999
+10049 com.android.keychain /background 975
+10098 com.google.android.onetimeinitializer /background 999
+10154 com.google.android.as.oss /background 985
+10191 com.google.android.dialer /background 935
+10319 com.android.camera2 /background 999
+10362 com.google.process.gapps /background 700
+10391 com.android.dynsystem /background 999
+10417 com.android.imsserviceentitlement /background 999
+10460 com.android.managedprovisioning /background 999
+10502 com.android.providers.calendar /background 999
+10535 com.android.settings /background 999
+10562 com.android.shell /background 999
+10593 com.google.android.apps.wallpaper /background 999
+10615 com.google.android.cellbroadcastreceiver /background 999
+10649 com.google.android.configupdater /background 925
+10673 com.google.android.contacts /background 905
+11038 com.google.android.inputmethod.latin /background 955
+11177 com.google.android.packageinstaller /background 999
+11300 com.google.android.partnersetup /background 965
+11400 com.google.android.permissioncontroller /background 905
+11493 com.google.android.projection.gearhead:shared /background 945
+11586 com.google.android.rkpdapp /background 999
+11669 com.google.android.settings.intelligence /background 955
+11766 com.google.android.gm /background 945
+11908 com.android.externalstorage /background 999
+11978 android.process.media /background 995
+13367 system /background 995
+14735 com.android.vending /background 227
+14793 com.android.vending:background /background 227
+15615 com.android.vending:quick_launch /background 227
 $ dumpsys gfxinfo com.android.vending --user 10 | grep -E 'Total frames|Janky|percentile' | 
-OK Total frames rendered: 8
-Janky frames: 6 (75.00%)
+OK 
 == Play Store ditutup sistem (pembaruan sendiri): dibuka lagi
 LULUS  Play Store dibuka lagi sendiri
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='8d58d7b com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
+        0 : name='39c62b6 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
   RecentQueue: length=10
-    FocusEvent(hasFocus=true), age=16038ms
-    MotionEvent, age=7066ms
-    MotionEvent, age=7066ms
-    FocusEvent(hasFocus=true), age=7044ms
-    FocusEvent(hasFocus=false), age=7028ms
-    MotionEvent, age=3060ms
-    KeyEvent, age=3060ms
-    KeyEvent, age=3060ms
-    MotionEvent, age=3060ms
-    TouchModeEvent(inTouchMode=false), age=3056ms
+    FocusEvent(hasFocus=false), age=34767ms
+    FocusEvent(hasFocus=true), age=34317ms
+    FocusEvent(hasFocus=true), age=16409ms
+    MotionEvent, age=7082ms
+    MotionEvent, age=7082ms
+    KeyEvent, age=3079ms
+    MotionEvent, age=3079ms
+    KeyEvent, age=3079ms
+    MotionEvent, age=3079ms
+    TouchModeEvent(inTouchMode=false), age=3075ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
@@ -174,44 +177,44 @@ LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
 == izin shell berhenti saat aplikasi tampil: harus pulih sendiri
-12-24 12:30:03.433 17212 17212 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 12:30:03.434 17212 17212 I AutoHub : RUANG penutup=true
-12-24 12:30:07.354 17212 17212 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 12:30:08.457 17212 17212 I AutoHubDiag: RUANG uji jalan tidak
-12-24 12:30:08.458 17212 17212 I AutoHub : RUANG penutup=false
-12-24 12:30:12.488 17212 17212 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 12:31:16.754 17212 17212 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 12:31:17.792 17212 17212 I AutoHubDiag: RUANG uji beranda 
-12-24 12:31:20.820 17212 17212 I AutoHubDiag: RUANG uji foto beranda
-12-24 12:31:21.857 17212 17212 I AutoHubDiag: RUANG uji panel ruang
-12-24 12:31:21.962 17212 20400 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 12:31:21.962 17212 20400 I AutoHub : RUANG langkah keadaan 10
-12-24 12:31:22.063 17212 20400 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 12:31:22.063 17212 20400 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 12:31:22.164 17212 20400 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 12:31:22.176 17212 17212 I AutoHub : RUANG beranda 16 aplikasi
-12-24 12:31:27.884 17212 17212 I AutoHubDiag: RUANG uji foto daftar-lagi
-12-24 12:31:28.982 17212 17212 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 12:31:28.985 17212 20419 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
-12-24 12:31:29.093 17212 20400 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 12:31:29.194 17212 17212 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-24 12:52:30.412 13681 13681 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 12:52:30.412 13681 13681 I AutoHub : RUANG penutup=true
+12-24 12:52:34.334 13681 13681 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 12:52:35.494 13681 13681 I AutoHubDiag: RUANG uji jalan tidak
+12-24 12:52:35.494 13681 13681 I AutoHub : RUANG penutup=false
+12-24 12:52:39.527 13681 13681 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 12:53:43.795 13681 13681 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 12:53:44.834 13681 13681 I AutoHubDiag: RUANG uji beranda 
+12-24 12:53:47.863 13681 13681 I AutoHubDiag: RUANG uji foto beranda
+12-24 12:53:48.896 13681 13681 I AutoHubDiag: RUANG uji panel ruang
+12-24 12:53:48.999 13681 19835 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 12:53:48.999 13681 19835 I AutoHub : RUANG langkah keadaan 10
+12-24 12:53:49.100 13681 19835 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 12:53:49.101 13681 19835 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 12:53:49.202 13681 19835 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 12:53:49.215 13681 13681 I AutoHub : RUANG beranda 16 aplikasi
+12-24 12:53:54.928 13681 13681 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 12:53:56.057 13681 13681 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 12:53:56.060 13681 19854 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
+12-24 12:53:56.171 13681 19835 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 12:53:56.267 13681 13681 I AutoHub : RUANG terlihat [com.android.vending] aman=false
 LULUS  pulih sendiri setelah izin shell berhenti
 LULUS  aplikasi bisa dibuka lagi di layar virtual baru
-12-24 12:31:37.056 17212 17229 W AutoHub : RUANG proses shell berhenti
-12-24 12:31:38.140 20474 20474 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 12:31:38.144 20474 20474 I AndroidRuntime: Using default boot image
-12-24 12:31:38.144 20474 20474 I AndroidRuntime: Leaving lock profiling enabled
-12-24 12:31:38.255 20474 20474 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-24 12:31:38.446 17212 20400 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 12:31:38.446 17212 20400 I AutoHub : RUANG langkah keadaan 10
-12-24 12:31:38.547 17212 20400 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 12:31:38.547 17212 20400 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 12:31:38.648 17212 20400 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 12:31:38.659 17212 17212 I AutoHub : RUANG beranda 16 aplikasi
-12-24 12:31:40.167 17212 17212 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 12:31:40.213 17212 20419 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
-12-24 12:31:40.326 17212 20400 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 12:32:14.588 17212 17212 I AutoHubDiag: RUANG uji foto pulih
+12-24 12:54:04.140 13681 13694 W AutoHub : RUANG proses shell berhenti
+12-24 12:54:05.263 19904 19904 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 12:54:05.271 19904 19904 I AndroidRuntime: Using default boot image
+12-24 12:54:05.271 19904 19904 I AndroidRuntime: Leaving lock profiling enabled
+12-24 12:54:05.400 19904 19904 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-24 12:54:05.759 13681 19835 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 12:54:05.759 13681 19835 I AutoHub : RUANG langkah keadaan 10
+12-24 12:54:05.860 13681 19835 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 12:54:05.860 13681 19835 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 12:54:05.961 13681 19835 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 12:54:05.962 13681 13681 I AutoHub : RUANG beranda 16 aplikasi
+12-24 12:54:07.251 13681 13681 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 12:54:07.286 13681 19854 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
+12-24 12:54:07.407 13681 19835 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 12:54:41.666 13681 13681 I AutoHubDiag: RUANG uji foto pulih
 tersambung
 LULUS  tidak ada crash
 UJI RUANG LULUS
