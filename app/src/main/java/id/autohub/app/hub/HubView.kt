@@ -138,7 +138,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             top == null && (web?.visibility == VISIBLE || fullscreenBox.visibility == VISIBLE) -> web?.url
             else -> null
         } ?: return null
-        return u.takeIf { Regex("(youtube\\.com|youtu\\.be|netflix\\.com)/(watch|live/|embed/)").containsMatchIn(it) }
+        // seektest.html: halaman uji lokal (emulator CI diblokir YouTube dengan captcha)
+        return u.takeIf { Regex("(youtube\\.com|youtu\\.be|netflix\\.com)/(watch|live/|embed/)|appassets\\.androidplatform\\.net/assets/seektest\\.html").containsMatchIn(it) }
     }
 
     private fun seekSeconds(): Int = (seekDx / width.coerceAtLeast(1) * 120f / 10f).toInt() * 10
