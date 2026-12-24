@@ -70,6 +70,13 @@ fi
 
 tulis "== AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri"
 adb shell am force-stop $P; sleep 4; adb logcat -c
+tulis "== ADB dimulai ulang: proses shell harus tetap hidup"
+A=$(adb shell pgrep -f ruang.RuangServer | head -1); tulis "kelompok proses: $(adb shell cat /proc/$A/cgroup | tr '\n' ' ')"
+S0=$(adb shell pgrep -x adbd); adb tcpip 5555 | tee -a "$L"; sleep 4; adb wait-for-device; sleep 3; S1=$(adb shell pgrep -x adbd)
+B=$(adb shell pgrep -f ruang.RuangServer | head -1); tulis "adbd $S0 -> $S1, proses shell $A -> $B"
+[ -n "$A" ] && [ "$A" = "$B" ] && R=ya || R=tidak; cek "proses shell bertahan saat ADB dimulai ulang" $R "$A -> $B"
+[ $R = tidak ] && adb shell "$CMD"
+adb logcat -c
 tulis "== layar mobil 1280x720"
 adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG beranda [1-9]')" "$(adb shell cat /data/local/tmp/ruang.log | tail -5)"

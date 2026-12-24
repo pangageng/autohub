@@ -36,12 +36,18 @@ object RuangLink {
         if (server?.isBinderAlive == true) return null
         idLayar = -1
         server = b
-        b.linkToDeath({ if (server === b) { server = null; idLayar = -1 } }, 0)
+        b.linkToDeath({ if (server === b) { server = null; idLayar = -1; Log.w("AutoHub", "RUANG proses shell berhenti") } }, 0)
         return token
     }
 
-    fun perintahMulai(c: Context) = "CLASSPATH=${c.applicationInfo.sourceDir} nohup setsid app_process /system/bin " +
-        "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName} > /data/local/tmp/ruang.log 2>&1 < /dev/null &"
+    /**
+     * Proses dipisah dari sesi dan (bila HP mengizinkan) dari kelompok proses ADB, supaya tidak ikut mati saat
+     * Debug nirkabel berhenti. "sleep 2" menahan sesi ADB sampai pemisahan itu selesai.
+     */
+    fun perintahMulai(c: Context) = "nohup setsid sh -c 'for f in /sys/fs/cgroup/cgroup.procs /dev/cg2_bpf/cgroup.procs /acct/cgroup.procs; " +
+        "do echo \$\$ > \$f; done 2>/dev/null; CLASSPATH=${c.applicationInfo.sourceDir} exec app_process /system/bin " +
+        "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName}' " +
+        "> /data/local/tmp/ruang.log 2>&1 < /dev/null & sleep 2"
 
     private fun tunggu(detik: Int): Boolean {
         for (i in 1..detik * 4) { if (server?.isBinderAlive == true) return true; Thread.sleep(250) }
@@ -67,8 +73,12 @@ object RuangLink {
                 throw IllegalStateException(TANPA_ADB)
             }
         }
-        adb.shell(perintahMulai(c))
-        if (!tunggu(10)) throw IllegalStateException("Izin shell tidak menyala: " + adb.shell("tail -c 600 /data/local/tmp/ruang.log"))
+        for (coba in 1..3) {
+            adb.shell(perintahMulai(c))
+            if (tunggu(8)) return
+            Log.w("AutoHub", "RUANG izin shell belum menyala, percobaan $coba: " + adb.shell("tail -c 600 /data/local/tmp/ruang.log; ps -A -o PID,NAME,ARGS | grep RuangServer"))
+        }
+        throw IllegalStateException("Izin shell tidak menyala. Matikan lalu nyalakan Debug nirkabel di Opsi pengembang, lalu coba lagi.")
     }
 
     /** Dicoba diam-diam saat AutoHub dibuka di HP, supaya di mobil (tanpa Wi-Fi) sudah siap. */

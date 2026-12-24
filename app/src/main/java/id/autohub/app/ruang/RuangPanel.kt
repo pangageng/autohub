@@ -445,7 +445,9 @@ class RuangPanel(
             post {
                 memeriksa = false
                 if (dilepas || info.visibility == VISIBLE) return@post
-                if (putus) { ruang = -1; gagal("Sambungan Ruang Virtual terputus."); return@post }
+                if (putus) { // dinyalakan lagi sendiri; bila gagal, mulai() menampilkan sebabnya
+                    ruang = -1; terbuka = false; pilihan.visibility = GONE; mulai(); return@post
+                }
                 if (!terbuka || nomor != peluncuran) return@post
                 val amanBaru = !daftar.isNullOrEmpty() && daftar.all { DriveSafeApps.isSafe(context, it) }
                 if (amanBaru != aman || (daftar != null && daftar != terakhirTerlihat)) { aman = amanBaru; Log.i("AutoHub", "RUANG terlihat $daftar aman=$aman") }
