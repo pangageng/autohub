@@ -42,7 +42,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(24), dp(16), dp(32))
         }
-        setContentView(ScrollView(this).apply { addView(list) })
+        setContentView(ScrollView(this).apply { addView(list); gulir = this })
         val perms = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (android.os.Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
         requestPermissions(perms.toTypedArray(), 1)
@@ -52,6 +52,11 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         PairingState.listener = { render() }
         render()
+        // Dibuka dari "Buka langkah pemasangan": langsung tampilkan langkah 2
+        if (intent?.getIntExtra("langkah", 0) == 2) {
+            intent.removeExtra("langkah")
+            list.post { list.getChildAt(posLangkah2)?.let { gulir?.smoothScrollTo(0, it.top) } }
+        }
         // Sentuhan layar mobil: nyalakan sendiri setiap AutoHub dibuka, atau tunjukkan langkahnya
         id.autohub.app.mirror.TouchFix.check(this)
     }
@@ -59,6 +64,14 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         PairingState.listener = null
         super.onPause()
+    }
+
+    private var gulir: ScrollView? = null
+    private var posLangkah2 = -1
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
     }
 
     private fun render() {
@@ -88,6 +101,7 @@ class MainActivity : AppCompatActivity() {
             PairingState.Status.FAILED -> "\n\n⚠️ ${PairingState.message ?: "Gagal"}"
             else -> ""
         }
+        posLangkah2 = list.childCount
         step(2, "Pasangkan Wireless debugging", paired,
             "Ketuk tombol di bawah. Di Opsi Pengembang, aktifkan \"Wireless debugging\", " +
                     "masuk ke dalamnya, lalu ketuk \"Pasangkan perangkat dengan kode pairing\". " +

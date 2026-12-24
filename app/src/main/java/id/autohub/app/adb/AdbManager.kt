@@ -124,6 +124,8 @@ class AdbManager private constructor(context: Context) : AbsAdbConnectionManager
                 val ok = m.autoConnect(context.applicationContext, 10_000)
                 if (!ok) throw IllegalStateException("Wireless debugging belum aktif atau belum dipasangkan")
             }
+            // Sambungan berhasil berarti kunci AutoHub masih diterima HP: catat sebagai sudah dipasangkan
+            if (!PairingStore.isPaired(context)) PairingStore.setPaired(context, true)
             return m
         }
     }
