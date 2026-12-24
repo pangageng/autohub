@@ -118,8 +118,10 @@ cek "joystick: tombol gamepad terkirim" "$(ada 'JOYSTICK-RUANG tombol 96 turun=t
 tulis "== mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup"
 aksi panel ruang 6; aksi jalan ya 2; aksi buka com.android.chrome 3; case "$(atas)" in *chrome*) R=tidak;; *) R=ya;; esac; cek "Chrome ditolak saat jalan" $R "$(atas)"
 aksi buka com.google.android.apps.maps 12; fotomobil maps-jalan; cek "Maps tampil saat jalan" "$(ada 'terlihat \[com.google.android.apps.maps\] aman=true')" "$(log | tail -4)"
-adb logcat -c
-adb shell am start --user "$U" --display "$(adb shell dumpsys display | grep -oE 'Display [0-9]+: .*AutoHubRuang|mDisplayId=[0-9]+' | tail -1 | grep -oE '[0-9]+' | head -1)" -f 0x10200000 -a android.intent.action.VIEW -d https://example.com -n com.android.chrome/com.google.android.apps.chrome.Main >> "$L" 2>&1
+case "$(atas)" in *apps.maps*) ;; *) tulis "Maps sudah tidak terbuka: $(atas)"; log | tail -6 | tee -a "$L"; sistem apps.maps 30
+  adb logcat -d -b crash | tail -30 | cut -c1-200 | tee -a "$L"; tulis "Maps dibuka sekali lagi"; aksi buka com.google.android.apps.maps 15; fotomobil maps-jalan;; esac
+LAYAR=$(layar); adb logcat -c
+adb shell am start --user "$U" --display "$LAYAR" -f 0x10200000 -a android.intent.action.VIEW -d https://example.com -n com.android.chrome/com.google.android.apps.chrome.Main >> "$L" 2>&1
 sleep 4; fotomobil chrome-jalan; cek "Chrome di atas Maps ditutup" "$(ada 'RUANG penutup=true')" "$(log | tail -4)"
 aksi jalan tidak 4; fotomobil chrome-parkir
 tulis "== layar HP mati 60 detik, layar virtual harus tetap hidup"

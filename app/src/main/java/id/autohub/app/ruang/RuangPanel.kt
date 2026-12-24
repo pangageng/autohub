@@ -342,7 +342,11 @@ class RuangPanel(
             post {
                 if (nomor != peluncuran) return@post
                 meluncurkan = false
-                if (r.startsWith("GAGAL") || r.contains("Error") || r.contains("Exception")) { pesan("${a.label} tidak bisa dibuka"); tampilBeranda() }
+                if (r.startsWith("GAGAL") || r.contains("Error") || r.contains("Exception")) {
+                    // Masih dipasang pembaruannya oleh sistem: periksa() mencoba lagi
+                    if (paket == TOKO && SystemClock.uptimeMillis() - tokoTutup < 25_000 && RuangLink.server != null) return@post
+                    pesan("${a.label} tidak bisa dibuka"); tampilBeranda()
+                }
             }
         }
     }
@@ -478,11 +482,11 @@ class RuangPanel(
                 // Play Store ditutup sistem saat memasang pembaruannya sendiri (sering pada pemakaian pertama). Selama itu
                 // (beberapa detik) belum bisa dibuka, jadi dicoba ulang sampai 30 detik.
                 val kini = SystemClock.uptimeMillis()
-                if (kosong > 0 && kembaliPada == 0L && paketDibuka == "com.android.vending" && kini - kosongSejak > 2500) {
+                if (kosong > 0 && kembaliPada == 0L && paketDibuka == TOKO && kini - kosongSejak > 2500) {
                     if (pernahTampil && kini - tokoTutup > 60_000) tokoTutup = kini
                     if (kini - tokoTutup < 30_000) {
                         Log.i("AutoHub", "RUANG Play Store tertutup sendiri, dibuka lagi")
-                        bukaPaket("com.android.vending"); return@post
+                        bukaPaket(TOKO); return@post
                     }
                 }
                 if (kosong > 0 && SystemClock.uptimeMillis() - kosongSejak > (if (ditutup) 900 else 12_000)) tampilBeranda()
@@ -569,7 +573,8 @@ class RuangPanel(
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
-        private val DOK = listOf("com.android.vending", "com.android.chrome", "com.google.android.apps.maps")
+        private const val TOKO = "com.android.vending"
+        private val DOK = listOf(TOKO, "com.android.chrome", "com.google.android.apps.maps")
 
         /** Panel yang terakhir memakai layar virtual (HP atau mobil); hanya dia yang boleh melepasnya. */
         @Volatile private var pemilik: RuangPanel? = null
