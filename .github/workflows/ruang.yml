@@ -48,4 +48,4 @@ jobs:
         if: always()
         run: |
           git config user.name "github-actions" && git config user.email "actions@github.com"
-          git add -A uji-hp-virtual/hasil && git commit -qm "Hasil uji Ruang Virtual" && git pull -q --rebase origin claude/project-thread-mlio7g && git push -q || true
+          git fetch -q origin claude/project-thread-mlio7g && git reset -q --soft FETCH_HEAD && git reset -q && git add uji-hp-virtual/hasil && git commit -qm "Hasil uji Ruang Virtual" && git push -q origin HEAD:claude/project-thread-mlio7g || true
