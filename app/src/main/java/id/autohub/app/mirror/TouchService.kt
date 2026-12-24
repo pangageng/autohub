@@ -32,6 +32,7 @@ class TouchService : AccessibilityService() {
         if (DriveSafeApps.isTransient(this, pkg) || pkg == foreground) return
         foreground = pkg
         Log.i(TAG, "aplikasi di HP: $pkg")
+        handler.post { LandscapeLock.aplikasiDepan(applicationContext, pkg) }
         onForeground?.let { cb -> handler.post { cb(pkg) } }
     }
     override fun onInterrupt() {}

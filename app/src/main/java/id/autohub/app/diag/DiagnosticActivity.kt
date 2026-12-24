@@ -550,6 +550,20 @@ class DiagnosticActivity : Activity() {
                 }, k * 700L)
             }, 9500)
             main.postDelayed({ Log.i(TAG, "SENTUH-KETUK-MULTI ketuk=${taps - awal} (harapan 3)") }, 12500)
+            // Layar utama HP di depan saat Mirroring: kunci mendatar dilepas, aplikasi lain: dipasang lagi
+            val app = applicationContext
+            val L = id.autohub.app.mirror.LandscapeLock
+            fun putaran() = (getSystemService(android.hardware.display.DisplayManager::class.java)
+                .getDisplay(android.view.Display.DEFAULT_DISPLAY).rotation)
+            val rumah = id.autohub.app.mirror.DriveSafeApps.homePackage(app) ?: "?"
+            main.postDelayed({ L.on(app) }, 13500)
+            main.postDelayed({ val a = putaran(); L.aplikasiDepan(app, rumah)
+                main.postDelayed({ val b = putaran(); L.aplikasiDepan(app, "com.android.chrome")
+                    main.postDelayed({ val c = putaran(); L.off(app)
+                        Log.i(TAG, "PUTAR-LAYAR mirroring=$a layar-utama=$b aplikasi=$c (harapan 1/3, 0, 1/3)")
+                    }, 2500)
+                }, 2500)
+            }, 16000)
         }, 4000)
     }
 

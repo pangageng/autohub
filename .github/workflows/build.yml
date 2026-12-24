@@ -191,9 +191,10 @@ jobs:
             adb shell settings put secure enabled_accessibility_services id.autohub.app/id.autohub.app.mirror.TouchService
             adb shell settings put secure accessibility_enabled 1
             adb logcat -c
+            adb shell appops set id.autohub.app SYSTEM_ALERT_WINDOW allow || true
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode touch
-            sleep 20
-            adb logcat -d | grep -E "SENTUH-KETUK|PETA-SENTUH|SENTUH-HP|SENTUH-JARI|SENTUH jari|jari [0-9]|layanan sentuh|ketuk .* terkirim|geser gagal" > diag/mirror-sentuh-log.txt || true
+            sleep 26
+            adb logcat -d | grep -E "PUTAR-LAYAR|LANDSCAPE|SENTUH-KETUK|PETA-SENTUH|SENTUH-HP|SENTUH-JARI|SENTUH jari|jari [0-9]|layanan sentuh|ketuk .* terkirim|geser gagal" > diag/mirror-sentuh-log.txt || true
             bash .github/diag/ikon.sh
             # Uji keyboard HP: login Netflix di HP tegak lalu mendatar, kolom email aktif, keyboard HP muncul, ketik
             adb shell settings put secure show_ime_with_hard_keyboard 1
