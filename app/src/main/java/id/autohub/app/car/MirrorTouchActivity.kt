@@ -44,6 +44,7 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
     /** Layar mobil sedang menampilkan Ruang Virtual (bukan layar HP). */
     @Volatile private var ruangMode = false
     private var tutup = false
+    private var putusPada = listOf<Long>()
     private val ruangQ = Executors.newSingleThreadExecutor()
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     /** CarActivity tidak punya runOnUiThread. */
@@ -219,7 +220,10 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
             Log.w("AutoHub", "RUANG-MIRROR sambungan putus, menyambung lagi")
             stopRuang()
             lobby.visibility = View.VISIBLE
-            startRuang()
+            val kini = android.os.SystemClock.uptimeMillis()
+            putusPada = (putusPada + kini).filter { kini - it < 120_000 }
+            if (putusPada.size <= 3) startRuang()
+            else lobby.setStatus("HP terus menghentikan izin shell Ruang Virtual. Buka Ruang Virtual di HP dulu, lalu coba lagi.")
         }
     }
 

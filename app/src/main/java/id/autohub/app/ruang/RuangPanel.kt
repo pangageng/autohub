@@ -87,6 +87,7 @@ class RuangPanel(
     @Volatile private var keyboardBoleh = true
     private var dilepas = false
     private var menungguIzin = false
+    private var putusPada = listOf<Long>()
 
     init {
         orientation = VERTICAL
@@ -146,16 +147,14 @@ class RuangPanel(
             "Buat Ruang Virtual") {
             tampilInfo("Membuat Ruang Virtual, sekitar satu menit…")
             jalankan(lama) {
-                var catatan = ""
-                val u = try { Ruang.siapkan(context) { catatan = it } } catch (t: Throwable) { catatan = t.toString(); null }
-                if (u != null) masuk(u) else gagal(catatan)
+                try { masuk(Ruang.siapkan(context)) } catch (t: Throwable) { gagal(t.message ?: t.toString()) }
             }
         }
     }
 
     /** Di benang lama. */
     private fun masuk(u: Int) {
-        Ruang.nyalakan(u)
+        Ruang.lengkapi(context, u)
         ruang = u
         post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); removeCallbacks(detak); post(detak) } }
     }
@@ -454,7 +453,13 @@ class RuangPanel(
                 memeriksa = false
                 if (dilepas || info.visibility == VISIBLE) return@post
                 if (putus) { // dinyalakan lagi sendiri; bila gagal, mulai() menampilkan sebabnya
-                    ruang = -1; terbuka = false; pilihan.visibility = GONE; mulai(); return@post
+                    ruang = -1; terbuka = false; pilihan.visibility = GONE
+                    // Jangan berputar terus bila HP selalu mematikannya
+                    val kini = SystemClock.uptimeMillis()
+                    putusPada = (putusPada + kini).filter { kini - it < 120_000 }
+                    if (putusPada.size <= 3) mulai()
+                    else gagal("HP ini terus menghentikan izin shell AutoHub. Aplikasi dan login di Ruang Virtual tetap tersimpan.\nPeriksa di Opsi pengembang: Debug nirkabel dan \"USB debugging (Security settings)\" menyala, lalu coba lagi.")
+                    return@post
                 }
                 if (!terbuka || nomor != peluncuran) return@post
                 val amanBaru = !daftar.isNullOrEmpty() && daftar.all { DriveSafeApps.isSafe(context, it) }

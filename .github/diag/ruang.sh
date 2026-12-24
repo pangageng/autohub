@@ -31,8 +31,12 @@ tap() {
   [ -z "$B" ] && { tulis "tombol $1 tidak ditemukan"; return 1; }
   set -- $(echo "$B" | tr -c '0-9' ' '); adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 ))
 }
+# Izin shell mati di dua titik penyiapan (terjadi di POCO F6): harus dilanjutkan sendiri sampai selesai
+bunuh() { for i in $(seq 1 150); do adb logcat -d | grep -q "$1" && { adb shell pkill -f ruang.RuangServer; tulis "dibunuh saat: $1"; sleep 1; adb shell "$CMD"; return; }; sleep 0.2; done; tulis "tidak sempat dibunuh saat: $1"; }
 tap "Buat Ruang Virtual"
+bunuh "RUANG langkah menyalakan"; bunuh "RUANG langkah memasang com.android.vending"
 tunggu "RUANG beranda [1-9]" 60; cek "ruang dibuat dan daftar aplikasi tampil" "$(ada 'RUANG beranda [1-9]')" "$(log | tail -4)"
+cek "penyiapan dilanjutkan walau izin shell mati 2 kali" "$([ "$(log | grep -c 'proses shell berhenti')" -ge 2 ] && ada 'RUANG beranda [1-9]')" "$(log | tail -25)"
 U=$(adb shell pm list users | grep RuangAutoHub | grep -oE '\{[0-9]+' | tr -d '{'); tulis "ruang=$U"
 for p in com.google.android.apps.maps com.android.chrome; do adb shell pm install-existing --user "$U" $p >/dev/null; done
 sleep 3; foto hp-daftar
@@ -47,6 +51,10 @@ adb shell "run-as com.android.shell true" >/dev/null 2>&1; adb shell settings --
 for k in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $D --es mode ruang >/dev/null; sleep 9; done; foto hp-masuk-lagi
 [ "$(adb shell pm list users | grep RuangAutoHub | cut -d' ' -f1)" = "$(echo "$U0" | cut -d' ' -f1)" ] && [ "$(adb shell pm list users | grep -c RuangAutoHub)" = 1 ] && [ "$(adb shell settings --user "$U" get secure autohub_uji | tr -d '\r')" = tetap ] && R=ya || R=tidak
 cek "ruang yang sama dipakai lagi" $R "$(adb shell pm list users)"; cek "tidak minta membuat ruang lagi" "$([ "$(ada 'tersimpan=[0-9]+ dipakai=null')" = tidak ] && [ "$(log | grep -cE 'tersimpan=[0-9]+ dipakai=[0-9]+')" -ge 3 ] && echo ya || echo tidak)" "$(log | grep dipakai)"
+tulis "== ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saat dibuka"
+adb shell am force-stop $P; adb shell pm uninstall --user "$U" com.android.vending | tee -a "$L"; adb logcat -c
+adb shell am start -W -n $D --es mode ruang >/dev/null; tunggu "RUANG beranda [1-9]" 20
+cek "ruang setengah jadi dilengkapi, nomornya tetap" "$([ "$(ada "dipakai=$U")" = ya ] && adb shell pm list packages -e --user "$U" com.android.vending | grep -q vending && ada 'RUANG beranda [1-9]')" "$(log | tail -8)"
 tulis "== apakah ruang kedua bisa dibuat"
 adb shell getprop | grep -iE "max_(profiles|users)" >> "$L"; tulis "max-users: $(adb shell pm get-max-users)"
 tulis "profil kedua: $(adb shell pm create-user --profileOf 0 --managed RuangUji2 2>&1 | tr '\n' ' ')"
