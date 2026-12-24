@@ -1,0 +1,86 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2616 ms
+== 6. ruang terpisah (profil) khusus AutoHub
+Success
+Success: created user id 10
+Success: user started
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 3952 ms
+di HP utama: [] di ruang AutoHub: [package:id.uji.tamu]
+Play Store di ruang itu: [package:com.android.vending]
+layar virtual: id=2
+Status: ok
+--------- beginning of main
+12-24 03:11:28.284  4811  4811 I TAMU    : biasa layar=2 layarAman=false uid=1010191
+   id.uji.tamu ada di layar #2
+Users:
+	UserInfo{0:Owner:4c13} running
+	UserInfo{10:AutoHub:1020} running
+    Type: android.os.usertype.profile.MANAGED
+    Flags: 4128 (MANAGED_PROFILE|PROFILE)
+    State: RUNNING_UNLOCKED
+Package com.android.vending installed for user: 10
+Package com.google.android.gms installed for user: 10
+Package com.android.chrome installed for user: 10
+Package com.android.vending new state: enabled
+data ruang AutoHub:     User 10: ceDataInode=278594 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+    User 10:
+layar virtual: id=3
+Status: ok
+   com.android.vending ada di layar #3
+tombol Sign in: 0 0 0 0 
+   com.google.android.gms tidak ditemukan
+Display #3 (activities from top to bottom):
+    topResumedActivity=ActivityRecord{665b9cf u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t14}
+Display #0 (activities from top to bottom):
+      topResumedActivity=ActivityRecord{9f98895 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+  ResumedActivity: ActivityRecord{665b9cf u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t14}
+layar virtual: id=4
+Status: ok
+Activity: com.android.settings/.Settings$ChooseAccountActivity
+Display #4 (activities from top to bottom):
+    topResumedActivity=ActivityRecord{791d701 u0 com.android.settings/.Settings$ChooseAccountActivity t18}
+Display #0 (activities from top to bottom):
+      topResumedActivity=ActivityRecord{9f98895 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+  ResumedActivity: ActivityRecord{791d701 u0 com.android.settings/.Settings$ChooseAccountActivity t18}
+layar virtual: id=5
+Status: ok
+   com.android.chrome ada di layar #5
+== 7. setelah HP dinyalakan ulang
+Users:
+	UserInfo{0:Owner:4c13} running
+	UserInfo{10:AutoHub:1030} running
+masih terpasang di ruang AutoHub: [package:id.uji.tamu]
+== selesai
+total 1772
+drwxr-xr-x 2 runner runner   4096 Dec 24 03:11 .
+drwxr-xr-x 4 runner runner   4096 Dec 24 03:09 ..
+-rw-r--r-- 1 runner runner   4424 Dec 24 03:09 aman.png
+-rw-r--r-- 1 runner runner  52686 Dec 24 03:09 app-chrome.png
+-rw-r--r-- 1 runner runner  54271 Dec 24 03:09 app-maps.png
+-rw-r--r-- 1 runner runner  76124 Dec 24 03:09 app-settings.png
+-rw-r--r-- 1 runner runner  11514 Dec 24 03:09 app-tamu.png
+-rw-r--r-- 1 runner runner  26269 Dec 24 03:09 app-vending.png
+-rw-r--r-- 1 runner runner  47309 Dec 24 03:09 app-youtube.png
+-rw-r--r-- 1 runner runner  11514 Dec 24 03:09 hpmati.png
+-rw-r--r-- 1 runner runner 187242 Dec 24 03:09 layar-hp-saat-app-chrome.png
+-rw-r--r-- 1 runner runner 187573 Dec 24 03:09 layar-hp-saat-app-maps.png
+-rw-r--r-- 1 runner runner 187573 Dec 24 03:09 layar-hp-saat-app-settings.png
+-rw-r--r-- 1 runner runner 187573 Dec 24 03:09 layar-hp-saat-app-tamu.png
+-rw-r--r-- 1 runner runner 187599 Dec 24 03:09 layar-hp-saat-app-vending.png
+-rw-r--r-- 1 runner runner 187633 Dec 24 03:09 layar-hp-saat-app-youtube.png
+-rw-r--r-- 1 runner runner 183648 Dec 24 03:12 layar-hp-saat-login.png
+-rw-r--r-- 1 runner runner   2648 Dec 24 03:14 log-login.txt
+-rw-r--r-- 1 runner runner  14334 Dec 24 03:09 log.txt
+-rw-r--r-- 1 runner runner  11514 Dec 24 03:09 pindah.png
+-rw-r--r-- 1 runner runner  33469 Dec 24 03:13 profil-akun.png
+-rw-r--r-- 1 runner runner  51595 Dec 24 03:13 profil-chrome.png
+-rw-r--r-- 1 runner runner  26108 Dec 24 03:12 profil-play.png
+-rw-r--r-- 1 runner runner  11483 Dec 24 03:11 profil.png
+-rw-r--r-- 1 runner runner  26093 Dec 24 03:09 tautan.png
