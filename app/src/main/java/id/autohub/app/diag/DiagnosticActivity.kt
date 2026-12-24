@@ -505,6 +505,17 @@ class DiagnosticActivity : Activity() {
                 }, 300)
             }, 7000)
             main.postDelayed({ Log.i(TAG, "SENTUH-JARI terbanyak=$maxFingers cubit melebar=${pinchMax.toInt()}px (harapan 10 jari, ±300px)") }, 9000)
+            // Ketukan cepat satu jari lewat jalur multi-sentuh (jari diangkat sebelum kiriman pertama selesai), 3 kali
+            var awal = 0
+            main.postDelayed({
+                awal = taps
+                for (k in 0 until 3) main.postDelayed({
+                    val t0 = android.os.SystemClock.uptimeMillis()
+                    send(android.view.MotionEvent.ACTION_DOWN, 0, listOf(cx to cy + 60), t0)
+                    main.postDelayed({ send(android.view.MotionEvent.ACTION_UP, 0, listOf(cx to cy + 60), t0 + 60) }, 60)
+                }, k * 700L)
+            }, 9500)
+            main.postDelayed({ Log.i(TAG, "SENTUH-KETUK-MULTI ketuk=${taps - awal} (harapan 3)") }, 12500)
         }, 4000)
     }
 
