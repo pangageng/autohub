@@ -112,7 +112,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             val p = Presentation(carContext, created.display, R.style.Theme_AutoHub)
             if (mirrorOnly) {
                 // Ikon "AutoHub Mirroring": layar awal sederhana, mirroring dimulai sendiri sekali
-                val l = MirrorLobbyView(p.context, onStart = { requestMirror() }, onOpenApp = { pkg -> openPhoneApp(pkg) }, dariDashboard = true)
+                val l = MirrorLobbyView(p.context, onStart = { requestMirror() }, onOpenApp = { pkg -> openPhoneApp(pkg) }, dariDashboard = MirrorIcons.mode(carContext) == "multi")
                 p.setContentView(l, ViewGroup.LayoutParams(-1, -1))
                 p.setCancelable(false); p.show()
                 presentation = p; lobby = l
