@@ -538,11 +538,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- widget musik di layar utama ----------------
     // Jalan pintas ke pemutar pilihan (Musik HP, Spotify, YouTube Music). Bila ada suara dari Chrome komputer
     // (mis. Spotify web atau video yang berjalan di latar), widget menampilkannya dan membawanya kembali ke depan.
-    private val players = listOf(
-        Triple("hp", "Musik HP", "com.android.music"),
-        Triple("spotify", "Spotify", "https://open.spotify.com"),
-        Triple("ytmusic", "YouTube Music", "https://music.youtube.com"),
-    )
+    // Dipakai saat layar utama pertama digambar (masih di dalam init), jadi harus konstanta, bukan properti biasa
+    private val players get() = PLAYERS
 
     private fun player(): Triple<String, String, String> {
         val k = HomeTheme.prefs(context).getString("player", "hp")
@@ -1451,6 +1448,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     companion object {
+        private val PLAYERS = listOf(
+            Triple("hp", "Musik HP", "com.android.music"),
+            Triple("spotify", "Spotify", "https://open.spotify.com"),
+            Triple("ytmusic", "YouTube Music", "https://music.youtube.com"),
+        )
         /** Maju/mundur video sebanyak SEC detik (Netflix lewat pemutarnya sendiri; mengubah currentTime langsung membuat Netflix galat). */
         const val SEEK_JS = """(function(S){try{var n=window.netflix;if(n&&n.appContext){var vp=n.appContext.state.playerApp.getAPI().videoPlayer;var p=vp.getVideoPlayerBySessionId(vp.getAllPlayerSessionIds()[0]);p.seek(Math.max(0,p.getCurrentTime()+S*1000));return 'netflix'}}catch(e){}var vs=Array.prototype.slice.call(document.querySelectorAll('video')).sort(function(a,b){return b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight});var v=vs[0];if(!v)return 'tanpa video';var d=isFinite(v.duration)?v.duration:1e9;v.currentTime=Math.max(0,Math.min(d-1,v.currentTime+S));return 'ok '+Math.round(v.currentTime)})(SEC)"""
         private const val DRIVE_VIDEO = "[...document.querySelectorAll('video')].filter(v => v.clientWidth > 100).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]"
