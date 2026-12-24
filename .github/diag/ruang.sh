@@ -88,6 +88,10 @@ tulis "== dua jari dan tombol gamepad"
 aksi duajari "" 2; N=$(adb shell dumpsys input | grep -A12 "TouchStatesByDisplay" | grep -oE "pointerIds?=[^,]*|pointers?=[^,]*" | head -4 | tr '\n' ' ')
 adb shell dumpsys input | grep -iE "TouchStates|pointerId|touchingPointers" | cut -c1-240 | head -20 >> "$L"
 sleep 5; adb shell dumpsys input | grep -E "RecentQueue" -A12 | cut -c1-260 >> "$L"; tulis "jari: $N"
+tulis "== HP jadi joystick untuk game di Ruang Virtual (dua jari sebagai sentuhan, lalu satu tombol gamepad)"
+aksi joystick "" 8
+cek "joystick: dua jari sampai ke layar game" "$(ada 'JOYSTICK-RUANG sentuh aksi=5 jari=2 hasil=OK true')" "$(log | grep JOYSTICK | tail -4)"
+cek "joystick: tombol gamepad terkirim" "$(ada 'JOYSTICK-RUANG tombol 96 turun=true')" "$(log | grep JOYSTICK | tail -4)"
 tulis "== mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup"
 aksi panel ruang 6; aksi jalan ya 2; aksi buka com.android.chrome 3; case "$(atas)" in *chrome*) R=tidak;; *) R=ya;; esac; cek "Chrome ditolak saat jalan" $R "$(atas)"
 aksi buka com.google.android.apps.maps 12; fotomobil maps-jalan; cek "Maps tampil saat jalan" "$(ada 'terlihat \[com.google.android.apps.maps\] aman=true')" "$(log | tail -4)"

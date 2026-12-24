@@ -336,6 +336,7 @@ object VoiceCommands {
         "cari resep rendang" to "Mencari di web",
         "unduh waze" to "Mencari aplikasi untuk diunduh di Play Store",
         "beranda" to "Kembali ke layar utama AutoHub",
+        "buka joystick" to "HP jadi joystick untuk game yang tampil di layar mobil (di HP)",
         "buat perintah pulang untuk navigasi ke rumah" to "Membuat perintah sendiri",
     )
     private fun prefs(c: Context) = c.getSharedPreferences("voicecmd", Context.MODE_PRIVATE)

@@ -14,6 +14,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import id.autohub.app.linux.LinuxSession
+import id.autohub.app.ruang.RuangLink
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
@@ -28,7 +29,12 @@ import kotlin.math.min
  * Tidak lewat jaringan: HP dan Chrome komputer ada di HP yang sama, jadi tetap lancar saat Android Auto nirkabel.
  */
 @SuppressLint("ViewConstructor")
-class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLayout(context) {
+class GamepadPanel(
+    context: Context,
+    /** true: game di Ruang Virtual (aplikasi Android); false: game web di Chrome komputer. */
+    private val ruang: Boolean = false,
+    private val onClose: () -> Unit,
+) : LinearLayout(context) {
 
     /** type: "dpad" (4/8 arah), "btn" (satu tombol), "steer" (setir satu jari: geser kiri/kanan belok, tarik ke bawah rem). */
     class Pad(var type: String, var key: String, var x: Float, var y: Float, var size: Float, var alpha: Float, var round: Boolean) {
@@ -39,7 +45,13 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
         }
     }
 
-    private val site = LinuxSession.currentUrl?.let { AppWeb.host(it) }?.takeIf { it.isNotEmpty() } ?: "umum"
+    private val site = if (ruang) "ruang:" + (RuangLink.paketTerakhir ?: "umum")
+        else LinuxSession.currentUrl?.let { AppWeb.host(it) }?.takeIf { it.isNotEmpty() } ?: "umum"
+    private val siteLabel = if (ruang) RuangLink.paketTerakhir?.let { PhoneApps.label(context, it) } ?: "Ruang Virtual" else site
+    /** Game di Ruang Virtual: "sentuh" = tiap kontrol menyentuh layar game di titik yang sama (untuk game sentuh),
+     *  "gamepad" = tombol gamepad asli (untuk game yang mendukung stik). */
+    private var kirim = if (ruang) context.getSharedPreferences("gamepad", Context.MODE_PRIVATE).getString("kirim_$site", "sentuh")!! else "kunci"
+    private val antre = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val prefs = context.getSharedPreferences("gamepad", Context.MODE_PRIVATE)
     private var pads: MutableList<Pad> = load()
     private var editing = false
@@ -103,7 +115,7 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
     private fun buildBars() {
         top.removeAllViews(); editBar.removeAllViews()
         top.addView(btn("✕ Tutup") { releaseAll(); onClose() })
-        title.apply { text = "🎮  $site"; setTextColor(0xCCFFFFFF.toInt()); textSize = 15f; setPadding(dp(10), 0, dp(10), 0) }
+        title.apply { text = "🎮  $siteLabel"; setTextColor(0xCCFFFFFF.toInt()); textSize = 15f; setPadding(dp(10), 0, dp(10), 0) }
         top.addView(title)
         if (!editing) {
             top.addView(btn("✏ Atur tombol") { editing = true; selected = null; buildBars(); surface.invalidate() })
@@ -114,8 +126,17 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
                 pads = list[i].second.map { Pad(it.type, it.key, it.x, it.y, it.size, it.alpha, it.round) }.toMutableList()
                 save(); toast(list[i].first); surface.invalidate()
             })
+            if (ruang) top.addView(btn(if (kirim == "sentuh") "Kirim: sentuhan layar" else "Kirim: tombol gamepad") {
+                releaseAll()
+                kirim = if (kirim == "sentuh") "gamepad" else "sentuh"
+                prefs.edit().putString("kirim_$site", kirim).apply()
+                toast(if (kirim == "sentuh") "Kontrol menyentuh layar game di titik yang sama. Letakkan tiap kontrol di atas tombol game."
+                    else "Kontrol dikirim sebagai gamepad. Cocok untuk game yang mendukung stik.")
+                buildBars()
+            })
             editBar.addView(TextView(context).apply {
-                text = "Game tampil di layar mobil. Sentuh kontrol di HP ini; semua jari terbaca bersamaan."
+                text = if (ruang && kirim == "sentuh") "Game tampil di layar mobil. Letakkan tiap kontrol di posisi tombol game; sentuhan dikirim ke titik yang sama, semua jari bersamaan."
+                    else "Game tampil di layar mobil. Sentuh kontrol di HP ini; semua jari terbaca bersamaan."
                 setTextColor(0x99FFFFFF.toInt()); textSize = 13f
             })
             return
@@ -171,12 +192,85 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
 
     private fun press(finger: Int, keys: Set<String>) {
         val before = held[finger] ?: emptySet()
-        (before - keys).forEach { k -> val n = (down[k] ?: 1) - 1; if (n <= 0) { down.remove(k); LinuxSession.keyEvent(k, false) } else down[k] = n }
-        (keys - before).forEach { k -> val n = (down[k] ?: 0) + 1; down[k] = n; if (n == 1) LinuxSession.keyEvent(k, true) }
+        (before - keys).forEach { k -> val n = (down[k] ?: 1) - 1; if (n <= 0) { down.remove(k); sendKey(k, false) } else down[k] = n }
+        (keys - before).forEach { k -> val n = (down[k] ?: 0) + 1; down[k] = n; if (n == 1) sendKey(k, true) }
         if (keys.isEmpty()) held.remove(finger) else held[finger] = keys
     }
 
-    private fun releaseAll() { held.keys.toList().forEach { press(it, emptySet()) }; fingerPad.clear() }
+    private fun sendKey(k: String, isDown: Boolean) {
+        if (!ruang) { LinuxSession.keyEvent(k, isDown); return }
+        val code = padKey(k)
+        val t = android.os.SystemClock.uptimeMillis()
+        val src = if (code in 19..22) android.view.InputDevice.SOURCE_DPAD or android.view.InputDevice.SOURCE_GAMEPAD else android.view.InputDevice.SOURCE_GAMEPAD
+        val e = android.view.KeyEvent(t, t, if (isDown) android.view.KeyEvent.ACTION_DOWN else android.view.KeyEvent.ACTION_UP, code, 0, 0,
+            android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, src)
+        send { val r = RuangLink.kunci(e); if (uji) android.util.Log.i("AutoHub", "JOYSTICK-RUANG tombol $code turun=$isDown hasil=$r") }
+    }
+
+    private fun releaseAll() {
+        held.keys.toList().forEach { press(it, emptySet()) }
+        if (touches.isNotEmpty()) { val ids = touches.keys.toList(); ids.forEach { touchUp(it) } }
+        fingerPad.clear()
+    }
+
+    // ---------------- sentuhan ke game di Ruang Virtual ----------------
+
+    /** Jari HP yang sedang menyentuh layar game (id jari -> titik di layar virtual). */
+    private val touches = LinkedHashMap<Int, Pair<Float, Float>>()
+    private var touchDownTime = 0L
+
+    private fun toGame(x: Float, y: Float): Pair<Float, Float>? {
+        val w = RuangLink.lebar; val h = RuangLink.tinggi
+        if (w <= 0 || h <= 0 || surface.width <= 0 || surface.height <= 0) return null
+        return (x / surface.width * w).coerceIn(0f, w - 1f) to (y / surface.height * h).coerceIn(0f, h - 1f)
+    }
+
+    private fun touchDown(id: Int, x: Float, y: Float) {
+        val p = toGame(x, y) ?: return
+        val first = touches.isEmpty()
+        touches[id] = p
+        if (first) touchDownTime = android.os.SystemClock.uptimeMillis()
+        sendTouches(if (first) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, id)
+    }
+
+    private fun touchMove(id: Int, x: Float, y: Float): Boolean {
+        if (id !in touches) return false
+        touches[id] = toGame(x, y) ?: return false
+        return true
+    }
+
+    private fun touchUp(id: Int) {
+        if (id !in touches) return
+        sendTouches(if (touches.size == 1) MotionEvent.ACTION_UP else MotionEvent.ACTION_POINTER_UP, id)
+        touches.remove(id)
+    }
+
+    private fun sendTouches(action: Int, id: Int) {
+        val ids = touches.keys.toList()
+        val n = ids.size
+        val props = Array(n) { MotionEvent.PointerProperties().apply { this.id = ids[it]; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+        val coords = Array(n) { MotionEvent.PointerCoords().apply { x = touches[ids[it]]!!.first; y = touches[ids[it]]!!.second; pressure = 1f; size = 1f } }
+        val idx = ids.indexOf(id).coerceAtLeast(0)
+        val act = if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) action or (idx shl MotionEvent.ACTION_POINTER_INDEX_SHIFT) else action
+        val e = MotionEvent.obtain(touchDownTime, android.os.SystemClock.uptimeMillis(), act, n, props, coords, 0, 0, 1f, 1f, 0, 0,
+            android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+        send {
+            if (uji) android.util.Log.i("AutoHub", "JOYSTICK-RUANG sentuh aksi=${action} jari=$n hasil=${RuangLink.sentuh(e, true)}")
+            else RuangLink.sentuh(e, false)
+            e.recycle()
+        }
+    }
+
+    private fun send(k: () -> Unit) { try { antre.execute(k) } catch (_: Throwable) {} }
+
+    private var driveWarned = false
+    /** Saat mobil berjalan game ditutup, jadi joystick tidak mengirim apa pun. */
+    private fun blockedByDriving(): Boolean {
+        if (!DriveState.moving) { driveWarned = false; return false }
+        releaseAll()
+        if (!driveWarned) { driveWarned = true; toast("Joystick tersedia saat mobil berhenti") }
+        return true
+    }
 
     private fun keysFor(p: Pad, dx: Float, dy: Float): Set<String> {
         val r = p.size * resources.displayMetrics.density / 2f
@@ -251,21 +345,30 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (editing) return editTouch(e)
+            if (blockedByDriving()) { invalidate(); return true }
             val i = e.actionIndex
+            val asTouch = ruang && kirim == "sentuh"
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     val id = e.getPointerId(i)
                     val p = hit(e.getX(i), e.getY(i)) ?: return true
                     fingerPad[id] = p
-                    press(id, keysFor(p, e.getX(i) - cx(p), e.getY(i) - cy(p)))
+                    if (asTouch) touchDown(id, e.getX(i), e.getY(i)) else press(id, keysFor(p, e.getX(i) - cx(p), e.getY(i) - cy(p)))
                     invalidate()
                 }
-                MotionEvent.ACTION_MOVE -> for (k in 0 until e.pointerCount) {
-                    val id = e.getPointerId(k); val p = fingerPad[id] ?: continue
-                    if (p.type != "btn") press(id, keysFor(p, e.getX(k) - cx(p), e.getY(k) - cy(p)))
+                MotionEvent.ACTION_MOVE -> {
+                    var moved = false
+                    for (k in 0 until e.pointerCount) {
+                        val id = e.getPointerId(k); val p = fingerPad[id] ?: continue
+                        if (asTouch) moved = touchMove(id, e.getX(k), e.getY(k)) || moved
+                        else if (p.type != "btn") press(id, keysFor(p, e.getX(k) - cx(p), e.getY(k) - cy(p)))
+                    }
+                    if (moved) sendTouches(MotionEvent.ACTION_MOVE, -1)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                    val id = e.getPointerId(i); press(id, emptySet()); fingerPad.remove(id); invalidate()
+                    val id = e.getPointerId(i)
+                    if (asTouch) touchUp(id) else press(id, emptySet())
+                    fingerPad.remove(id); invalidate()
                 }
                 MotionEvent.ACTION_CANCEL -> { releaseAll(); invalidate() }
             }
@@ -289,7 +392,25 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
         }
     }
 
-    fun release() { releaseAll(); save() }
+    fun release() { releaseAll(); save(); antre.shutdown() }
+
+    /** Uji: dua jari menekan dua tombol bersamaan (sebagai sentuhan layar), lalu satu tombol sebagai gamepad. */
+    fun ujiDuaJari() {
+        val a = pads.getOrNull(1) ?: return; val b = pads.getOrNull(2) ?: return
+        val t = android.os.SystemClock.uptimeMillis()
+        val w = surface.width.toFloat(); val h = surface.height.toFloat()
+        val pr = Array(2) { k -> MotionEvent.PointerProperties().apply { id = k; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+        val co = arrayOf(MotionEvent.PointerCoords().apply { x = a.x * w; y = a.y * h }, MotionEvent.PointerCoords().apply { x = b.x * w; y = b.y * h })
+        fun jari(aksi: Int, n: Int) { val e = MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), aksi, n, pr, co, 0, 0, 1f, 1f, 0, 0, 0, 0); surface.dispatchTouchEvent(e); e.recycle() }
+        val kedua = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        jari(MotionEvent.ACTION_DOWN, 1); jari(MotionEvent.ACTION_POINTER_DOWN or kedua, 2)
+        postDelayed({
+            jari(MotionEvent.ACTION_POINTER_UP or kedua, 2); jari(MotionEvent.ACTION_UP, 1)
+            kirim = "gamepad"
+            jari(MotionEvent.ACTION_DOWN, 1)
+            postDelayed({ jari(MotionEvent.ACTION_UP, 1); kirim = "sentuh" }, 300)
+        }, 1500)
+    }
 
     // ---------------- bantuan ----------------
 
@@ -308,6 +429,25 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        @Volatile var uji = false
+        /** Nama tombol joystick -> tombol gamepad Android (untuk game di Ruang Virtual). */
+        fun padKey(k: String): Int = when (k) {
+            "ArrowUp", "w" -> android.view.KeyEvent.KEYCODE_DPAD_UP
+            "ArrowDown", "s" -> android.view.KeyEvent.KEYCODE_DPAD_DOWN
+            "ArrowLeft", "a" -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
+            "ArrowRight", "d" -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+            " ", "z" -> android.view.KeyEvent.KEYCODE_BUTTON_A
+            "x" -> android.view.KeyEvent.KEYCODE_BUTTON_B
+            "c", "Shift" -> android.view.KeyEvent.KEYCODE_BUTTON_X
+            "f", "Control" -> android.view.KeyEvent.KEYCODE_BUTTON_Y
+            "q" -> android.view.KeyEvent.KEYCODE_BUTTON_L1
+            "e" -> android.view.KeyEvent.KEYCODE_BUTTON_R1
+            "r" -> android.view.KeyEvent.KEYCODE_BUTTON_R2
+            "Enter" -> android.view.KeyEvent.KEYCODE_BUTTON_START
+            "Escape" -> android.view.KeyEvent.KEYCODE_BUTTON_SELECT
+            "1" -> android.view.KeyEvent.KEYCODE_1; "2" -> android.view.KeyEvent.KEYCODE_2; "3" -> android.view.KeyEvent.KEYCODE_3
+            else -> android.view.KeyEvent.KEYCODE_BUTTON_A
+        }
         val KEYS = listOf(" ", "Enter", "z", "x", "c", "a", "s", "d", "w", "q", "e", "r", "f", "Shift", "Control", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "1", "2", "3", "Escape")
     }
 }

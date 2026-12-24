@@ -11,7 +11,9 @@ import android.widget.TextView
 /** Layar awal ikon "AutoHub Mirroring": satu tombol besar, keterangan singkat, pesan keadaan. */
 @SuppressLint("ViewConstructor")
 class MirrorLobbyView(context: Context, private val onStart: () -> Unit,
-                      private val onOpenApp: (String) -> Unit = {}) : LinearLayout(context) {
+                      private val onOpenApp: (String) -> Unit = {},
+                      /** Tampilkan Ruang Virtual (game dan aplikasinya) dengan multi-sentuh; null bila Ruang tidak aktif. */
+                      private val onRuang: (() -> Unit)? = null) : LinearLayout(context) {
     private val status = TextView(context)
     private val button = TextView(context)
 
@@ -31,6 +33,12 @@ class MirrorLobbyView(context: Context, private val onStart: () -> Unit,
             setOnClickListener { onStart() }
         }
         addView(button, LayoutParams(-2, dp(64)))
+        if (onRuang != null) addView(TextView(context).apply {
+            text = "📦  Ruang Virtual (game, multi-sentuh)"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setPadding(dp(32), 0, dp(32), 0)
+            background = GradientDrawable().apply { cornerRadius = dp(32).toFloat(); setColor(0xFF5B6CFF.toInt()) }
+            setOnClickListener { onRuang.invoke() }
+        }, LayoutParams(-2, dp(60)).apply { topMargin = dp(14) })
         status.apply { textSize = 16f; setTextColor(0xFFFFD27A.toInt()); gravity = Gravity.CENTER; setPadding(dp(40), dp(20), dp(40), 0) }
         addView(status)
     }
