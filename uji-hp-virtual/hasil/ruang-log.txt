@@ -1,101 +1,61 @@
-Performing Streamed Install
-Success
-Status: ok
-perintah: CLASSPATH=/data/app/~~MWCtKizD0Z9feqRHGN23ew==/id.autohub.ruang-PDG5dc1-TvD_AhazNkfk_A==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.ruang.penghubung > /data/local/tmp/ruang.log 2>&1 < /dev/null &
---- ruang.log
-tersambung
-12-24 03:47:19.972  3777  3777 I AutoHub : RUANG MULAI CLASSPATH=/data/app/~~MWCtKizD0Z9feqRHGN23ew==/id.autohub.ruang-PDG5dc1-TvD_AhazNkfk_A==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.ruang.penghubung > /data/local/tmp/ruang.log 2>&1 < /dev/null &
-12-24 03:47:25.306  4421  4421 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 03:47:25.317  4421  4421 I AndroidRuntime: Using default boot image
-12-24 03:47:25.317  4421  4421 I AndroidRuntime: Leaving lock profiling enabled
-12-24 03:47:25.478  4421  4421 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-24 03:47:25.948  3777  3887 I AutoHub : RUANG HP: OK sdk_gphone64_x86_64
-12-24 03:47:28.042  3777  3887 I AutoHub : RUANG Membuat ruang: OK Success: created user id 10
-12-24 03:47:32.878  3777  3887 I AutoHub : RUANG Menyalakan ruang 10: OK Success: user started
-12-24 03:47:33.318  3777  3887 I AutoHub : RUANG Memasang com.google.android.gsf: OK Package com.google.android.gsf installed for user: 10
-12-24 03:47:33.694  3777  3887 I AutoHub : RUANG Memasang com.google.android.gms: OK Package com.google.android.gms installed for user: 10
-12-24 03:47:33.826  3777  3887 I AutoHub : RUANG Memasang com.android.vending: OK Package com.android.vending installed for user: 10
-12-24 03:47:34.272  3777  3887 I AutoHub : RUANG Memasang com.google.android.webview: OK Package com.google.android.webview installed for user: 10
-12-24 03:47:34.450  3777  3887 I AutoHub : RUANG Menandai ruang siap: OK 
-12-24 03:47:34.554  3777  3887 I AutoHub : RUANG Play Store di ruang: OK package:com.android.vending
-12-24 03:47:34.926  3777  3777 I AutoHub : RUANG beranda 18 aplikasi
-12-24 03:47:35.597  3777  4974 I AutoHub : RUANG layar 1080x1731: OK 2
-12-24 03:47:35.971  3777  4974 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 03:47:49.539  6215  6215 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-Display #2 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{4b19748 u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t10}
-Display #0 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{7eabd13 u0 id.autohub.ruang/id.autohub.app.ruang.RuangActivity t8}
---- ketuk Sign in lewat layar HP (diteruskan ke layar virtual)
-UI hierchary dumped to: /sdcard/v.xml
-text="Sign in to find the latest Android apps, games, movies, music, &amp; more" bounds="[108,1011][972,1097]"
-text="Sign in" bounds="[382,1197][697,1292]"
-tombol: 382 1197 697 1292 
-    mGivenContentInsets=[0,1731][0,0] mGivenVisibleInsets=[0,0][0,0]
-    Frames: parent=[0,0][1080,1731] display=[0,0][1080,1731] frame=[0,0][1080,1731] last=[0,0][1080,1731] insetsChanged=false
-    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
-    Frames: parent=[0,0][1080,1731] display=[0,0][1080,1731] frame=[0,0][1080,1731] last=[0,0][1080,1731] insetsChanged=false
-12-24 03:47:36.490   499  1960 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:36.491   499   941 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:36.491   499  1186 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:36.495   499  2304 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:36.497   499  3109 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:36.497   499   941 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:36.499   499  1587 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:36.500   499  1637 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:47:37.922  5053  5074 I Finsky  : [80] aguu.d(4): SysUA: Disable SystemUpdateActivity, because no login account
-12-24 03:47:39.697   499  2930 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cmp=com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity (has extras)} with LAUNCH_SINGLE_INSTANCE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:47:40.924   499   515 I ActivityTaskManager: Displayed com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity for user 10: +5s69ms
-12-24 03:48:02.479  2995  6552 I Finsky  : [173] jtf.h(1): Completed 0 account content syncs with 0 successful.
-12-24 03:48:06.089   499  2641 I ActivityTaskManager: START u10 {act=com.google.android.gms.ui.UNPACKING_REDIRECT dat=intent://com.google.android.gms.auth.uiflows.common/... pkg=com.google.android.gms cmp=com.google.android.gms/.auth.uiflows.common.UnpackingRedirectActivity clip={text/plain {}} (has
-12-24 03:48:06.497   499  2639 I ActivityTaskManager: START u10 {cat=[categoryhack:sessionid=0e5e0bac-0e19-4ff7-a9ce-5e6f7f41eac3] flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.addaccount.AccountIntroActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010130 (BAL_ALLOW_VISIBLE_WINDOW) res
-12-24 03:48:06.542   499  2642 I ActivityTaskManager: START u10 {flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.addaccount.WrapperControlledActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010130 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:48:06.635   499  2649 I ActivityTaskManager: START u10 {act=com.google.android.gms.auth.addaccount.PRE_ADD_ACCOUNT cmp=com.google.android.gms/.auth.uiflows.addaccount.PreAddAccountActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010130 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:48:08.137   499  2304 I ActivityTaskManager: START u10 {flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010130 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:48:08.222  6686  6686 I Auth    : [MinuteMaidFragment] shouldDrawStatusBarInWebview: false, useNativeNavigationBar: false, shouldForceUseNativeNavigationBar: false, isTablet: false
-12-24 03:48:08.473   499  2639 D CoreBackPreview: Window{1923d17 u10 com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c813d22, mPriority=0, mIsAnimatio
-12-24 03:48:08.555   796   831 V WindowManagerShell: onTransitionReady android.os.BinderProxy@12be3f1: {id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{496bcaa u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0x8aba93
-12-24 03:48:08.556   796   831 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{496bcaa u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMai
-12-24 03:48:08.557   499   515 I ActivityTaskManager: Displayed com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity for user 10: +404ms
-12-24 03:48:08.557   796   831 V WindowManagerShell: start default transition animation, info = {id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{496bcaa u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0x8aba93c sb=Re
-12-24 03:48:08.558   499   515 V WindowManager:     info={id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{496bcaa u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0xd1642a0 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 17
-12-24 03:48:08.885  6686  6686 W Auth    : [MinuteMaidFragment] com.google.android.androidforwork is not installed on system
-    Restrictions:
-      no_wallpaper
-    Device policy restrictions:
-      null
-    Effective restrictions:
-      no_wallpaper
-    UserProperties:
-        mPropertiesPresent=0
-        mShowInLauncher=1
-        mStartWithParent=true
-        mShowInSettings=1
-        mInheritDevicePolicy=0
-        mUseParentsContacts=false
---
-  Device policy global restrictions:
-    null
-  Guest restrictions:
-    no_sms
-    no_install_unknown_sources
-    no_config_wifi
-12-24 03:48:03.335  6571  6571 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 03:48:03.344  6571  6571 I AndroidRuntime: Using default boot image
-12-24 03:48:03.344  6571  6571 I AndroidRuntime: Leaving lock profiling enabled
-12-24 03:48:03.470  6571  6571 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-12-24 03:48:04.772  6571  6571 D AndroidRuntime: Shutting down VM
-Display #2 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{496bcaa u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity t10}
-Display #0 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{7eabd13 u0 id.autohub.ruang/id.autohub.app.ruang.RuangActivity t8}
---- keyboard: ketuk kolom email, ketik lewat tombol di layar
-  mCurTokenDisplayId=2
-  mInputShown=true
---- keyboard di aplikasi lain (Setelan ruang: Chrome, kolom alamat)
+== layar HP
+LULUS  proses shell tersambung
+LULUS  ruang dibuat dan daftar aplikasi tampil
+ruang=10
+GAGAL  Play Store terbuka di layar virtual (12-24 05:59:33.819  4542  4542 I AutoHub : RUANG beranda 17 aplikasi
+12-24 05:59:34.030  4542  5707 I AutoHub : RUANG layar 320x596 dpi=160 id=2: OK 2
+12-24 05:59:47.930  4542  4688 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 05:59:56.000  4542  4542 I AutoHub : RUANG beranda 17 aplikasi)
+tombol ▦ Aplikasi tidak ditemukan
+== AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri
+== layar mobil 1280x720
+LULUS  menyambung lagi tanpa ADB
+GAGAL  Play Store di layar mobil ()
+tombol masuk: 
+GAGAL  tombol masuk ditemukan (<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="1"><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="id.autohub.app" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scro)
+== dua jari dan tombol gamepad
+  RecentQueue: length=10
+    FocusEvent(hasFocus=false), age=72876ms
+    FocusEvent(hasFocus=true), age=72859ms
+    FocusEvent(hasFocus=false), age=72394ms
+    FocusEvent(hasFocus=true), age=71594ms
+    TouchModeEvent(inTouchMode=true), age=70348ms
+    TouchModeEvent(inTouchMode=true), age=70036ms
+    FocusEvent(hasFocus=false), age=65125ms
+    FocusEvent(hasFocus=true), age=64635ms
+    FocusEvent(hasFocus=true), age=7992ms
+    FocusEvent(hasFocus=false), age=3078ms
+  PendingEvent:
+    KeyEvent, age=3088ms
+jari: 
+== mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup
+LULUS  Chrome ditolak saat jalan
+LULUS  Maps tampil saat jalan
 Starting: Intent { act=android.intent.action.VIEW dat=https://example.com/... flg=0x10200000 cmp=com.android.chrome/com.google.android.apps.chrome.Main }
---- tombol Beranda dan Kembali
-12-24 03:49:20.898  3777  3777 I AutoHub : RUANG beranda 16 aplikasi
---- layar HP mati lalu nyala
-12-24 03:49:20.898  3777  3777 I AutoHub : RUANG beranda 16 aplikasi
-UJI GAGAL
+LULUS  Chrome di atas Maps ditutup
+== layar HP mati 60 detik, layar virtual harus tetap hidup
+AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 676, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=676, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities nul
+AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 676, largest app 1280 x 676, smallest app 1280 x 676, appVsyncOff 0, presDeadline 16666666, mode 460.0, defaultMode 4, modes [{id=4, 
+LULUS  layar virtual tetap menyala
+== kembali ke daftar, beranda, buka lagi
+LULUS  buka lagi memakai layar yang sama
+12-24 06:02:55.574 11531 11531 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 06:02:55.574 11531 11531 I AutoHub : RUANG penutup=true
+12-24 06:02:58.988 15804 15804 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 06:02:59.058 15837 15837 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 06:02:59.497 11531 11531 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 06:03:00.573 11531 11531 I AutoHubDiag: RUANG uji jalan tidak
+12-24 06:03:00.573 11531 11531 I AutoHub : RUANG penutup=false
+12-24 06:03:04.601 11531 11531 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 06:04:08.834 11531 11531 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 06:04:09.869 11531 11531 I AutoHubDiag: RUANG uji beranda 
+12-24 06:04:12.897 11531 11531 I AutoHubDiag: RUANG uji foto beranda
+12-24 06:04:13.929 11531 11531 I AutoHubDiag: RUANG uji panel ruang
+12-24 06:04:14.135 11531 11531 I AutoHub : RUANG beranda 16 aplikasi
+12-24 06:04:14.137 11531 16452 I AutoHub : RUANG layar 1280x676 dpi=160 id=4: OK 
+12-24 06:04:19.955 11531 11531 I AutoHubDiag: RUANG uji foto daftar-lagi
+tersambung
+aplikasi ditutup, menunggu dibuka lagi
+tersambung
+LULUS  tidak ada crash
+UJI RUANG ADA YANG GAGAL
