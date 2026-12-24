@@ -1,0 +1,9 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2370 ms
+== 1. aplikasi asli di layar virtual
+layar virtual: id=2
+Status: ok
+   com.android.chrome ada di layar #2
