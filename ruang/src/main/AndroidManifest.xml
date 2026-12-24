@@ -19,7 +19,7 @@
         android:icon="@drawable/ic_launcher"
         android:label="Ruang Virtual (uji)"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-        <activity android:name=".setup.MainActivity" android:exported="true" android:launchMode="singleTask">
+        <activity android:name=".setup.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

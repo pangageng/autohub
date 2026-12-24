@@ -10,6 +10,7 @@ object Ruang {
     /** Nomor ruang, atau null bila belum dibuat. Ruang lain (Aplikasi ganda, profil kerja) tidak pernah disentuh. */
     fun nomor(): Int? = Regex("UserInfo\\{(\\d+):$NAMA:").find(RuangLink.perintah("pm list users"))?.groupValues?.get(1)?.toInt()
 
+    @Synchronized
     fun siapkan(lapor: (String) -> Unit): Int? {
         fun jalankan(judul: String, cmd: String): String {
             val r = RuangLink.perintah(cmd)

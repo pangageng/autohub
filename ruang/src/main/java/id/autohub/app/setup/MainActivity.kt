@@ -59,7 +59,7 @@ class MainActivity : Activity() {
         isi.addView(laporan)
         setContentView(ScrollView(this).apply { addView(isi) })
         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
-        if (intent.getBooleanExtra("uji", false)) uji()
+        if (b == null && intent.getBooleanExtra("uji", false)) uji()
     }
 
     override fun onResume() { super.onResume(); PairingState.listener = { render() }; render() }
@@ -94,7 +94,7 @@ class MainActivity : Activity() {
         Log.i("AutoHub", "RUANG MULAI ${RuangLink.perintahMulai(this)}")
         thread {
             for (i in 1..240) { if (RuangLink.server != null) break; Thread.sleep(250) }
-            if (Ruang.siapkan(::lapor) != null) buka(true)
+            if (Ruang.siapkan(::lapor) != null) runOnUiThread { buka(true) }
         }
     }
 
