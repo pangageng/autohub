@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.uji.tamu">
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34"/>
+  <application android:label="Tamu">
+    <activity android:name=".Layar" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <activity android:name=".Aman" android:exported="true"/>
+  </application>
+</manifest>
