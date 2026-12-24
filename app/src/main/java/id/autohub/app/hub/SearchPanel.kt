@@ -1,0 +1,345 @@
+package id.autohub.app.hub
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import id.autohub.app.music.MusicLibrary
+
+/**
+ * Cari dari layar utama: satu kolom untuk semua kebutuhan. Yang sudah ada langsung dibuka (ikon AutoHub,
+ * aplikasi HP, lagu di HP); yang belum ada langsung dicarikan (YouTube, web, Play Store untuk diunduh).
+ * Input dari keyboard (HP: keyboard HP; mobil: keyboard AutoHub) atau suara.
+ */
+@SuppressLint("ViewConstructor")
+class SearchPanel(
+    context: Context,
+    private val inCar: Boolean,
+    private val homeApps: () -> List<HomeApp>,
+    private val actions: Actions,
+) : LinearLayout(context) {
+
+    interface Actions {
+        fun openPhoneApp(pkg: String, label: String)
+        fun playSong(mediaId: String)
+        fun searchYouTube(q: String)
+        fun searchWeb(q: String)
+        fun searchPlayStore(q: String)
+        fun close()
+        fun notice(msg: String)
+        fun driving(): Boolean
+        fun media(cmd: String)
+        fun navigate(place: String)
+        fun home()
+    }
+
+    private class Result(val icon: Drawable?, val glyph: String, val title: String, val sub: String, val go: () -> Unit)
+
+    val input = EditText(context)
+    private val list = LinearLayout(context)
+    private val mic = TextView(context)
+    private var recognizer: SpeechRecognizer? = null
+    private var results: List<Result> = emptyList()
+    private val launcherApps by lazy { loadLauncherApps() }
+
+    init {
+        orientation = VERTICAL
+        setBackgroundColor(0xF20D1117.toInt())
+        val bar = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(6))
+        }
+        bar.addView(TextView(context).apply {
+            text = "←"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setOnClickListener { actions.close() }
+        }, LayoutParams(dp(48), dp(48)))
+        input.apply {
+            hint = "Cari aplikasi, lagu, video, situs…"
+            setHintTextColor(0x99FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 18f; isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_GO
+            setPadding(dp(18), 0, dp(18), 0)
+            background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(0x2EFFFFFF) }
+            // Di mobil keyboard HP tidak boleh muncul: huruf datang dari keyboard AutoHub
+            if (inCar) { showSoftInputOnFocus = false; isFocusable = false }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) { refresh() }
+            })
+            setOnEditorActionListener { _, id, ev ->
+                if (id == EditorInfo.IME_ACTION_GO || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { enter(); true } else false
+            }
+        }
+        bar.addView(input, LayoutParams(0, dp(48), 1f))
+        mic.apply {
+            text = "🎤"; textSize = 22f; gravity = Gravity.CENTER; tag = "mic"
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x40FFFFFF) }
+            setOnClickListener { listen() }
+        }
+        bar.addView(mic, LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(10) })
+        addView(bar, LayoutParams(-1, -2))
+        list.orientation = VERTICAL
+        addView(ScrollView(context).apply { addView(list, LayoutParams(-1, -2)) }, LayoutParams(-1, 0, 1f))
+        refresh()
+        if (!inCar) post {
+            if (noAutoKeys) return@post   // dibuka lewat mikrofon atau perintah sudah dijalankan: keyboard tidak perlu muncul
+            input.requestFocus()
+            context.getSystemService(InputMethodManager::class.java)?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    val query: String get() = input.text.toString()
+
+    /** Huruf dari keyboard AutoHub (layar mobil). */
+    fun type(s: String) { input.append(s) }
+    fun backspace() { val t = input.text; if (t.isNotEmpty()) t.delete(t.length - 1, t.length) }
+
+    fun enter() {
+        val q = query.trim()
+        if (q.isEmpty()) return
+        if (command(q)) return
+        results.firstOrNull()?.go?.invoke()
+    }
+
+    private fun refresh() {
+        val q = query.trim()
+        val out = ArrayList<Result>()
+        if (q.isNotEmpty()) {
+            val lq = q.lowercase()
+            val tiles = homeApps().filter { it.id != "add" && it.label.lowercase().contains(lq) }
+            tiles.take(6).forEach { a -> out += Result(a.image, a.glyph, a.label, "Buka di AutoHub", a.action) }
+            val tileLabels = tiles.map { it.label.lowercase() }.toSet()
+            launcherApps.filter { it.second.lowercase().contains(lq) && it.second.lowercase() !in tileLabels }.take(6).forEach { (pkg, label) ->
+                val web = AppWeb.url(pkg)
+                out += Result(PhoneApps.icon(context, pkg), "📱", label,
+                    if (web != null) "Buka di AutoHub" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
+            }
+            try {
+                MusicLibrary.songs(context).filter { it.title.lowercase().contains(lq) || it.artist.lowercase().contains(lq) }.take(5).forEach { s ->
+                    out += Result(null, "🎵", s.title, "Putar lagu · ${s.artist}") { actions.playSong("${MusicLibrary.ALL}|${s.id}") }
+                }
+            } catch (_: Throwable) {}
+            out += Result(null, "▶", "Cari \"$q\" di YouTube", "Video", { actions.searchYouTube(q) })
+            out += Result(null, "🌐", "Cari \"$q\" di web", "Google", { actions.searchWeb(q) })
+            out += Result(null, "⬇", "Cari aplikasi \"$q\" untuk diunduh", "Play Store", { actions.searchPlayStore(q) })
+        }
+        if (q.lowercase().startsWith("buat perintah")) out.clear()
+        results = out
+        list.removeAllViews()
+        if (out.isEmpty()) list.addView(TextView(context).apply {
+            text = if (inCar && actions.driving()) "Mengetik tersedia saat mobil berhenti. Ketuk 🎤 untuk mencari dengan suara."
+                else "Ketik atau ketuk 🎤 lalu ucapkan yang dicari: nama aplikasi, lagu, video, atau alamat situs."
+            textSize = 16f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(24), dp(24), dp(24), dp(24))
+        })
+        out.forEach { r -> list.addView(row(r)) }
+        if (q.isEmpty()) list.addView(row(Result(null, "🗣", "Lihat daftar perintah suara", "Atau ucapkan \"sebutkan voice command\"") { showHelp() }))
+        if (q.lowercase().startsWith("buat perintah")) list.addView(TextView(context).apply {
+            text = "Lanjutkan: buat perintah <ucapan> untuk <perintah>, lalu Enter.\nContoh: buat perintah santai untuk putar lagu jazz"
+            textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(24), dp(16), dp(24), dp(16))
+        })
+    }
+
+    private fun row(r: Result): View = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(10), dp(16), dp(10))
+        isClickable = true; setOnClickListener { hideKeys(); r.go() }
+        if (r.icon != null) addView(ImageView(context).apply { setImageDrawable(r.icon) }, LayoutParams(dp(40), dp(40)))
+        else addView(TextView(context).apply {
+            text = r.glyph; textSize = 22f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(0x26FFFFFF) }
+        }, LayoutParams(dp(40), dp(40)))
+        addView(LinearLayout(context).apply {
+            orientation = VERTICAL; setPadding(dp(14), 0, 0, 0)
+            addView(TextView(context).apply { text = r.title; textSize = 17f; setTextColor(Color.WHITE); maxLines = 1 })
+            addView(TextView(context).apply { text = r.sub; textSize = 13f; setTextColor(0x99FFFFFF.toInt()); maxLines = 1 })
+        }, LayoutParams(0, -2, 1f))
+    }
+
+    private fun loadLauncherApps(): List<Pair<String, String>> = try {
+        val pm = context.packageManager
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .filter { it.first != context.packageName }.distinctBy { it.first }.sortedBy { it.second.lowercase() }
+    } catch (_: Throwable) { emptyList() }
+
+    // ---------------- suara ----------------
+
+    private fun listen() {
+        hideKeys()
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) { actions.notice("Pengenal suara tidak tersedia di HP ini"); return }
+        if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            actions.notice("Izinkan mikrofon untuk AutoHub di HP (Setelan → Aplikasi → AutoHub → Izin)"); return
+        }
+        recognizer?.destroy()
+        val r = SpeechRecognizer.createSpeechRecognizer(context)
+        recognizer = r
+        mic.text = "⏺"
+        input.hint = "Silakan bicara…"
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onResults(b: Bundle?) {
+                val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                done()
+                if (t.isNullOrBlank()) return
+                if (command(t)) return
+                input.setText(t); input.setSelection(t.length)
+            }
+            override fun onPartialResults(b: Bundle?) {
+                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { input.hint = it }
+            }
+            override fun onError(e: Int) { done(); actions.notice(if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "Suara tidak terdengar, coba lagi" else "Pengenal suara gagal ($e)") }
+            override fun onReadyForSpeech(p: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(v: Float) {}
+            override fun onBufferReceived(b: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(t: Int, p: Bundle?) {}
+        })
+        r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
+    }
+
+
+    /**
+     * Perintah suara tanpa AI (seperti perintah suara bawaan mobil): kata kunci tetap, jalan walau tanpa internet
+     * ke Claude. Contoh: "buka Netflix", "putar lagu Separuh Aku", "putar Upin Ipin di YouTube", "cari resep",
+     * "navigasi ke Monas", "jeda", "lanjut", "lagu berikutnya", "beranda". Selain itu jadi kata pencarian.
+     */
+    fun command(raw: String, depth: Int = 0): Boolean {
+        val ok = runCommand(raw, depth)
+        // Perintah yang membuka sesuatu menutup keyboard HP; daftar perintah tetap boleh diketik
+        if (ok && !helpShownNow) hideKeys()
+        helpShownNow = false
+        return ok
+    }
+    private var helpShownNow = false
+    private var noAutoKeys = false
+    private fun hideKeys() {
+        noAutoKeys = true
+        input.clearFocus()
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
+    }
+
+    private fun runCommand(raw: String, depth: Int = 0): Boolean {
+        var t = raw.trim().lowercase().replace(Regex("[.,!?]"), "").replace(Regex("\\s+"), " ")
+        // Kata pembuka/penutup yang wajar diucapkan
+        t = t.removePrefix("ok autohub ").removePrefix("hai autohub ").removePrefix("autohub ").removePrefix("tolong ").removePrefix("coba ")
+            .removeSuffix(" dong").removeSuffix(" ya").removeSuffix(" sekarang").trim()
+        // Perintah buatan pengguna (dicek paling awal)
+        if (depth < 3) VoiceCommands.custom(context)[t]?.let { return command(it, depth + 1) }
+        // Daftar perintah untuk dipelajari
+        if (t in setOf("sebutkan voice command", "voice command", "daftar perintah", "perintah apa saja", "bantuan", "sebutkan perintah", "help")) { showHelp(); return true }
+        // Tambah perintah sendiri: "buat perintah <ucapan> untuk <perintah>"
+        Regex("^(?:buat|tambah|simpan) perintah (.+?) (?:untuk|jadi|artinya) (.+)$").find(t)?.let { m ->
+            VoiceCommands.add(context, m.groupValues[1], m.groupValues[2])
+            actions.notice("Perintah \"${m.groupValues[1]}\" disimpan: ${m.groupValues[2]}")
+            showHelp(); return true
+        }
+        fun after(vararg w: String): String? = w.firstNotNullOfOrNull { k -> if (t.startsWith("$k ")) t.removePrefix("$k ").trim() else null }
+        when (t) {
+            "jeda", "pause", "stop", "berhenti", "hentikan musik", "jeda musik" -> { actions.media("pause"); return true }
+            "lanjut", "lanjutkan", "play", "putar", "putar musik", "mainkan" -> { actions.media("play"); return true }
+            "berikutnya", "lagu berikutnya", "next", "selanjutnya", "lagu selanjutnya" -> { actions.media("next"); return true }
+            "sebelumnya", "lagu sebelumnya", "previous", "kembali ke lagu sebelumnya" -> { actions.media("prev"); return true }
+            "beranda", "home", "layar utama", "kembali ke beranda" -> { actions.home(); return true }
+        }
+        after("navigasi ke", "arahkan ke", "rute ke", "antar ke", "pergi ke")?.let { actions.navigate(it); return true }
+        after("putar lagu", "mainkan lagu", "setel lagu")?.let { q ->
+            val songs = try { MusicLibrary.songs(context).filter { it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) } } catch (_: Throwable) { emptyList() }
+            if (songs.isNotEmpty()) actions.playSong("${MusicLibrary.ALL}|${songs[0].id}") else actions.searchYouTube(q)
+            return true
+        }
+        Regex("^(?:putar|tonton|mainkan|setel) (.+) di youtube$").find(t)?.let { actions.searchYouTube(it.groupValues[1]); return true }
+        after("cari di youtube", "youtube")?.let { actions.searchYouTube(it); return true }
+        after("unduh", "download", "pasang aplikasi", "install")?.let { actions.searchPlayStore(it); return true }
+        after("buka", "jalankan", "open")?.let { q ->
+            input.setText(q)
+            val r = results.firstOrNull()
+            if (r != null && !r.title.startsWith("Cari")) { r.go(); return true }
+            return false
+        }
+        after("cari", "carikan", "search")?.let { actions.searchWeb(it); return true }
+        return false
+    }
+
+
+    /** Daftar perintah yang bisa diucapkan, plus perintah buatan sendiri (bisa dihapus). Ketuk untuk mencoba. */
+    private fun showHelp() {
+        input.setText("")
+        list.removeAllViews()
+        fun head(s: String) = list.addView(TextView(context).apply { text = s; textSize = 14f; setTextColor(0xFF8FB8FF.toInt()); setPadding(dp(20), dp(16), dp(20), dp(4)) })
+        head("PERINTAH SUARA (ketuk 🎤 lalu ucapkan; ketuk contoh untuk mencoba)")
+        VoiceCommands.BUILT_IN.forEach { (say, what) ->
+            list.addView(row(Result(null, "🗣", say, what) { if (!command(say)) { input.setText(say) } }))
+        }
+        head("PERINTAH BUATAN SENDIRI")
+        val mine = VoiceCommands.custom(context)
+        if (mine.isEmpty()) list.addView(TextView(context).apply {
+            text = "Belum ada. Ucapkan atau ketik: \"buat perintah pulang untuk navigasi ke rumah\" lalu Enter."
+            textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(20), dp(6), dp(20), dp(6))
+        })
+        mine.forEach { (say, cmd) ->
+            list.addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(row(Result(null, "⭐", say, cmd) { command(say) }), LayoutParams(0, -2, 1f))
+                addView(TextView(context).apply {
+                    text = "🗑"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                    setOnClickListener { VoiceCommands.remove(context, say); showHelp() }
+                }, LayoutParams(dp(56), dp(56)))
+            })
+        }
+        list.addView(row(Result(null, "＋", "Tambah perintah sendiri", "Isi: buat perintah <ucapan> untuk <perintah>") {
+            input.setText("buat perintah "); input.setSelection(input.text.length)
+            if (!inCar) { input.requestFocus(); context.getSystemService(InputMethodManager::class.java)?.showSoftInput(input, 0) }
+        }))
+        helpShown = true; helpShownNow = true
+    }
+    private var helpShown = false
+
+    private fun done() { mic.text = "🎤"; input.hint = "Cari aplikasi, lagu, video, situs…" }
+
+    fun release() {
+        recognizer?.destroy(); recognizer = null
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}
+
+/** Perintah suara: daftar bawaan untuk dipelajari dan perintah buatan pengguna (prefs "voicecmd"). */
+object VoiceCommands {
+    val BUILT_IN = listOf(
+        "buka netflix" to "Membuka aplikasi atau pintasan di AutoHub",
+        "putar lagu separuh aku" to "Memutar lagu di HP; kalau tidak ada, mencarinya di YouTube",
+        "putar upin ipin di youtube" to "Mencari video di YouTube",
+        "navigasi ke monas" to "Membuka petunjuk arah di Google Maps",
+        "jeda" to "Menjeda musik atau video",
+        "lanjut" to "Melanjutkan musik",
+        "lagu berikutnya" to "Lagu berikutnya (juga: lagu sebelumnya)",
+        "cari resep rendang" to "Mencari di web",
+        "unduh waze" to "Mencari aplikasi untuk diunduh di Play Store",
+        "beranda" to "Kembali ke layar utama AutoHub",
+        "buat perintah pulang untuk navigasi ke rumah" to "Membuat perintah sendiri",
+    )
+    private fun prefs(c: Context) = c.getSharedPreferences("voicecmd", Context.MODE_PRIVATE)
+    fun custom(c: Context): Map<String, String> = prefs(c).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap().toSortedMap()
+    fun add(c: Context, say: String, cmd: String) = prefs(c).edit().putString(say.trim().lowercase(), cmd.trim()).apply()
+    fun remove(c: Context, say: String) = prefs(c).edit().remove(say).apply()
+}

@@ -20,7 +20,7 @@ class PhoneHubActivity : AppCompatActivity() {
             android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO,
             android.Manifest.permission.READ_MEDIA_AUDIO)
         else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-        requestPermissions(perms, 2)
+        requestPermissions(perms + android.Manifest.permission.RECORD_AUDIO, 2)
         // Keyboard HP: AutoHub sendiri yang mengatur ruang untuk keyboard (halaman Chrome menyusut di atasnya)
         val root = android.widget.FrameLayout(this)
         root.addView(hub, android.widget.FrameLayout.LayoutParams(-1, -1))
@@ -36,6 +36,7 @@ class PhoneHubActivity : AppCompatActivity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         intent.getStringExtra("chrome")?.let { hub.showChrome(it) }
         intent.getStringExtra("panel")?.let { hub.openNamed(it) }
+        intent.getStringExtra("cmd")?.let { c -> hub.postDelayed({ hub.testCommand(c) }, 4000) }
         if (intent.getBooleanExtra("focus", false)) focusTest(intent.getLongExtra("focusAt", 35_000L))
         if (intent.getBooleanExtra("play", false)) Thread {
             // Uji otomatis: catat isi pustaka lalu putar lagu pertama

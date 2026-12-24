@@ -73,6 +73,44 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     var onMirrorStop: (() -> Unit)? = null
 
 
+
+    // ---------------- joystick game web ----------------
+    /** HP jadi joystick: kontrol di layar HP, game tampil di layar mobil (Chrome komputer yang sama). */
+    private fun openGamepad() {
+        if (!LinuxSession.running) notice("Buka game di Chrome dulu; joystick mengendalikan halaman Chrome")
+        showPanel(GamepadPanel(context) { goBack() })
+    }
+
+    /**
+     * Setir satu jari di layar mobil (layar mobil tidak meneruskan tekan-tahan atau dua jari): selama jari
+     * digeser, gas ditahan; ke kiri/kanan = belok, ke bawah = rem; jari diangkat = semua dilepas.
+     */
+    private var carSteer = false
+    private var steerX = 0f; private var steerY = 0f
+    private var steerKeys = emptySet<String>()
+
+    private fun toggleCarSteer() {
+        if (driving) { notice("Game hanya saat mobil berhenti"); return }
+        carSteer = !carSteer
+        notice(if (carSteer) "🎮 Setir aktif: geser kiri/kanan untuk belok, ke bawah untuk rem. Ketuk 🎮 lagi untuk mematikan." else "Setir dimatikan")
+    }
+
+    private fun steerTo(keys: Set<String>) {
+        (steerKeys - keys).forEach { LinuxSession.keyEvent(it, false) }
+        (keys - steerKeys).forEach { LinuxSession.keyEvent(it, true) }
+        steerKeys = keys
+    }
+
+    private fun steerDrag(dx: Float, dy: Float, first: Boolean) {
+        if (first) { steerX = 0f; steerY = 0f }
+        steerX += dx; steerY += dy
+        val t = dp(40).toFloat()
+        val k = HashSet<String>()
+        if (steerY > t) k += "ArrowDown" else k += "ArrowUp"
+        if (steerX < -t) k += "ArrowLeft" else if (steerX > t) k += "ArrowRight"
+        steerTo(k)
+    }
+
     // ---------------- maju/mundur video dari layar mobil ----------------
     // Layar mobil hanya memberi jarak geseran, tanpa titik awal jari, jadi garis waktu video tidak bisa
     // "dipegang". Gantinya, seperti pemutar video di HP: geser mendatar di halaman tontonan = maju/mundur.
@@ -98,6 +136,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun seekSeconds(): Int = (seekDx / width.coerceAtLeast(1) * 120f / 10f).toInt() * 10
 
     override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
+        if (carSteer && !driving && panels.lastOrNull() is ChromePanel) { steerDrag(dx, dy, first); seekDx = Float.NaN; return true }
         if (first) {
             if (!inCar || abs(dx) <= abs(dy) || watchUrl() == null) return false
             seekDx = 0f
@@ -112,6 +151,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     override fun carDragEnd() {
+        if (seekDx.isNaN()) { steerTo(emptySet()); seekDx = 0f; return }
         val s = seekSeconds()
         postDelayed({ seekLabel.visibility = GONE }, 700)
         if (s == 0) return
@@ -181,7 +221,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 onFullscreen = { setImmersive(it) }, inCar = inCar, onFieldFocus = { onChromeField(it) },
                 onOpenInPhoneChrome = { site ->
                     if (inCar) onChromeRequest?.invoke(site) else ChromeLauncher.open(context, site)
-                })
+                },
+                onGamepad = { if (inCar) toggleCarSteer() else openGamepad() })
         showPanel(panel)
         setChromeMode(true)
     }
@@ -330,10 +371,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val all = homeApps().map { a -> HomeApp(a.id, a.label, a.glyph, a.c1, a.c2, a.glyphColor, a.image) { HomeTheme.markOpened(context, a.id); a.action() } }
         val byId = all.associateBy { it.id }
         home = HomeScreen(context, HomeLayout.visible(context, all),
-            onSearch = { setChromeMode(false); startAddressEdit() },
-            onMic = { notice("Input suara sedang disiapkan") },
+            onSearch = { openSearch() },
+            onMic = { openSearch(voice = true) },
+            micReady = true,
             onSettings = { openSettings() },
-            nowPlaying = nowPlayingDock(),
+            nowPlaying = nowPlayingDock() ?: musicWidget(),
             recent = HomeTheme.recentIds(context).mapNotNull { byId[it] },
             onMusic = { openMusic() },
             onAddApp = { openApps() },
@@ -466,11 +508,76 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome("https://www.google.com") },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
-    ) + WebApps.load(context).map { a ->
-        HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = site(a.url)) { openWebApp(a) }
-    } + PhoneApps.list(context).map { pkg ->
-        HomeApp("app:$pkg", PhoneApps.label(context, pkg), "📱", 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = PhoneApps.icon(context, pkg)) { openPhoneApp(pkg) }
-    } + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
+    ) + webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
+
+    /**
+     * Pintasan situs dan aplikasi HP. Aplikasi yang punya versi web dibuka di dalam AutoHub (tidak melompat ke
+     * layar HP) dengan ikon asli aplikasinya; bila situsnya sudah ada sebagai pintasan, keduanya jadi satu ikon.
+     */
+    private fun webAndPhoneApps(): List<HomeApp> {
+        val webs = WebApps.load(context)
+        val hosts = webs.map { AppWeb.host(it.url) }.toSet()
+        val out = ArrayList<HomeApp>()
+        webs.forEach { a ->
+            val pkg = AppWeb.installedFor(context, a.url)
+            val img = pkg?.let { PhoneApps.icon(context, it) } ?: site(a.url)
+            out += HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = img) { openWebApp(a) }
+        }
+        PhoneApps.list(context).forEach { pkg ->
+            val u = AppWeb.url(pkg)
+            if (u != null && AppWeb.host(u) in hosts) return@forEach
+            val label = PhoneApps.label(context, pkg)
+            out += HomeApp("app:$pkg", label, "📱", 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = PhoneApps.icon(context, pkg)) {
+                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else openPhoneApp(pkg)
+            }
+        }
+        return out
+    }
+
+
+    // ---------------- widget musik di layar utama ----------------
+    // Jalan pintas ke pemutar pilihan (Musik HP, Spotify, YouTube Music). Bila ada suara dari Chrome komputer
+    // (mis. Spotify web atau video yang berjalan di latar), widget menampilkannya dan membawanya kembali ke depan.
+    // Dipakai saat layar utama pertama digambar (masih di dalam init), jadi harus konstanta, bukan properti biasa
+    private val players get() = PLAYERS
+
+    private fun player(): Triple<String, String, String> {
+        val k = HomeTheme.prefs(context).getString("player", "hp")
+        return players.firstOrNull { it.first == k } ?: players[0]
+    }
+
+    private fun openPlayer() {
+        val p = player()
+        if (p.first == "hp") openMusic() else openChannel(p.third)
+    }
+
+    private fun musicWidget(): View {
+        val chromePlaying = LinuxSession.running && System.currentTimeMillis() - LinuxSession.lastSoundAt < 15_000
+        val p = player()
+        return LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val icon = when (p.first) { "spotify" -> PhoneApps.icon(context, "com.spotify.music"); "ytmusic" -> PhoneApps.icon(context, "com.google.android.apps.youtube.music"); else -> null }
+            if (icon != null && !chromePlaying) addView(android.widget.ImageView(context).apply { setImageDrawable(icon) }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { rightMargin = dp(10) })
+            addView(TextView(context).apply {
+                text = if (chromePlaying) "🔊  Sedang diputar di Chrome\n${LinuxSession.currentUrl?.let { AppWeb.host(it) } ?: ""}"
+                    else (if (icon == null) "🎵  " else "") + "Putar musik dari ${p.second}"
+                textSize = 17f; setTextColor(Color.WHITE); maxLines = 2; setPadding(0, dp(6), 0, dp(6))
+                setOnClickListener { if (chromePlaying) showChrome(LinuxSession.currentUrl ?: "https://www.google.com") else openPlayer() }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            // Ganti pemutar: satu ketukan berpindah ke pilihan berikutnya
+            if (!chromePlaying) addView(TextView(context).apply {
+                text = "⇄"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x33FFFFFF) }
+                contentDescription = "Ganti pemutar musik"
+                setOnClickListener {
+                    val i = (players.indexOf(p) + 1) % players.size
+                    HomeTheme.prefs(context).edit().putString("player", players[i].first).apply()
+                    notice("Widget musik: ${players[i].second}")
+                    showHome()
+                }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+    }
 
     private fun nowPlayingDock(): View? {
         val c = MusicControl.current()
@@ -537,7 +644,69 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         panels.lastOrNull()?.visibility = GONE
         panels += v
         content.addView(v, LayoutParams(-1, -1))
-        if (v !is ChromePanel) setChromeMode(false)
+        if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
+    }
+
+    // ---------------- cari dari layar utama ----------------
+    private var searchPanel: SearchPanel? = null
+
+    private fun openSearch(voice: Boolean = false) {
+        val p = SearchPanel(context, inCar, homeApps = { homeApps() }, actions = object : SearchPanel.Actions {
+            override fun openPhoneApp(pkg: String, label: String) {
+                val u = AppWeb.url(pkg)
+                closeSearch()
+                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg)
+            }
+            override fun playSong(mediaId: String) { closeSearch(); MusicControl.playId(context, mediaId); openMusic() }
+            override fun searchYouTube(q: String) { closeSearch(); open("https://m.youtube.com/results?search_query=" + Uri.encode(q), desktop = false) }
+            override fun searchWeb(q: String) { closeSearch(); open(toUrl(q), desktop = null) }
+            override fun searchPlayStore(q: String) {
+                closeSearch()
+                if (!inCar) try {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        Uri.parse("market://search?q=" + Uri.encode(q) + "&c=apps")).setPackage("com.android.vending")
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    return
+                } catch (_: Throwable) {}
+                openWebApp(WebApp("Play Store", "https://play.google.com/store/search?q=" + Uri.encode(q) + "&c=apps", chrome = true))
+            }
+            override fun close() { closeSearch() }
+            override fun notice(msg: String) { this@HubView.notice(msg) }
+            override fun driving(): Boolean = driving
+            override fun media(cmd: String) {
+                closeSearch()
+                MusicControl.with(context) { m ->
+                    when (cmd) {
+                        "pause" -> m.pause()
+                        "play" -> if (m.mediaItemCount == 0) MusicControl.playId(context, MusicLibrary.RESUME) else m.play()
+                        "next" -> m.seekToNext()
+                        "prev" -> m.seekToPrevious()
+                    }
+                }
+                if (cmd == "pause" && LinuxSession.running) LinuxSession.evaluate(DRIVE_PAUSE_JS) { }
+            }
+            override fun navigate(place: String) {
+                closeSearch()
+                val i = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(place)))
+                    .setPackage("com.google.android.apps.maps").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (inCar) { try { context.startActivity(i) } catch (_: Throwable) {}; onPhoneAppRequest?.invoke("com.google.android.apps.maps") }
+                else try { context.startActivity(i) } catch (_: Throwable) { notice("Google Maps tidak ditemukan") }
+            }
+            override fun home() { closeSearch(); showHome() }
+        })
+        searchPanel = p
+        showPanel(p)
+        // Di mobil: keyboard AutoHub langsung muncul (hanya saat parkir)
+        if (inCar && !driving) { editingAddress = false; keyboard.visibility = VISIBLE }
+        if (voice) p.post { p.findViewWithTag<View>("mic")?.performClick() }
+    }
+
+    private fun closeSearch() {
+        val p = searchPanel ?: return
+        searchPanel = null
+        p.release()
+        keyboard.visibility = GONE
+        if (panels.lastOrNull() === p) popPanel()
     }
 
     private fun popPanel(): Boolean {
@@ -546,6 +715,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is ViewerPanel) top.release()
         if (top is MusicPanel) top.release()
         if (top is PdfPanel) top.release()
+        if (top is GamepadPanel) top.release()
+        if (top is SearchPanel) { top.release(); keyboard.visibility = GONE; if (searchPanel === top) searchPanel = null }
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
@@ -657,7 +828,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "gallery" -> openGallery()
         "files" -> openFiles()
         "settings" -> openSettings()
+        "search" -> openSearch()
+        "gamepad" -> openGamepad()
         else -> {}
+    }
+
+    /** Uji: perintah suara seolah diucapkan. */
+    fun testCommand(t: String) {
+        if (searchPanel == null) openSearch()
+        val ok = searchPanel?.command(t) == true
+        Log.i("AutoHub", "PERINTAH \"$t\" dijalankan=$ok")
     }
 
     private fun openMusic() {
@@ -1024,6 +1204,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             addressText.text = "$addressDraft▌"
             return
         }
+        // Ketik ke kolom cari layar utama
+        (panels.lastOrNull() as? SearchPanel)?.let { sp ->
+            when (key) {
+                is HubKeyboard.Key.Text -> sp.type(key.s)
+                HubKeyboard.Key.Backspace -> sp.backspace()
+                HubKeyboard.Key.Enter -> sp.enter()
+                else -> {}
+            }
+            return
+        }
         // Ketik ke Chrome komputer
         chromePanel?.let { cp ->
             when (key) {
@@ -1258,6 +1448,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     companion object {
+        private val PLAYERS = listOf(
+            Triple("hp", "Musik HP", "com.android.music"),
+            Triple("spotify", "Spotify", "https://open.spotify.com"),
+            Triple("ytmusic", "YouTube Music", "https://music.youtube.com"),
+        )
         /** Maju/mundur video sebanyak SEC detik (Netflix lewat pemutarnya sendiri; mengubah currentTime langsung membuat Netflix galat). */
         const val SEEK_JS = """(function(S){try{var n=window.netflix;if(n&&n.appContext){var vp=n.appContext.state.playerApp.getAPI().videoPlayer;var p=vp.getVideoPlayerBySessionId(vp.getAllPlayerSessionIds()[0]);p.seek(Math.max(0,p.getCurrentTime()+S*1000));return 'netflix'}}catch(e){}var vs=Array.prototype.slice.call(document.querySelectorAll('video')).sort(function(a,b){return b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight});var v=vs[0];if(!v)return 'tanpa video';var d=isFinite(v.duration)?v.duration:1e9;v.currentTime=Math.max(0,Math.min(d-1,v.currentTime+S));return 'ok '+Math.round(v.currentTime)})(SEC)"""
         private const val DRIVE_VIDEO = "[...document.querySelectorAll('video')].filter(v => v.clientWidth > 100).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]"

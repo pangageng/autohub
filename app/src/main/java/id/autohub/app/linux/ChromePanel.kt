@@ -26,7 +26,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                   private val onFullscreen: (Boolean) -> Unit = {},
                   private val inCar: Boolean = true,
                   private val onFieldFocus: (Boolean) -> Unit = {},
-                  private val onOpenInPhoneChrome: (String) -> Unit = {}) : LinearLayout(context) {
+                  private val onOpenInPhoneChrome: (String) -> Unit = {},
+                  private val onGamepad: () -> Unit = {}) : LinearLayout(context) {
     // Di HP: keyboard HP asli. Di layar mobil: keyboard AutoHub (lewat onKeyboard/onFieldFocus).
     private val ime = ImeBridge(context, object : ImeBridge.Out {
         override fun text(s: String) { frame?.poke(); LinuxSession.type(s) }
@@ -117,6 +118,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         fun add(full: String, short: String, click: () -> Unit) = btn(if (compact) short else full, compact, click).also { barRow.addView(it) }
         add("⌂ AutoHub", "⌂") { onExit() }
         add("⌨ Ketik", "⌨") { keyboardButton() }
+        add(if (inCar) "🎮 Setir" else "🎮 Joystick", "🎮") { onGamepad() }
         add("←", "←") { LinuxSession.pageBack() }
         add("→", "→") { LinuxSession.key("alt+Right") }
         add("⟳", "⟳") { LinuxSession.key("F5") }

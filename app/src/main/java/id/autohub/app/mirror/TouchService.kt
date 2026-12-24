@@ -85,43 +85,68 @@ class TouchService : AccessibilityService() {
     private fun reset() { stroke = null; inFlight = false; ending = false }
 
     // ---------------- banyak jari (Mirroring multi-sentuh) ----------------
-    private class Finger(var x: Float, var y: Float, var t: Long, var stroke: GestureDescription.StrokeDescription)
-    private val fingers = HashMap<Int, Finger>()
+    // Sistem menolak gerakan lanjutan yang dikirim sebelum gerakan sebelumnya benar-benar dijalankan, jadi
+    // kiriman diantre: selalu satu kiriman berjalan, kiriman berikutnya membawa keadaan jari terbaru (posisi,
+    // jari baru, jari yang terangkat). Ketukan sangat singkat yang selesai sebelum sempat dikirim tetap dikirim.
+    private class Finger(var x: Float, var y: Float, var stroke: GestureDescription.StrokeDescription)
+    private val want = LinkedHashMap<Int, Pair<Float, Float>>()   // jari yang sedang menempel di layar mobil
+    private val sent = HashMap<Int, Finger>()                     // jari yang sudah dikirim ke HP
+    private val quickTaps = ArrayList<Pair<Float, Float>>()
+    private var multiBusy = false
+    private var lastMulti = 0L
 
-    /**
-     * Satu kejadian sentuh dari layar mobil (sudah dalam koordinat HP). Setiap jari jadi satu goresan bersambung;
-     * setiap kiriman memuat semua jari yang sedang menempel, supaya jari yang diam tidak dianggap terangkat.
-     */
     fun motion(action: Int, index: Int, ids: IntArray, xs: FloatArray, ys: FloatArray, time: Long) {
         if (stroke != null) { handler.removeCallbacks(endDrag); reset() }
-        val b = GestureDescription.Builder()
-        var n = 0
-        val seen = HashSet<Int>()
         for (k in ids.indices) {
-            val id = ids[k]; val x = xs[k]; val y = ys[k]
-            seen.add(id)
-            val down = action == android.view.MotionEvent.ACTION_DOWN || (action == android.view.MotionEvent.ACTION_POINTER_DOWN && k == index)
             val up = action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL ||
                 (action == android.view.MotionEvent.ACTION_POINTER_UP && k == index)
-            val f = fingers[id]
-            val s = try {
-                if (down || f == null) {
-                    GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 1, !up)
-                } else {
-                    val p = Path().apply { moveTo(f.x, f.y); if (x != f.x || y != f.y) lineTo(x, y) }
-                    f.stroke.continueStroke(p, 0, (time - f.t).coerceIn(1L, 100L), !up)
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "jari $id: $t")
-                GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 1, !up)
-            }
-            if (up) fingers.remove(id) else fingers[id] = Finger(x, y, time, s)
-            if (n < GestureDescription.getMaxStrokeCount()) { b.addStroke(s); n++ }
+            if (up) {
+                if (want.remove(ids[k]) != null && !sent.containsKey(ids[k])) quickTaps += xs[k] to ys[k]
+            } else want[ids[k]] = xs[k] to ys[k]
         }
-        fingers.keys.retainAll(seen)
-        if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) fingers.clear()
-        if (n > 0 && !dispatchGesture(b.build(), null, handler)) fingers.clear()
-        if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) Log.i(TAG, "SENTUH jari ke-${ids.size}")
+        if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) want.clear()
+        if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) Log.i(TAG, "SENTUH jari ke-${want.size}")
+        pump()
+    }
+
+    private fun pump() {
+        if (multiBusy) return
+        val now = android.os.SystemClock.uptimeMillis()
+        val dur = (now - lastMulti).coerceIn(1L, 40L)
+        val b = GestureDescription.Builder()
+        var n = 0
+        val max = GestureDescription.getMaxStrokeCount()
+        // Ada perubahan? (jari baru, jari terangkat, jari bergeser, atau ketukan singkat)
+        val changed = quickTaps.isNotEmpty() || want.keys.any { it !in sent } ||
+            sent.any { (id, f) -> val w = want[id]; w == null || w.first != f.x || w.second != f.y }
+        if (!changed) return
+        // Setiap kiriman baru menggantikan kiriman sebelumnya, jadi jari yang diam juga ikut dikirim supaya tetap menempel.
+        val next = HashMap<Int, Finger>()
+        for ((id, f) in sent) {
+            val w = want[id]
+            val tx = w?.first ?: f.x; val ty = w?.second ?: f.y
+            val p = Path().apply { moveTo(f.x, f.y); if (tx != f.x || ty != f.y) lineTo(tx, ty) }
+            val s = try { f.stroke.continueStroke(p, 0, dur, w != null) } catch (t: Throwable) { null } ?: continue
+            if (n < max) { b.addStroke(s); n++ }
+            if (w != null) next[id] = Finger(tx, ty, s)
+        }
+        for ((id, w) in want) if (!sent.containsKey(id) && n < max) {
+            val s = GestureDescription.StrokeDescription(Path().apply { moveTo(w.first, w.second) }, 0, 1, true)
+            b.addStroke(s); n++
+            next[id] = Finger(w.first, w.second, s)
+        }
+        for (t in quickTaps) if (n < max) {
+            b.addStroke(GestureDescription.StrokeDescription(Path().apply { moveTo(t.first, t.second) }, 0, 40)); n++
+        }
+        quickTaps.clear()
+        if (n == 0) return
+        sent.clear(); sent.putAll(next)
+        multiBusy = true; lastMulti = now
+        val ok = dispatchGesture(b.build(), object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { multiBusy = false; pump() }
+            override fun onCancelled(g: GestureDescription?) { multiBusy = false; sent.clear(); Log.w(TAG, "sentuhan banyak jari dibatalkan sistem"); pump() }
+        }, handler)
+        if (!ok) { multiBusy = false; sent.clear() }
     }
 
     fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
