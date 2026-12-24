@@ -11,7 +11,7 @@ log() { adb logcat -d | grep -E "RUANG|FATAL|E AndroidRuntime" | cut -c1-300; }
 ada() { log | grep -qE "$1" && echo ya || echo tidak; }
 tunggu() { for i in $(seq 1 "$2"); do log | grep -qE "$1" && return 0; sleep 2; done; return 1; }
 # Kenapa sistem menutup atau memulai ulang sebuah aplikasi
-sistem() { adb logcat -d -b main,system,events | grep -E "$1" | grep -E "Killing|has died|Force stop|am_kill|am_proc_died|am_proc_start|wm_finish_activity|wm_destroy|wm_task_removed|wm_task_moved|START u|am_crash|removeTask|ANR" | tail -${2:-25} | cut -c1-260 | tee -a "$L"; }
+sistem() { adb logcat -d -b main,system,events | grep -E "$1" | grep -E "Killing|has died|Force stop|am_kill|am_proc_died|am_proc_start|wm_finish_activity|wm_destroy|wm_task_removed|wm_task_moved|START u|am_crash|removeTask|ANR|lowmemorykiller|installPackageLI" | tail -${2:-25} | cut -c1-260 | tee -a "$L"; }
 foto() { adb exec-out screencap -p > "$H/ruang-$1.png"; }
 aksi() { adb shell am start --activity-single-top -n $D --es aksi "$1" --es nilai "'$2'" >/dev/null 2>&1; sleep "${3:-2}"; }
 fotomobil() { aksi foto "$1" 1; adb pull "/sdcard/Android/data/$P/files/diag_ruang_$1.png" "$H/ruang-mobil-$1.png" >/dev/null; }
@@ -127,7 +127,7 @@ aksi jalan tidak 4; fotomobil chrome-parkir
 tulis "== layar HP mati 60 detik, layar virtual harus tetap hidup"
 adb shell settings put system screen_off_timeout 15000; adb shell input keyevent KEYCODE_SLEEP; sleep 60
 adb shell dumpsys display | grep -E "AutoHubRuang" | grep -oE "AutoHubRuang.*(state|committedState) [A-Z]+" | head -2 | cut -c1-300 >> "$L"
-case "$(adb shell dumpsys display | grep AutoHubRuang | grep -oE 'state (ON|OFF|DOZE)' | head -1)" in *ON) R=ya;; *) R=tidak;; esac; cek "layar virtual tetap menyala" $R "$(adb shell dumpsys display | grep AutoHubRuang | head -2 | cut -c1-300)"
+case "$(adb shell dumpsys display | grep AutoHubRuang | grep -oE 'state (ON|OFF|DOZE)' | head -1)" in *ON) R=ya;; *) R=tidak;; esac; cek "layar virtual tetap menyala" $R "$(adb shell dumpsys display | grep AutoHubRuang | head -2 | cut -c1-300)"; [ $R = ya ] || sistem "chrome|lowmemory" 40
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell settings put system screen_off_timeout 1800000; sleep 3; fotomobil setelah-mati
 tulis "== kembali ke daftar, beranda, buka lagi"
 aksi beranda "" 3; fotomobil beranda; aksi panel ruang 6; fotomobil daftar-lagi

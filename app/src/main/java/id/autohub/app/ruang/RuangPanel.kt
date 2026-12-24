@@ -477,7 +477,8 @@ class RuangPanel(
                 if (!daftar.isNullOrEmpty()) pernahTampil = true
                 val lamaBuka = SystemClock.uptimeMillis() - dibukaPada
                 if ((daftar != null && paketDibuka in daftar && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
-                // Kosong setelah Kembali = aplikasinya ditutup. Tanpa itu, aplikasi mungkin baru menyala atau berganti layar: tunggu.
+                // Kosong setelah Kembali = aplikasinya ditutup. Sudah pernah tampil lalu hilang = ditutup
+                // sistem atau keluar sendiri. Belum pernah tampil = mungkin baru menyala: tunggu lebih lama.
                 val ditutup = kembaliPada > 0 && pernahTampil
                 // Play Store ditutup sistem saat memasang pembaruannya sendiri (sering pada pemakaian pertama). Selama itu
                 // (beberapa detik) belum bisa dibuka, jadi dicoba ulang sampai 30 detik.
@@ -489,7 +490,7 @@ class RuangPanel(
                         bukaPaket(TOKO); return@post
                     }
                 }
-                if (kosong > 0 && SystemClock.uptimeMillis() - kosongSejak > (if (ditutup) 900 else 12_000)) tampilBeranda()
+                if (kosong > 0 && SystemClock.uptimeMillis() - kosongSejak > (if (ditutup) 900 else if (pernahTampil) 4000 else 12_000)) tampilBeranda()
             }
         }
     }
