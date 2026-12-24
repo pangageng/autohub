@@ -6,12 +6,7 @@ LULUS  Play Store terbuka di layar virtual
 LULUS  kotak pindah aplikasi menampilkan Play Store
 == keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada
 LULUS  ruang yang sama dipakai lagi
-GAGAL  tidak minta membuat ruang lagi (12-24 06:27:36.575  4616  4750 I AutoHub : RUANG daftar={0=Owner} tersimpan=-1 dipakai=null
-12-24 06:27:46.507  4616  4750 I AutoHub : RUANG daftar={0=Owner} tersimpan=-1 dipakai=null
-12-24 06:27:47.922  4616  4750 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=-1 dipakai=10
-12-24 06:28:37.562  7630  7736 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 06:28:47.950  7886  7946 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 06:28:58.953  8270  8366 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10)
+LULUS  tidak minta membuat ruang lagi
 == apakah ruang kedua bisa dibuat
 max-users: Maximum supported users: 4
 profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
@@ -39,18 +34,18 @@ LULUS  mobil berhenti: penutup dibuka
 LULUS  ketukan layar mobil sampai ke aplikasi
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='c13e96f com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=2625660
+        0 : name='b467e33 com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=2332310
   RecentQueue: length=10
-    FocusEvent(hasFocus=true), age=18415ms
-    FocusEvent(hasFocus=true), age=8494ms
-    MotionEvent, age=7132ms
-    MotionEvent, age=7132ms
-    FocusEvent(hasFocus=false), age=7097ms
-    MotionEvent, age=3131ms
-    KeyEvent, age=3131ms
-    KeyEvent, age=3131ms
-    MotionEvent, age=3131ms
-    TouchModeEvent(inTouchMode=false), age=3123ms
+    FocusEvent(hasFocus=true), age=19501ms
+    FocusEvent(hasFocus=true), age=8252ms
+    MotionEvent, age=7070ms
+    MotionEvent, age=7070ms
+    FocusEvent(hasFocus=false), age=7036ms
+    MotionEvent, age=3070ms
+    MotionEvent, age=3070ms
+    KeyEvent, age=3070ms
+    KeyEvent, age=3070ms
+    TouchModeEvent(inTouchMode=false), age=3065ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
@@ -68,19 +63,21 @@ AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, F
 LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
-12-24 06:31:27.366 11598 11598 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 06:31:27.366 11598 11598 I AutoHub : RUANG penutup=true
-12-24 06:31:31.204 11598 11598 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 06:31:32.347 11598 11598 I AutoHubDiag: RUANG uji jalan tidak
-12-24 06:31:32.348 11598 11598 I AutoHub : RUANG penutup=false
-12-24 06:31:36.386 11598 11598 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 06:32:40.737 11598 11598 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 06:32:41.784 11598 11598 I AutoHubDiag: RUANG uji beranda 
-12-24 06:32:44.823 11598 11598 I AutoHubDiag: RUANG uji foto beranda
-12-24 06:32:45.913 11598 11598 I AutoHubDiag: RUANG uji panel ruang
-12-24 06:32:46.020 11598 14372 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 06:32:46.137 11598 11598 I AutoHub : RUANG beranda 16 aplikasi
-12-24 06:32:51.952 11598 11598 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 06:41:27.239 12058 12058 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 06:41:27.239 12058 12058 I AutoHub : RUANG penutup=true
+12-24 06:41:31.148 12058 12058 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 06:41:32.251 12058 12058 I AutoHubDiag: RUANG uji jalan tidak
+12-24 06:41:32.251 12058 12058 I AutoHub : RUANG penutup=false
+12-24 06:41:36.278 12058 12058 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 06:42:34.250 14344 14344 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 06:42:34.389 14405 14405 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 06:42:40.559 12058 12058 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 06:42:41.600 12058 12058 I AutoHubDiag: RUANG uji beranda 
+12-24 06:42:44.629 12058 12058 I AutoHubDiag: RUANG uji foto beranda
+12-24 06:42:45.705 12058 12058 I AutoHubDiag: RUANG uji panel ruang
+12-24 06:42:45.808 12058 14550 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 06:42:45.919 12058 12058 I AutoHub : RUANG beranda 16 aplikasi
+12-24 06:42:51.744 12058 12058 I AutoHubDiag: RUANG uji foto daftar-lagi
 tersambung
 aplikasi ditutup, menunggu dibuka lagi
 tersambung
@@ -91,4 +88,4 @@ tersambung
 aplikasi ditutup, menunggu dibuka lagi
 tersambung
 LULUS  tidak ada crash
-UJI RUANG ADA YANG GAGAL
+UJI RUANG LULUS
