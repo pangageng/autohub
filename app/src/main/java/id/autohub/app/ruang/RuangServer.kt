@@ -83,8 +83,12 @@ object RuangServer {
         }
     }
 
+    /** Harus disimpan: bila dibuang pembersih memori, kabar AutoHub ditutup tidak pernah datang dan sambungan tidak pulih. */
+    @Volatile private var aplikasi: IBinder? = null
+
     private fun sambung() {
         val app = connect() ?: run { println("ditolak AutoHub (versi lama atau sudah ada yang jalan)"); exitProcess(0) }
+        aplikasi = app
         app.linkToDeath({ Thread(::tungguAplikasi).start() }, 0)
         println("tersambung")
     }

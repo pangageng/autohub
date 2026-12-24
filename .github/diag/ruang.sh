@@ -53,6 +53,7 @@ nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
 U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
 tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
 adb shell "run-as com.android.shell true" >/dev/null 2>&1; adb shell settings --user "$U" put secure autohub_uji tetap
+adb shell "kill -10 \$(ps -A -o PID,ARGS | grep [R]uangServer | awk '{print \$1}')"; sleep 2 # SIGUSR1 = bersihkan memori, seperti setelah lama dipakai
 for k in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $D --es mode ruang >/dev/null; sleep 9; done; foto hp-masuk-lagi
 [ "$(adb shell pm list users | grep RuangAutoHub | cut -d' ' -f1)" = "$(echo "$U0" | cut -d' ' -f1)" ] && [ "$(adb shell pm list users | grep -c RuangAutoHub)" = 1 ] && [ "$(adb shell settings --user "$U" get secure autohub_uji | tr -d '\r')" = tetap ] && R=ya || R=tidak
 cek "ruang yang sama dipakai lagi" $R "$(adb shell pm list users)"; cek "tidak minta membuat ruang lagi" "$([ "$(ada 'tersimpan=[0-9]+ dipakai=null')" = tidak ] && [ "$(log | grep -cE 'tersimpan=[0-9]+ dipakai=[0-9]+')" -ge 3 ] && echo ya || echo tidak)" "$(log | grep dipakai)"
