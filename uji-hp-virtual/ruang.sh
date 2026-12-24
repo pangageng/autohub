@@ -29,7 +29,8 @@ echo "--- keyboard: ketuk kolom email, ketik lewat tombol di layar"
 adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell input tap 540 830; sleep 6; foto keyboard
 adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | head -3
-for x in 160 270 380; do adb shell input tap $x 1440; sleep 1; done; sleep 2; foto ketik
+for x in 160 270 380 480 590; do adb shell input tap $x 1440; sleep 1; done; sleep 2; foto ketik
+adb shell uiautomator dump --display-id 2 /sdcard/k.xml >/dev/null; echo "isi kolom: $(adb shell cat /sdcard/k.xml | tr '>' '\n' | grep EditText | grep -o ' text="[^"]*"')"
 echo "--- tombol Beranda dan Kembali"
 adb shell input tap 563 1857; sleep 3; foto beranda
 adb shell input tap 325 1857; sleep 3; catatan | tail -2

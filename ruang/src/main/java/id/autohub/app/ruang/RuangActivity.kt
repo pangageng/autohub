@@ -69,6 +69,7 @@ class RuangActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun tampilBeranda() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         val la = getSystemService(LauncherApps::class.java)
         val pemilik = la.profiles.firstOrNull { it.hashCode() == ruang }
         aplikasi = pemilik?.let { la.getActivityList(null, it) }?.sortedWith(
@@ -92,6 +93,8 @@ class RuangActivity : Activity(), SurfaceHolder.Callback {
 
     private fun buka(a: LauncherActivityInfo) {
         beranda.visibility = View.GONE
+        // Jendela ini tidak boleh merebut fokus saat disentuh: keyboard milik aplikasi di layar virtual akan menutup
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         kerja.execute {
             val r = if (idLayar < 0) "GAGAL layar virtual belum ada" else Ruang.buka(ruang, idLayar, a.componentName.flattenToString())
             Log.i("AutoHub", "RUANG buka ${a.componentName.packageName}: $r")
