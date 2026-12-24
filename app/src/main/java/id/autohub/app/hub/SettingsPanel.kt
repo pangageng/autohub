@@ -102,7 +102,7 @@ class SettingsPanel(
             choices(listOf("off" to "Tanpa Ruang Virtual", "on" to "📦 Tampilkan ikonnya"), if (Ruang.aktif(context)) "on" else "off") {
                 Ruang.setAktif(context, it == "on"); render()
             }
-            hint("Play Store dan akun Google terpisah. Aplikasi yang diunduh di sana tersimpan di ruang itu dan terbuka di dalam layar AutoHub. Aplikasi film yang gambarnya hitam di sana dibuka lewat ikonnya di layar utama AutoHub.")
+            hint("Play Store dan akun Google terpisah. Aplikasi yang diunduh di sana tersimpan di ruang itu dan terbuka di dalam layar AutoHub. Aplikasi film yang gambarnya hitam di sana dibuka lewat ikonnya di layar utama AutoHub. Selama ikon ini tampil, AutoHub menjaga USB debugging HP tetap menyala supaya ruang tidak terputus saat Wi-Fi mati.")
             if (Ruang.aktif(context)) row("🗑  Hapus Ruang Virtual dan semua isinya") { onHapusRuang() }
         }
         section("Android Auto")

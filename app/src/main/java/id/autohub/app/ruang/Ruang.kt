@@ -80,8 +80,8 @@ object Ruang {
      */
     @Synchronized
     fun lengkapi(c: Context, u: Int) {
-        // Dilewati bila sudah menyala: di HyperOS izin shell pernah mati tepat saat langkah ini
-        if (!jalankan(c, "keadaan $u", "am get-started-user-state $u").contains("RUNNING_UNLOCKED")) jalankan(c, "menyalakan $u", "am start-user -w $u")
+        if (!menyala(u) { judul, cmd -> jalankan(c, judul, cmd) })
+            throw IllegalStateException("HP belum membuka Ruang Virtual. Isinya tetap aman. Kunci layar HP, buka lagi dengan PIN atau sidik jari, lalu coba lagi.")
         val ada = jalankan(c, "memeriksa isi $u", "pm list packages -e --user $u | grep -xE 'package:(android|com.android.vending|com.google.android.gms)'")
         if (!ada.contains("package:android")) throw IllegalStateException("Isi Ruang Virtual tidak terbaca, coba lagi.\n${ada.take(200)}")
         if (ada.contains("vending") && ada.contains("gms")) return
@@ -91,10 +91,23 @@ object Ruang {
             throw IllegalStateException("Play Store tidak bisa dipasang di Ruang Virtual.")
     }
 
-    /** Untuk layar mobil: tanpa mengulang; penjaga di sana yang menyambungkan lagi. */
-    fun nyalakan(u: Int) {
-        if (!RuangLink.perintah("am get-started-user-state $u").contains("RUNNING_UNLOCKED")) RuangLink.perintah("am start-user -w $u")
+    /**
+     * Tanpa "-w": di POCO F6 (HyperOS) perintah itu tertahan lebih dari 60 detik. Keadaannya dilihat sendiri, dan
+     * ruang yang sudah menyala tidak dinyalakan lagi.
+     */
+    private fun menyala(u: Int, jalan: (String, String) -> String): Boolean {
+        for (i in 0..20) {
+            val r = jalan("keadaan $u", "am get-started-user-state $u")
+            if (r.contains("RUNNING_UNLOCKED")) return true
+            if (r.startsWith("GAGAL")) return false
+            if (i == 0 || i == 10) jalan("menyalakan $u", "am start-user $u")
+            Thread.sleep(1000)
+        }
+        return false
     }
+
+    /** Untuk layar mobil: tanpa mengulang; penjaga di sana yang menyambungkan lagi. */
+    fun nyalakan(u: Int) = menyala(u) { _, cmd -> RuangLink.perintah(cmd) }
 
     fun buka(u: Int, layar: Int, komponen: String): String =
         RuangLink.perintah("am start --user $u --display $layar -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n '$komponen'")

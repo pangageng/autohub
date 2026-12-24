@@ -195,7 +195,7 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
                 runOnUiThread { lobby.setStatus(t.message) }; return@execute
             }
             if (u == null) { runOnUiThread { lobby.setStatus("Ruang Virtual belum dibuat. Buka AutoHub di HP lalu ketuk ikon Ruang Virtual.") }; return@execute }
-            Ruang.nyalakan(u)
+            if (!Ruang.nyalakan(u)) { runOnUiThread { lobby.setStatus("HP belum membuka Ruang Virtual. Buka kunci layar HP, lalu coba lagi.") }; return@execute }
             runOnUiThread {
                 // Selama menyambung (bisa belasan detik) layar bisa ditutup, sumber diganti, atau mobil mulai jalan
                 val kini = info

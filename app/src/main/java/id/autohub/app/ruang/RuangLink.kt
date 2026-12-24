@@ -8,6 +8,7 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Parcel
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
@@ -64,6 +65,7 @@ object RuangLink {
 
     private fun nyala(c: Context, nyalakan: Boolean) {
         if (tunggu(4)) return
+        jagaAdb(c) // sebelum menyambung, karena layanan ADB bisa dimulai ulang olehnya
         val adb = try { AdbManager.connect(c) } catch (t: Throwable) {
             Log.w("AutoHub", "RUANG sambungan pertama gagal: $t")
             if (!nyalakan) throw t
@@ -82,6 +84,20 @@ object RuangLink {
             Log.w("AutoHub", "RUANG izin shell belum menyala, percobaan $coba: " + adb.shell("tail -c 600 /data/local/tmp/ruang.log; ps -A -o PID,NAME,ARGS | grep RuangServer"))
         }
         throw IllegalStateException("Izin shell tidak menyala. Matikan lalu nyalakan Debug nirkabel di Opsi pengembang, lalu coba lagi.")
+    }
+
+    /**
+     * Debug nirkabel mati sendiri saat Wi-Fi putus (mis. berangkat dengan mobil). Bila USB debugging juga mati, Android
+     * menghentikan layanan ADB beserta proses shell kita. Dengan USB debugging menyala, layanan itu tetap hidup.
+     */
+    private fun jagaAdb(c: Context) {
+        try {
+            val r = c.contentResolver
+            if (Settings.Global.getInt(r, Settings.Global.ADB_ENABLED, 0) == 1) return
+            Settings.Global.putInt(r, Settings.Global.ADB_ENABLED, 1)
+            Log.i("AutoHub", "RUANG USB debugging dinyalakan supaya izin shell tidak ikut mati")
+            Thread.sleep(1500)
+        } catch (t: Throwable) { Log.w("AutoHub", "RUANG USB debugging: $t") }
     }
 
     /** Dicoba diam-diam saat AutoHub dibuka di HP, supaya di mobil (tanpa Wi-Fi) sudah siap. */
