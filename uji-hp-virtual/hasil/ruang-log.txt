@@ -2,32 +2,38 @@
 LULUS  proses shell tersambung
 LULUS  ruang dibuat dan daftar aplikasi tampil
 ruang=10
-GAGAL  Play Store terbuka di layar virtual (12-24 05:59:33.819  4542  4542 I AutoHub : RUANG beranda 17 aplikasi
-12-24 05:59:34.030  4542  5707 I AutoHub : RUANG layar 320x596 dpi=160 id=2: OK 2
-12-24 05:59:47.930  4542  4688 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 05:59:56.000  4542  4542 I AutoHub : RUANG beranda 17 aplikasi)
-tombol ▦ Aplikasi tidak ditemukan
+GAGAL  Play Store terbuka di layar virtual (12-24 06:09:20.045  4688  4688 I AutoHub : RUANG beranda 18 aplikasi
+12-24 06:09:20.498  4688  5779 I AutoHub : RUANG layar 1080x1805 dpi=420 id=2: OK 2
+12-24 06:09:28.178  4688  4806 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 06:09:37.442  4688  4688 I AutoHub : RUANG beranda 17 aplikasi)
+== APK dari luar Play Store
+belum ada di HP utama: Success 
+HP utama versi baru: Success 
+ruang versi lama, HP utama versi baru: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 4 is older than current 5] 
+ruang versi sama: Success 
 == AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri
 == layar mobil 1280x720
 LULUS  menyambung lagi tanpa ADB
-GAGAL  Play Store di layar mobil ()
+LULUS  Play Store di layar mobil
 tombol masuk: 
 GAGAL  tombol masuk ditemukan (<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="1"><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="id.autohub.app" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scro)
 == dua jari dan tombol gamepad
+  TouchStatesByDisplay:
+        0 : name='2169539 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
   RecentQueue: length=10
-    FocusEvent(hasFocus=false), age=72876ms
-    FocusEvent(hasFocus=true), age=72859ms
-    FocusEvent(hasFocus=false), age=72394ms
-    FocusEvent(hasFocus=true), age=71594ms
-    TouchModeEvent(inTouchMode=true), age=70348ms
-    TouchModeEvent(inTouchMode=true), age=70036ms
-    FocusEvent(hasFocus=false), age=65125ms
-    FocusEvent(hasFocus=true), age=64635ms
-    FocusEvent(hasFocus=true), age=7992ms
-    FocusEvent(hasFocus=false), age=3078ms
-  PendingEvent:
-    KeyEvent, age=3088ms
-jari: 
+    FocusEvent(hasFocus=true), age=61590ms
+    FocusEvent(hasFocus=true), age=10266ms
+    MotionEvent, age=7060ms
+    MotionEvent, age=7060ms
+    FocusEvent(hasFocus=false), age=7032ms
+    MotionEvent, age=3060ms
+    MotionEvent, age=3060ms
+    KeyEvent, age=3060ms
+    KeyEvent, age=3060ms
+    TouchModeEvent(inTouchMode=false), age=3057ms
+  PendingEvent: <none>
+  InboundQueue: <empty>
+jari: pointerIds=00000000000000000000000000000011 
 == mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup
 LULUS  Chrome ditolak saat jalan
 LULUS  Maps tampil saat jalan
@@ -39,21 +45,21 @@ AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, F
 LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
-12-24 06:02:55.574 11531 11531 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 06:02:55.574 11531 11531 I AutoHub : RUANG penutup=true
-12-24 06:02:58.988 15804 15804 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-24 06:02:59.058 15837 15837 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-24 06:02:59.497 11531 11531 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 06:03:00.573 11531 11531 I AutoHubDiag: RUANG uji jalan tidak
-12-24 06:03:00.573 11531 11531 I AutoHub : RUANG penutup=false
-12-24 06:03:04.601 11531 11531 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 06:04:08.834 11531 11531 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 06:04:09.869 11531 11531 I AutoHubDiag: RUANG uji beranda 
-12-24 06:04:12.897 11531 11531 I AutoHubDiag: RUANG uji foto beranda
-12-24 06:04:13.929 11531 11531 I AutoHubDiag: RUANG uji panel ruang
-12-24 06:04:14.135 11531 11531 I AutoHub : RUANG beranda 16 aplikasi
-12-24 06:04:14.137 11531 16452 I AutoHub : RUANG layar 1280x676 dpi=160 id=4: OK 
-12-24 06:04:19.955 11531 11531 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 06:12:35.683 12404 12404 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 06:12:35.683 12404 12404 I AutoHub : RUANG penutup=true
+12-24 06:12:39.000 15953 15953 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 06:12:39.064 15980 15980 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 06:12:39.414 12404 12404 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 06:12:40.482 12404 12404 I AutoHubDiag: RUANG uji jalan tidak
+12-24 06:12:40.482 12404 12404 I AutoHub : RUANG penutup=false
+12-24 06:12:44.510 12404 12404 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 06:13:48.715 12404 12404 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 06:13:49.748 12404 12404 I AutoHubDiag: RUANG uji beranda 
+12-24 06:13:52.771 12404 12404 I AutoHubDiag: RUANG uji foto beranda
+12-24 06:13:53.801 12404 12404 I AutoHubDiag: RUANG uji panel ruang
+12-24 06:13:54.005 12404 12404 I AutoHub : RUANG beranda 16 aplikasi
+12-24 06:13:54.006 12404 16947 I AutoHub : RUANG layar 1280x676 dpi=160 id=4: OK 
+12-24 06:13:59.826 12404 12404 I AutoHubDiag: RUANG uji foto daftar-lagi
 tersambung
 aplikasi ditutup, menunggu dibuka lagi
 tersambung
