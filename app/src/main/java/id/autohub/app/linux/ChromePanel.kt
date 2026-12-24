@@ -280,7 +280,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                 text = "Ini aturan keamanan Google untuk browser yang dijalankan di dalam aplikasi lain, jadi tombol \"Masuk dengan Google\" tidak bisa dipakai di AutoHub.\n\n" +
                     "Yang bisa dipakai:\n• Kembali, lalu pilih masuk dengan email atau nomor HP milik layanan itu (Spotify: \"Lanjutkan dengan email\", kode masuk dikirim ke email).\n" +
                     "• Kalau situs itu hanya bisa dengan akun Google: buka di Chrome HP. Di sana akun Google Anda sudah masuk" +
-                    (if (inCar) ", dan layar HP tampil di sini lewat Mirroring." else ".")
+                    (if (inCar) ", dan layar HP tampil di sini lewat Mirroring." else ".") +
+                    " Login di Chrome HP tidak ikut masuk ke AutoHub, jadi situs itu dipakai dari Chrome HP."
                 textSize = 16f; setTextColor(0xDDFFFFFF.toInt()); setPadding(0, dp(10), 0, dp(14))
             })
             val row = LinearLayout(context).apply { gravity = Gravity.END }

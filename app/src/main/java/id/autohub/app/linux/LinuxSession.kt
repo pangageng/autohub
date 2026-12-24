@@ -254,12 +254,15 @@ object LinuxSession {
     private var historyBack: Int? = null
     /** Halaman situs terakhir sebelum masuk ke halaman login Google (untuk dibuka di Chrome HP). */
     @Volatile var siteBeforeGoogle: String? = null; private set
+    /** Alamat halaman yang sedang tampil (diperbarui bersama riwayat). */
+    @Volatile var currentUrl: String? = null; private set
 
     fun refreshHistory() {
         val sid = pageSession ?: return
         cdp("Page.getNavigationHistory", org.json.JSONObject(), sid) { r ->
             val i = r?.optInt("currentIndex", 0) ?: 0
             val e = r?.optJSONArray("entries")
+            currentUrl = e?.optJSONObject(i)?.optString("url")
             historyBack = if (i > 0 && e != null) e.optJSONObject(i - 1)?.optInt("id") else null
             if (e != null) siteBeforeGoogle = (i downTo 0).mapNotNull { e.optJSONObject(it)?.optString("url") }
                 .firstOrNull { it.startsWith("http") && !it.contains("accounts.google.com") }

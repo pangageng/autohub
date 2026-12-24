@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
+import kotlin.math.abs
 import android.view.Gravity
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -46,7 +47,7 @@ import androidx.webkit.WebViewFeature
  * dan di ponsel (PhoneHubActivity), jadi apa yang dicoba di ponsel = yang tampil di mobil.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
-class HubView(context: Context, private val inCar: Boolean) : FrameLayout(context) {
+class HubView(context: Context, private val inCar: Boolean) : FrameLayout(context), id.autohub.app.car.TouchInjector.DragHook {
 
     private val prefs = context.getSharedPreferences("hub", Context.MODE_PRIVATE)
     private val topBar = LinearLayout(context)
@@ -70,6 +71,54 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** Diisi oleh layar mobil untuk memulai mirroring. */
     var onMirrorRequest: (() -> Unit)? = null
     var onMirrorStop: (() -> Unit)? = null
+
+
+    // ---------------- maju/mundur video dari layar mobil ----------------
+    // Layar mobil hanya memberi jarak geseran, tanpa titik awal jari, jadi garis waktu video tidak bisa
+    // "dipegang". Gantinya, seperti pemutar video di HP: geser mendatar di halaman tontonan = maju/mundur.
+    private var seekDx = 0f
+    private val seekLabel by lazy {
+        TextView(context).apply {
+            setTextColor(Color.WHITE); textSize = 26f; gravity = Gravity.CENTER
+            setPadding(dp(28), dp(14), dp(28), dp(14))
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xCC000000.toInt()); cornerRadius = dp(18).toFloat() }
+        }
+    }
+
+    private fun watchUrl(): String? {
+        val top = panels.lastOrNull()
+        val u = when {
+            top is ChromePanel -> LinuxSession.currentUrl
+            top == null && (web?.visibility == VISIBLE || fullscreenBox.visibility == VISIBLE) -> web?.url
+            else -> null
+        } ?: return null
+        return u.takeIf { Regex("(youtube\\.com|youtu\\.be|netflix\\.com)/(watch|live/|embed/)").containsMatchIn(it) }
+    }
+
+    private fun seekSeconds(): Int = (seekDx / width.coerceAtLeast(1) * 120f / 10f).toInt() * 10
+
+    override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
+        if (first) {
+            if (!inCar || abs(dx) <= abs(dy) || watchUrl() == null) return false
+            seekDx = 0f
+            if (seekLabel.parent == null) addView(seekLabel, LayoutParams(-2, -2, Gravity.CENTER))
+            seekLabel.bringToFront()
+        }
+        seekDx += dx
+        val s = seekSeconds()
+        seekLabel.text = when { s > 0 -> "⏩  +$s detik"; s < 0 -> "⏪  −${-s} detik"; else -> "⏪  geser  ⏩" }
+        seekLabel.visibility = VISIBLE
+        return true
+    }
+
+    override fun carDragEnd() {
+        val s = seekSeconds()
+        postDelayed({ seekLabel.visibility = GONE }, 700)
+        if (s == 0) return
+        val js = SEEK_JS.replace("SEC", s.toString())
+        if (panels.lastOrNull() is ChromePanel) LinuxSession.evaluate(js) { r -> Log.i("AutoHub", "maju/mundur $s dtk: $r") }
+        else web?.evaluateJavascript(js) { r -> Log.i("AutoHub", "maju/mundur $s dtk: $r") }
+    }
 
     // Mirroring dijeda saat mobil berjalan (aplikasi di HP bisa menampilkan video): bukan layar hitam kosong,
     // tapi pilihan yang tetap aman dipakai sambil jalan.
@@ -1209,6 +1258,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     companion object {
+        /** Maju/mundur video sebanyak SEC detik (Netflix lewat pemutarnya sendiri; mengubah currentTime langsung membuat Netflix galat). */
+        const val SEEK_JS = """(function(S){try{var n=window.netflix;if(n&&n.appContext){var vp=n.appContext.state.playerApp.getAPI().videoPlayer;var p=vp.getVideoPlayerBySessionId(vp.getAllPlayerSessionIds()[0]);p.seek(Math.max(0,p.getCurrentTime()+S*1000));return 'netflix'}}catch(e){}var vs=Array.prototype.slice.call(document.querySelectorAll('video')).sort(function(a,b){return b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight});var v=vs[0];if(!v)return 'tanpa video';var d=isFinite(v.duration)?v.duration:1e9;v.currentTime=Math.max(0,Math.min(d-1,v.currentTime+S));return 'ok '+Math.round(v.currentTime)})(SEC)"""
         private const val DRIVE_VIDEO = "[...document.querySelectorAll('video')].filter(v => v.clientWidth > 100).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]"
         const val DRIVE_STATE_JS = "(() => { const v = $DRIVE_VIDEO; return (v ? (v.paused ? 'jeda' : 'main') : 'tanpa-video') + '\\u0001' + document.title; })()"
         const val DRIVE_TOGGLE_JS = "(() => { const v = $DRIVE_VIDEO; if (!v) return 'tanpa-video'; if (v.paused) { v.play(); return 'main'; } v.pause(); return 'jeda'; })()"

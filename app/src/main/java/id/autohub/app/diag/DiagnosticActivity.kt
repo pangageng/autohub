@@ -193,6 +193,14 @@ class DiagnosticActivity : Activity() {
                     // Tampilan saat Mirroring dijeda karena mobil berjalan (aplikasi video di HP)
                     main.postDelayed({ v.showMirrorGuard("YouTube") }, 43_000L)
                     main.postDelayed({ grab("diag_mirror_jeda.png"); v.hideMirrorGuard(); Log.i(TAG, "JEDA-MIRROR layar diambil") }, 46_000L)
+                } else if (intent.getBooleanExtra("seek", false)) {
+                    // Maju/mundur video dari layar mobil: geser mendatar di halaman tontonan YouTube
+                    main.postDelayed({ v.open(url, desktop = desk) }, 17_000L)
+                    val inj = id.autohub.app.car.TouchInjector { v }
+                    main.postDelayed({ grab("diag_seek_awal.png"); for (j in 1..16) main.postDelayed({ inj.scroll(-20f, 0f) }, j * 40L) }, 45_000L)
+                    main.postDelayed({ grab("diag_seek_geser.png") }, 45_700L)
+                    main.postDelayed({ for (j in 1..8) main.postDelayed({ inj.scroll(0f, 25f) }, j * 40L) }, 50_000L)
+                    main.postDelayed({ grab("diag_seek_gulir.png"); Log.i(TAG, "SEEK selesai") }, 53_000L)
                 } else v.open(url, desktop = desk)
             }
             main.postDelayed(::sample, 5000)
