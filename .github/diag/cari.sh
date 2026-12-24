@@ -43,3 +43,12 @@ adb exec-out screencap -p > diag/joystick.png
 tap_text "Tata letak" && sleep 2 && adb exec-out screencap -p > diag/joystick-balap.png
 tap_text "Atur tombol" && sleep 2 && adb exec-out screencap -p > diag/joystick-atur.png
 adb shell am force-stop id.autohub.app
+# Layanan sentuh mobil dimatikan sistem (seperti di HP pengguna): AutoHub harus menyalakannya sendiri saat dibuka
+adb shell settings put secure enabled_accessibility_services "''"
+adb logcat -c
+adb shell am start -W -n id.autohub.app/.hub.PhoneHubActivity >/dev/null
+sleep 10
+echo "SENTUH-PULIH terdaftar: $(adb shell settings get secure enabled_accessibility_services)" >> $L
+adb logcat -d | grep -E "layanan sentuh|SENTUH-PERBAIKI" >> $L
+adb exec-out screencap -p > diag/sentuh-pulih.png
+adb shell am force-stop id.autohub.app

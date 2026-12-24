@@ -111,12 +111,21 @@ object MirrorController {
     }
 
     /** Ubah titik sentuh di layar mobil menjadi titik di layar ponsel. */
+    /**
+     * Ukuran layar HP (piksel, sesuai arah layar sekarang). Selalu dari layar utama HP: WindowManager milik
+     * CarContext menunjuk layar mobil, sehingga ketukan dulu dipetakan ke ukuran yang salah dan tidak sampai.
+     */
+    fun phoneSize(context: Context): Pair<Float, Float> {
+        val dm = context.applicationContext.getSystemService(android.hardware.display.DisplayManager::class.java)
+        val d = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        val m = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION") d.getRealMetrics(m)
+        return m.widthPixels.toFloat() to m.heightPixels.toFloat()
+    }
+
     fun mapToPhone(context: Context, x: Float, y: Float, clamp: Boolean = false): Pair<Float, Float>? {
         val i = info ?: return null
-        val wm = context.getSystemService(WindowManager::class.java)
-        val bounds = wm.maximumWindowMetrics.bounds
-        val pw = bounds.width().toFloat()
-        val ph = bounds.height().toFloat()
+        val (pw, ph) = phoneSize(context)
         val scale = minOf(i.width / pw, i.height / ph)
         val ox = (i.width - pw * scale) / 2f
         val oy = (i.height - ph * scale) / 2f

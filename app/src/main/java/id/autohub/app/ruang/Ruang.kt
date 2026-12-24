@@ -10,10 +10,12 @@ object Ruang {
     private val INTI = listOf("com.google.android.gsf", "com.google.android.gms", "com.android.vending", "com.google.android.webview")
     const val NETFLIX = "com.netflix.mediaclient"
 
+    /** Disembunyikan dari pengguna sampai lolos uji berulang (pilihan pengguna 24 Des: rilis sentuhan dulu). Uji otomatis tetap jalan. */
+    const val TERSEDIA = false
     val didukung = Build.VERSION.SDK_INT >= 31
     private fun prefs(c: Context) = c.getSharedPreferences("ruang", Context.MODE_PRIVATE)
     /** Ikonnya hanya tampil bila dinyalakan di Setelan. */
-    fun aktif(c: Context) = didukung && prefs(c).getBoolean("aktif", false)
+    fun aktif(c: Context) = TERSEDIA && didukung && prefs(c).getBoolean("aktif", false)
     fun setAktif(c: Context, on: Boolean) = prefs(c).edit().putBoolean("aktif", on).apply()
 
     /** Ruang yang pernah dipakai AutoHub, -1 bila belum pernah. */

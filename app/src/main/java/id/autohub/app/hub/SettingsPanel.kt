@@ -97,7 +97,7 @@ class SettingsPanel(
         choices(listOf("sentuh" to "👆 Sentuh langsung", "mouse" to "🖱 Mouse"), if (chrome.getBoolean("mouse", false)) "mouse" else "sentuh") {
             chrome.edit().putBoolean("mouse", it == "mouse").apply(); render()
         }
-        if (Ruang.didukung) {
+        if (Ruang.didukung && Ruang.TERSEDIA) {
             section("Ruang Virtual")
             choices(listOf("off" to "Tanpa Ruang Virtual", "on" to "📦 Tampilkan ikonnya"), if (Ruang.aktif(context)) "on" else "off") {
                 Ruang.setAktif(context, it == "on"); render()
