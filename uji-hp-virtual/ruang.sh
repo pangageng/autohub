@@ -25,6 +25,14 @@ adb shell dumpsys window windows | grep -E "id.autohub.ruang.*RuangActivity|mGiv
 if [ -n "$XY" ]; then set -- $XY; X=$((($1+$3)/2)); Y=$((($2+$4)/2)); else X=540; Y=1420; fi
 adb shell input tap $X $((Y+63)); sleep 40; foto login; adb logcat -d | grep -E "START u|Displayed|GmsAuth|AccountManager|MinuteMaid|DISALLOW|Finsky.*(sign|account)" | tail -25 | cut -c1-300; adb shell dumpsys user | grep -A40 "UserInfo{10" | grep -i -A8 restrict | head -20; catatan | tail -5
 adb shell dumpsys activity activities | grep -E "^Display #|topResumedActivity"
+echo "--- keyboard: ketuk kolom email, ketik lewat tombol di layar"
+adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell input tap 540 830; sleep 6; foto keyboard
+adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | head -3
+for x in 160 270 380; do adb shell input tap $x 1440; sleep 1; done; sleep 2; foto ketik
+echo "--- tombol Beranda dan Kembali"
+adb shell input tap 563 1857; sleep 3; foto beranda
+adb shell input tap 325 1857; sleep 3; catatan | tail -2
 echo "--- layar HP mati lalu nyala"
 adb shell input keyevent KEYCODE_SLEEP; sleep 3; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 6; foto nyala; catatan | tail -4
 adb logcat -d | grep -q "FATAL" && echo "ADA CRASH"
