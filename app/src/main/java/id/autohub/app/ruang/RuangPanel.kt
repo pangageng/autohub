@@ -93,6 +93,7 @@ class RuangPanel(
     private var menungguIzin = false
     private var putusPada = listOf<Long>()
     private var tokoTutup = -60_000L
+    private var diulang = false       // peluncuran ini sudah percobaan kedua
 
     init {
         orientation = VERTICAL
@@ -321,7 +322,7 @@ class RuangPanel(
     fun bukaPaket(paket: String) = aplikasi.firstOrNull { it.componentName.packageName == paket }?.let { buka(it) }
         ?: Log.w("AutoHub", "RUANG $paket tidak ada di ruang")
 
-    private fun buka(a: LauncherActivityInfo) {
+    private fun buka(a: LauncherActivityInfo, ulang: Boolean = false) {
         if (ruang < 0) { Log.i("AutoHub", "RUANG masih menyambung, ${a.label} belum dibuka"); return }
         val paket = a.componentName.packageName
         if (paket == Ruang.NETFLIX) { onNetflix(); return }
@@ -331,6 +332,7 @@ class RuangPanel(
         aman = false
         kosong = 0
         pernahTampil = false
+        diulang = ulang
         meluncurkan = true
         dibukaPada = SystemClock.uptimeMillis()
         val nomor = ++peluncuran
@@ -501,6 +503,11 @@ class RuangPanel(
                 // Play Store ditutup sistem saat memasang pembaruannya sendiri (sering pada pemakaian pertama). Selama itu
                 // (beberapa detik) belum bisa dibuka, jadi dicoba ulang sampai 30 detik.
                 val kini = SystemClock.uptimeMillis()
+                // Diterima sistem tapi tidak pernah muncul (mis. layanan Google di ruang baru dimulai ulang): coba sekali lagi
+                if (kosong > 0 && !pernahTampil && !diulang && kembaliPada == 0L && kini - kosongSejak > 4000) {
+                    Log.i("AutoHub", "RUANG $paketDibuka tidak muncul, dibuka lagi")
+                    aplikasi.firstOrNull { it.componentName.packageName == paketDibuka }?.let { buka(it, ulang = true); return@post }
+                }
                 if (kosong > 0 && kembaliPada == 0L && paketDibuka == TOKO && kini - kosongSejak > 2500) {
                     if (pernahTampil && kini - tokoTutup > 60_000) tokoTutup = kini
                     if (kini - tokoTutup < 30_000) {
