@@ -36,12 +36,17 @@ object RuangLink {
         if (server?.isBinderAlive == true) return null
         idLayar = -1
         server = b
-        b.linkToDeath({ if (server === b) { server = null; idLayar = -1 } }, 0)
+        b.linkToDeath({ if (server === b) { server = null; idLayar = -1; Log.w("AutoHub", "RUANG proses shell berhenti") } }, 0)
         return token
     }
 
+    /**
+     * "sleep 2" menahan sesi ADB sampai prosesnya benar-benar terpisah; tanpa itu kadang ikut mati saat sesi ditutup.
+     * Android tetap mematikannya bila layanan ADB HP dimulai ulang (mis. setelan USB debugging diubah).
+     */
     fun perintahMulai(c: Context) = "CLASSPATH=${c.applicationInfo.sourceDir} nohup setsid app_process /system/bin " +
-        "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName} > /data/local/tmp/ruang.log 2>&1 < /dev/null &"
+        "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName} " +
+        "> /data/local/tmp/ruang.log 2>&1 < /dev/null & sleep 2"
 
     private fun tunggu(detik: Int): Boolean {
         for (i in 1..detik * 4) { if (server?.isBinderAlive == true) return true; Thread.sleep(250) }
@@ -52,8 +57,12 @@ object RuangLink {
      * Dipanggil di benang belakang. nyalakan = boleh menyalakan Debug nirkabel sendiri (hanya saat pengguna memintanya).
      * Proses shell dari pemakaian sebelumnya menyambung sendiri dalam beberapa detik, tanpa Wi-Fi.
      */
-    @Synchronized
-    fun pastikanJalan(c: Context, nyalakan: Boolean) {
+    fun pastikanJalan(c: Context, nyalakan: Boolean) = synchronized(kunciNyala) { nyala(c, nyalakan) }
+
+    /** Kuncinya harus berbeda dari kunci terima(): sambil menunggu di sini, proses shell masuk lewat terima(). */
+    private val kunciNyala = Any()
+
+    private fun nyala(c: Context, nyalakan: Boolean) {
         if (tunggu(4)) return
         val adb = try { AdbManager.connect(c) } catch (t: Throwable) {
             Log.w("AutoHub", "RUANG sambungan pertama gagal: $t")
@@ -67,8 +76,12 @@ object RuangLink {
                 throw IllegalStateException(TANPA_ADB)
             }
         }
-        adb.shell(perintahMulai(c))
-        if (!tunggu(10)) throw IllegalStateException("Izin shell tidak menyala: " + adb.shell("tail -c 600 /data/local/tmp/ruang.log"))
+        for (coba in 1..3) {
+            adb.shell(perintahMulai(c))
+            if (tunggu(8)) return
+            Log.w("AutoHub", "RUANG izin shell belum menyala, percobaan $coba: " + adb.shell("tail -c 600 /data/local/tmp/ruang.log; ps -A -o PID,NAME,ARGS | grep RuangServer"))
+        }
+        throw IllegalStateException("Izin shell tidak menyala. Matikan lalu nyalakan Debug nirkabel di Opsi pengembang, lalu coba lagi.")
     }
 
     /** Dicoba diam-diam saat AutoHub dibuka di HP, supaya di mobil (tanpa Wi-Fi) sudah siap. */
@@ -78,7 +91,7 @@ object RuangLink {
         Thread { try { pastikanJalan(app, nyalakan = false) } catch (t: Throwable) { Log.i("AutoHub", "RUANG belum siap: ${t.message}") } }.start()
     }
 
-    private const val TANPA_WIFI = "Setelah HP dimulai ulang, Ruang Virtual perlu dinyalakan sekali dengan Wi-Fi (Wi-Fi rumah atau hotspot). Setelah itu tidak perlu Wi-Fi lagi."
+    private const val TANPA_WIFI = "Ruang Virtual perlu dinyalakan lagi, dan itu butuh Wi-Fi sebentar (Wi-Fi rumah atau hotspot). Biasanya hanya setelah HP dimulai ulang atau setelan USB debugging berubah."
     private const val TANPA_ADB = "Debug nirkabel HP belum menyala. Di HP: Setelan → Setelan tambahan → Opsi pengembang → Debug nirkabel, nyalakan, lalu coba lagi."
 
     private fun panggil(kode: Int, oneway: Boolean = false, isi: (Parcel) -> Unit = {}): String {
@@ -96,7 +109,8 @@ object RuangLink {
 
     fun buat(s: Surface, w: Int, h: Int, dpi: Int) = panggil(RuangServer.BUAT) {
         lebar = w; tinggi = h
-        s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
+        s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi)
+    }
     fun permukaan(s: Surface?, w: Int, h: Int, dpi: Int) = panggil(RuangServer.PERMUKAAN) {
         it.writeInt(if (s != null) 1 else 0)
         if (s != null) { lebar = w; tinggi = h }
@@ -109,10 +123,14 @@ object RuangLink {
     /** Ketuk satu tombol (tekan lalu lepas). */
     fun tombol(kode: Int) = panggil(RuangServer.TOMBOL) { it.writeInt(kode) }
     fun perintah(cmd: String) = panggil(RuangServer.PERINTAH) { it.writeString(cmd) }
-    /** Paket yang terlihat di layar virtual; null bila tidak bisa diketahui. */
-    fun tugas(): List<String>? = panggil(RuangServer.TUGAS).let { r ->
-        if (r.startsWith("OK ")) r.removePrefix("OK ").split('\n').filter { it.isNotBlank() } else null
+    class Tugas(val terlihat: Boolean, val paket: String, val id: Int)
+
+    /** Aplikasi yang terbuka di layar virtual, terbaru dulu; null bila tidak bisa diketahui. */
+    fun tugas(): List<Tugas>? = panggil(RuangServer.TUGAS).let { r ->
+        if (!r.startsWith("OK ")) return null
+        r.removePrefix("OK ").split('\n').filter { it.isNotBlank() }.map { it.split('|').let { b -> Tugas(b[0] == "1", b[1], b[2].toInt()) } }
     }
+    fun tutupTugas(id: Int) = panggil(RuangServer.TUTUP_TUGAS) { it.writeInt(id) }
     fun keyboard(boleh: Boolean) = panggil(RuangServer.KEYBOARD) { it.writeInt(if (boleh) 1 else 0) }
 }
 

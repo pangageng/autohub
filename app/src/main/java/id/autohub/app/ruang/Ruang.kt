@@ -8,48 +8,103 @@ import android.util.Log
 object Ruang {
     private const val NAMA = "RuangAutoHub"
     private val INTI = listOf("com.google.android.gsf", "com.google.android.gms", "com.android.vending", "com.google.android.webview")
-
     const val NETFLIX = "com.netflix.mediaclient"
 
     /** Disembunyikan dari pengguna sampai lolos uji berulang (pilihan pengguna 24 Des: rilis sentuhan dulu). Uji otomatis tetap jalan. */
-    const val TERSEDIA = false
+    const val TERSEDIA = true
     val didukung = Build.VERSION.SDK_INT >= 31
     private fun prefs(c: Context) = c.getSharedPreferences("ruang", Context.MODE_PRIVATE)
     /** Ikonnya hanya tampil bila dinyalakan di Setelan. */
     fun aktif(c: Context) = TERSEDIA && didukung && prefs(c).getBoolean("aktif", false)
     fun setAktif(c: Context, on: Boolean) = prefs(c).edit().putBoolean("aktif", on).apply()
 
-    /** Nomor ruang, atau null bila belum dibuat. Ruang lain (Aplikasi ganda, profil kerja) tidak pernah disentuh. */
-    fun nomor(): Int? = Regex("UserInfo\\{(\\d+):$NAMA:").find(RuangLink.perintah("pm list users"))?.groupValues?.get(1)?.toInt()
+    /** Ruang yang pernah dipakai AutoHub, -1 bila belum pernah. */
+    fun tersimpan(c: Context) = prefs(c).getInt("nomor", -1)
 
-    @Synchronized
-    fun siapkan(lapor: (String) -> Unit): Int? {
-        fun jalankan(judul: String, cmd: String): String {
-            val r = RuangLink.perintah(cmd)
-            Log.i("AutoHub", "RUANG $judul: $r")
-            lapor("$judul\n   ${r.take(300)}")
-            return r
+    /**
+     * Nomor ruang, atau null bila benar-benar tidak ada. Bila daftarnya tidak terbaca, melempar galat: jangan sampai
+     * dianggap "belum ada" lalu ruang baru dibuat dan login Google hilang.
+     * Ruang lain (Aplikasi ganda, profil kerja) tidak pernah disentuh.
+     */
+    fun nomor(c: Context): Int? {
+        var jawab = ""
+        for (i in 1..3) {
+            jawab = RuangLink.perintah("pm list users")
+            if (jawab.contains("UserInfo{0:")) break
+            if (RuangLink.server == null) try { RuangLink.pastikanJalan(c.applicationContext, nyalakan = false) } catch (t: Throwable) { Log.w("AutoHub", "RUANG $t") }
+            Thread.sleep(1000)
         }
-        jalankan("HP", "getprop ro.product.model; getprop ro.build.version.release; getprop ro.mi.os.version.name; pm get-max-users")
-        if (nomor() == null) jalankan("Membuat ruang", "pm create-user --profileOf 0 --managed $NAMA")
-        val u = nomor() ?: run { lapor("✗ Ruang terpisah ditolak HP ini"); return null }
-        jalankan("Menyalakan ruang $u", "am start-user -w $u")
-        for (p in INTI) jalankan("Memasang $p", "pm install-existing --user $u $p; pm enable --user $u $p")
-        jalankan("Menandai ruang siap", "settings --user $u put secure user_setup_complete 1")
-        val ada = jalankan("Play Store di ruang", "pm list packages --user $u com.android.vending").contains("com.android.vending")
-        lapor(if (ada) "✓ Ruang siap" else "✗ Play Store tidak bisa dipasang di ruang")
-        return if (ada) u else null
+        if (!jawab.contains("UserInfo{0:")) throw IllegalStateException("Daftar ruang di HP tidak terbaca, coba lagi.\n${jawab.take(200)}")
+        val semua = Regex("UserInfo\\{(\\d+):([^:}]*):").findAll(jawab).associate { it.groupValues[1].toInt() to it.groupValues[2] }
+        val lama = tersimpan(c)
+        // Ruang yang tersimpan tetap dipakai walau HP mengganti namanya
+        val u = lama.takeIf { it > 0 && it in semua } ?: semua.entries.firstOrNull { it.value == NAMA }?.key
+        Log.i("AutoHub", "RUANG daftar=$semua tersimpan=$lama dipakai=$u")
+        if (u != null && u != lama) prefs(c).edit().putInt("nomor", u).apply()
+        return u
     }
 
-    fun nyalakan(u: Int) = RuangLink.perintah("am start-user -w $u")
+    /** Perintah yang aman diulang. Bila izin shell mati di tengah jalan, dinyalakan lagi lalu perintahnya diulang. */
+    private fun jalankan(c: Context, judul: String, cmd: String): String {
+        var r = ""
+        for (coba in 1..3) {
+            Log.i("AutoHub", "RUANG langkah $judul")
+            r = RuangLink.perintah(cmd)
+            Log.i("AutoHub", "RUANG $judul: $r")
+            if (r.startsWith("OK")) return r
+            RuangLink.pastikanJalan(c.applicationContext, nyalakan = true)
+        }
+        throw IllegalStateException("Izin shell terus berhenti saat $judul.\n${r.take(200)}")
+    }
+
+    /** Membuat ruang bila belum ada. */
+    @Synchronized
+    fun siapkan(c: Context): Int {
+        nomor(c)?.let { return it }
+        jalankan(c, "HP", "getprop ro.product.model; getprop ro.build.version.release; getprop ro.mi.os.version.name; pm get-max-users")
+        // Tidak lewat jalankan(): kalau jawabannya hilang, dilihat dulu apakah ruangnya sudah terlanjur dibuat
+        var buat = ""
+        for (coba in 1..2) {
+            buat = RuangLink.perintah("pm create-user --profileOf 0 --managed $NAMA")
+            Log.i("AutoHub", "RUANG membuat: $buat")
+            if (!buat.startsWith("OK")) RuangLink.pastikanJalan(c.applicationContext, nyalakan = true)
+            nomor(c)?.let { return it }
+            if (buat.startsWith("OK")) break
+        }
+        throw IllegalStateException("HP ini menolak membuat Ruang Virtual.\n${buat.take(300)}")
+    }
+
+    /**
+     * Menyalakan ruang dan memastikan Play Store ada. Ruang yang penyiapannya terputus dilanjutkan;
+     * ruang yang sudah lengkap tidak diubah sama sekali.
+     */
+    @Synchronized
+    fun lengkapi(c: Context, u: Int) {
+        // Dilewati bila sudah menyala: di HyperOS izin shell pernah mati tepat saat langkah ini
+        if (!jalankan(c, "keadaan $u", "am get-started-user-state $u").contains("RUNNING_UNLOCKED")) jalankan(c, "menyalakan $u", "am start-user -w $u")
+        val ada = jalankan(c, "memeriksa isi $u", "pm list packages -e --user $u | grep -xE 'package:(android|com.android.vending|com.google.android.gms)'")
+        if (!ada.contains("package:android")) throw IllegalStateException("Isi Ruang Virtual tidak terbaca, coba lagi.\n${ada.take(200)}")
+        if (ada.contains("vending") && ada.contains("gms")) return
+        for (p in INTI) jalankan(c, "memasang $p", "pm install-existing --user $u $p; pm enable --user $u $p")
+        jalankan(c, "menandai siap", "settings --user $u put secure user_setup_complete 1")
+        if (!jalankan(c, "Play Store", "pm list packages -e --user $u com.android.vending").contains("com.android.vending"))
+            throw IllegalStateException("Play Store tidak bisa dipasang di Ruang Virtual.")
+    }
+
+    /** Untuk layar mobil: tanpa mengulang; penjaga di sana yang menyambungkan lagi. */
+    fun nyalakan(u: Int) {
+        if (!RuangLink.perintah("am get-started-user-state $u").contains("RUNNING_UNLOCKED")) RuangLink.perintah("am start-user -w $u")
+    }
 
     fun buka(u: Int, layar: Int, komponen: String): String =
         RuangLink.perintah("am start --user $u --display $layar -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n '$komponen'")
 
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 
-    fun hapus(): String {
-        val u = nomor() ?: return "OK tidak ada ruang"
-        return RuangLink.perintah("pm remove-user $u")
+    fun hapus(c: Context): String {
+        val u = nomor(c) ?: return "OK tidak ada ruang"
+        val r = RuangLink.perintah("pm remove-user $u")
+        if (r.startsWith("OK") && !r.contains("Error")) prefs(c).edit().remove("nomor").apply()
+        return r
     }
 }

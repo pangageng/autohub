@@ -24,13 +24,21 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease 2>&1 | tee rakit.txt | grep -E "^e:|BUILD|went wrong" || true
           mkdir -p uji-hp-virtual/hasil; grep -E "^e:|BUILD|went wrong|^>|Could not" rakit.txt | head -40 > uji-hp-virtual/hasil/rakit.txt
           rm -f uji-hp-virtual/hasil/*.png; cp app/build/outputs/apk/release/*x86_64*.apk autohub.apk
+      - name: Ambil dua versi APK kecil untuk uji pemasangan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk-uji
+          gh release download ruang-uji-5 -p '*.apk' -O apk-uji/baru.apk || true
+          gh release download ruang-uji-4 -p '*.apk' -O apk-uji/lama.apk || true
+          ls -la apk-uji
       - name: Aktifkan KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Uji di emulator Android 14
-        timeout-minutes: 15
+        timeout-minutes: 22
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
