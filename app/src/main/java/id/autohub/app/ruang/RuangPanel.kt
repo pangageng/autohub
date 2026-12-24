@@ -224,10 +224,11 @@ class RuangPanel(
     private fun sentuh(e: MotionEvent) {
         if (!terbuka || (inCar && mengemudi() && !aman)) return
         val salin = MotionEvent.obtain(e)
+        val e0 = e.eventTime
         jalankan(cepat) {
             val turun = salin.actionMasked == MotionEvent.ACTION_DOWN
             val r = RuangLink.sentuh(salin, turun)
-            if (turun) Log.i("AutoHub", "RUANG sentuhan diteruskan: $r")
+            if (turun) Log.i("AutoHub", "RUANG sentuhan diteruskan: $r (${SystemClock.uptimeMillis() - e0} ms)")
             salin.recycle()
             if (turun && r.contains(RuangServer.TANPA_LAYAR)) post { tampilBeranda() }
             else if (turun && !r.startsWith("OK true") && !sentuhGagal) {
@@ -322,7 +323,7 @@ class RuangPanel(
         ?: Log.w("AutoHub", "RUANG $paket tidak ada di ruang")
 
     private fun buka(a: LauncherActivityInfo) {
-        if (ruang < 0) return // sedang menyambung ulang
+        if (ruang < 0) { Log.i("AutoHub", "RUANG masih menyambung, ${a.label} belum dibuka"); return }
         val paket = a.componentName.packageName
         if (paket == Ruang.NETFLIX) { onNetflix(); return }
         RuangLink.paketTerakhir = paket
@@ -460,7 +461,10 @@ class RuangPanel(
         val sedangMeluncur = meluncurkan
         jalankan(cepat) {
             val putus = RuangLink.server == null
+            val mulaiCek = SystemClock.uptimeMillis()
             val daftar = RuangLink.tugas()?.filter { it.terlihat }?.map { it.paket }
+            val lamaCek = SystemClock.uptimeMillis() - mulaiCek
+            if (lamaCek > 150) Log.w("AutoHub", "RUANG pemeriksaan lambat: $lamaCek ms")
             post {
                 memeriksa = false
                 if (dilepas || info.visibility == VISIBLE) return@post

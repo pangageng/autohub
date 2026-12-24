@@ -122,6 +122,24 @@ object Ruang {
     fun buka(u: Int, layar: Int, komponen: String): String =
         RuangLink.perintah("am start --user $u --display $layar -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n '$komponen'")
 
+    /** Untuk laporan diagnosa: apa yang membebani HP dan bagaimana sistem memperlakukan aplikasi di ruang. */
+    fun keadaanUntukLaporan(c: Context): String {
+        if (RuangLink.server == null) return "izin shell tidak tersambung"
+        val u = tersimpan(c)
+        val paket = RuangLink.paketTerakhir?.takeIf { it.matches(Regex("[A-Za-z0-9_.]+")) }
+        val perintah = listOf(
+            "am get-started-user-state $u",
+            "ps -A -o PID,ETIME,ARGS | grep [R]uangServer",
+            "top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19",
+            "dumpsys battery | grep -E 'powered|level|temperature|current|voltage'",
+            "dumpsys thermalservice | grep -m 12 -E 'Status|Temperature'",
+            "dumpsys display | grep AutoHubRuang | cut -c1-500 | head -3",
+            // cpuset memperlihatkan apakah HP menaruh aplikasi ruang di inti lambat (background)
+            "for p in \$(ps -A -o PID,USER | grep u${u}_ | awk '{print \$1}' | head -40); do echo \$p \$(cat /proc/\$p/cmdline | tr '\\0' ' ' | cut -c1-60) \$(cat /proc/\$p/cpuset) \$(cat /proc/\$p/oom_score_adj); done",
+        ) + (paket?.let { listOf("dumpsys gfxinfo $it --user $u | grep -E 'Total frames|Janky|percentile' | head -12") } ?: emptyList())
+        return perintah.joinToString("\n") { "\$ ${it.take(90)}\n" + RuangLink.perintah(it).take(6000) }
+    }
+
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 
     fun hapus(c: Context): String {

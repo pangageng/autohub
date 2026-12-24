@@ -30,6 +30,10 @@ object Report {
             }
             d.close()
         } catch (t: Throwable) { sb.appendLine("Widevine tidak tersedia: ${t.message}") }
+        if (id.autohub.app.ruang.Ruang.aktif(context)) {
+            sb.appendLine().appendLine("---- Ruang Virtual ----")
+            sb.appendLine(try { id.autohub.app.ruang.Ruang.keadaanUntukLaporan(context) } catch (t: Throwable) { "gagal: $t" })
+        }
         sb.appendLine()
         sb.appendLine("---- log ----")
         try {

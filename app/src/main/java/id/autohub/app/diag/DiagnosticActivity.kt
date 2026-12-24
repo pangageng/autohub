@@ -115,6 +115,7 @@ class DiagnosticActivity : Activity() {
                 main.postDelayed({ g.ujiDuaJari() }, 2500)
                 main.postDelayed({ (g.parent as? android.view.ViewGroup)?.removeView(g); g.release() }, 7000)
             }
+            "laporan" -> Thread { Log.i(TAG, "RUANG laporan ${id.autohub.app.ruang.Ruang.keadaanUntukLaporan(applicationContext).length} huruf"); java.io.File(getExternalFilesDir(null), "ruang-laporan.txt").writeText(id.autohub.app.ruang.Ruang.keadaanUntukLaporan(applicationContext)) }.start()
             "foto" -> grab("diag_ruang_$a.png")
         }
     }

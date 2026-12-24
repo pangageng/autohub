@@ -93,7 +93,7 @@ adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG beranda [1-9]')" "$(adb shell cat /data/local/tmp/ruang.log | tail -5)"
 sleep 3; fotomobil daftar
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore
-A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A"
+A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A $(log | tail -25)"
 T="640,444" # tombol Sign in Play Store di layar 1280x720
 if true; then
   aksi jalan ya 3; fotomobil jalan-ditutup
@@ -106,6 +106,13 @@ if true; then
   adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
   B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
+  # Beban menampilkan ruang: layar Setelan digulir 10 detik
+  cpu() { adb shell "cat /proc/\$(pidof -s $1)/stat" | awk '{print $14+$15}'; }
+  S=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1)
+  adb shell dumpsys gfxinfo $P reset >/dev/null; C1=$(cpu $P); F1=$(cpu surfaceflinger); R1=$(adb shell cat /proc/$S/stat | awk '{print $14+$15}')
+  adb shell "for i in 1 2 3 4 5; do input -d $(layar) swipe 300 600 300 100 900; input -d $(layar) swipe 300 100 300 600 900; done"
+  tulis "beban 10 detik (1/100 detik CPU): AutoHub=$(( $(cpu $P)-C1 )) surfaceflinger=$(( $(cpu surfaceflinger)-F1 )) shell=$(( $(adb shell cat /proc/$S/stat | awk '{print $14+$15}')-R1 )) $(adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky frames:' | tr '\n' ' ')"
+  aksi laporan "" 10; adb shell cat /sdcard/Android/data/$P/files/ruang-laporan.txt | head -90 | cut -c1-200 >> "$L"
   adb shell am force-stop com.android.settings
   tulis "== Play Store ditutup sistem (pembaruan sendiri): dibuka lagi"
   aksi panel ruang 3; aksi buka com.android.vending 8; adb shell pm disable-user --user "$U" com.android.vending >/dev/null
