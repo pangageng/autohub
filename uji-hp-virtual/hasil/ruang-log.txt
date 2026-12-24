@@ -25,11 +25,6 @@ HP utama versi baru: Success
 ruang versi lama, HP utama versi baru: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 4 is older than current 5] 
 ruang versi sama: Success 
 == AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri
-== ADB dimulai ulang: proses shell harus tetap hidup
-kelompok proses: 4:memory:/ 3:cpuset:/ 2:cpu:/ 1:blkio:/ 0::/uid_0/pid_1898 
-restarting in TCP mode port: 5555
-adbd 1898 -> 12641, proses shell 4567 -> 
-GAGAL  proses shell bertahan saat ADB dimulai ulang (4567 -> )
 == layar mobil 1280x720
 LULUS  menyambung lagi tanpa ADB
 LULUS  Play Store di layar mobil
@@ -39,18 +34,18 @@ LULUS  mobil berhenti: penutup dibuka
 LULUS  ketukan layar mobil sampai ke aplikasi
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='c0e05f9 com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=2379520
+        0 : name='14e4625 com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=2467800
   RecentQueue: length=10
-    FocusEvent(hasFocus=true), age=19293ms
-    FocusEvent(hasFocus=true), age=8615ms
-    MotionEvent, age=7175ms
-    MotionEvent, age=7175ms
-    FocusEvent(hasFocus=false), age=7140ms
-    MotionEvent, age=3174ms
-    KeyEvent, age=3174ms
-    TouchModeEvent(inTouchMode=false), age=3161ms
-    KeyEvent, age=3174ms
-    MotionEvent, age=3174ms
+    FocusEvent(hasFocus=true), age=18660ms
+    FocusEvent(hasFocus=true), age=8863ms
+    MotionEvent, age=7277ms
+    MotionEvent, age=7277ms
+    FocusEvent(hasFocus=false), age=7234ms
+    KeyEvent, age=3276ms
+    TouchModeEvent(inTouchMode=false), age=3267ms
+    KeyEvent, age=3276ms
+    MotionEvent, age=3276ms
+    MotionEvent, age=3276ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
@@ -68,21 +63,42 @@ AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, F
 LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
-12-24 06:50:57.522 12776 12776 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 06:50:57.522 12776 12776 I AutoHub : RUANG penutup=true
-12-24 06:51:00.354 16727 16727 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-24 06:51:00.511 16749 16749 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-24 06:51:01.353 12776 12776 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 06:51:02.434 12776 12776 I AutoHubDiag: RUANG uji jalan tidak
-12-24 06:51:02.434 12776 12776 I AutoHub : RUANG penutup=false
-12-24 06:51:06.464 12776 12776 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 06:52:10.738 12776 12776 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 06:52:11.778 12776 12776 I AutoHubDiag: RUANG uji beranda 
-12-24 06:52:14.809 12776 12776 I AutoHubDiag: RUANG uji foto beranda
-12-24 06:52:15.844 12776 12776 I AutoHubDiag: RUANG uji panel ruang
-12-24 06:52:15.948 12776 17338 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 06:52:16.060 12776 12776 I AutoHub : RUANG beranda 16 aplikasi
-12-24 06:52:21.874 12776 12776 I AutoHubDiag: RUANG uji foto daftar-lagi
+== izin shell berhenti saat aplikasi tampil: harus pulih sendiri
+12-24 07:01:01.340 11258 11258 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 07:01:01.341 11258 11258 I AutoHub : RUANG penutup=true
+12-24 07:01:05.386 11258 11258 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 07:01:06.650 11258 11258 I AutoHubDiag: RUANG uji jalan tidak
+12-24 07:01:06.650 11258 11258 I AutoHub : RUANG penutup=false
+12-24 07:01:10.691 11258 11258 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 07:02:14.996 11258 11258 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 07:02:16.043 11258 11258 I AutoHubDiag: RUANG uji beranda 
+12-24 07:02:19.077 11258 11258 I AutoHubDiag: RUANG uji foto beranda
+12-24 07:02:20.118 11258 11258 I AutoHubDiag: RUANG uji panel ruang
+12-24 07:02:20.222 11258 14359 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 07:02:20.337 11258 11258 I AutoHub : RUANG beranda 16 aplikasi
+12-24 07:02:26.158 11258 11258 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 07:02:27.275 11258 11258 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 07:02:27.281 11258 14371 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
+12-24 07:02:27.388 11258 14359 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 07:02:27.408 11258 11258 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+GAGAL  pulih sendiri setelah izin shell berhenti (12-24 07:02:35.368 11258 11269 W AutoHub : RUANG proses shell berhenti
+12-24 07:02:55.472 11258 14359 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 07:02:55.473 11258 14359 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).)
+GAGAL  aplikasi bisa dibuka lagi di layar virtual baru (12-24 07:02:35.368 11258 11269 W AutoHub : RUANG proses shell berhenti
+12-24 07:02:55.472 11258 14359 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 07:02:55.473 11258 14359 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
+12-24 07:03:08.855 11258 11258 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 07:03:08.856 11258 14359 I AutoHub : RUANG buka com.android.vending: GAGAL layar virtual belum ada)
+12-24 07:02:35.368 11258 11269 W AutoHub : RUANG proses shell berhenti
+12-24 07:02:36.464 14429 14429 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 07:02:36.469 14429 14429 I AndroidRuntime: Using default boot image
+12-24 07:02:36.469 14429 14429 I AndroidRuntime: Leaving lock profiling enabled
+12-24 07:02:36.582 14429 14429 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-24 07:02:55.472 11258 14359 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 07:02:55.473 11258 14359 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
+12-24 07:03:08.855 11258 11258 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 07:03:08.856 11258 14359 I AutoHub : RUANG buka com.android.vending: GAGAL layar virtual belum ada
+12-24 07:03:43.354 11258 11258 I AutoHubDiag: RUANG uji foto pulih
 tersambung
 LULUS  tidak ada crash
 UJI RUANG ADA YANG GAGAL
