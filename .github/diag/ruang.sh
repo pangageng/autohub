@@ -119,10 +119,12 @@ tulis "== mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutu
 aksi panel ruang 6; aksi jalan ya 2; aksi buka com.android.chrome 3; case "$(atas)" in *chrome*) R=tidak;; *) R=ya;; esac; cek "Chrome ditolak saat jalan" $R "$(atas)"
 aksi buka com.google.android.apps.maps 12; fotomobil maps-jalan; cek "Maps tampil saat jalan" "$(ada 'terlihat \[com.google.android.apps.maps\] aman=true')" "$(log | tail -4)"
 case "$(atas)" in *apps.maps*) ;; *) tulis "Maps sudah tidak terbuka: $(atas)"; log | tail -6 | tee -a "$L"; sistem apps.maps 30
-  adb logcat -d -b crash | tail -30 | cut -c1-200 | tee -a "$L"; tulis "Maps dibuka sekali lagi"; aksi buka com.google.android.apps.maps 15; fotomobil maps-jalan;; esac
-LAYAR=$(layar); adb logcat -c
+  adb logcat -d -b crash | tail -30 | cut -c1-200 | tee -a "$L"; for k in 1 2 3; do tulis "Maps dibuka sekali lagi"; sleep 10; aksi buka com.google.android.apps.maps 15; case "$(atas)" in *apps.maps*) break;; esac; done; fotomobil maps-jalan;; esac
+# Penutup sebelum Chrome muncul: bila sudah menutup, tidak ada catatan baru, dan ia harus tetap menutup
+TUTUP0=$(log | grep -oE "RUANG penutup=(true|false)" | tail -1); tulis "sebelum Chrome: $TUTUP0"; LAYAR=$(layar); adb logcat -c
 adb shell am start --user "$U" --display "$LAYAR" -f 0x10200000 -a android.intent.action.VIEW -d https://example.com -n com.android.chrome/com.google.android.apps.chrome.Main >> "$L" 2>&1
-sleep 4; fotomobil chrome-jalan; cek "Chrome di atas Maps ditutup" "$(ada 'RUANG penutup=true')" "$(log | tail -4)"
+sleep 4; fotomobil chrome-jalan; T1=$(log | grep -oE "RUANG penutup=(true|false)" | tail -1)
+[ "${T1:-$TUTUP0}" = "RUANG penutup=true" ] && [ "$(ada 'terlihat .*chrome.* aman=false')" = ya ] && R=ya || R=tidak; cek "Chrome di atas Maps ditutup" $R "$(log | tail -4)"
 aksi jalan tidak 4; fotomobil chrome-parkir
 tulis "== layar HP mati 60 detik, layar virtual harus tetap hidup"
 adb shell settings put system screen_off_timeout 15000; adb shell input keyevent KEYCODE_SLEEP; sleep 60
