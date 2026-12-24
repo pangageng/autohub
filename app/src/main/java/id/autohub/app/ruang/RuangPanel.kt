@@ -86,6 +86,7 @@ class RuangPanel(
     private var sentuhGagal = false
     @Volatile private var keyboardBoleh = true
     private var dilepas = false
+    private var menungguIzin = false
 
     init {
         orientation = VERTICAL
@@ -122,13 +123,17 @@ class RuangPanel(
     // ---------------- menyalakan ruang ----------------
 
     private fun mulai() {
+        menungguIzin = false
         tampilInfo("Menyalakan Ruang Virtual…")
         jalankan(lama) {
             try {
                 RuangLink.pastikanJalan(context.applicationContext, nyalakan = true)
                 val u = Ruang.nomor(context)
                 if (u == null) post { perkenalan() } else masuk(u)
-            } catch (t: Throwable) { gagal(t.message ?: t.toString()) }
+            } catch (t: Throwable) {
+                gagal(t.message ?: t.toString())
+                if (RuangLink.server == null) post { menungguIzin = true; removeCallbacks(detak); post(detak) }
+            }
         }
     }
 
@@ -310,6 +315,7 @@ class RuangPanel(
         ?: Log.w("AutoHub", "RUANG $paket tidak ada di ruang")
 
     private fun buka(a: LauncherActivityInfo) {
+        if (ruang < 0) return // sedang menyambung ulang
         val paket = a.componentName.packageName
         if (paket == Ruang.NETFLIX) { onNetflix(); return }
         RuangLink.paketTerakhir = paket
@@ -425,6 +431,8 @@ class RuangPanel(
     private val detak = object : Runnable {
         override fun run() {
             if (dilepas) return
+            // Izin shell menyala belakangan (mis. dinyalakan dari HP): lanjut sendiri tanpa menunggu "Coba lagi"
+            if (menungguIzin && RuangLink.server != null) mulai()
             if (isShown && windowVisibility == VISIBLE && ruang >= 0) {
                 if (pemilik == null && terbuka && !RuangLink.diMirroring) pasang() // panel di layar lain sudah selesai memakainya
                 periksa()

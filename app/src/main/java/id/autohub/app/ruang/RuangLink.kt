@@ -57,8 +57,12 @@ object RuangLink {
      * Dipanggil di benang belakang. nyalakan = boleh menyalakan Debug nirkabel sendiri (hanya saat pengguna memintanya).
      * Proses shell dari pemakaian sebelumnya menyambung sendiri dalam beberapa detik, tanpa Wi-Fi.
      */
-    @Synchronized
-    fun pastikanJalan(c: Context, nyalakan: Boolean) {
+    fun pastikanJalan(c: Context, nyalakan: Boolean) = synchronized(kunciNyala) { nyala(c, nyalakan) }
+
+    /** Kuncinya harus berbeda dari kunci terima(): sambil menunggu di sini, proses shell masuk lewat terima(). */
+    private val kunciNyala = Any()
+
+    private fun nyala(c: Context, nyalakan: Boolean) {
         if (tunggu(4)) return
         val adb = try { AdbManager.connect(c) } catch (t: Throwable) {
             Log.w("AutoHub", "RUANG sambungan pertama gagal: $t")
