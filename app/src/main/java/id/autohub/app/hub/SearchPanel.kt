@@ -50,7 +50,7 @@ class SearchPanel(
 
     private class Result(val icon: Drawable?, val glyph: String, val title: String, val sub: String, val go: () -> Unit)
 
-    val field = EditText(context)
+    val input = EditText(context)
     private val list = LinearLayout(context)
     private val mic = TextView(context)
     private var recognizer: SpeechRecognizer? = null
@@ -67,7 +67,7 @@ class SearchPanel(
             text = "←"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             setOnClickListener { actions.close() }
         }, LayoutParams(dp(48), dp(48)))
-        field.apply {
+        input.apply {
             hint = "Cari aplikasi, lagu, video, situs…"
             setHintTextColor(0x99FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 18f; isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_GO
@@ -84,7 +84,7 @@ class SearchPanel(
                 if (id == EditorInfo.IME_ACTION_GO || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { enter(); true } else false
             }
         }
-        bar.addView(field, LayoutParams(0, dp(48), 1f))
+        bar.addView(input, LayoutParams(0, dp(48), 1f))
         mic.apply {
             text = "🎤"; textSize = 22f; gravity = Gravity.CENTER; tag = "mic"
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x40FFFFFF) }
@@ -96,16 +96,16 @@ class SearchPanel(
         addView(ScrollView(context).apply { addView(list, LayoutParams(-1, -2)) }, LayoutParams(-1, 0, 1f))
         refresh()
         if (!inCar) post {
-            field.requestFocus()
-            context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+            input.requestFocus()
+            context.getSystemService(InputMethodManager::class.java)?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
         }
     }
 
-    val query: String get() = field.text.toString()
+    val query: String get() = input.text.toString()
 
     /** Huruf dari keyboard AutoHub (layar mobil). */
-    fun type(s: String) { field.append(s) }
-    fun backspace() { val t = field.text; if (t.isNotEmpty()) t.delete(t.length - 1, t.length) }
+    fun type(s: String) { input.append(s) }
+    fun backspace() { val t = input.text; if (t.isNotEmpty()) t.delete(t.length - 1, t.length) }
 
     fun enter() {
         val q = query.trim()
@@ -178,15 +178,15 @@ class SearchPanel(
         val r = SpeechRecognizer.createSpeechRecognizer(context)
         recognizer = r
         mic.text = "⏺"
-        field.hint = "Silakan bicara…"
+        input.hint = "Silakan bicara…"
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(b: Bundle?) {
                 val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 done()
-                if (!t.isNullOrBlank()) { field.setText(t); field.setSelection(t.length) }
+                if (!t.isNullOrBlank()) { input.setText(t); input.setSelection(t.length) }
             }
             override fun onPartialResults(b: Bundle?) {
-                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { field.hint = it }
+                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { input.hint = it }
             }
             override fun onError(e: Int) { done(); actions.notice(if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "Suara tidak terdengar, coba lagi" else "Pengenal suara gagal ($e)") }
             override fun onReadyForSpeech(p: Bundle?) {}
@@ -202,11 +202,11 @@ class SearchPanel(
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
     }
 
-    private fun done() { mic.text = "🎤"; field.hint = "Cari aplikasi, lagu, video, situs…" }
+    private fun done() { mic.text = "🎤"; input.hint = "Cari aplikasi, lagu, video, situs…" }
 
     fun release() {
         recognizer?.destroy(); recognizer = null
-        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken, 0)
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

@@ -619,7 +619,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 closeSearch()
                 if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg)
             }
-            override fun playSong(mediaId: String) { closeSearch(); id.autohub.app.music.MusicControl.playId(context, mediaId); openMusic() }
+            override fun playSong(mediaId: String) { closeSearch(); MusicControl.playId(context, mediaId); openMusic() }
             override fun searchYouTube(q: String) { closeSearch(); open("https://m.youtube.com/results?search_query=" + Uri.encode(q), desktop = false) }
             override fun searchWeb(q: String) { closeSearch(); open(toUrl(q), desktop = null) }
             override fun searchPlayStore(q: String) {
