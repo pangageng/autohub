@@ -42,7 +42,8 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
     private lateinit var lobby: MirrorLobbyView
     private lateinit var exitRuang: TextView
     /** Layar mobil sedang menampilkan Ruang Virtual (bukan layar HP). */
-    private var ruangMode = false
+    @Volatile private var ruangMode = false
+    private var tutup = false
     private val ruangQ = Executors.newSingleThreadExecutor()
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     /** CarActivity tidak punya runOnUiThread. */
@@ -100,6 +101,7 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
     override fun onDestroy() {
         stopGps()
         stopRuang()
+        tutup = true
         ruangQ.shutdown()
         if (MirrorController.canvas === this) { MirrorController.stop(); MirrorController.canvas = null }
         if (TouchService.onForeground != null) TouchService.onForeground = null
@@ -178,7 +180,7 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
 
     /** Layar mobil menampilkan Ruang Virtual; semua jari diteruskan ke aplikasi di sana (game, dll.). */
     private fun startRuang() {
-        val i = info ?: run { lobby.setStatus("Layar mobil belum siap, coba lagi"); return }
+        if (info == null) { lobby.setStatus("Layar mobil belum siap, coba lagi"); return }
         if (moving) { lobby.setStatus("Ruang Virtual tersedia saat mobil berhenti"); return }
         prefs.edit().putString("mirrorSumber", "ruang").apply()
         if (MirrorController.isActive) MirrorController.stop()
@@ -194,19 +196,41 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
             if (u == null) { runOnUiThread { lobby.setStatus("Ruang Virtual belum dibuat. Buka AutoHub di HP lalu ketuk ikon Ruang Virtual.") }; return@execute }
             Ruang.nyalakan(u)
             runOnUiThread {
+                // Selama menyambung (bisa belasan detik) layar bisa ditutup, sumber diganti, atau mobil mulai jalan
+                val kini = info
+                if (tutup || kini == null || prefs.getString("mirrorSumber", "hp") != "ruang") return@runOnUiThread
+                if (moving) { lobby.setStatus("Ruang Virtual tersedia saat mobil berhenti"); return@runOnUiThread }
                 ruangMode = true
                 RuangLink.diMirroring = true
                 RuangPanel.serahkanKeMirroring()
-                attachRuang(i)
+                attachRuang(kini)
                 lobby.visibility = View.GONE; exitRuang.visibility = View.VISIBLE
+                ui.removeCallbacks(jagaRuang); ui.postDelayed(jagaRuang, 2000)
+                bukaTerakhir(u)
             }
-            // Layar kosong: buka lagi aplikasi terakhir di ruang
-            ruangQ.execute {
-                val pkg = RuangLink.paketTerakhir
-                if (RuangLink.idLayar >= 0 && pkg != null && RuangLink.tugas().orEmpty().none { it.terlihat })
-                    Log.i("AutoHub", "RUANG-MIRROR buka $pkg: " + RuangLink.perintah("am start --user $u --display ${RuangLink.idLayar} -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p '$pkg'"))
-                else if (pkg == null) runOnUiThread { lobby.setStatus(null) }
-            }
+        }
+    }
+
+    /** Proses shell berhenti (mis. ADB HP dimulai ulang) saat ruang tampil: sambungkan lagi sendiri. */
+    private val jagaRuang = object : Runnable {
+        override fun run() {
+            if (!ruangMode || tutup) return
+            if (RuangLink.server != null) { ui.postDelayed(this, 2000); return }
+            Log.w("AutoHub", "RUANG-MIRROR sambungan putus, menyambung lagi")
+            stopRuang()
+            lobby.visibility = View.VISIBLE
+            startRuang()
+        }
+    }
+
+    /** Layar kosong: buka lagi aplikasi terakhir di ruang. */
+    private fun bukaTerakhir(u: Int) {
+        ruangQ.execute {
+            val pkg = RuangLink.paketTerakhir
+            if (!ruangMode) return@execute
+            if (RuangLink.idLayar >= 0 && pkg != null && RuangLink.tugas().orEmpty().none { it.terlihat })
+                Log.i("AutoHub", "RUANG-MIRROR buka $pkg: " + RuangLink.perintah("am start --user $u --display ${RuangLink.idLayar} -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p '$pkg'"))
+            else if (pkg == null) runOnUiThread { lobby.setStatus(null) }
         }
     }
 
