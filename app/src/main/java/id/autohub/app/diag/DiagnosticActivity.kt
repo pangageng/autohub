@@ -101,6 +101,11 @@ class DiagnosticActivity : Activity() {
         when (i.getStringExtra("aksi")) {
             "ketuk" -> inj.click(xy[0], xy[1])
             "gulir" -> for (k in 1..10) main.postDelayed({ inj.scroll(xy[0] / 10, xy[1] / 10) }, k * 30L)
+            // Seperti di mobil: tombol di pojok baru saja diketuk, lalu geseran datang tersendat (jeda 150 ms)
+            "gesermobil" -> {
+                inj.click(xy[2], xy[3])
+                for (k in 1..5) main.postDelayed({ inj.scroll(xy[0] / 5, xy[1] / 5) }, 600 + k * 150L)
+            }
             "buka" -> v.testRuang(a)
             "jalan" -> v.setDriving(a == "ya")
             "kembali" -> v.goBack()

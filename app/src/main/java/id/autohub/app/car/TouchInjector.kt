@@ -5,11 +5,14 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 
 /** Mengubah sentuhan dari layar mobil menjadi sentuhan di tampilan AutoHub. */
 class TouchInjector(private val target: () -> View?) {
     /** Geseran khusus (mis. maju/mundur video). first = awal geseran; true = geseran diambil alih. */
-    interface DragHook { fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean; fun carDragEnd() }
+    interface DragHook { fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean; fun carDragEnd()
+        /** true = yang tampil adalah aplikasi di Ruang Virtual; geserannya diteruskan utuh dari tengah layar. */
+        fun carDragRuang(): Boolean = false }
     private var hooked = false
     private val handler = Handler(Looper.getMainLooper())
     private var downTime = 0L
@@ -17,6 +20,9 @@ class TouchInjector(private val target: () -> View?) {
     private var y = 0f
     private var dragging = false
     private val endDrag = Runnable { finishDrag() }
+    private var ruang = false
+    private var sisaX = 0f
+    private var sisaY = 0f
 
     fun click(cx: Float, cy: Float) {
         finishDrag()
@@ -32,6 +38,7 @@ class TouchInjector(private val target: () -> View?) {
         val v = target() ?: return
         val now = SystemClock.uptimeMillis()
         val hook = v as? DragHook
+        if (if (dragging) ruang else hook?.carDragRuang() == true) { geserRuang(v, -distanceX, -distanceY, now); return }
         if (!dragging) hooked = hook?.carDrag(-distanceX, -distanceY, true) == true
         if (hooked) {
             if (dragging) hook?.carDrag(-distanceX, -distanceY, false)
@@ -53,8 +60,39 @@ class TouchInjector(private val target: () -> View?) {
         handler.postDelayed(endDrag, 80)
     }
 
+    /** Jari diangkat sambil mengayun: di Ruang Virtual geseran langsung dilepas supaya daftar dan peta ikut meluncur. */
+    fun fling() { if (dragging && ruang) finishDrag() }
+
+    /**
+     * Layar mobil hanya memberi jarak geser, tanpa titik awal, dan kirimannya bisa tersendat. Karena itu geseran di Ruang
+     * Virtual selalu mulai dari tengah (bukan dari tombol yang terakhir diketuk), tidak diputus saat kiriman terlambat,
+     * dan jari yang hanya sedikit goyang tidak berubah menjadi ketukan di tempat lain.
+     */
+    private fun geserRuang(v: View, dx: Float, dy: Float, now: Long) {
+        handler.removeCallbacks(endDrag)
+        handler.postDelayed(endDrag, 300)
+        sisaX += dx; sisaY += dy
+        if (!dragging) {
+            if (kotlin.math.hypot(sisaX, sisaY) < ViewConfiguration.get(v.context).scaledTouchSlop) return
+            dragging = true; ruang = true
+            mulaiTengah(v, now)
+        } else if (x + sisaX !in v.width * 0.04f..v.width * 0.96f || y + sisaY !in v.height * 0.08f..v.height * 0.88f) {
+            send(v, downTime, now, MotionEvent.ACTION_UP, x, y) // sampai di tepi: angkat, lalu lanjut lagi dari tengah
+            mulaiTengah(v, now)
+        }
+        x = (x + sisaX).coerceIn(1f, v.width - 1f); y = (y + sisaY).coerceIn(1f, v.height - 1f)
+        sisaX = 0f; sisaY = 0f
+        send(v, downTime, now, MotionEvent.ACTION_MOVE, x, y)
+    }
+
+    private fun mulaiTengah(v: View, now: Long) {
+        x = v.width / 2f; y = v.height / 2f; downTime = now
+        send(v, now, now, MotionEvent.ACTION_DOWN, x, y)
+    }
+
     private fun finishDrag() {
         handler.removeCallbacks(endDrag)
+        sisaX = 0f; sisaY = 0f; ruang = false
         if (!dragging) return
         dragging = false
         val v = target() ?: return

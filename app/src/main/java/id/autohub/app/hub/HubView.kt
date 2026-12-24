@@ -144,6 +144,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun seekSeconds(): Int = (seekDx / width.coerceAtLeast(1) * 120f / 10f).toInt() * 10
 
+    override fun carDragRuang() = panels.lastOrNull() is RuangPanel
+
     override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
         if (carSteer && !driving && panels.lastOrNull() is ChromePanel) { steerDrag(dx, dy, first); seekDx = Float.NaN; return true }
         if (first) {

@@ -114,6 +114,10 @@ if true; then
     tulis "ketuk $t seharusnya $HARUS dapat $DAPAT"; echo "$HARUS ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=16 && ($2-$4)^2<=16)}' || R=tidak; done
   case "$UK" in *x*) ;; *) R=tidak;; esac
   cek "ketukan tepat di aplikasi tegak" $R "$UK"
+  N0=$(log | grep -c "RUANG TITIK"); aksi gesermobil "-150,-100,740,600" 3; N1=$(log | grep -c "RUANG TITIK"); G=$(log | grep -oE "RUANG GESER .*" | tail -1); M=$(log | grep -oE "RUANG TITIK .*" | tail -1)
+  W=$(echo "${UK#RUANG TEGAK }" | awk '{split($1,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",150/s,100/s}'); tulis "geser: $((N1-N0)) sentuhan, mulai $M, $G, seharusnya $W"
+  echo "$W ${G#RUANG GESER }" | awk '{exit !(NF==4 && ($1-$3)^2<=36 && ($2-$4)^2<=36)}' && [ $((N1-N0)) = 2 ] && R=ya || R=tidak; cek "geseran tersendat tetap satu geseran utuh" $R "$G / $W"
+  aksi gulir "4,3" 2; N2=$(log | grep -c "RUANG TITIK"); [ "$N2" = "$N1" ] && R=ya || R=tidak; cek "jari sedikit goyang tidak jadi ketukan lain" $R "$N1 $N2"
   adb shell input -d "$(layar)" keyevent 4; sleep 2
 # Kotak izin Android: ketukan layar mobil pada tombol izinkan, lalu halaman izin di layar HP
   for p in CAMERA ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm revoke --user "$U" com.android.camera2 android.permission.$p >/dev/null 2>&1; done
@@ -152,6 +156,7 @@ aksi panel ruang 6; aksi jalan ya 2; aksi buka com.android.chrome 3; case "$(ata
 aksi buka com.google.android.apps.maps 12; fotomobil maps-jalan; cek "Maps tampil saat jalan" "$(ada 'terlihat \[com.google.android.apps.maps\] aman=true')" "$(log | tail -4)"
 case "$(atas)" in *apps.maps*) ;; *) tulis "Maps sudah tidak terbuka: $(atas)"; log | tail -6 | tee -a "$L"; sistem apps.maps 30
   adb logcat -d -b crash | tail -30 | cut -c1-200 | tee -a "$L"; for k in 1 2 3; do tulis "Maps dibuka sekali lagi"; sleep 10; aksi buka com.google.android.apps.maps 15; case "$(atas)" in *apps.maps*) break;; esac; done; fotomobil maps-jalan;; esac
+aksi gesermobil "250,150,1100,560" 4; fotomobil maps-digeser
 # Penutup sebelum Chrome muncul: bila sudah menutup, tidak ada catatan baru, dan ia harus tetap menutup
 TUTUP0=$(log | grep -oE "RUANG penutup=(true|false)" | tail -1); tulis "sebelum Chrome: $TUTUP0"; LAYAR=$(layar); adb logcat -c
 adb shell am start --user "$U" --display "$LAYAR" -f 0x10200000 -a android.intent.action.VIEW -d https://example.com -n com.android.chrome/com.google.android.apps.chrome.Main >> "$L" 2>&1
