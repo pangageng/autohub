@@ -1,7 +1,7 @@
 #!/bin/bash
 # Uji kelayakan: aplikasi HP dibuka di layar virtual milik shell (jalur scrcpy), bukan di layar HP.
-H=uji-hp-virtual/hasil; rm -rf $H; mkdir -p $H
-exec > >(tee $H/log.txt) 2>&1
+H=uji-hp-virtual/hasil; mkdir -p $H
+exec > >(tee $H/log-login.txt) 2>&1
 S=/tmp/scrcpy/scrcpy
 adb() { timeout 60 $(type -P adb) "$@"; }
 buka_layar() { # nama
@@ -19,6 +19,7 @@ di_mana() { # paket: di layar mana aktivitas teratasnya
 adb install -r /tmp/tamu/tamu.apk
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 
+if [ "$LENGKAP" = 1 ]; then
 echo "== 1. aplikasi asli di layar virtual"
 for p in com.android.chrome com.android.vending com.google.android.youtube com.google.android.apps.maps com.android.settings id.uji.tamu; do
   n=app-${p##*.}; adb logcat -c; buka_layar $n
@@ -51,6 +52,8 @@ adb shell dumpsys power | grep -E "mWakefulness=|mWakefulnessRaw" ; adb shell du
 adb shell input -d $ID tap 300 300; sleep 2; adb logcat -d -s TAMU; tutup_layar hpmati
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 2
 
+fi
+
 echo "== 6. ruang terpisah (profil) khusus AutoHub"
 adb uninstall id.uji.tamu
 R=$(adb shell pm create-user --profileOf 0 --managed AutoHub | tr -d '\r'); echo "$R"; U=$(echo "$R" | grep -o '[0-9]*$')
@@ -69,8 +72,8 @@ if [ -n "$U" ]; then
   adb shell am start -W --user $U --display $ID -n "'$C'" | grep -E "Status|Error|Exception"; sleep 15; di_mana com.android.vending
   adb shell uiautomator dump --display-id $ID /sdcard/d.xml >/dev/null 2>&1
   XY=$(adb shell cat /sdcard/d.xml | tr '>' '\n' | grep -i 'text="sign in"' | grep -o 'bounds="[^"]*"' | tail -1 | grep -o '[0-9]*' | tr '\n' ' '); echo "tombol Sign in: $XY"
-  if [ -n "$XY" ]; then set -- $XY; adb shell input -d $ID tap $((($1+$3)/2)) $((($2+$4)/2)); else adb shell input -d $ID tap 640 620; fi
-  sleep 25; di_mana com.google.android.gms; adb exec-out screencap -p > $H/layar-hp-saat-login.png
+  if [ -n "$XY" ]; then set -- $XY; adb shell input -d $ID tap $((($1+$3)/2)) $((($2+$4)/2)); else adb shell input -d $ID tap 640 455; fi
+  sleep 35; di_mana com.google.android.gms; adb exec-out screencap -p > $H/layar-hp-saat-login.png
   adb shell dumpsys activity activities | grep -E "^Display #|topResumedActivity|ResumedActivity" | head -20
   tutup_layar profil-play
   buka_layar profil-akun; adb shell am start -W --user $U --display $ID -a android.settings.ADD_ACCOUNT_SETTINGS | grep -E "Status|Error|Activity"; sleep 10
