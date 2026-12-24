@@ -77,7 +77,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- joystick game web ----------------
     /** HP jadi joystick: kontrol di layar HP, game tampil di layar mobil (Chrome komputer yang sama). */
     private fun openGamepad() {
-        if (!LinuxSession.running) { notice("Buka game di Chrome dulu"); return }
+        if (!LinuxSession.running) notice("Buka game di Chrome dulu; joystick mengendalikan halaman Chrome")
         showPanel(GamepadPanel(context) { goBack() })
     }
 
@@ -831,7 +831,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "gallery" -> openGallery()
         "files" -> openFiles()
         "settings" -> openSettings()
+        "search" -> openSearch()
+        "gamepad" -> openGamepad()
         else -> {}
+    }
+
+    /** Uji: perintah suara seolah diucapkan. */
+    fun testCommand(t: String) {
+        if (searchPanel == null) openSearch()
+        val ok = searchPanel?.command(t) == true
+        Log.i("AutoHub", "PERINTAH \"$t\" dijalankan=$ok")
     }
 
     private fun openMusic() {

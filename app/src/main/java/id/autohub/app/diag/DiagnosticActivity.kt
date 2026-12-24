@@ -177,6 +177,12 @@ class DiagnosticActivity : Activity() {
                         main.postDelayed({ grab("diag_car_isi.png") }, tk + 38_000L)
                         // Uji login tersimpan: tanda masuk (cookie tahunan + localStorage) ditulis, lalu AutoHub dihentikan paksa dari luar
                         main.postDelayed({ id.autohub.app.linux.LinuxSession.evaluate(LOGIN_SET_JS) { r -> Log.i(TAG, "LOGIN-UJI simpan=$r") } }, tk + 40_000L)
+                        // Joystick: tombol tekan/lepas sampai ke halaman game
+                        main.postDelayed({ id.autohub.app.linux.LinuxSession.evaluate("(()=>{window.__k=[];addEventListener('keydown',e=>__k.push('v'+e.key));addEventListener('keyup',e=>__k.push('^'+e.key));return 'siap'})()") { } }, tk + 50_000L)
+                        main.postDelayed({
+                            for (k in listOf("ArrowLeft", "z", " ")) { id.autohub.app.linux.LinuxSession.keyEvent(k, true); id.autohub.app.linux.LinuxSession.keyEvent(k, false) }
+                        }, tk + 52_000L)
+                        main.postDelayed({ id.autohub.app.linux.LinuxSession.evaluate("__k.join(',')") { r -> Log.i(TAG, "JOYSTICK-TOMBOL $r (harapan vArrowLeft,^ArrowLeft,vz,^z,v ,^ )") } }, tk + 55_000L)
                         main.postDelayed({ Log.i(TAG, "UKUR selesai") }, tk + 80_000L)
                     }
                 }.start()
