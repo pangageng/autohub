@@ -80,8 +80,9 @@ object Ruang {
      */
     @Synchronized
     fun lengkapi(c: Context, u: Int) {
-        if (!menyala(u) { judul, cmd -> jalankan(c, judul, cmd) })
-            throw IllegalStateException("HP belum membuka Ruang Virtual. Isinya tetap aman. Kunci layar HP, buka lagi dengan PIN atau sidik jari, lalu coba lagi.")
+        val keadaan = menyala(u) { judul, cmd -> jalankan(c, judul, cmd) }
+        if (keadaan != MENYALA) throw IllegalStateException("HP belum membuka Ruang Virtual. Isinya tetap aman.\n" +
+            "Kunci layar HP, buka lagi dengan PIN atau pola (bukan sidik jari), lalu coba lagi.\n\nKeadaan ruang $u: $keadaan")
         val ada = jalankan(c, "memeriksa isi $u", "pm list packages -e --user $u | grep -xE 'package:(android|com.android.vending|com.google.android.gms)'")
         if (!ada.contains("package:android")) throw IllegalStateException("Isi Ruang Virtual tidak terbaca, coba lagi.\n${ada.take(200)}")
         if (ada.contains("vending") && ada.contains("gms")) return
@@ -95,19 +96,28 @@ object Ruang {
      * Tanpa "-w": di POCO F6 (HyperOS) perintah itu tertahan lebih dari 60 detik. Keadaannya dilihat sendiri, dan
      * ruang yang sudah menyala tidak dinyalakan lagi.
      */
-    private fun menyala(u: Int, jalan: (String, String) -> String): Boolean {
+    private fun menyala(u: Int, jalan: (String, String) -> String): String {
+        var keadaan = ""
+        var catatan = ""
         for (i in 0..20) {
             val r = jalan("keadaan $u", "am get-started-user-state $u")
-            if (r.contains("RUNNING_UNLOCKED")) return true
-            if (r.startsWith("GAGAL")) return false
-            if (i == 0 || i == 10) jalan("menyalakan $u", "am start-user $u")
+            if (r.contains(MENYALA)) return MENYALA
+            keadaan = r.removePrefix("OK ").take(120)
+            if (r.startsWith("GAGAL")) return keadaan
+            if (i == 0 || i == 10) {
+                val jeda = RuangLink.lanjutkan(u)
+                Log.i("AutoHub", "RUANG jeda $u: $jeda")
+                catatan = "$jeda; " + jalan("menyalakan $u", "timeout 10 am start-user $u").take(120)
+            }
             Thread.sleep(1000)
         }
-        return false
+        return "$keadaan\n$catatan"
     }
 
+    private const val MENYALA = "RUNNING_UNLOCKED"
+
     /** Untuk layar mobil: tanpa mengulang; penjaga di sana yang menyambungkan lagi. */
-    fun nyalakan(u: Int) = menyala(u) { _, cmd -> RuangLink.perintah(cmd) }
+    fun nyalakan(u: Int) = menyala(u) { _, cmd -> RuangLink.perintah(cmd) } == MENYALA
 
     fun buka(u: Int, layar: Int, komponen: String): String =
         RuangLink.perintah("am start --user $u --display $layar -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n '$komponen'")

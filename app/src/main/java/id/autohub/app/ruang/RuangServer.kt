@@ -20,6 +20,8 @@ import android.os.Looper
 import android.os.Parcel
 import android.os.Process
 import android.os.SystemClock
+import android.os.UserHandle
+import android.os.UserManager
 import android.view.InputDevice
 import android.view.InputEvent
 import android.view.KeyCharacterMap
@@ -49,6 +51,7 @@ object RuangServer {
     const val KEYBOARD = 8
     const val KUNCI = 9
     const val TUTUP_TUGAS = 10
+    const val LANJUTKAN = 11
 
     private lateinit var context: Context
     private lateinit var authority: String
@@ -152,8 +155,17 @@ object RuangServer {
         TUTUP -> { lepas(); "" }
         TUGAS -> tugas()
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
+        LANJUTKAN -> lanjutkan(data.readInt())
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
         else -> throw IllegalArgumentException("kode $code")
+    }
+
+    /** Profil bisa "dijeda" oleh HP (aplikasi kerja dimatikan); selama itu ruang tidak akan menyala. */
+    private fun lanjutkan(u: Int): String {
+        val um = context.getSystemService(UserManager::class.java)
+        val profil = UserHandle::class.java.getMethod("of", Int::class.java).invoke(null, u) as UserHandle
+        if (!um.isQuietModeEnabled(profil)) return "tidak dijeda"
+        return "dijeda, dilanjutkan=" + um.requestQuietModeEnabled(false, profil)
     }
 
     private fun lepas() { terpasang = false; display?.release(); display = null }

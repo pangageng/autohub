@@ -60,6 +60,11 @@ tulis "== ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saa
 adb shell am force-stop $P; adb shell pm uninstall --user "$U" com.android.vending | tee -a "$L"; adb logcat -c
 adb shell am start -W -n $D --es mode ruang >/dev/null; bunuh "RUANG langkah memasang com.android.vending"; tunggu "RUANG beranda [1-9]" 20
 cek "ruang setengah jadi dilengkapi, nomornya tetap" "$([ "$(ada "dipakai=$U")" = ya ] && adb shell pm list packages -e --user "$U" com.android.vending | grep -q vending && ada 'RUANG beranda [1-9]')" "$(log | tail -8)"
+tulis "== ruang dalam keadaan mati: dinyalakan lagi saat dibuka"
+adb shell am force-stop $P; tulis "$(adb shell am stop-user -w -f "$U" 2>&1) $(adb shell am get-started-user-state "$U" 2>&1)"; adb logcat -c
+adb shell am start -W -n $D --es mode ruang >/dev/null; tunggu "RUANG beranda [1-9]" 20
+cek "ruang yang mati dinyalakan lagi, isinya tetap" "$([ "$(ada 'RUANG langkah menyalakan')" = ya ] && [ "$(adb shell settings --user "$U" get secure autohub_uji | tr -d '\r')" = tetap ] && ada 'RUANG beranda [1-9]')" "$(log | tail -12)"
+log | grep -E "jeda|keadaan" | head -6 | tee -a "$L"
 tulis "== apakah ruang kedua bisa dibuat"
 adb shell getprop | grep -iE "max_(profiles|users)" >> "$L"; tulis "max-users: $(adb shell pm get-max-users)"
 tulis "profil kedua: $(adb shell pm create-user --profileOf 0 --managed RuangUji2 2>&1 | tr '\n' ' ')"
@@ -93,15 +98,15 @@ T="640,444" # tombol Sign in Play Store di layar 1280x720
 if true; then
   aksi jalan ya 3; fotomobil jalan-ditutup
   cek "mobil jalan: Play Store ditutup" "$(ada 'RUANG penutup=true')" "$(log | tail -3)"
-  aksi ketuk "$T" 6; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "mobil jalan: ketukan tidak tembus" $R "$(atas)"
+  # Ketukan diuji di Setelan, karena Play Store dan Maps di emulator sering ditutup sistem yang memperbarui diri
+  T="640,300"; hitung() { adb logcat -d | grep -cE "$1"; }
+  bukaSetelan() { adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 6; }
+  adb shell pm install-existing --user "$U" com.android.settings >/dev/null; bukaSetelan
+  B=$(hitung "START u$U"); aksi ketuk "$T" 6; N=$(hitung "START u$U"); [ "$N" = "$B" ] && [ -n "$(atas | grep settings)" ] && R=ya || R=tidak
+  cek "mobil jalan: ketukan tidak tembus" $R "$B $N $(atas)"
   aksi jalan tidak 3; cek "mobil berhenti: penutup dibuka" "$(ada 'RUANG penutup=false')" "$(log | tail -3)"
-# Ketukan sampai = tombol Sign in membuka layar baru di ruang. Diulang hanya bila sistem sedang memperbarui Play Store.
-  hitung() { adb logcat -d | grep -cE "$1"; }; R=tidak
-  for k in 1 2 3; do B=$(hitung "START u$U"); H0=$(hitung "Force stopping com.android.vending"); aksi ketuk "$T" 12; fotomobil masuk
-    [ "$(hitung "START u$U")" -gt "$B" ] && [ "$(hitung "Force stopping com.android.vending")" = "$H0" ] && { R=ya; break; }
-    [ "$(hitung "Force stopping com.android.vending")" = "$H0" ] && break
-    tulis "Play Store sedang diperbarui sistem, diulang"; sleep 20; done
-  cek "ketukan layar mobil sampai ke aplikasi" $R "$(atas)"; [ $R = ya ] || sistem "vending|minutemaid|gms.*auth"
+  B=$(hitung "START u$U"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u$U"); [ "$N" -gt "$B" ] && R=ya || R=tidak
+  cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
   tulis "== Play Store ditutup sistem (pembaruan sendiri): dibuka lagi"
   aksi panel ruang 3; aksi buka com.android.vending 8; adb shell pm disable-user --user "$U" com.android.vending >/dev/null
   sleep 7; adb shell pm enable --user "$U" com.android.vending >/dev/null; sleep 12 # tidak bisa dibuka 7 detik, seperti saat diperbarui
