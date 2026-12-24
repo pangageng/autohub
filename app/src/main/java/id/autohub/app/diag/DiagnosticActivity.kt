@@ -107,6 +107,14 @@ class DiagnosticActivity : Activity() {
             "panel" -> v.openNamed(a)
             "beranda" -> v.showHome()
             "duajari" -> duaJari(v)
+            "joystick" -> {
+                // HP jadi joystick untuk game di Ruang Virtual yang tampil di layar mobil
+                val g = id.autohub.app.hub.GamepadPanel(this, ruang = true) {}
+                id.autohub.app.hub.GamepadPanel.uji = true
+                addContentView(g, android.view.ViewGroup.LayoutParams(-1, -1))
+                main.postDelayed({ g.ujiDuaJari() }, 2500)
+                main.postDelayed({ (g.parent as? android.view.ViewGroup)?.removeView(g); g.release() }, 7000)
+            }
             "foto" -> grab("diag_ruang_$a.png")
         }
     }

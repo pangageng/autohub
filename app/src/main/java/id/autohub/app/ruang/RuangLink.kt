@@ -22,6 +22,13 @@ object RuangLink {
         private set
     /** Layar virtual yang sedang hidup, -1 bila belum ada. Tetap hidup walau panelnya ditutup. */
     @Volatile var idLayar = -1
+    /** Ukuran layar virtual sekarang (piksel), untuk joystick HP yang mengirim sentuhan ke game. */
+    @Volatile var lebar = 0
+    @Volatile var tinggi = 0
+    /** Ruang sedang tampil di AutoHub Mirroring (multi-sentuh) di layar mobil; panel Ruang tidak merebut layarnya. */
+    @Volatile var diMirroring = false
+    /** Aplikasi terakhir yang dibuka di ruang (nama tata letak joystick). */
+    @Volatile var paketTerakhir: String? = null
     private val token = Binder()
 
     @Synchronized
@@ -87,9 +94,11 @@ object RuangLink {
         } catch (t: Throwable) { "GAGAL $t" } finally { data.recycle(); reply.recycle() }
     }
 
-    fun buat(s: Surface, w: Int, h: Int, dpi: Int) = panggil(RuangServer.BUAT) { s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
+    fun buat(s: Surface, w: Int, h: Int, dpi: Int) = panggil(RuangServer.BUAT) {
+        lebar = w; tinggi = h s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
     fun permukaan(s: Surface?, w: Int, h: Int, dpi: Int) = panggil(RuangServer.PERMUKAAN) {
         it.writeInt(if (s != null) 1 else 0)
+        if (s != null) { lebar = w; tinggi = h }
         if (s != null) { s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
     }
     /** Sentuhan dalam koordinat layar virtual. Boleh banyak jari (satu MotionEvent), juga gerakan stik SOURCE_JOYSTICK. */

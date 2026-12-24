@@ -237,3 +237,42 @@ jobs:
         run: |
           cd diag && find . -size 0 -delete && for f in *; do mv "$f" "diag-$f"; done
           gh release upload "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" diag-* --clobber
+
+  ruang:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Ambil skrip uji
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/diag
+      - name: Ambil APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" -p "AutoHub-emulator-x86_64.apk" -D apk
+      - name: Uji Ruang Virtual di emulator
+        timeout-minutes: 18
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r -g apk/*.apk
+            H=diag bash .github/diag/ruang.sh
+      - name: Simpan hasil uji Ruang
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p diag && cd diag && find . -size 0 -delete && for f in *; do [ -e "$f" ] && mv "$f" "diag-$f"; done; ls
+          gh release upload "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" diag-* --clobber || true

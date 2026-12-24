@@ -151,6 +151,7 @@ class RuangPanel(
     private fun pasang() {
         val s = permukaan ?: return
         if (ruang < 0 || !isShown || windowVisibility != VISIBLE) return
+        if (RuangLink.diMirroring) return   // sedang tampil di AutoHub Mirroring multi-sentuh
         val w = layar.width; val h = layar.height; val dpi = resources.displayMetrics.densityDpi
         if (w <= 0 || h <= 0) return
         jalankan(cepat) {
@@ -234,6 +235,7 @@ class RuangPanel(
     private fun buka(a: LauncherActivityInfo) {
         val paket = a.componentName.packageName
         if (paket == Ruang.NETFLIX) { onNetflix(); return }
+        RuangLink.paketTerakhir = paket
         if (inCar && mengemudi() && !DriveSafeApps.isSafe(context, paket)) { pesan("${a.label} tersedia saat mobil berhenti"); return }
         terbuka = true
         aman = false
@@ -270,7 +272,7 @@ class RuangPanel(
         override fun run() {
             if (dilepas) return
             if (isShown && windowVisibility == VISIBLE && ruang >= 0) {
-                if (pemilik == null) pasang() // panel di layar lain sudah selesai memakainya
+                if (pemilik == null && !RuangLink.diMirroring) pasang() // panel di layar lain sudah selesai memakainya
                 periksa()
             }
             postDelayed(this, if (inCar && mengemudi()) 300 else 1000)
@@ -382,5 +384,9 @@ class RuangPanel(
     companion object {
         /** Panel yang terakhir memakai layar virtual (HP atau mobil); hanya dia yang boleh melepasnya. */
         @Volatile private var pemilik: RuangPanel? = null
+        /** Ruang sedang tampil di layar mobil (Dashboard atau Mirroring multi-sentuh): joystick HP bisa dipakai. */
+        fun tampilDiMobil() = RuangLink.idLayar >= 0 && (RuangLink.diMirroring || pemilik?.inCar == true)
+        /** Mirroring multi-sentuh mengambil layar virtual; panel yang memakainya berhenti menggambar. */
+        fun serahkanKeMirroring() { pemilik = null }
     }
 }

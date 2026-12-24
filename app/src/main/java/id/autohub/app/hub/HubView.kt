@@ -80,8 +80,13 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- joystick game web ----------------
     /** HP jadi joystick: kontrol di layar HP, game tampil di layar mobil (Chrome komputer yang sama). */
     private fun openGamepad() {
-        if (!LinuxSession.running) notice("Buka game di Chrome dulu; joystick mengendalikan halaman Chrome")
-        showPanel(GamepadPanel(context) { goBack() })
+        // Game di Ruang Virtual yang sedang tampil di layar mobil didahulukan; selain itu game web di Chrome
+        val keRuang = RuangPanel.tampilDiMobil()
+        if (!keRuang && !LinuxSession.running) {
+            notice("Buka game di layar mobil dulu (Ruang Virtual atau Chrome), lalu buka Joystick di HP")
+            return
+        }
+        showPanel(GamepadPanel(context, ruang = keRuang) { goBack() })
     }
 
     /**
@@ -676,7 +681,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private var searchPanel: SearchPanel? = null
 
     private fun openSearch(voice: Boolean = false) {
-        val p = SearchPanel(context, inCar, homeApps = { homeApps() }, actions = object : SearchPanel.Actions {
+        // Fitur tanpa ikon di layar utama tetap bisa dicari atau dipanggil dengan suara ("buka joystick")
+        val extra = if (inCar) emptyList() else listOf(HomeApp("gamepad", "Joystick", "🎮", 0xFF6B5BFF.toInt(), 0xFF2FA8C9.toInt()) { closeSearch(); openGamepad() })
+        val p = SearchPanel(context, inCar, homeApps = { homeApps() + extra }, actions = object : SearchPanel.Actions {
             override fun openPhoneApp(pkg: String, label: String) {
                 val u = AppWeb.url(pkg)
                 closeSearch()
@@ -1349,6 +1356,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun setDriving(moving: Boolean) {
         if (!inCar || moving == driving) return
         driving = moving
+        DriveState.moving = moving
         removeCallbacks(driveTick)
         if (moving) {
             keyboard.visibility = GONE
