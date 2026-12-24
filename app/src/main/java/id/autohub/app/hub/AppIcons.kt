@@ -15,6 +15,52 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+/**
+ * Aplikasi HP yang punya versi web: dibuka di dalam AutoHub (tidak melompat ke layar HP), tetap dengan ikon
+ * asli aplikasinya. Pintasan situs yang sama dan aplikasinya digabung jadi satu ikon.
+ */
+object AppWeb {
+    private val MAP = mapOf(
+        "com.vidio.android" to "https://www.vidio.com",
+        "com.spotify.music" to "https://open.spotify.com",
+        "com.google.android.apps.youtube.music" to "https://music.youtube.com",
+        "com.google.android.youtube" to "https://m.youtube.com",
+        "com.netflix.mediaclient" to "https://www.netflix.com",
+        "com.amazon.avod.thirdpartyclient" to "https://www.primevideo.com",
+        "in.startv.hotstar" to "https://www.hotstar.com/id",
+        "in.startv.hotstar.dplus" to "https://www.hotstar.com/id",
+        "com.disney.disneyplus" to "https://www.disneyplus.com",
+        "com.viu.phone" to "https://www.viu.com",
+        "com.tencent.qqlivei18n" to "https://wetv.vip",
+        "com.iqiyi.i18n" to "https://www.iq.com",
+        "com.rctiplus" to "https://www.rctiplus.com",
+        "com.google.android.apps.maps" to "https://www.google.com/maps",
+        "com.android.vending" to "https://play.google.com/store/apps",
+        "com.google.android.apps.photos" to "https://photos.google.com",
+        "com.google.android.gm" to "https://mail.google.com",
+        "com.twitter.android" to "https://x.com",
+        "com.instagram.android" to "https://www.instagram.com",
+        "com.facebook.katana" to "https://m.facebook.com",
+        "com.zhiliaoapp.musically" to "https://www.tiktok.com",
+        "com.ss.android.ugc.trill" to "https://www.tiktok.com",
+        "com.joox.music" to "https://www.joox.com",
+        "deezer.android.app" to "https://www.deezer.com",
+        "com.soundcloud.android" to "https://soundcloud.com",
+    )
+
+    fun url(pkg: String): String? = MAP[pkg]
+
+    fun host(url: String): String = try {
+        (Uri.parse(url).host ?: "").removePrefix("www.").removePrefix("m.").removePrefix("open.")
+    } catch (_: Throwable) { "" }
+
+    /** Paket HP terpasang yang versi webnya sama dengan alamat ini (untuk ikon asli). */
+    fun installedFor(c: Context, url: String): String? {
+        val h = host(url); if (h.isEmpty()) return null
+        return MAP.entries.firstOrNull { host(it.value) == h && PhoneApps.installed(c, it.key) }?.key
+    }
+}
+
 /** Aplikasi HP yang ditambahkan ke layar AutoHub (dibuka di HP, di mobil tampil lewat Mirroring). */
 object PhoneApps {
     private fun prefs(c: Context) = c.getSharedPreferences("phoneapps", Context.MODE_PRIVATE)
@@ -33,6 +79,8 @@ object PhoneApps {
     } catch (_: Throwable) { pkg }
 
     /** Ikon asli aplikasi, persis seperti di layar HP. */
+    fun installed(c: Context, pkg: String): Boolean = try { c.packageManager.getPackageInfo(pkg, 0); true } catch (_: Throwable) { false }
+
     fun icon(c: Context, pkg: String): Drawable? = try { c.packageManager.getApplicationIcon(pkg) } catch (_: Throwable) { null }
 
     fun launch(c: Context, pkg: String): Intent? = try { c.packageManager.getLaunchIntentForPackage(pkg) } catch (_: Throwable) { null }

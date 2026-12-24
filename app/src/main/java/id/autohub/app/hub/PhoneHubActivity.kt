@@ -20,7 +20,7 @@ class PhoneHubActivity : AppCompatActivity() {
             android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO,
             android.Manifest.permission.READ_MEDIA_AUDIO)
         else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-        requestPermissions(perms, 2)
+        requestPermissions(perms + android.Manifest.permission.RECORD_AUDIO, 2)
         // Keyboard HP: AutoHub sendiri yang mengatur ruang untuk keyboard (halaman Chrome menyusut di atasnya)
         val root = android.widget.FrameLayout(this)
         root.addView(hub, android.widget.FrameLayout.LayoutParams(-1, -1))

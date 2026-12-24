@@ -330,10 +330,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val all = homeApps().map { a -> HomeApp(a.id, a.label, a.glyph, a.c1, a.c2, a.glyphColor, a.image) { HomeTheme.markOpened(context, a.id); a.action() } }
         val byId = all.associateBy { it.id }
         home = HomeScreen(context, HomeLayout.visible(context, all),
-            onSearch = { setChromeMode(false); startAddressEdit() },
-            onMic = { notice("Input suara sedang disiapkan") },
+            onSearch = { openSearch() },
+            onMic = { openSearch(voice = true) },
+            micReady = true,
             onSettings = { openSettings() },
-            nowPlaying = nowPlayingDock(),
+            nowPlaying = nowPlayingDock() ?: musicWidget(),
             recent = HomeTheme.recentIds(context).mapNotNull { byId[it] },
             onMusic = { openMusic() },
             onAddApp = { openApps() },
@@ -466,11 +467,79 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome("https://www.google.com") },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
-    ) + WebApps.load(context).map { a ->
-        HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = site(a.url)) { openWebApp(a) }
-    } + PhoneApps.list(context).map { pkg ->
-        HomeApp("app:$pkg", PhoneApps.label(context, pkg), "📱", 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = PhoneApps.icon(context, pkg)) { openPhoneApp(pkg) }
-    } + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
+    ) + webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
+
+    /**
+     * Pintasan situs dan aplikasi HP. Aplikasi yang punya versi web dibuka di dalam AutoHub (tidak melompat ke
+     * layar HP) dengan ikon asli aplikasinya; bila situsnya sudah ada sebagai pintasan, keduanya jadi satu ikon.
+     */
+    private fun webAndPhoneApps(): List<HomeApp> {
+        val webs = WebApps.load(context)
+        val hosts = webs.map { AppWeb.host(it.url) }.toSet()
+        val out = ArrayList<HomeApp>()
+        webs.forEach { a ->
+            val pkg = AppWeb.installedFor(context, a.url)
+            val img = pkg?.let { PhoneApps.icon(context, it) } ?: site(a.url)
+            out += HomeApp("web:${a.url}", a.name, a.name.take(1).uppercase(), 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = img) { openWebApp(a) }
+        }
+        PhoneApps.list(context).forEach { pkg ->
+            val u = AppWeb.url(pkg)
+            if (u != null && AppWeb.host(u) in hosts) return@forEach
+            val label = PhoneApps.label(context, pkg)
+            out += HomeApp("app:$pkg", label, "📱", 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = PhoneApps.icon(context, pkg)) {
+                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else openPhoneApp(pkg)
+            }
+        }
+        return out
+    }
+
+
+    // ---------------- widget musik di layar utama ----------------
+    // Jalan pintas ke pemutar pilihan (Musik HP, Spotify, YouTube Music). Bila ada suara dari Chrome komputer
+    // (mis. Spotify web atau video yang berjalan di latar), widget menampilkannya dan membawanya kembali ke depan.
+    private val players = listOf(
+        Triple("hp", "Musik HP", "com.android.music"),
+        Triple("spotify", "Spotify", "https://open.spotify.com"),
+        Triple("ytmusic", "YouTube Music", "https://music.youtube.com"),
+    )
+
+    private fun player(): Triple<String, String, String> {
+        val k = HomeTheme.prefs(context).getString("player", "hp")
+        return players.firstOrNull { it.first == k } ?: players[0]
+    }
+
+    private fun openPlayer() {
+        val p = player()
+        if (p.first == "hp") openMusic() else openChannel(p.third)
+    }
+
+    private fun musicWidget(): View {
+        val chromePlaying = LinuxSession.running && System.currentTimeMillis() - LinuxSession.lastSoundAt < 15_000
+        val p = player()
+        return LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val icon = when (p.first) { "spotify" -> PhoneApps.icon(context, "com.spotify.music"); "ytmusic" -> PhoneApps.icon(context, "com.google.android.apps.youtube.music"); else -> null }
+            if (icon != null && !chromePlaying) addView(android.widget.ImageView(context).apply { setImageDrawable(icon) }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { rightMargin = dp(10) })
+            addView(TextView(context).apply {
+                text = if (chromePlaying) "🔊  Sedang diputar di Chrome\n${LinuxSession.currentUrl?.let { AppWeb.host(it) } ?: ""}"
+                    else (if (icon == null) "🎵  " else "") + "Putar musik dari ${p.second}"
+                textSize = 17f; setTextColor(Color.WHITE); maxLines = 2; setPadding(0, dp(6), 0, dp(6))
+                setOnClickListener { if (chromePlaying) showChrome(LinuxSession.currentUrl ?: "https://www.google.com") else openPlayer() }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            // Ganti pemutar: satu ketukan berpindah ke pilihan berikutnya
+            if (!chromePlaying) addView(TextView(context).apply {
+                text = "⇄"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x33FFFFFF) }
+                contentDescription = "Ganti pemutar musik"
+                setOnClickListener {
+                    val i = (players.indexOf(p) + 1) % players.size
+                    HomeTheme.prefs(context).edit().putString("player", players[i].first).apply()
+                    notice("Widget musik: ${players[i].second}")
+                    showHome()
+                }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+    }
 
     private fun nowPlayingDock(): View? {
         val c = MusicControl.current()
@@ -537,7 +606,49 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         panels.lastOrNull()?.visibility = GONE
         panels += v
         content.addView(v, LayoutParams(-1, -1))
-        if (v !is ChromePanel) setChromeMode(false)
+        if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
+    }
+
+    // ---------------- cari dari layar utama ----------------
+    private var searchPanel: SearchPanel? = null
+
+    private fun openSearch(voice: Boolean = false) {
+        val p = SearchPanel(context, inCar, homeApps = { homeApps() }, actions = object : SearchPanel.Actions {
+            override fun openPhoneApp(pkg: String, label: String) {
+                val u = AppWeb.url(pkg)
+                closeSearch()
+                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg)
+            }
+            override fun playSong(mediaId: String) { closeSearch(); id.autohub.app.music.MusicControl.playId(context, mediaId); openMusic() }
+            override fun searchYouTube(q: String) { closeSearch(); open("https://m.youtube.com/results?search_query=" + Uri.encode(q), desktop = false) }
+            override fun searchWeb(q: String) { closeSearch(); open(toUrl(q), desktop = null) }
+            override fun searchPlayStore(q: String) {
+                closeSearch()
+                if (!inCar) try {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        Uri.parse("market://search?q=" + Uri.encode(q) + "&c=apps")).setPackage("com.android.vending")
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    return
+                } catch (_: Throwable) {}
+                openWebApp(WebApp("Play Store", "https://play.google.com/store/search?q=" + Uri.encode(q) + "&c=apps", chrome = true))
+            }
+            override fun close() { closeSearch() }
+            override fun notice(msg: String) { this@HubView.notice(msg) }
+            override fun driving(): Boolean = driving
+        })
+        searchPanel = p
+        showPanel(p)
+        // Di mobil: keyboard AutoHub langsung muncul (hanya saat parkir)
+        if (inCar && !driving) { editingAddress = false; keyboard.visibility = VISIBLE }
+        if (voice) p.post { p.findViewWithTag<View>("mic")?.performClick() }
+    }
+
+    private fun closeSearch() {
+        val p = searchPanel ?: return
+        searchPanel = null
+        p.release()
+        keyboard.visibility = GONE
+        if (panels.lastOrNull() === p) popPanel()
     }
 
     private fun popPanel(): Boolean {
@@ -546,6 +657,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is ViewerPanel) top.release()
         if (top is MusicPanel) top.release()
         if (top is PdfPanel) top.release()
+        if (top is SearchPanel) { top.release(); keyboard.visibility = GONE; if (searchPanel === top) searchPanel = null }
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
@@ -1022,6 +1134,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 else -> {}
             }
             addressText.text = "$addressDraft▌"
+            return
+        }
+        // Ketik ke kolom cari layar utama
+        (panels.lastOrNull() as? SearchPanel)?.let { sp ->
+            when (key) {
+                is HubKeyboard.Key.Text -> sp.type(key.s)
+                HubKeyboard.Key.Backspace -> sp.backspace()
+                HubKeyboard.Key.Enter -> sp.enter()
+                else -> {}
+            }
             return
         }
         // Ketik ke Chrome komputer
