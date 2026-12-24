@@ -88,6 +88,7 @@ class RuangPanel(
     private var dilepas = false
     private var menungguIzin = false
     private var putusPada = listOf<Long>()
+    private var tokoDibukaLagi = -60_000L
 
     init {
         orientation = VERTICAL
@@ -474,6 +475,13 @@ class RuangPanel(
                 if ((daftar != null && paketDibuka in daftar && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
                 // Kosong setelah Kembali = aplikasinya ditutup. Tanpa itu, aplikasi mungkin baru menyala atau berganti layar: tunggu.
                 val ditutup = kembaliPada > 0 && pernahTampil
+                // Play Store ditutup sistem saat memasang pembaruannya sendiri (sering pada pemakaian pertama): buka lagi, sekali per menit
+                val kini = SystemClock.uptimeMillis()
+                if (kosong > 0 && !ditutup && pernahTampil && paketDibuka == "com.android.vending" && kini - kosongSejak > 2500 && kini - tokoDibukaLagi > 60_000) {
+                    tokoDibukaLagi = kini
+                    Log.i("AutoHub", "RUANG Play Store tertutup sendiri, dibuka lagi")
+                    bukaPaket(paketDibuka); return@post
+                }
                 if (kosong > 0 && SystemClock.uptimeMillis() - kosongSejak > (if (ditutup) 900 else 12_000)) tampilBeranda()
             }
         }

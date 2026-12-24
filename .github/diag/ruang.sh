@@ -57,10 +57,6 @@ tulis "== ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saa
 adb shell am force-stop $P; adb shell pm uninstall --user "$U" com.android.vending | tee -a "$L"; adb logcat -c
 adb shell am start -W -n $D --es mode ruang >/dev/null; bunuh "RUANG langkah memasang com.android.vending"; tunggu "RUANG beranda [1-9]" 20
 cek "ruang setengah jadi dilengkapi, nomornya tetap" "$([ "$(ada "dipakai=$U")" = ya ] && adb shell pm list packages -e --user "$U" com.android.vending | grep -q vending && ada 'RUANG beranda [1-9]')" "$(log | tail -8)"
-tulis "== Play Store dibuka pertama kali 3 kali: harus tetap terbuka"
-N=0; for k in 1 2 3; do adb shell pm clear --user "$U" com.android.vending >/dev/null; adb logcat -b all -c; aksi buka com.android.vending 25
-  case "$(atas)" in *vending*) N=$((N+1));; *) tulis "percobaan $k tertutup sendiri"; log | tail -4 | tee -a "$L"; sistem vending;; esac; aksi panel ruang 2; done
-cek "Play Store tetap terbuka $N dari 3" "$([ $N = 3 ] && echo ya || echo tidak)" ""
 tulis "== apakah ruang kedua bisa dibuat"
 adb shell getprop | grep -iE "max_(profiles|users)" >> "$L"; tulis "max-users: $(adb shell pm get-max-users)"
 tulis "profil kedua: $(adb shell pm create-user --profileOf 0 --managed RuangUji2 2>&1 | tr '\n' ' ')"
@@ -96,7 +92,16 @@ if true; then
   cek "mobil jalan: Play Store ditutup" "$(ada 'RUANG penutup=true')" "$(log | tail -3)"
   aksi ketuk "$T" 6; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "mobil jalan: ketukan tidak tembus" $R "$(atas)"
   aksi jalan tidak 3; cek "mobil berhenti: penutup dibuka" "$(ada 'RUANG penutup=false')" "$(log | tail -3)"
-  aksi ketuk "$T" 14; fotomobil masuk; case "$(atas)" in *vending*|"") R=tidak;; *) R=ya;; esac; cek "ketukan layar mobil sampai ke aplikasi" $R "$(atas)"; [ $R = ya ] || sistem "vending|minutemaid|gms.*auth"
+# Ketukan sampai = tombol Sign in membuka layar baru di ruang. Diulang hanya bila sistem sedang memperbarui Play Store.
+  hitung() { adb logcat -d | grep -cE "$1"; }; R=tidak
+  for k in 1 2 3; do B=$(hitung "START u$U"); H0=$(hitung "Force stopping com.android.vending"); aksi ketuk "$T" 12; fotomobil masuk
+    [ "$(hitung "START u$U")" -gt "$B" ] && [ "$(hitung "Force stopping com.android.vending")" = "$H0" ] && { R=ya; break; }
+    [ "$(hitung "Force stopping com.android.vending")" = "$H0" ] && break
+    tulis "Play Store sedang diperbarui sistem, diulang"; sleep 20; done
+  cek "ketukan layar mobil sampai ke aplikasi" $R "$(atas)"; [ $R = ya ] || sistem "vending|minutemaid|gms.*auth"
+  tulis "== Play Store ditutup sistem (pembaruan sendiri): dibuka lagi"
+  aksi panel ruang 3; aksi buka com.android.vending 8; adb shell am force-stop --user "$U" com.android.vending; tunggu "RUANG Play Store tertutup sendiri" 8; sleep 6
+  case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store dibuka lagi sendiri" "$([ "$(ada 'Play Store tertutup sendiri')" = ya ] && echo $R || echo tidak)" "$(log | tail -5)"
 fi
 tulis "== dua jari dan tombol gamepad"
 aksi duajari "" 2; N=$(adb shell dumpsys input | grep -A12 "TouchStatesByDisplay" | grep -oE "pointerIds?=[^,]*|pointers?=[^,]*" | head -4 | tr '\n' ' ')
