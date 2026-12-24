@@ -112,6 +112,7 @@ class SettingsPanel(
         }
         hint("Ikon \"AutoHub Mirroring\" di Android Auto langsung membuka layar HP, seperti Fermata. Multi-sentuh meneruskan banyak jari sekaligus (cubit, game). Kalau Android Auto jadi tidak stabil, pilih Standar. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
         section("Bantuan")
+        row("🔧  Langkah pemasangan (Wireless debugging, izin)  ›") { id.autohub.app.ruang.bukaLangkahPemasangan(context) }
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
         section("Tentang")
         hint("AutoHub versi ${Updater.currentName(context)}. Periksa pembaruan lewat ⋮ di baris atas layar utama.")

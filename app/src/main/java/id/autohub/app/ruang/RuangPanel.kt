@@ -162,7 +162,13 @@ class RuangPanel(
 
     private fun gagal(s: String) {
         Log.w("AutoHub", "RUANG gagal: $s")
-        post { tampilInfo(s, "Coba lagi") { mulai() } }
+        post {
+            if (!inCar && s.contains("belum dipasangkan")) {
+                tampilInfo("AutoHub belum dipasangkan dengan Wireless debugging. Ketuk tombol di bawah, lalu ikuti langkah 2.", "Buka langkah pemasangan") {
+                    bukaLangkahPemasangan(context)
+                }
+            } else tampilInfo(s, "Coba lagi") { mulai() }
+        }
     }
 
     private fun tampilInfo(teks: String, tombol: String? = null, aksi: () -> Unit = {}) {
@@ -584,4 +590,12 @@ class RuangPanel(
         /** Mirroring multi-sentuh mengambil layar virtual; panel yang memakainya berhenti menggambar. */
         fun serahkanKeMirroring() { pemilik = null }
     }
+}
+
+/** Membuka halaman langkah pemasangan AutoHub (pairing Wireless debugging) di HP. */
+fun bukaLangkahPemasangan(c: Context) {
+    try {
+        c.startActivity(android.content.Intent(c, id.autohub.app.setup.MainActivity::class.java)
+            .putExtra("langkah", 2).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (t: Throwable) { Log.w("AutoHub", "langkah pemasangan gagal dibuka: $t") }
 }
