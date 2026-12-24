@@ -35,25 +35,50 @@ ruang versi sama: Success
 LULUS  menyambung lagi tanpa ADB
 LULUS  Play Store di layar mobil
 LULUS  mobil jalan: Play Store ditutup
-LULUS  mobil jalan: ketukan tidak tembus
+GAGAL  mobil jalan: ketukan tidak tembus ()
 LULUS  mobil berhenti: penutup dibuka
-LULUS  ketukan layar mobil sampai ke aplikasi
+GAGAL  ketukan layar mobil sampai ke aplikasi (    topResumedActivity=ActivityRecord{9f68550 u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t21})
+12-24 11:32:23.176   497   523 I am_kill : [11,11452,com.google.android.gm,915,depends on provider com.google.android.gms/.auth.account.be.legacy.AccountContentProvider in dying proc com.google.android.gms.persistent (adj -10000)]
+12-24 11:32:23.199   497   523 I am_kill : [11,10869,com.android.vending,0,stop user 11 due to finish user]
+12-24 11:32:23.224   497   523 I wm_finish_activity: [11,138171269,16,com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity,proc died without state saved]
+12-24 11:32:23.235   497   523 I wm_task_removed: [16,16,0,removeChild, last child = ActivityRecord{83c5385 u11 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t-1 f}} in Task{92ce5a6 #16 type=standard A=11101
+12-24 11:32:23.275   497   523 I am_kill : [11,11344,com.android.vending:background,0,stop user 11 due to finish user]
+12-24 11:32:29.929   497   524 I am_proc_start: [10,12885,1010130,com.android.vending:quick_launch,service,{com.android.vending/com.google.frameworks.client.data.android.server.play.QuickLaunchProcessEndpointService}]
+12-24 11:32:34.251   497  1512 I ActivityManager:   Force stopping service ServiceRecord{30956be u0 com.google.android.gms/.auth.GetToken}
+12-24 11:32:41.792   497   779 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) re
+12-24 11:32:41.918   497   779 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cmp=com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity (has extras)} with LAUNCH_SINGLE_INSTANCE from uid 1010130 (B
+12-24 11:32:41.920   497   779 I wm_finish_activity: [10,96538611,18,com.android.vending/.AssetBrowserActivity,app-request]
+12-24 11:32:42.219   497   516 I wm_destroy_activity: [10,96538611,18,com.android.vending/.AssetBrowserActivity,finish-imm:idle]
+12-24 11:32:42.267   497  2900 I wm_task_removed: [18,18,4,removeChild, last child = ActivityRecord{5c10ff3 u10 com.android.vending/.AssetBrowserActivity t-1 f}} in Task{169cf29 #18 type=standard A=1010130:com.android.vending}]
+12-24 11:33:02.762   497  2588 I ActivityManager: Process com.android.vending (pid 8706) has died: vis TRNB
+12-24 11:33:02.762   497  2588 I am_proc_died: [0,8706,com.android.vending,100,8]
+12-24 11:33:02.792   497   524 I am_proc_start: [0,15057,10130,com.android.vending,service,{com.android.vending/com.google.frameworks.client.data.android.server.play.MainProcessEndpointService}]
+12-24 11:33:02.970   497  2775 I ActivityManager: Process com.android.vending (pid 10282) has died: vis+1 TOP 
+12-24 11:33:02.970   497  2775 I am_proc_died: [10,10282,com.android.vending,101,2]
+12-24 11:33:02.983   497  2775 I wm_finish_activity: [10,128611028,19,com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity,proc died without state saved]
+12-24 11:33:02.984   497  2775 I wm_task_removed: [19,19,4,removeChild, last child = ActivityRecord{7aa72d4 u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t-1 f}} in Task{4e79379 #19 type=standard A=10101
+12-24 11:33:03.057   497   524 I am_proc_start: [10,15157,1010130,com.android.vending,service,{com.android.vending/com.google.android.finsky.scheduler.process.mainimpl.PhoneskyJobServiceMain}]
+12-24 11:33:06.438   497  2900 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) re
+12-24 11:33:06.638   497   866 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cmp=com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity (has extras)} with LAUNCH_SINGLE_INSTANCE from uid 1010130 (B
+12-24 11:33:06.640   497  2145 I wm_finish_activity: [10,121227104,20,com.android.vending/.AssetBrowserActivity,app-request]
+12-24 11:33:06.868   497   516 I wm_destroy_activity: [10,121227104,20,com.android.vending/.AssetBrowserActivity,finish-imm:idle]
+12-24 11:33:07.259   497  2900 I wm_task_removed: [20,20,4,removeChild, last child = ActivityRecord{739c760 u10 com.android.vending/.AssetBrowserActivity t-1 f}} in Task{73e9cde #20 type=standard A=1010130:com.android.vending}]
 == Play Store ditutup sistem (pembaruan sendiri): dibuka lagi
 LULUS  Play Store dibuka lagi sendiri
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='ff76f0a com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
+        0 : name='c7c04f9 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
   RecentQueue: length=10
-    FocusEvent(hasFocus=true), age=17214ms
-    MotionEvent, age=7184ms
-    MotionEvent, age=7184ms
-    FocusEvent(hasFocus=true), age=7152ms
-    FocusEvent(hasFocus=false), age=7144ms
-    MotionEvent, age=3182ms
-    MotionEvent, age=3182ms
-    KeyEvent, age=3182ms
-    KeyEvent, age=3179ms
-    TouchModeEvent(inTouchMode=false), age=3172ms
+    FocusEvent(hasFocus=true), age=34191ms
+    FocusEvent(hasFocus=false), age=26411ms
+    FocusEvent(hasFocus=true), age=18134ms
+    MotionEvent, age=7080ms
+    MotionEvent, age=7080ms
+    MotionEvent, age=3080ms
+    MotionEvent, age=3080ms
+    KeyEvent, age=3080ms
+    KeyEvent, age=3079ms
+    TouchModeEvent(inTouchMode=false), age=3076ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
@@ -63,23 +88,9 @@ LULUS  joystick: tombol gamepad terkirim
 == mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup
 LULUS  Chrome ditolak saat jalan
 LULUS  Maps tampil saat jalan
-Maps sudah tidak terbuka:     topResumedActivity=ActivityRecord{961a783 u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t22}
-12-24 11:23:11.685 11856 14481 I AutoHub : RUANG buka com.google.android.apps.maps: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.google.android.apps.maps/com.google.android.maps.MapsActivity }
-12-24 11:23:11.700 11856 11856 I AutoHub : RUANG terlihat [com.google.android.apps.maps] aman=true
-12-24 11:23:11.700 11856 11856 I AutoHub : RUANG penutup=false
-12-24 11:23:12.966 11856 11856 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-12-24 11:23:12.966 11856 11856 I AutoHub : RUANG penutup=true
-12-24 11:23:23.446 11856 11856 I AutoHubDiag: RUANG uji foto maps-jalan
-12-24 11:23:11.559   500  2065 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.google.android.apps.maps/com.google.android.maps.MapsActivity} with LAUNCH_SINGLE_TASK from uid 2000 (
-12-24 11:23:11.657   500   528 I am_proc_start: [10,15056,1010147,com.google.android.apps.maps,next-top-activity,{com.google.android.apps.maps/com.google.android.maps.MapsActivity}]
-12-24 11:23:12.623   500  2530 I ActivityManager: Killing 15056:com.google.android.apps.maps/u10a147 (adj 0): stop com.google.android.gms due to start failure
-12-24 11:23:12.623   500  2530 I am_kill : [10,15056,com.google.android.apps.maps,0,stop com.google.android.gms due to start failure]
-12-24 11:23:12.624   500  2530 I wm_finish_activity: [10,104030911,23,com.google.android.apps.maps/com.google.android.maps.MapsActivity,proc died without state saved]
-12-24 11:23:12.865   500  2510 I wm_task_removed: [23,23,4,removeChild, last child = ActivityRecord{63362bf u10 com.google.android.apps.maps/com.google.android.maps.MapsActivity t-1 f}} in Task{ab16d8c #23 type=standard A=1010147:com.google.android.apps.maps}]
-Maps dibuka sekali lagi
+sebelum Chrome: RUANG penutup=false
 Starting: Intent { act=android.intent.action.VIEW dat=https://example.com/... flg=0x10200000 cmp=com.android.chrome/com.google.android.apps.chrome.Main }
-GAGAL  Chrome di atas Maps ditutup (12-24 11:23:43.645 11856 11856 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 11:23:47.631 11856 11856 I AutoHubDiag: RUANG uji foto chrome-jalan)
+LULUS  Chrome di atas Maps ditutup
 == layar HP mati 60 detik, layar virtual harus tetap hidup
 AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 674, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=674, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities nul
 AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 674, largest app 1280 x 674, smallest app 1280 x 674, appVsyncOff 0, presDeadline 16666666, mode 460.0, defaultMode 4, modes [{id=4, 
@@ -87,44 +98,44 @@ LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
 == izin shell berhenti saat aplikasi tampil: harus pulih sendiri
-12-24 11:23:43.645 11856 11856 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 11:23:47.631 11856 11856 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 11:23:48.916 11856 11856 I AutoHubDiag: RUANG uji jalan tidak
-12-24 11:23:48.917 11856 11856 I AutoHub : RUANG penutup=false
-12-24 11:23:52.969 11856 11856 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 11:24:57.359 11856 11856 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 11:24:58.410 11856 11856 I AutoHubDiag: RUANG uji beranda 
-12-24 11:25:01.448 11856 11856 I AutoHubDiag: RUANG uji foto beranda
-12-24 11:25:02.500 11856 11856 I AutoHubDiag: RUANG uji panel ruang
-12-24 11:25:02.606 11856 18926 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 11:25:02.606 11856 18926 I AutoHub : RUANG langkah keadaan 10
-12-24 11:25:02.707 11856 18926 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 11:25:02.707 11856 18926 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 11:25:02.808 11856 18926 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 11:25:02.824 11856 11856 I AutoHub : RUANG beranda 17 aplikasi
-12-24 11:25:08.534 11856 11856 I AutoHubDiag: RUANG uji foto daftar-lagi
-12-24 11:25:09.764 11856 11856 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 11:25:09.767 11856 18945 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
-12-24 11:25:09.852 11856 11856 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 11:25:09.943 11856 18926 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 11:25:10.241 11856 11856 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-24 11:34:32.008 13096 13096 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 11:34:32.008 13096 13096 I AutoHub : RUANG penutup=true
+12-24 11:34:35.958 13096 13096 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 11:34:37.112 13096 13096 I AutoHubDiag: RUANG uji jalan tidak
+12-24 11:34:37.112 13096 13096 I AutoHub : RUANG penutup=false
+12-24 11:34:41.139 13096 13096 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 11:35:45.368 13096 13096 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 11:35:46.403 13096 13096 I AutoHubDiag: RUANG uji beranda 
+12-24 11:35:49.428 13096 13096 I AutoHubDiag: RUANG uji foto beranda
+12-24 11:35:50.459 13096 13096 I AutoHubDiag: RUANG uji panel ruang
+12-24 11:35:50.562 13096 18905 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 11:35:50.562 13096 18905 I AutoHub : RUANG langkah keadaan 10
+12-24 11:35:50.663 13096 18905 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 11:35:50.663 13096 18905 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 11:35:50.764 13096 18905 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 11:35:50.773 13096 13096 I AutoHub : RUANG beranda 16 aplikasi
+12-24 11:35:56.484 13096 13096 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 11:35:57.567 13096 13096 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 11:35:57.569 13096 18924 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
+12-24 11:35:57.673 13096 18905 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 11:35:57.804 13096 13096 I AutoHub : RUANG terlihat [com.android.vending] aman=false
 LULUS  pulih sendiri setelah izin shell berhenti
 LULUS  aplikasi bisa dibuka lagi di layar virtual baru
-12-24 11:25:17.926 11856 11907 W AutoHub : RUANG proses shell berhenti
-12-24 11:25:19.022 19089 19089 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 11:25:19.027 19089 19089 I AndroidRuntime: Using default boot image
-12-24 11:25:19.027 19089 19089 I AndroidRuntime: Leaving lock profiling enabled
-12-24 11:25:19.171 19089 19089 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-24 11:25:19.369 11856 18926 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 11:25:19.369 11856 18926 I AutoHub : RUANG langkah keadaan 10
-12-24 11:25:19.471 11856 18926 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 11:25:19.471 11856 18926 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 11:25:19.574 11856 18926 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 11:25:19.576 11856 11856 I AutoHub : RUANG beranda 17 aplikasi
-12-24 11:25:21.110 11856 11856 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 11:25:21.169 11856 18945 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
-12-24 11:25:21.272 11856 18926 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 11:25:55.896 11856 11856 I AutoHubDiag: RUANG uji foto pulih
+12-24 11:36:05.630 13096 13112 W AutoHub : RUANG proses shell berhenti
+12-24 11:36:06.708 18999 18999 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 11:36:06.711 18999 18999 I AndroidRuntime: Using default boot image
+12-24 11:36:06.711 18999 18999 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:36:06.794 18999 18999 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-24 11:36:07.044 13096 18905 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 11:36:07.044 13096 18905 I AutoHub : RUANG langkah keadaan 10
+12-24 11:36:07.145 13096 18905 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 11:36:07.145 13096 18905 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 11:36:07.245 13096 18905 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 11:36:07.253 13096 13096 I AutoHub : RUANG beranda 16 aplikasi
+12-24 11:36:08.729 13096 13096 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 11:36:08.749 13096 18924 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
+12-24 11:36:08.885 13096 18905 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 11:36:43.169 13096 13096 I AutoHubDiag: RUANG uji foto pulih
 tersambung
 LULUS  tidak ada crash
 UJI RUANG ADA YANG GAGAL
