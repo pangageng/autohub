@@ -1,0 +1,90 @@
+12-24 03:48:53.747  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_MANDATORY_WITH_ANIMATION
+12-24 03:48:53.748  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+12-24 03:48:54.768  8303  8675 I SystemUpdate: [Execution,ExecutionManager] Action finished-execution executed for 0.00 seconds.
+12-24 03:48:54.853   499  2639 E RecoverySnapshotStorage: java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10130.xml: open failed: ENOENT (No such file or directory)
+12-24 03:48:54.853   499  2639 E RecoverySnapshotStorage: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:783)
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3071)
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: 	at android.os.Parcel.createException(Parcel.java:3041)
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: 	at android.os.Parcel.readException(Parcel.java:3024)
+12-24 03:48:54.855  8303  8389 W RecoverableKeyStoreGms: 	at android.os.Parcel.readException(Parcel.java:2966)
+12-24 03:48:54.862  8212  8685 E dlpn    : RuntimeException while executing runnable dlqc{qze@92e3cf8} with executor MoreExecutors.directExecutor()
+12-24 03:48:54.862  8212  8685 E dlpn    : java.lang.NullPointerException: Attempt to get length of null array
+12-24 03:48:54.862  8212  8685 E dlpn    : 	at java.util.concurrent.FutureTask.finishCompletion(FutureTask.java:381)
+12-24 03:48:55.376  3740  3871 E RkpdRegistrationBinder: com.android.rkpdapp.RkpdException: HTTP error status encountered: 400
+12-24 03:48:55.585  8303  8396 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-24 03:48:55.585  8303  8396 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3061)
+12-24 03:48:55.585  8303  8396 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3041)
+12-24 03:48:55.585  8303  8396 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3024)
+12-24 03:48:55.585  8303  8396 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:2966)
+12-24 03:48:55.654  8303  8396 I PeopleGalProvider: Method 1 finished successfully.
+12-24 03:48:55.708  8303  8396 I PeopleGalProvider: Method 1 finished successfully.
+12-24 03:48:55.936  8212  8264 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-24 03:48:56.067  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_MANDATORY_WITH_ANIMATION
+12-24 03:48:56.068  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+12-24 03:48:56.429  8212  8280 I SemanticLocation: java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-24 03:48:56.429  8212  8280 I SemanticLocation: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-24 03:48:56.441  8212  8280 I SemanticLocation: java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-24 03:48:56.441  8212  8280 I SemanticLocation: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-24 03:48:56.450  8303  8731 I PeopleGalProvider: Method 1 finished successfully.
+12-24 03:48:56.475  5230  6116 I PeopleGalProvider: Method 1 finished successfully.
+12-24 03:48:56.576  5230  8761 W PeoplePU: android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+12-24 03:48:56.576  5230  8761 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-24 03:48:56.576  5230  8761 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3061)
+12-24 03:48:56.576  5230  8761 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3041)
+12-24 03:48:56.576  5230  8761 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3024)
+12-24 03:48:56.576  5230  8761 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:2966)
+12-24 03:48:56.576  5230  8761 W PeoplePU: Caused by: android.os.RemoteException: Remote stack trace:
+12-24 03:48:56.580  5230  8761 I FsaEntryPointSwitcher: setting component enabled=1 for com.google.android.gms.people.sync.focus.ContactsSyncAdapterService
+12-24 03:48:56.590  5230  8761 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3061)
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3041)
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3024)
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:2966)
+12-24 03:48:56.590  5230  8761 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3061)
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3041)
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3024)
+12-24 03:48:56.590  5230  8761 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:2966)
+12-24 03:48:56.608  5230  8761 I PeopleGalProvider: Method 1 finished successfully.
+12-24 03:48:56.616  5230  8761 I PeopleGalProvider: Method 1 finished successfully.
+12-24 03:48:56.874  8303  8675 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 03:48:56.876  3740  4362 E RkpdRegistrationBinder: com.android.rkpdapp.RkpdException: HTTP error status encountered: 400
+12-24 03:48:56.905  8303  8675 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 03:48:56.962  5326  8058 I SemanticLocation: java.io.FileNotFoundException: /data/user/10/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-24 03:48:56.962  5326  8058 I SemanticLocation: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-24 03:48:57.022  8303  8389 E PhenotypeFlagCommitter: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-24 03:48:57.066  5326  8058 I SemanticLocation: java.io.FileNotFoundException: /data/user/10/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-24 03:48:57.066  5326  8058 I SemanticLocation: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-24 03:48:57.113  8303  8675 I Checkin : [CheckinOperation] Checkin Operation finished with result: SUCCESS finish time: 143756.
+12-24 03:48:57.248  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x880a1(WebEditText) imeOptions=0x12000002 privateImeOptions=null actionName=GO actionLabel=null actionId=0 initialSelStar
+12-24 03:48:57.248  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 03:48:57.248  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 03:48:57.253  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.onCreateInputView():1768 onCreateInputView()
+12-24 03:48:57.257  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x880a1(WebEditText) imeOptions=0x12000002 privateImeOptions=null actionName=GO actionLabel=null actionId=0 initia
+12-24 03:48:57.258  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 03:48:57.265  5681  5681 I VoiceInputManagerWrapper: VoiceInputManagerWrapper.shutdown():77 shutdown()
+12-24 03:48:57.273  5681  5681 I VoiceInputManagerWrapper: VoiceInputManagerWrapper.cancelShutdown():55 cancelShutdown()
+12-24 03:48:57.273  5681  5681 I VoiceInputManagerWrapper: VoiceInputManagerWrapper.syncLanguagePacks():67 syncLanguagePacks()
+12-24 03:48:57.328  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_OPTIONAL
+12-24 03:48:57.328  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+12-24 03:48:57.328  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = BODY, shownType = SHOW_MANDATORY
+12-24 03:48:57.328  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+12-24 03:48:57.328  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = FLOATING_CANDIDATES, shownType = HIDE
+12-24 03:48:57.328  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = false
+12-24 03:48:57.329  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_MANDATORY_WITH_ANIMATION
+12-24 03:48:57.330  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+12-24 03:48:57.346  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_MANDATORY_WITH_ANIMATION
+12-24 03:48:57.346  5681  5681 I GoogleInputMethodService: GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+12-24 03:48:57.357  8212  8264 W NetworkScheduler: java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-24 03:48:57.407  8212  8264 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-24 03:48:57.488  5230  6533 I PeopleGalProvider: Method 1 finished successfully.
+12-24 03:48:57.524  8212  8264 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-24 03:48:57.782  8212  8264 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-24 03:48:57.788  8212  8264 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-24 03:48:57.837  8212  8264 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-24 03:48:57.849  8212  8264 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-24 03:48:57.913  8212  8730 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
