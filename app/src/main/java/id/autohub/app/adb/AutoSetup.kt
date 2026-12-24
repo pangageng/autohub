@@ -24,9 +24,19 @@ object AutoSetup {
           i=${'$'}((i+1))
         done
         pm install-commit ${'$'}S >> ${'$'}LOG 2>&1
+        ${if (relaunch != null) afterSelfInstall(pkg) else ""}
         ${if (relaunch != null) "sleep 1; am start -n $relaunch >> \$LOG 2>&1" else ""}
         echo "selesai" >> ${'$'}LOG
     """.trimIndent()
+
+    /** Sesudah AutoHub dipasang ulang: kunci "Setelan terbatas" bisa kembali, jadi dibuka lagi dan layanan sentuh dinyalakan. */
+    private fun afterSelfInstall(p: String) = listOf(
+        "appops set $p ACCESS_RESTRICTED_SETTINGS allow >> \$LOG 2>&1",
+        "pm grant $p android.permission.WRITE_SECURE_SETTINGS >> \$LOG 2>&1",
+        "SV=$p/$p.mirror.TouchService; CUR=\$(settings get secure enabled_accessibility_services)",
+        "case \"\$CUR\" in *\"\$SV\"*) ;; null|\"\") settings put secure enabled_accessibility_services \"\$SV\" ;; *) settings put secure enabled_accessibility_services \"\$CUR:\$SV\" ;; esac",
+        "settings put secure accessibility_enabled 1",
+    ).joinToString("\n        ")
 
     private fun runDetached(adb: AdbManager, script: String, name: String) {
         val b64 = Base64.encodeToString(script.toByteArray(), Base64.NO_WRAP)

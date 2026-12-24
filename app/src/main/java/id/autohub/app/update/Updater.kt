@@ -145,6 +145,13 @@ object Updater {
             cp '${apk.absolutePath}' $tmp >> ${'$'}LOG 2>&1
             pm install -r -i ${AutoSetup.PLAY_STORE} --user 0 $tmp >> ${'$'}LOG 2>&1
             rm -f $tmp '${apk.absolutePath}'
+            # Sesudah pembaruan: buka lagi kunci "Setelan terbatas" dan nyalakan lagi layanan sentuh mobil
+            appops set $p ACCESS_RESTRICTED_SETTINGS allow >> ${'$'}LOG 2>&1
+            pm grant $p android.permission.WRITE_SECURE_SETTINGS >> ${'$'}LOG 2>&1
+            S=$p/$p.mirror.TouchService
+            CUR=${'$'}(settings get secure enabled_accessibility_services)
+            case "${'$'}CUR" in *"${'$'}S"*) ;; null|"") settings put secure enabled_accessibility_services "${'$'}S" ;; *) settings put secure enabled_accessibility_services "${'$'}CUR:${'$'}S" ;; esac
+            settings put secure accessibility_enabled 1
             sleep 1; am start -n $p/.setup.MainActivity >> ${'$'}LOG 2>&1
             echo "selesai" >> ${'$'}LOG
         """.trimIndent()

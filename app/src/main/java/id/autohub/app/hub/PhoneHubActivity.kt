@@ -35,6 +35,8 @@ class PhoneHubActivity : AppCompatActivity() {
         // Mode Penumpang: layar HP tetap menyala selama menonton
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         id.autohub.app.ruang.RuangLink.siapkanDiam(this)
+        // Sentuhan layar mobil: nyalakan sendiri, atau tunjukkan langkahnya (tidak saat uji otomatis)
+        if (intent.extras == null || intent.extras!!.isEmpty) id.autohub.app.mirror.TouchFix.check(this)
         intent.getStringExtra("chrome")?.let { hub.showChrome(it) }
         intent.getStringExtra("panel")?.let { hub.openNamed(it) }
         intent.getStringExtra("cmd")?.let { c -> hub.postDelayed({ hub.testCommand(c) }, 4000) }
