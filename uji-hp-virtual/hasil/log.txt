@@ -2,8 +2,163 @@ Serving...
 All files should be loaded. Notifying the device.
 Performing Incremental Install
 Success
-Install command complete in 2370 ms
+Install command complete in 1269 ms
 == 1. aplikasi asli di layar virtual
 layar virtual: id=2
 Status: ok
    com.android.chrome ada di layar #2
+layar virtual: id=3
+Status: ok
+   com.android.vending ada di layar #3
+layar virtual: id=4
+Status: ok
+   com.google.android.youtube ada di layar #4
+layar virtual: id=5
+Status: ok
+   com.google.android.apps.maps ada di layar #5
+layar virtual: id=6
+Status: ok
+   com.android.settings ada di layar #6
+   com.android.settings ada di layar #6
+layar virtual: id=7
+Status: ok
+   id.uji.tamu ada di layar #7
+--------- beginning of main
+12-24 03:04:36.650  7816  7816 I TAMU    : biasa layar=7 layarAman=false uid=10190
+12-24 03:04:49.104  7816  7816 I TAMU    : sentuh 640.0,360.0 layar=7
+== 2. aplikasi sudah terbuka di HP lalu dipindah ke layar virtual
+   id.uji.tamu ada di layar #0
+layar virtual: id=8
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+   id.uji.tamu ada di layar #8
+== 3. tautan dari satu aplikasi ke aplikasi lain
+layar virtual: id=9
+Status: ok
+Activity: com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity
+   com.android.vending ada di layar #9
+== 4. isi terlindungi (FLAG_SECURE)
+layar virtual: id=10
+Status: ok
+--------- beginning of main
+12-24 03:05:22.735  7816  7816 I TAMU    : aman layar=10 layarAman=false uid=10190
+      android.permission.ADD_TRUSTED_DISPLAY
+      android.permission.ADD_TRUSTED_DISPLAY: granted=true
+      android.permission.CAPTURE_AUDIO_HOTWORD
+      android.permission.CAPTURE_AUDIO_HOTWORD: granted=true
+      android.permission.CAPTURE_AUDIO_OUTPUT
+      android.permission.CAPTURE_AUDIO_OUTPUT: granted=true
+      android.permission.CAPTURE_MEDIA_OUTPUT
+      android.permission.CAPTURE_MEDIA_OUTPUT: granted=true
+      android.permission.CAPTURE_TUNER_AUDIO_INPUT
+      android.permission.CAPTURE_TUNER_AUDIO_INPUT: granted=true
+      android.permission.CAPTURE_VIDEO_OUTPUT
+      android.permission.CAPTURE_VIDEO_OUTPUT: granted=true
+      android.permission.CAPTURE_VOICE_COMMUNICATION_OUTPUT
+      android.permission.CAPTURE_VOICE_COMMUNICATION_OUTPUT: granted=true
+      android.permission.CREATE_USERS
+      android.permission.CREATE_USERS: granted=true
+      android.permission.INJECT_EVENTS
+      android.permission.INJECT_EVENTS: granted=true
+      android.permission.INTERACT_ACROSS_PROFILES
+      android.permission.INTERACT_ACROSS_PROFILES: granted=true
+      android.permission.INTERACT_ACROSS_USERS
+      android.permission.INTERACT_ACROSS_USERS: granted=true
+      android.permission.INTERACT_ACROSS_USERS_FULL
+      android.permission.INTERACT_ACROSS_USERS_FULL: granted=true
+== 5. layar HP dimatikan
+layar virtual: id=11
+Status: ok
+  mWakefulness=Awake
+  DisplayDeviceInfo{"Built-in Screen": uniqueId="local:4619827259835644672", 320 x 640, modeId 1, renderFrameRate 60.000004, defaultModeId 1, supportedModes [{id=1, width=320, height=640, fps=60.000004, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[], mMaxLuminance=500.0, mMaxAverageLuminance=500.0, mMinLuminance=0.0}, allmSupported false, gameContentTypeSupported false, density 160, 160.0 x 160.0 dpi, appVsyncOff 1000000, presDeadline 16666666, touch INTERNAL, rotation 0, type INTERNAL, address {port=0, model=0x401cec6a7a2b7b}, deviceProductInfo DeviceProductInfo{name=EMU_display_0, manufacturerPnpId=GGL, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=0}, state OFF, committedState OFF, frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 0.39763778, hdrSdrRatio NaN, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY, FLAG_ROTATES_WITH_CONTENT, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, installOrientation 0, displayShape DisplayShape{ spec=-2047665221 displayWidth=320 displayHeight=640 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+    mState=OFF
+  DisplayDeviceInfo{"scrcpy": uniqueId="virtual:com.android.shell,2000,scrcpy,0", 1280 x 720, modeId 11, renderFrameRate 60.0, defaultModeId 11, supportedModes [{id=11, width=1280, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 160, 160.0 x 160.0 dpi, appVsyncOff 0, presDeadline 16666666, touch VIRTUAL, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, committedState UNKNOWN, owner com.android.shell (uid 2000), frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, hdrSdrRatio NaN, FLAG_ROTATES_WITH_CONTENT, FLAG_PRESENTATION, FLAG_OWN_CONTENT_ONLY, FLAG_DESTROY_CONTENT_ON_REMOVAL, FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, FLAG_OWN_FOCUS, installOrientation 0, displayShape DisplayShape{ spec=-1507169495 displayWidth=1280 displayHeight=720 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+    mBaseDisplayInfo=DisplayInfo{"Built-in Screen", displayId 0, displayGroupId 0, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, real 320 x 640, largest app 320 x 640, smallest app 320 x 640, appVsyncOff 1000000, presDeadline 16666666, mode 160.000004, defaultMode 1, modes [{id=1, width=320, height=640, fps=60.000004, alternativeRefreshRates=[], supportedHdrTypes=[]}], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[], mMaxLuminance=500.0, mMaxAverageLuminance=500.0, mMinLuminance=0.0}, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state OFF, committedState OFF, type INTERNAL, uniqueId "local:4619827259835644672", app 320 x 640, density 160 (160.0 x 160.0) dpi, layerStack 0, colorMode 0, supportedColorModes [0], address {port=0, model=0x401cec6a7a2b7b}, deviceProductInfo DeviceProductInfo{name=EMU_display_0, manufacturerPnpId=GGL, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=0}, removeMode 0, refreshRateOverride 0.0, brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 0.39763778, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default}
+    mOverrideDisplayInfo=DisplayInfo{"Built-in Screen", displayId 0, displayGroupId 0, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, real 320 x 640, largest app 640 x 616, smallest app 320 x 296, appVsyncOff 1000000, presDeadline 16666666, mode 160.000004, defaultMode 1, modes [{id=1, width=320, height=640, fps=60.000004, alternativeRefreshRates=[], supportedHdrTypes=[]}], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[], mMaxLuminance=500.0, mMaxAverageLuminance=500.0, mMinLuminance=0.0}, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state ON, committedState ON, type INTERNAL, uniqueId "local:4619827259835644672", app 320 x 640, density 160 (160.0 x 160.0) dpi, layerStack 0, colorMode 0, supportedColorModes [0], address {port=0, model=0x401cec6a7a2b7b}, deviceProductInfo DeviceProductInfo{name=EMU_display_0, manufacturerPnpId=GGL, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=0}, removeMode 0, refreshRateOverride 60.000004, brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 0.39763778, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default}
+    mBaseDisplayInfo=DisplayInfo{"scrcpy", displayId 11, displayGroupId 1, FLAG_PRESENTATION, FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 720, largest app 1280 x 720, smallest app 1280 x 720, appVsyncOff 0, presDeadline 16666666, mode 1160.0, defaultMode 11, modes [{id=11, width=1280, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], hdrCapabilities null, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state ON, committedState UNKNOWN, type VIRTUAL, uniqueId "virtual:com.android.shell,2000,scrcpy,0", app 1280 x 720, density 160 (160.0 x 160.0) dpi, layerStack 11, colorMode 0, supportedColorModes [0], deviceProductInfo null, owner com.android.shell (uid 2000), removeMode 1, refreshRateOverride 0.0, brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default}
+    mOverrideDisplayInfo=DisplayInfo{"scrcpy", displayId 11, displayGroupId 1, FLAG_PRESENTATION, FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 720, largest app 1280 x 1256, smallest app 720 x 696, appVsyncOff 0, presDeadline 16666666, mode 1160.0, defaultMode 11, modes [{id=11, width=1280, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], hdrCapabilities null, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state ON, committedState UNKNOWN, type VIRTUAL, uniqueId "virtual:com.android.shell,2000,scrcpy,0", app 1280 x 696, density 160 (160.0 x 160.0) dpi, layerStack 11, colorMode 0, supportedColorModes [0], deviceProductInfo null, owner com.android.shell (uid 2000), removeMode 1, refreshRateOverride 60.0, brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default}
+--------- beginning of main
+12-24 03:05:31.902  7816  7816 I TAMU    : biasa layar=11 layarAman=false uid=10190
+12-24 03:05:39.540  7816  7816 I TAMU    : sentuh 300.0,300.0 layar=11
+== 6. ruang terpisah (profil) khusus AutoHub
+Success
+Success: created user id 10
+Success: user started
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1723 ms
+di HP utama: [] di ruang AutoHub: [package:id.uji.tamu]
+Play Store di ruang itu: [package:com.android.vending]
+layar virtual: id=12
+Status: ok
+--------- beginning of main
+12-24 03:05:52.647  9945  9945 I TAMU    : biasa layar=12 layarAman=false uid=1010191
+   id.uji.tamu ada di layar #12
+Users:
+	UserInfo{0:Owner:4c13} running
+	UserInfo{10:AutoHub:1030} running
+    Type: android.os.usertype.profile.MANAGED
+    Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+    State: RUNNING_UNLOCKED
+Package com.android.vending installed for user: 10
+Package com.google.android.gms installed for user: 10
+Package com.android.chrome installed for user: 10
+Package com.android.vending new state: enabled
+data ruang AutoHub:     User 10: ceDataInode=278569 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+    User 10:
+layar virtual: id=13
+Status: ok
+   com.android.vending ada di layar #13
+tombol Sign in: 0 0 0 0 
+   com.google.android.gms tidak ditemukan
+Display #13 (activities from top to bottom):
+    topResumedActivity=ActivityRecord{fafeb0c u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t47}
+Display #0 (activities from top to bottom):
+      topResumedActivity=ActivityRecord{4d82e30 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+Display #6 (activities from top to bottom):
+  ResumedActivity: ActivityRecord{fafeb0c u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t47}
+layar virtual: id=14
+Status: ok
+Activity: com.android.settings/.Settings$ChooseAccountActivity
+Display #14 (activities from top to bottom):
+    topResumedActivity=ActivityRecord{29c431d u0 com.android.settings/.Settings$ChooseAccountActivity t51}
+Display #0 (activities from top to bottom):
+      topResumedActivity=ActivityRecord{4d82e30 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+Display #6 (activities from top to bottom):
+  ResumedActivity: ActivityRecord{29c431d u0 com.android.settings/.Settings$ChooseAccountActivity t51}
+layar virtual: id=15
+Status: ok
+   com.android.chrome ada di layar #15
+== 7. setelah HP dinyalakan ulang
+Users:
+	UserInfo{0:Owner:4c13} running
+	UserInfo{10:AutoHub:1030} running
+masih terpasang di ruang AutoHub: [package:id.uji.tamu]
+== selesai
+total 1796
+drwxr-xr-x 2 runner runner   4096 Dec 24 03:07 .
+drwxr-xr-x 4 runner runner   4096 Dec 24 03:02 ..
+-rw-r--r-- 1 runner runner   4424 Dec 24 03:05 aman.png
+-rw-r--r-- 1 runner runner  52686 Dec 24 03:03 app-chrome.png
+-rw-r--r-- 1 runner runner  54271 Dec 24 03:04 app-maps.png
+-rw-r--r-- 1 runner runner  76124 Dec 24 03:04 app-settings.png
+-rw-r--r-- 1 runner runner  11514 Dec 24 03:04 app-tamu.png
+-rw-r--r-- 1 runner runner  26269 Dec 24 03:03 app-vending.png
+-rw-r--r-- 1 runner runner  47309 Dec 24 03:03 app-youtube.png
+-rw-r--r-- 1 runner runner  11514 Dec 24 03:05 hpmati.png
+-rw-r--r-- 1 runner runner 187242 Dec 24 03:03 layar-hp-saat-app-chrome.png
+-rw-r--r-- 1 runner runner 187573 Dec 24 03:04 layar-hp-saat-app-maps.png
+-rw-r--r-- 1 runner runner 187573 Dec 24 03:04 layar-hp-saat-app-settings.png
+-rw-r--r-- 1 runner runner 187573 Dec 24 03:04 layar-hp-saat-app-tamu.png
+-rw-r--r-- 1 runner runner 187599 Dec 24 03:03 layar-hp-saat-app-vending.png
+-rw-r--r-- 1 runner runner 187633 Dec 24 03:03 layar-hp-saat-app-youtube.png
+-rw-r--r-- 1 runner runner 210497 Dec 24 03:06 layar-hp-saat-login.png
+-rw-r--r-- 1 runner runner  12791 Dec 24 03:08 log.txt
+-rw-r--r-- 1 runner runner  11514 Dec 24 03:05 pindah.png
+-rw-r--r-- 1 runner runner  33469 Dec 24 03:07 profil-akun.png
+-rw-r--r-- 1 runner runner  51623 Dec 24 03:07 profil-chrome.png
+-rw-r--r-- 1 runner runner  26009 Dec 24 03:06 profil-play.png
+-rw-r--r-- 1 runner runner  11496 Dec 24 03:06 profil.png
+-rw-r--r-- 1 runner runner  26093 Dec 24 03:05 tautan.png
