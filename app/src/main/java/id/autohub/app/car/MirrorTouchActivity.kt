@@ -207,6 +207,10 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
         }
     }
 
+    // CarActivity bukan Activity biasa, jadi tidak punya runOnUiThread sendiri
+    private val utama = android.os.Handler(android.os.Looper.getMainLooper())
+    private fun runOnUiThread(kerja: () -> Unit) { utama.post(kerja) }
+
     private fun attachRuang(i: MirrorController.CanvasInfo) {
         ruangQ.execute {
             var r = if (RuangLink.idLayar >= 0) RuangLink.permukaan(i.surface, i.width, i.height, i.dpi) else "GAGAL"
