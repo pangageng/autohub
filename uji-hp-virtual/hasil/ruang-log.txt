@@ -2,10 +2,28 @@
 LULUS  proses shell tersambung
 LULUS  ruang dibuat dan daftar aplikasi tampil
 ruang=10
-GAGAL  Play Store terbuka di layar virtual (12-24 06:09:20.045  4688  4688 I AutoHub : RUANG beranda 18 aplikasi
-12-24 06:09:20.498  4688  5779 I AutoHub : RUANG layar 1080x1805 dpi=420 id=2: OK 2
-12-24 06:09:28.178  4688  4806 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 06:09:37.442  4688  4688 I AutoHub : RUANG beranda 17 aplikasi)
+LULUS  Play Store terbuka di layar virtual
+LULUS  kotak pindah aplikasi menampilkan Play Store
+== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada
+LULUS  ruang yang sama dipakai lagi
+GAGAL  tidak minta membuat ruang lagi (12-24 06:27:36.575  4616  4750 I AutoHub : RUANG daftar={0=Owner} tersimpan=-1 dipakai=null
+12-24 06:27:46.507  4616  4750 I AutoHub : RUANG daftar={0=Owner} tersimpan=-1 dipakai=null
+12-24 06:27:47.922  4616  4750 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=-1 dipakai=10
+12-24 06:28:37.562  7630  7736 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 06:28:47.950  7886  7946 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 06:28:58.953  8270  8366 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10)
+== apakah ruang kedua bisa dibuat
+max-users: Maximum supported users: 4
+profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
+Failed to set property 'fw.sys.max_profiles' to '5'.
+See dmesg for error reason.
+setelah setprop:  Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
+profil klon: Success: created user id 11 
+Success: user started
+klon com.google.android.gsf: Package com.google.android.gsf installed for user: 11
+klon com.google.android.gms: Package com.google.android.gms installed for user: 11
+klon com.android.vending: Package com.android.vending installed for user: 11
+klon buka: Starting: Intent { cmp=com.android.vending/.AssetBrowserActivity } 
 == APK dari luar Play Store
 belum ada di HP utama: Success 
 HP utama versi baru: Success 
@@ -15,51 +33,60 @@ ruang versi sama: Success
 == layar mobil 1280x720
 LULUS  menyambung lagi tanpa ADB
 LULUS  Play Store di layar mobil
-tombol masuk: 
-GAGAL  tombol masuk ditemukan (<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="1"><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="id.autohub.app" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scro)
+LULUS  mobil jalan: Play Store ditutup
+LULUS  mobil jalan: ketukan tidak tembus
+LULUS  mobil berhenti: penutup dibuka
+LULUS  ketukan layar mobil sampai ke aplikasi
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='2169539 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
+        0 : name='c13e96f com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=2625660
   RecentQueue: length=10
-    FocusEvent(hasFocus=true), age=61590ms
-    FocusEvent(hasFocus=true), age=10266ms
-    MotionEvent, age=7060ms
-    MotionEvent, age=7060ms
-    FocusEvent(hasFocus=false), age=7032ms
-    MotionEvent, age=3060ms
-    MotionEvent, age=3060ms
-    KeyEvent, age=3060ms
-    KeyEvent, age=3060ms
-    TouchModeEvent(inTouchMode=false), age=3057ms
+    FocusEvent(hasFocus=true), age=18415ms
+    FocusEvent(hasFocus=true), age=8494ms
+    MotionEvent, age=7132ms
+    MotionEvent, age=7132ms
+    FocusEvent(hasFocus=false), age=7097ms
+    MotionEvent, age=3131ms
+    KeyEvent, age=3131ms
+    KeyEvent, age=3131ms
+    MotionEvent, age=3131ms
+    TouchModeEvent(inTouchMode=false), age=3123ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
+== HP jadi joystick untuk game di Ruang Virtual (dua jari sebagai sentuhan, lalu satu tombol gamepad)
+LULUS  joystick: dua jari sampai ke layar game
+LULUS  joystick: tombol gamepad terkirim
 == mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup
 LULUS  Chrome ditolak saat jalan
 LULUS  Maps tampil saat jalan
 Starting: Intent { act=android.intent.action.VIEW dat=https://example.com/... flg=0x10200000 cmp=com.android.chrome/com.google.android.apps.chrome.Main }
 LULUS  Chrome di atas Maps ditutup
 == layar HP mati 60 detik, layar virtual harus tetap hidup
-AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 676, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=676, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities nul
-AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 676, largest app 1280 x 676, smallest app 1280 x 676, appVsyncOff 0, presDeadline 16666666, mode 460.0, defaultMode 4, modes [{id=4, 
+AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 674, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=674, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities nul
+AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 674, largest app 1280 x 674, smallest app 1280 x 674, appVsyncOff 0, presDeadline 16666666, mode 460.0, defaultMode 4, modes [{id=4, 
 LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
-12-24 06:12:35.683 12404 12404 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 06:12:35.683 12404 12404 I AutoHub : RUANG penutup=true
-12-24 06:12:39.000 15953 15953 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-24 06:12:39.064 15980 15980 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
-12-24 06:12:39.414 12404 12404 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 06:12:40.482 12404 12404 I AutoHubDiag: RUANG uji jalan tidak
-12-24 06:12:40.482 12404 12404 I AutoHub : RUANG penutup=false
-12-24 06:12:44.510 12404 12404 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 06:13:48.715 12404 12404 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 06:13:49.748 12404 12404 I AutoHubDiag: RUANG uji beranda 
-12-24 06:13:52.771 12404 12404 I AutoHubDiag: RUANG uji foto beranda
-12-24 06:13:53.801 12404 12404 I AutoHubDiag: RUANG uji panel ruang
-12-24 06:13:54.005 12404 12404 I AutoHub : RUANG beranda 16 aplikasi
-12-24 06:13:54.006 12404 16947 I AutoHub : RUANG layar 1280x676 dpi=160 id=4: OK 
-12-24 06:13:59.826 12404 12404 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 06:31:27.366 11598 11598 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 06:31:27.366 11598 11598 I AutoHub : RUANG penutup=true
+12-24 06:31:31.204 11598 11598 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 06:31:32.347 11598 11598 I AutoHubDiag: RUANG uji jalan tidak
+12-24 06:31:32.348 11598 11598 I AutoHub : RUANG penutup=false
+12-24 06:31:36.386 11598 11598 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 06:32:40.737 11598 11598 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 06:32:41.784 11598 11598 I AutoHubDiag: RUANG uji beranda 
+12-24 06:32:44.823 11598 11598 I AutoHubDiag: RUANG uji foto beranda
+12-24 06:32:45.913 11598 11598 I AutoHubDiag: RUANG uji panel ruang
+12-24 06:32:46.020 11598 14372 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 06:32:46.137 11598 11598 I AutoHub : RUANG beranda 16 aplikasi
+12-24 06:32:51.952 11598 11598 I AutoHubDiag: RUANG uji foto daftar-lagi
+tersambung
+aplikasi ditutup, menunggu dibuka lagi
+tersambung
+aplikasi ditutup, menunggu dibuka lagi
+tersambung
+aplikasi ditutup, menunggu dibuka lagi
 tersambung
 aplikasi ditutup, menunggu dibuka lagi
 tersambung
