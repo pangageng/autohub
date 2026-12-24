@@ -93,6 +93,7 @@ class RuangPanel(
     private var menungguIzin = false
     private var putusPada = listOf<Long>()
     private var tokoTutup = -60_000L
+    private var izinTampil = false
     private var diulang = false       // peluncuran ini sudah percobaan kedua
 
     init {
@@ -441,10 +442,25 @@ class RuangPanel(
             text = t; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(20), 0)
             setOnClickListener { menu.visibility = GONE; aksi() }
         }, LayoutParams(-1, dp(52)))
+        val paket = paketDibuka
+        val a = aplikasi.firstOrNull { it.componentName.packageName == paket }
+        if (a != null && (terbuka || dariAplikasi)) baris("🔐   Izin ${a.label} (di layar HP)") { bukaIzin(a.label, paket) }
         baris("⚙️   Setelan") { onSetelan() }
         baris("⌂   Keluar ke AutoHub") { onExit() }
         menu.addView(isi, FrameLayout.LayoutParams(dp(250), -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         menu.visibility = VISIBLE
+    }
+
+    /** Sebagian HP menolak ketukan yang diteruskan di kotak izin. Perlindungan itu dibiarkan; izinnya diatur langsung di HP. */
+    private fun bukaIzin(nama: CharSequence, paket: String) {
+        if (inCar && mengemudi()) { pesan("Atur izin saat mobil berhenti"); return }
+        val u = ruang
+        jalankan(lama) {
+            val r = Ruang.bukaIzinDiHp(u, paket)
+            Log.i("AutoHub", "RUANG izin $paket: $r")
+            val ok = r.startsWith("OK") && !r.contains("Error") && !r.contains("Exception")
+            post { pesan(if (ok) "Buka kunci layar HP, lalu atur izin $nama di sana" else "Halaman izin $nama tidak bisa dibuka di HP") }
+        }
     }
 
     // ---------------- pemeriksaan berkala ----------------
@@ -495,6 +511,9 @@ class RuangPanel(
                 kosong = if (daftar != null && daftar.isEmpty() && !sedangMeluncur) kosong + 1 else 0
                 if (kosong == 1) kosongSejak = SystemClock.uptimeMillis()
                 if (!daftar.isNullOrEmpty()) pernahTampil = true
+                val kotakIzin = daftar?.firstOrNull() in KOTAK_IZIN
+                if (kotakIzin && !izinTampil) pesan("Kalau tombol izin tidak bisa ditekan: ketuk ⋮ lalu Izin aplikasi")
+                izinTampil = kotakIzin
                 val lamaBuka = SystemClock.uptimeMillis() - dibukaPada
                 if ((daftar != null && paketDibuka in daftar && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
                 // Kosong setelah Kembali = aplikasinya ditutup. Sudah pernah tampil lalu hilang = ditutup
@@ -599,6 +618,7 @@ class RuangPanel(
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        private val KOTAK_IZIN = setOf("com.lbe.security.miui", "com.android.permissioncontroller", "com.google.android.permissioncontroller")
         private const val TOKO = "com.android.vending"
         private val DOK = listOf(TOKO, "com.android.chrome", "com.google.android.apps.maps")
 

@@ -140,6 +140,10 @@ object Ruang {
         return perintah.joinToString("\n") { "\$ ${it.take(90)}\n" + RuangLink.perintah(it).take(6000) }
     }
 
+    /** Halaman aplikasi di Setelan, di layar HP yang sebenarnya: izin ditekan sendiri oleh pengguna di sana. */
+    fun bukaIzinDiHp(u: Int, paket: String): String =
+        RuangLink.perintah("am start --user $u --display 0 -f 0x10008000 -a android.settings.APPLICATION_DETAILS_SETTINGS -d 'package:$paket'")
+
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 
     fun hapus(c: Context): String {

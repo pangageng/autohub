@@ -115,6 +115,17 @@ if true; then
   case "$UK" in *x*) ;; *) R=tidak;; esac
   cek "ketukan tepat di aplikasi tegak" $R "$UK"
   adb shell input -d "$(layar)" keyevent 4; sleep 2
+# Kotak izin Android: ketukan layar mobil pada tombol izinkan, lalu halaman izin di layar HP
+  for p in CAMERA ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm revoke --user "$U" com.android.camera2 android.permission.$p >/dev/null 2>&1; done
+  adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.media.action.STILL_IMAGE_CAMERA -p com.android.camera2 >> "$L" 2>&1; sleep 7; fotomobil izin
+  tulis "kotak izin: $(atas)"; adb shell uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1
+  B=$(adb shell cat /sdcard/w.xml | tr -d '\r' | tr '>' '\n' | grep -E 'permission_allow(_foreground_only)?_button"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1); tulis "tombol izinkan: $B"
+  I0=$(adb shell dumpsys package com.android.camera2 | grep -cE "(LOCATION|CAMERA): granted=true"); T2=$(echo "$B" | tr -c '0-9' ' ' | awk '{printf "%d,%d",($1+$3)/2,($2+$4)/2}')
+  aksi ketuk "$T2" 4; I1=$(adb shell dumpsys package com.android.camera2 | grep -cE "(LOCATION|CAMERA): granted=true"); [ "$I1" -gt "$I0" ] && R=ya || R=tidak
+  cek "kotak izin menerima ketukan layar mobil" $R "$I0 $I1 $T2 $(atas)"; fotomobil izin-sesudah
+  tulis "halaman izin di HP: $(adb shell am start --user "$U" --display 0 -f 0x10008000 -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:com.android.camera2 2>&1 | tr '\n' ' ')"; sleep 4; foto izin-hp
+  R=$(adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'); cek "halaman izin terbuka di layar HP" "$(echo "$R" | grep -q settings && echo ya || echo tidak)" "$R"
+  adb shell input keyevent 4; adb shell am force-stop --user "$U" com.android.camera2; sleep 2
 # Beban menampilkan ruang: layar Setelan digulir 10 detik
   cpu() { adb shell "cat /proc/\$(pidof -s $1)/stat" | awk '{print $14+$15}'; }
   S=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1)
