@@ -45,7 +45,10 @@ sleep 3; foto hp-daftar
 tap "Play Store"; tunggu "RUANG terlihat .*vending" 20; cek "Play Store terbuka di layar virtual" "$(ada 'RUANG terlihat .*com.android.vending')" "$(log | tail -4)"
 sleep 12; foto hp-playstore
 nav() { adb shell input tap "$1" $((1920-60)); sleep "${2:-3}"; }
-nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending'); cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -3)"; [ $R = ya ] || sistem vending
+nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending')
+if [ $R = tidak ] && adb logcat -d | grep -q "stop com.android.vending due to"; then tulis "Play Store sedang diperbarui sistem, diulang"
+  sleep 20; nav 540; tap "Play Store"; sleep 15; foto hp-playstore; nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending'); fi
+cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -3)"; [ $R = ya ] || sistem vending
 nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
 U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
 tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
@@ -100,7 +103,8 @@ if true; then
     tulis "Play Store sedang diperbarui sistem, diulang"; sleep 20; done
   cek "ketukan layar mobil sampai ke aplikasi" $R "$(atas)"; [ $R = ya ] || sistem "vending|minutemaid|gms.*auth"
   tulis "== Play Store ditutup sistem (pembaruan sendiri): dibuka lagi"
-  aksi panel ruang 3; aksi buka com.android.vending 8; adb shell am force-stop --user "$U" com.android.vending; tunggu "RUANG Play Store tertutup sendiri" 8; sleep 6
+  aksi panel ruang 3; aksi buka com.android.vending 8; adb shell pm disable-user --user "$U" com.android.vending >/dev/null
+  sleep 7; adb shell pm enable --user "$U" com.android.vending >/dev/null; sleep 12 # tidak bisa dibuka 7 detik, seperti saat diperbarui
   case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store dibuka lagi sendiri" "$([ "$(ada 'Play Store tertutup sendiri')" = ya ] && echo $R || echo tidak)" "$(log | tail -5)"
 fi
 tulis "== dua jari dan tombol gamepad"

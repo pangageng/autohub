@@ -11,7 +11,7 @@ object Ruang {
     const val NETFLIX = "com.netflix.mediaclient"
 
     /** Disembunyikan dari pengguna sampai lolos uji berulang (pilihan pengguna 24 Des: rilis sentuhan dulu). Uji otomatis tetap jalan. */
-    const val TERSEDIA = false
+    const val TERSEDIA = true
     val didukung = Build.VERSION.SDK_INT >= 31
     private fun prefs(c: Context) = c.getSharedPreferences("ruang", Context.MODE_PRIVATE)
     /** Ikonnya hanya tampil bila dinyalakan di Setelan. */
