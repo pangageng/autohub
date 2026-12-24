@@ -147,6 +147,8 @@ object RuangLink {
         r.removePrefix("OK ").split('\n').filter { it.isNotBlank() }.map { it.split('|').let { b -> Tugas(b[0] == "1", b[1], b[2].toInt()) } }
     }
     fun tutupTugas(id: Int) = panggil(RuangServer.TUTUP_TUGAS) { it.writeInt(id) }
+    /** Catatan per detik: apakah aplikasi yang terlihat benar-benar bekerja atau dibekukan HP. */
+    fun denyut() = panggil(RuangServer.DENYUT)
     fun lanjutkan(u: Int) = panggil(RuangServer.LANJUTKAN) { it.writeInt(u) }
     fun keyboard(boleh: Boolean) = panggil(RuangServer.KEYBOARD) { it.writeInt(if (boleh) 1 else 0) }
 }

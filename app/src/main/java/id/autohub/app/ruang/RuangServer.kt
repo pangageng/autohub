@@ -9,6 +9,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ApplicationInfo
+import android.graphics.Matrix
+import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.hardware.input.InputManager
@@ -52,6 +54,7 @@ object RuangServer {
     const val KUNCI = 9
     const val TUTUP_TUGAS = 10
     const val LANJUTKAN = 11
+    const val DENYUT = 12
 
     private lateinit var context: Context
     private lateinit var authority: String
@@ -59,6 +62,8 @@ object RuangServer {
     private val sumberApk = System.getenv("CLASSPATH") ?: ""
     @Volatile private var display: VirtualDisplay? = null
     @Volatile private var terpasang = false
+    @Volatile private var lebarGambar = 0
+    @Volatile private var tinggiGambar = 0
     private var appUid = -1
 
     @JvmStatic
@@ -78,8 +83,12 @@ object RuangServer {
         }
     }
 
+    /** Harus disimpan: bila dibuang pembersih memori, kabar AutoHub ditutup tidak pernah datang dan sambungan tidak pulih. */
+    @Volatile private var aplikasi: IBinder? = null
+
     private fun sambung() {
         val app = connect() ?: run { println("ditolak AutoHub (versi lama atau sudah ada yang jalan)"); exitProcess(0) }
+        aplikasi = app
         app.linkToDeath({ Thread(::tungguAplikasi).start() }, 0)
         println("tersambung")
     }
@@ -143,18 +152,22 @@ object RuangServer {
         PERMUKAAN -> {
             val surface = if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null
             val d = display ?: throw IllegalStateException(TANPA_LAYAR)
-            if (surface != null) d.resize(data.readInt(), data.readInt(), data.readInt())
+            if (surface != null) {
+                lebarGambar = data.readInt(); tinggiGambar = data.readInt()
+                d.resize(lebarGambar, tinggiGambar, data.readInt())
+            }
             d.surface = surface
             terpasang = surface != null
             ""
         }
-        SENTUH -> kirim(MotionEvent.CREATOR.createFromParcel(data) as InputEvent).toString()
+        SENTUH -> { sentuhPada = SystemClock.uptimeMillis(); kirim(sesuaikan(MotionEvent.CREATOR.createFromParcel(data))).toString() }
         KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
         TOMBOL -> tombol(data.readInt()).toString()
         PERINTAH -> perintah(data.readString()!!)
         TUTUP -> { lepas(); "" }
         TUGAS -> tugas()
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
+        DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
         LANJUTKAN -> lanjutkan(data.readInt())
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
         else -> throw IllegalArgumentException("kode $code")
@@ -178,11 +191,44 @@ object RuangServer {
         val id = display?.display?.displayId ?: return ""
         val atm = atm()
         val daftar = atm.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.java).invoke(atm, id) as List<*>
-        return daftar.filterNotNull().joinToString("\n") { t ->
+        val hasil = daftar.filterNotNull().joinToString("\n") { t ->
             val terlihat = try { t.javaClass.getField("visible").getBoolean(t) } catch (_: Throwable) { true }
             val paket = (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?"
             "${if (terlihat) 1 else 0}|$paket|${t.javaClass.getField("taskId").getInt(t)}"
         }
+        try { catatDenyut(hasil.lineSequence().firstOrNull { it.startsWith("1|") }?.split('|')?.get(1)) } catch (_: Throwable) {}
+        return hasil
+    }
+
+    private val denyut = ArrayDeque<String>()
+    @Volatile private var sentuhPada = 0L
+    private var denyutPaket = ""
+    private var denyutProses = listOf<File>()
+    private var denyutCari = 0L
+    private var denyutKerja = 0L
+
+    /** Untuk laporan diagnosa: waktu kerja prosesor aplikasi yang terlihat, dan apakah HP sedang membekukannya. */
+    private fun catatDenyut(paket: String?) = synchronized(denyut) {
+        if (paket == null || paket == "?") return@synchronized
+        val kini = SystemClock.uptimeMillis()
+        if (paket != denyutPaket || kini - denyutCari > 10_000) {
+            denyutProses = File("/proc").listFiles { f -> f.name[0].isDigit() }.orEmpty()
+                .filter { try { File(it, "cmdline").readText().startsWith(paket) } catch (_: Throwable) { false } }
+            if (paket != denyutPaket) denyutKerja = 0
+            denyutPaket = paket; denyutCari = kini
+        }
+        var beku = 0
+        val kerja = denyutProses.sumOf { p ->
+            try {
+                val stat = File(p, "stat").readText().substringAfterLast(") ").split(' ')
+                val cg = "/sys/fs/cgroup" + File(p, "cgroup").readLines().first { it.startsWith("0::") }.substring(3)
+                if (listOf(cg, cg.substringBeforeLast('/')).any { d -> try { File(d, "cgroup.events").readText().contains("frozen 1") } catch (_: Throwable) { false } }) beku++
+                stat[11].toLong() + stat[12].toLong()
+            } catch (_: Throwable) { 0L }
+        }
+        denyut += "${java.time.LocalTime.now().withNano(0)} $paket proses=${denyutProses.size} beku=$beku cpu=${if (denyutKerja == 0L) "?" else (kerja - denyutKerja)} sentuhan=${(kini - sentuhPada) / 1000} dtk lalu"
+        denyutKerja = kerja
+        while (denyut.size > 90) denyut.removeFirst()
     }
 
     /** Keyboard muncul di layar virtual (bukan di layar HP), atau tidak sama sekali. */
@@ -203,10 +249,37 @@ object RuangServer {
         val dm = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
         val d = dm.createVirtualDisplay("AutoHubRuang", w, h, dpi, surface, flags) ?: throw IllegalStateException("layar ditolak sistem")
         display = d
+        lebarGambar = w; tinggiGambar = h
         terpasang = true
         val id = d.display.displayId
         try { keyboard(id, true) } catch (t: Throwable) { println("keyboard: $t") }
         return id
+    }
+
+    /** Dari titik di gambar yang terlihat ke titik di layar virtual; null bila keduanya sama. */
+    private var kePutaran: Matrix? = null
+
+    /**
+     * Aplikasi tegak di layar mendatar (atau sebaliknya) membuat Android memutar layar virtual, lalu gambarnya dikecilkan
+     * dan ditaruh di tengah. Sentuhan harus dihitung balik dengan cara yang sama. Dihitung sekali per sentuhan.
+     */
+    private fun sesuaikan(e: MotionEvent): MotionEvent {
+        if (!e.isFromSource(InputDevice.SOURCE_CLASS_POINTER)) return e
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            val ukuran = Point()
+            display?.display?.getRealSize(ukuran)
+            val lebar = lebarGambar.toFloat(); val tinggi = tinggiGambar.toFloat()
+            kePutaran = if (ukuran.x <= 0 || ukuran.y <= 0 || (ukuran.x == lebarGambar && ukuran.y == tinggiGambar)) null
+            else {
+                val skala = minOf(lebar / ukuran.x, tinggi / ukuran.y)
+                Matrix().apply {
+                    setTranslate(-(lebar - ukuran.x * skala) / 2, -(tinggi - ukuran.y * skala) / 2)
+                    postScale(1 / skala, 1 / skala)
+                }
+            }
+        }
+        kePutaran?.let { e.transform(it) }
+        return e
     }
 
     private fun kirim(e: InputEvent): Boolean {

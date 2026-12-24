@@ -53,6 +53,7 @@ nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
 U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
 tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
 adb shell "run-as com.android.shell true" >/dev/null 2>&1; adb shell settings --user "$U" put secure autohub_uji tetap
+adb shell "kill -10 \$(ps -A -o PID,ARGS | grep [R]uangServer | awk '{print \$1}')"; sleep 2 # SIGUSR1 = bersihkan memori, seperti setelah lama dipakai
 for k in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $D --es mode ruang >/dev/null; sleep 9; done; foto hp-masuk-lagi
 [ "$(adb shell pm list users | grep RuangAutoHub | cut -d' ' -f1)" = "$(echo "$U0" | cut -d' ' -f1)" ] && [ "$(adb shell pm list users | grep -c RuangAutoHub)" = 1 ] && [ "$(adb shell settings --user "$U" get secure autohub_uji | tr -d '\r')" = tetap ] && R=ya || R=tidak
 cek "ruang yang sama dipakai lagi" $R "$(adb shell pm list users)"; cek "tidak minta membuat ruang lagi" "$([ "$(ada 'tersimpan=[0-9]+ dipakai=null')" = tidak ] && [ "$(log | grep -cE 'tersimpan=[0-9]+ dipakai=[0-9]+')" -ge 3 ] && echo ya || echo tidak)" "$(log | grep dipakai)"
@@ -106,13 +107,43 @@ if true; then
   adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
   B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
-  # Beban menampilkan ruang: layar Setelan digulir 10 detik
+  # Aplikasi tegak di layar mendatar: gambarnya dikecilkan ke tengah, ketukan harus tetap tepat (terjadi di mobil)
+  adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiTegakActivity >> "$L" 2>&1; sleep 5; fotomobil tegak
+  UK=$(log | grep -oE "RUANG TEGAK [0-9]+x[0-9]+" | tail -1); tulis "$UK $(adb shell wm size -d "$(layar)" | tr '\n' ' ')"
+  R=ya; for t in 640,337 520,150 740,600; do aksi ketuk "$t" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1)
+    HARUS=$(echo "$t" "${UK#RUANG TEGAK }" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",(t[1]-(1280-u[1]*s)/2)/s,(t[2]-(674-u[2]*s)/2)/s}')
+    tulis "ketuk $t seharusnya $HARUS dapat $DAPAT"; echo "$HARUS ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=16 && ($2-$4)^2<=16)}' || R=tidak; done
+  case "$UK" in *x*) ;; *) R=tidak;; esac
+  cek "ketukan tepat di aplikasi tegak" $R "$UK"
+  N0=$(log | grep -c "RUANG TITIK"); aksi gesermobil "-150,-100,740,600" 3; N1=$(log | grep -c "RUANG TITIK"); G=$(log | grep -oE "RUANG GESER .*" | tail -1); M=$(log | grep -oE "RUANG TITIK .*" | tail -1)
+  W=$(echo "${UK#RUANG TEGAK }" | awk '{split($1,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",150/s,100/s}'); tulis "geser: $((N1-N0)) sentuhan, mulai $M, $G, seharusnya $W"
+  echo "$W ${G#RUANG GESER }" | awk '{exit !(NF==4 && ($1-$3)^2<=36 && ($2-$4)^2<=36)}' && [ $((N1-N0)) = 2 ] && R=ya || R=tidak; cek "geseran tersendat tetap satu geseran utuh" $R "$G / $W"
+  aksi gulir "4,3" 2; N2=$(log | grep -c "RUANG TITIK"); [ "$N2" = "$N1" ] && R=ya || R=tidak; cek "jari sedikit goyang tidak jadi ketukan lain" $R "$N1 $N2"
+  adb shell input -d "$(layar)" keyevent 4; sleep 2
+# Kotak izin Android: ketukan layar mobil pada tombol izinkan, lalu halaman izin di layar HP
+  for p in CAMERA ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm revoke --user "$U" com.android.camera2 android.permission.$p >/dev/null 2>&1; done
+  adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.media.action.STILL_IMAGE_CAMERA -p com.android.camera2 >> "$L" 2>&1; sleep 7; fotomobil izin
+  tulis "kotak izin: $(atas)"; adb shell uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1
+  B=$(adb shell cat /sdcard/w.xml | tr -d '\r' | tr '>' '\n' | grep -E 'permission_allow(_foreground_only)?_button"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1); tulis "tombol izinkan: $B"
+  I0=$(adb shell dumpsys package com.android.camera2 | grep -cE "(LOCATION|CAMERA): granted=true"); T2=$(echo "$B" | tr -c '0-9' ' ' | awk '{printf "%d,%d",($1+$3)/2,($2+$4)/2}')
+  aksi ketuk "$T2" 4; I1=$(adb shell dumpsys package com.android.camera2 | grep -cE "(LOCATION|CAMERA): granted=true"); [ "$I1" -gt "$I0" ] && R=ya || R=tidak
+  cek "kotak izin menerima ketukan layar mobil" $R "$I0 $I1 $T2 $(atas)"; fotomobil izin-sesudah
+  tulis "halaman izin di HP: $(adb shell am start --user "$U" --display 0 -f 0x10008000 -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:com.android.camera2 2>&1 | tr '\n' ' ')"; sleep 4; foto izin-hp
+  R=$(adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'); cek "halaman izin terbuka di layar HP" "$(echo "$R" | grep -q settings && echo ya || echo tidak)" "$R"
+  adb shell input keyevent 4; adb shell am force-stop --user "$U" com.android.camera2; sleep 2
+# Beban menampilkan ruang: layar Setelan digulir 10 detik
   cpu() { adb shell "cat /proc/\$(pidof -s $1)/stat" | awk '{print $14+$15}'; }
   S=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1)
   adb shell dumpsys gfxinfo $P reset >/dev/null; C1=$(cpu $P); F1=$(cpu surfaceflinger); R1=$(adb shell cat /proc/$S/stat | awk '{print $14+$15}')
   adb shell "for i in 1 2 3 4 5; do input -d $(layar) swipe 300 600 300 100 900; input -d $(layar) swipe 300 100 300 600 900; done"
   tulis "beban 10 detik (1/100 detik CPU): AutoHub=$(( $(cpu $P)-C1 )) surfaceflinger=$(( $(cpu surfaceflinger)-F1 )) shell=$(( $(adb shell cat /proc/$S/stat | awk '{print $14+$15}')-R1 )) $(adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky frames:' | tr '\n' ' ')"
-  aksi laporan "" 10; adb shell cat /sdcard/Android/data/$P/files/ruang-laporan.txt | head -90 | cut -c1-200 >> "$L"
+  tulis "== video AutoHub yang masih main tidak boleh merebut suara dari Ruang Virtual"
+  aksi video "" 9; aksi keadaanvideo "" 2; cek "video AutoHub sedang main" "$(ada 'uji video AutoHub: "main"')" "$(log | grep 'media:\|uji video' | tail -4)"
+  aksi musiklain "" 10; cek "video AutoHub tidak merebut suara musik lain" "$([ "$(ada 'musik lain mulai 1')" = ya ] && [ "$(ada 'musik lain kehilangan suara')" = tidak ] && echo ya || echo tidak)" "$(log | grep 'media:\|musik lain' | tail -8)"
+  aksi video "" 9; aksi panel ruang 6; sleep 4; aksi keadaanvideo "" 2; A=$(log | grep -oE 'uji video AutoHub: .*' | tail -1)
+  FK=$(adb shell dumpsys audio | grep -A 6 "Audio Focus stack" | grep -c "$P"); case "$A" in *jeda*) [ "$FK" = 0 ] && R=ya || R=tidak;; *) R=tidak;; esac; cek "video AutoHub diam di Ruang Virtual" $R "$A fokus=$FK"
+  aksi buka com.android.settings 8
+  aksi laporan "" 12; adb shell cat /sdcard/Android/data/$P/files/ruang-laporan.txt | head -150 | cut -c1-200 >> "$L"
   adb shell am force-stop com.android.settings
   tulis "== Play Store ditutup sistem (pembaruan sendiri): dibuka lagi"
   aksi panel ruang 3; aksi buka com.android.vending 8; adb shell pm disable-user --user "$U" com.android.vending >/dev/null
@@ -132,6 +163,7 @@ aksi panel ruang 6; aksi jalan ya 2; aksi buka com.android.chrome 3; case "$(ata
 aksi buka com.google.android.apps.maps 12; fotomobil maps-jalan; cek "Maps tampil saat jalan" "$(ada 'terlihat \[com.google.android.apps.maps\] aman=true')" "$(log | tail -4)"
 case "$(atas)" in *apps.maps*) ;; *) tulis "Maps sudah tidak terbuka: $(atas)"; log | tail -6 | tee -a "$L"; sistem apps.maps 30
   adb logcat -d -b crash | tail -30 | cut -c1-200 | tee -a "$L"; for k in 1 2 3; do tulis "Maps dibuka sekali lagi"; sleep 10; aksi buka com.google.android.apps.maps 15; case "$(atas)" in *apps.maps*) break;; esac; done; fotomobil maps-jalan;; esac
+aksi gesermobil "250,150,1100,560" 4; fotomobil maps-digeser
 # Penutup sebelum Chrome muncul: bila sudah menutup, tidak ada catatan baru, dan ia harus tetap menutup
 TUTUP0=$(log | grep -oE "RUANG penutup=(true|false)" | tail -1); tulis "sebelum Chrome: $TUTUP0"; LAYAR=$(layar); adb logcat -c
 adb shell am start --user "$U" --display "$LAYAR" -f 0x10200000 -a android.intent.action.VIEW -d https://example.com -n com.android.chrome/com.google.android.apps.chrome.Main >> "$L" 2>&1

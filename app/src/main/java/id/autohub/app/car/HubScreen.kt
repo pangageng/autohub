@@ -231,7 +231,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         if (message != null) say(message)
     }
 
-    override fun onFling(velocityX: Float, velocityY: Float) {}
+    override fun onFling(velocityX: Float, velocityY: Float) { if (!mirroring || MirrorController.paused) touch.fling() }
 
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {}
 
