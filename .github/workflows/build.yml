@@ -132,7 +132,7 @@ jobs:
             for i in $(seq 1 16); do sleep 5; adb logcat -d | grep -q "SEEK selesai" && break; done; true
             for k in seek_awal seek_geser seek_gulir; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
             for i in $(seq 1 6); do sleep 5; adb logcat -d | grep -q "SUARA-REBUT direbut" && break; done; true
-            adb logcat -d | grep -E "maju/mundur|SEEK|SUARA-REBUT|media: |fokus suara" > diag/seek-log.txt || true
+            adb logcat -d | grep -E "maju/mundur|SEEK|SUARA-REBUT|MIRROR-SUARA|media: |fokus suara" > diag/seek-log.txt || true
             adb logcat -d | grep -E "penutup video|mode berkendara|JALAN-WEB" > diag/jalan-log.txt || true
             # Login harus bertahan: AutoHub dihentikan paksa (seperti ditutup/HP mati), lalu diperbarui di atasnya
             adb shell am force-stop id.autohub.app; sleep 5

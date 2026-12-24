@@ -324,10 +324,13 @@ class DiagnosticActivity : Activity() {
                                 .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
                             .setOnAudioFocusChangeListener { ch -> if (ch < 0) direbut++; Log.i(TAG, "SUARA-REBUT perubahan $ch") }.build()
+                        // Mirroring juga memegang fokus suara (untuk suara game); aplikasi musik harus tetap bisa mengambilnya
+                        id.autohub.app.mirror.MirrorController.mintaSuara(applicationContext)
                         Log.i(TAG, "SUARA-REBUT tiruan musik minta fokus hasil=${am.requestAudioFocus(req)}")
                         main.postDelayed({
                             Log.i(TAG, "SUARA-REBUT direbut=$direbut dalam 12 dtk (harapan 0)")
                             am.abandonAudioFocusRequest(req)
+                            id.autohub.app.mirror.MirrorController.lepasSuara(applicationContext)
                         }, 12_000L)
                     }, 55_000L)
                 } else v.open(url, desktop = desk)

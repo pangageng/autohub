@@ -102,7 +102,7 @@ object MirrorController {
      */
     private var fokus: android.media.AudioFocusRequest? = null
 
-    private fun mintaSuara(c: Context) {
+    internal fun mintaSuara(c: Context) {
         if (fokus != null) return
         val am = c.getSystemService(android.media.AudioManager::class.java) ?: return
         val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
@@ -116,7 +116,7 @@ object MirrorController {
         if (r == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) fokus = req
     }
 
-    private fun lepasSuara(c: Context) {
+    internal fun lepasSuara(c: Context) {
         val req = fokus ?: return
         fokus = null
         try { c.getSystemService(android.media.AudioManager::class.java)?.abandonAudioFocusRequest(req) } catch (_: Throwable) {}
