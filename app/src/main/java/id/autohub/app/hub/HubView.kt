@@ -39,6 +39,9 @@ import id.autohub.app.music.MusicPanel
 import id.autohub.app.music.Resume
 import id.autohub.app.diag.Report
 import id.autohub.app.update.Updater
+import id.autohub.app.ruang.Ruang
+import id.autohub.app.ruang.RuangLink
+import id.autohub.app.ruang.RuangPanel
 import id.autohub.app.linux.LinuxSession
 import androidx.webkit.WebViewFeature
 
@@ -508,7 +511,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome("https://www.google.com") },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
-    ) + webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
+    ) + (if (Ruang.aktif(context)) listOf(HomeApp("ruang", "Ruang Virtual", "📦", 0xFF5B6CFF.toInt(), 0xFF2FA8C9.toInt()) { openRuang() }) else emptyList()) +
+        webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
 
     /**
      * Pintasan situs dan aplikasi HP. Aplikasi yang punya versi web dibuka di dalam AutoHub (tidak melompat ke
@@ -601,7 +605,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun openSettings() {
-        showPanel(SettingsPanel(context, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onReport = {
+        showPanel(SettingsPanel(context, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onHapusRuang = { hapusRuang() }, onReport = {
             notice("Membuat laporan…")
             Thread {
                 val r = try { "Laporan tersimpan: Download/" + Report.save(context) } catch (t: Throwable) { "Gagal: ${t.message}" }
@@ -631,6 +635,27 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         MediaQueries.load(context, setOf(Entry.Kind.IMAGE)) { panel.show(it, "Belum ada foto") }
     }
 
+    // ---------------- Ruang Virtual ----------------
+    /** Play Store dan aplikasi yang tersimpan di ruang terpisah, terbuka di dalam layar AutoHub. */
+    private fun openRuang() = showPanel(RuangPanel(context, inCar, mengemudi = { driving }, onExit = { showHome() },
+        onNetflix = { openNetflix() }, pesan = { notice(it) }))
+
+    /** Uji: buka aplikasi di Ruang Virtual seolah ikonnya diketuk. */
+    fun testRuang(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.bukaPaket(pkg) }
+
+    private fun hapusRuang() = confirmNotice("Semua aplikasi, login, dan data di Ruang Virtual akan terhapus") {
+        notice("Menghapus Ruang Virtual…")
+        Thread {
+            val r = try { RuangLink.pastikanJalan(context.applicationContext, nyalakan = true); Ruang.hapus() } catch (t: Throwable) { "GAGAL ${t.message}" }
+            val ok = r.startsWith("OK") && !r.contains("Error")
+            post {
+                if (ok) Ruang.setAktif(context, false)
+                (panels.lastOrNull() as? SettingsPanel)?.refresh()
+                notice(if (ok) "Ruang Virtual sudah dihapus" else "Belum terhapus: ${r.removePrefix("GAGAL ")}")
+            }
+        }.start()
+    }
+
     // ---------------- File, Galeri, Media ----------------
 
     private fun showPanel(v: View) {
@@ -644,7 +669,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         panels.lastOrNull()?.visibility = GONE
         panels += v
         content.addView(v, LayoutParams(-1, -1))
-        if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
+        if (v is RuangPanel) setChromeMode(true) else if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
     }
 
     // ---------------- cari dari layar utama ----------------
@@ -716,11 +741,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is MusicPanel) top.release()
         if (top is PdfPanel) top.release()
         if (top is GamepadPanel) top.release()
+        if (top is RuangPanel) top.release()
         if (top is SearchPanel) { top.release(); keyboard.visibility = GONE; if (searchPanel === top) searchPanel = null }
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
-        if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel) } else showHome()
+        if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel || prev is RuangPanel) } else showHome()
         return true
     }
 
@@ -730,6 +756,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             if (top is PlayerPanel) top.release()
             if (top is ViewerPanel) top.release()
             if (top is MusicPanel) top.release()
+            if (top is RuangPanel) top.release()
         if (top is PdfPanel) top.release()
             if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
             content.removeView(top)
@@ -830,6 +857,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "settings" -> openSettings()
         "search" -> openSearch()
         "gamepad" -> openGamepad()
+        "ruang" -> openRuang()
         else -> {}
     }
 
@@ -1116,6 +1144,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if ((panels.lastOrNull() as? MusicPanel)?.back() == true) return true
         if ((panels.lastOrNull() as? SettingsPanel)?.back() == true) return true
         if ((panels.lastOrNull() as? FilesPanel)?.back() == true) return true
+        if ((panels.lastOrNull() as? RuangPanel)?.back() == true) return true
         (panels.lastOrNull() as? ChromePanel)?.let { cp -> if (cp.full) { cp.setFull(false); return true }; if (cp.pageBack()) return true }
         if (panels.isNotEmpty()) return popPanel()
         gecko?.let { g ->
@@ -1370,6 +1399,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun updateCovers() {
         val top = panels.lastOrNull()
         (top as? ChromePanel)?.setCovered(driving)
+        (top as? RuangPanel)?.perbaruiPenutup()
         val webShown = top == null && web?.visibility == VISIBLE
         if (!driving || !webShown) unmaskWeb()
         val needWebCover = driving && when {

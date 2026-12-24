@@ -153,13 +153,13 @@ object Updater {
         adb.shell("nohup sh /data/local/tmp/autohub_update.sh > /dev/null 2>&1 &")
     }
 
-    private fun enableWirelessDebugging(c: Context): Boolean = try {
+    fun enableWirelessDebugging(c: Context): Boolean = try {
         Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 0)
         Thread.sleep(1500)
         Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1); true
     } catch (_: Throwable) { false }
 
-    private fun onWifi(c: Context): Boolean = try {
+    fun onWifi(c: Context): Boolean = try {
         val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
         cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true }
     } catch (_: Throwable) { true }

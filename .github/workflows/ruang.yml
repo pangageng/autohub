@@ -2,7 +2,7 @@ name: Ruang Virtual (uji)
 on:
   push:
     branches: [claude/project-thread-mlio7g]
-    paths: ['ruang/**', '.github/workflows/ruang.yml', 'uji-hp-virtual/ruang.sh']
+    paths: ['app/**', '.github/workflows/ruang.yml', '.github/diag/ruang.sh']
 permissions:
   contents: write
 jobs:
@@ -21,9 +21,9 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :ruang:assembleRelease 2>&1 | tee rakit.txt | grep -E "^e:|^w: .*ruang|BUILD|went wrong" || true
+          ./gradlew --no-daemon :app:assembleRelease 2>&1 | tee rakit.txt | grep -E "^e:|BUILD|went wrong" || true
           mkdir -p uji-hp-virtual/hasil; grep -E "^e:|BUILD|went wrong|^>|Could not" rakit.txt | head -40 > uji-hp-virtual/hasil/rakit.txt
-          cp ruang/build/outputs/apk/release/ruang-release.apk "RuangVirtual-uji-${{ github.run_number }}.apk"
+          rm -f uji-hp-virtual/hasil/*.png; cp app/build/outputs/apk/release/*x86_64*.apk autohub.apk
       - name: Aktifkan KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -39,11 +39,9 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash uji-hp-virtual/ruang.sh
-      - name: Terbitkan APK uji
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "ruang-uji-${{ github.run_number }}" RuangVirtual-uji-*.apk --prerelease --target "${{ github.sha }}" --title "Ruang Virtual uji ${{ github.run_number }}" --notes "Aplikasi uji terpisah, bukan AutoHub."
+          script: |
+            adb install -r -g autohub.apk
+            H=uji-hp-virtual/hasil bash .github/diag/ruang.sh
       - name: Simpan hasil ke cabang
         if: always()
         run: |

@@ -1,0 +1,124 @@
+package id.autohub.app.ruang
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Binder
+import android.os.Bundle
+import android.os.IBinder
+import android.os.Parcel
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Surface
+import android.util.Log
+import id.autohub.app.adb.AdbManager
+import id.autohub.app.adb.PairingStore
+import id.autohub.app.update.Updater
+
+/** Sambungan dari aplikasi ke RuangServer. Setiap jawaban diawali "OK " atau "GAGAL ". */
+object RuangLink {
+    @Volatile var server: IBinder? = null
+        private set
+    /** Layar virtual yang sedang hidup, -1 bila belum ada. Tetap hidup walau panelnya ditutup. */
+    @Volatile var idLayar = -1
+    private val token = Binder()
+
+    @Synchronized
+    fun terima(b: IBinder): IBinder? {
+        if (server?.isBinderAlive == true) return null
+        idLayar = -1
+        server = b
+        b.linkToDeath({ if (server === b) { server = null; idLayar = -1 } }, 0)
+        return token
+    }
+
+    fun perintahMulai(c: Context) = "CLASSPATH=${c.applicationInfo.sourceDir} nohup setsid app_process /system/bin " +
+        "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName} > /data/local/tmp/ruang.log 2>&1 < /dev/null &"
+
+    private fun tunggu(detik: Int): Boolean {
+        for (i in 1..detik * 4) { if (server?.isBinderAlive == true) return true; Thread.sleep(250) }
+        return false
+    }
+
+    /**
+     * Dipanggil di benang belakang. nyalakan = boleh menyalakan Debug nirkabel sendiri (hanya saat pengguna memintanya).
+     * Proses shell dari pemakaian sebelumnya menyambung sendiri dalam beberapa detik, tanpa Wi-Fi.
+     */
+    @Synchronized
+    fun pastikanJalan(c: Context, nyalakan: Boolean) {
+        if (tunggu(4)) return
+        val adb = try { AdbManager.connect(c) } catch (t: Throwable) {
+            Log.w("AutoHub", "RUANG sambungan pertama gagal: $t")
+            if (!nyalakan) throw t
+            if (!PairingStore.isPaired(c)) throw IllegalStateException("AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).")
+            if (!Updater.onWifi(c)) throw IllegalStateException(TANPA_WIFI)
+            if (!Updater.enableWirelessDebugging(c)) throw IllegalStateException(TANPA_ADB)
+            Thread.sleep(4000)
+            try { AdbManager.connect(c) } catch (t2: Throwable) {
+                Log.w("AutoHub", "RUANG sambungan kedua gagal: $t2")
+                throw IllegalStateException(TANPA_ADB)
+            }
+        }
+        adb.shell(perintahMulai(c))
+        if (!tunggu(10)) throw IllegalStateException("Izin shell tidak menyala: " + adb.shell("tail -c 600 /data/local/tmp/ruang.log"))
+    }
+
+    /** Dicoba diam-diam saat AutoHub dibuka di HP, supaya di mobil (tanpa Wi-Fi) sudah siap. */
+    fun siapkanDiam(c: Context) {
+        val app = c.applicationContext
+        if (!Ruang.aktif(app) || server != null) return
+        Thread { try { pastikanJalan(app, nyalakan = false) } catch (t: Throwable) { Log.i("AutoHub", "RUANG belum siap: ${t.message}") } }.start()
+    }
+
+    private const val TANPA_WIFI = "Setelah HP dimulai ulang, Ruang Virtual perlu dinyalakan sekali dengan Wi-Fi (Wi-Fi rumah atau hotspot). Setelah itu tidak perlu Wi-Fi lagi."
+    private const val TANPA_ADB = "Debug nirkabel HP belum menyala. Di HP: Setelan → Setelan tambahan → Opsi pengembang → Debug nirkabel, nyalakan, lalu coba lagi."
+
+    private fun panggil(kode: Int, oneway: Boolean = false, isi: (Parcel) -> Unit = {}): String {
+        val s = server ?: return "GAGAL belum tersambung"
+        val data = Parcel.obtain(); val reply = Parcel.obtain()
+        return try {
+            data.writeInterfaceToken(RuangServer.DESCRIPTOR)
+            isi(data)
+            s.transact(kode, data, if (oneway) null else reply, if (oneway) IBinder.FLAG_ONEWAY else 0)
+            if (oneway) return "OK "
+            reply.readException()
+            reply.readString() ?: ""
+        } catch (t: Throwable) { "GAGAL $t" } finally { data.recycle(); reply.recycle() }
+    }
+
+    fun buat(s: Surface, w: Int, h: Int, dpi: Int) = panggil(RuangServer.BUAT) { s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
+    fun permukaan(s: Surface?, w: Int, h: Int, dpi: Int) = panggil(RuangServer.PERMUKAAN) {
+        it.writeInt(if (s != null) 1 else 0)
+        if (s != null) { s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
+    }
+    /** Sentuhan dalam koordinat layar virtual. Boleh banyak jari (satu MotionEvent), juga gerakan stik SOURCE_JOYSTICK. */
+    fun sentuh(e: MotionEvent, tunggu: Boolean) = panggil(RuangServer.SENTUH, !tunggu) { e.writeToParcel(it, 0) }
+    /** Tekan atau lepas satu tombol, mis. KEYCODE_BUTTON_A dengan SOURCE_GAMEPAD. */
+    fun kunci(e: KeyEvent) = panggil(RuangServer.KUNCI, oneway = true) { e.writeToParcel(it, 0) }
+    /** Ketuk satu tombol (tekan lalu lepas). */
+    fun tombol(kode: Int) = panggil(RuangServer.TOMBOL) { it.writeInt(kode) }
+    fun perintah(cmd: String) = panggil(RuangServer.PERINTAH) { it.writeString(cmd) }
+    /** Paket yang terlihat di layar virtual; null bila tidak bisa diketahui. */
+    fun tugas(): List<String>? = panggil(RuangServer.TUGAS).let { r ->
+        if (r.startsWith("OK ")) r.removePrefix("OK ").split('\n').filter { it.isNotBlank() } else null
+    }
+    fun keyboard(boleh: Boolean) = panggil(RuangServer.KEYBOARD) { it.writeInt(if (boleh) 1 else 0) }
+}
+
+class RuangProvider : ContentProvider() {
+    override fun onCreate() = true
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        val uid = Binder.getCallingUid()
+        if (uid != 2000 && uid != 0) throw SecurityException("hanya untuk proses shell")
+        val b = extras?.getBinder("binder") ?: return null
+        // Proses shell dari versi AutoHub sebelumnya ditolak (lalu berhenti sendiri)
+        if (extras.getString("apk") != context!!.applicationInfo.sourceDir) return null
+        return RuangLink.terima(b)?.let { Bundle().apply { putBinder("aplikasi", it) } }
+    }
+    override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?) = null
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+    override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+}

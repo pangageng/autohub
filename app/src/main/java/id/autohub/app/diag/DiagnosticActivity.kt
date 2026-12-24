@@ -31,6 +31,86 @@ class DiagnosticActivity : Activity() {
     private var gecko: id.autohub.app.gecko.GeckoBrowser? = null
     private val preview by lazy { ImageView(this) }
 
+    /**
+     * Uji Ruang Virtual. Izin shell dinyalakan dari luar (perintahnya dicatat di log) sebagai ganti Wireless debugging.
+     * mobil=true: di layar seperti mobil, dikendalikan lewat onNewIntent; selain itu di layar HP.
+     */
+    private fun ujiRuang() {
+        id.autohub.app.ruang.Ruang.setAktif(this, true)
+        Log.i(TAG, "RUANG MULAI ${id.autohub.app.ruang.RuangLink.perintahMulai(this)}")
+        Thread {
+            for (i in 1..240) { if (id.autohub.app.ruang.RuangLink.server != null) break; Thread.sleep(250) }
+            Log.i(TAG, "RUANG tersambung=${id.autohub.app.ruang.RuangLink.server != null}")
+            main.post {
+                if (!intent.getBooleanExtra("mobil", false)) {
+                    startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtra("panel", "ruang"))
+                    finish(); return@post
+                }
+                setContentView(preview)
+                val r = ImageReader.newInstance(1280, 720, PixelFormat.RGBA_8888, 3)
+                reader = r
+                val d = getSystemService(DisplayManager::class.java).createVirtualDisplay("AutoHubDiag", 1280, 720, 160, r.surface, 0)
+                vd = d
+                val p = Presentation(this, d.display, R.style.Theme_AutoHub)
+                val v = HubView(p.context, inCar = true)
+                p.setContentView(v, ViewGroup.LayoutParams(-1, -1)); p.show()
+                presentation = p; hub = v
+                v.openNamed("ruang")
+                // Gambar terus diambil supaya "foto" selalu yang terbaru, bukan sisa antrean lama
+                main.post(object : Runnable { override fun run() { segarkan(); main.postDelayed(this, 500) } })
+            }
+        }.start()
+    }
+
+    private fun segarkan() {
+        val img = try { reader?.acquireLatestImage() } catch (_: Throwable) { null } ?: return
+        try {
+            val plane = img.planes[0]
+            val bmp = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, img.height, Bitmap.Config.ARGB_8888)
+            bmp.copyPixelsFromBuffer(plane.buffer)
+            lastFrame = bmp
+        } finally { img.close() }
+    }
+
+    /** Dua jari ditahan 4 detik, lalu satu tombol gamepad. */
+    private fun duaJari(v: View) {
+        val t = android.os.SystemClock.uptimeMillis()
+        val p = Array(2) { k -> android.view.MotionEvent.PointerProperties().apply { id = k; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+        val c = Array(2) { k -> android.view.MotionEvent.PointerCoords().apply { x = 400f + k * 300; y = 400f; pressure = 1f; size = 1f } }
+        fun kirim(aksi: Int, n: Int) {
+            val e = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), aksi, n, p, c, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+            v.dispatchTouchEvent(e); e.recycle()
+        }
+        val kedua = 1 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        kirim(android.view.MotionEvent.ACTION_DOWN, 1)
+        kirim(android.view.MotionEvent.ACTION_POINTER_DOWN or kedua, 2)
+        main.postDelayed({
+            kirim(android.view.MotionEvent.ACTION_POINTER_UP or kedua, 2); kirim(android.view.MotionEvent.ACTION_UP, 1)
+            for (a in 0..1) id.autohub.app.ruang.RuangLink.kunci(android.view.KeyEvent(t, android.os.SystemClock.uptimeMillis(), a,
+                android.view.KeyEvent.KEYCODE_BUTTON_A, 0, 0, 0, 0, 0, android.view.InputDevice.SOURCE_GAMEPAD))
+        }, 4000)
+    }
+
+    override fun onNewIntent(i: android.content.Intent) {
+        super.onNewIntent(i)
+        val v = hub ?: return
+        val inj = id.autohub.app.car.TouchInjector { v }
+        val a = i.getStringExtra("nilai") ?: ""
+        val xy = a.split(",").mapNotNull { it.toFloatOrNull() }
+        Log.i(TAG, "RUANG uji ${i.getStringExtra("aksi")} $a")
+        when (i.getStringExtra("aksi")) {
+            "ketuk" -> inj.click(xy[0], xy[1])
+            "gulir" -> for (k in 1..10) main.postDelayed({ inj.scroll(xy[0] / 10, xy[1] / 10) }, k * 30L)
+            "buka" -> v.testRuang(a)
+            "jalan" -> v.setDriving(a == "ya")
+            "kembali" -> v.goBack()
+            "panel" -> v.openNamed(a)
+            "beranda" -> v.showHome()
+            "duajari" -> duaJari(v)
+            "foto" -> grab("diag_ruang_$a.png")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra("url") ?: "https://appassets.androidplatform.net/assets/drmtest.html"
@@ -39,6 +119,7 @@ class DiagnosticActivity : Activity() {
         // Uji layar mobil hanya boleh berjalan sekali; pembukaan kedua (mis. dari sistem) diabaikan agar jadwal uji tidak dobel
         if (mode == "vd" && vdRunning) { Log.i(TAG, "uji vd sudah berjalan, pembukaan kedua diabaikan"); finish(); return }
         if (mode == "vd") vdRunning = true
+        if (mode == "ruang") { ujiRuang(); return }
         if (mode == "linux") { startLinux(); return }
         if (mode == "touch") { touchTest(); return }
         if (mode == "loginkeep") { loginKeepTest(); return }
@@ -247,6 +328,7 @@ class DiagnosticActivity : Activity() {
             bmp.copyPixelsFromBuffer(plane.buffer)
             val crop = Bitmap.createBitmap(bmp, 0, 0, img.width, img.height)
             File(getExternalFilesDir(null), name).outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            lastFrame = crop
             Log.i(TAG, "grab $name")
         } catch (t: Throwable) { Log.w(TAG, "grab $name: $t") } finally { img.close() }
     }

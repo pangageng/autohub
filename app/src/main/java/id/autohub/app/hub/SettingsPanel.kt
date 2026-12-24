@@ -1,6 +1,7 @@
 package id.autohub.app.hub
 
 import id.autohub.app.car.MirrorIcons
+import id.autohub.app.ruang.Ruang
 import id.autohub.app.update.Updater
 import id.autohub.app.car.MirrorCarAppService
 import android.annotation.SuppressLint
@@ -52,6 +53,7 @@ class SettingsPanel(
     private val onPickWallpaper: () -> Unit,
     private val onReport: () -> Unit,
     private val onCheckUpdate: () -> Unit = {},
+    private val onHapusRuang: () -> Unit = {},
 ) : LinearLayout(context) {
     private val body = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(40)) }
     private var page = "utama"
@@ -94,6 +96,14 @@ class SettingsPanel(
         val chrome = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
         choices(listOf("sentuh" to "👆 Sentuh langsung", "mouse" to "🖱 Mouse"), if (chrome.getBoolean("mouse", false)) "mouse" else "sentuh") {
             chrome.edit().putBoolean("mouse", it == "mouse").apply(); render()
+        }
+        if (Ruang.didukung) {
+            section("Ruang Virtual")
+            choices(listOf("off" to "Tanpa Ruang Virtual", "on" to "📦 Tampilkan ikonnya"), if (Ruang.aktif(context)) "on" else "off") {
+                Ruang.setAktif(context, it == "on"); render()
+            }
+            hint("Play Store dan akun Google terpisah. Aplikasi yang diunduh di sana tersimpan di ruang itu dan terbuka di dalam layar AutoHub. Aplikasi film yang gambarnya hitam di sana dibuka lewat ikonnya di layar utama AutoHub.")
+            if (Ruang.aktif(context)) row("🗑  Hapus Ruang Virtual dan semua isinya") { onHapusRuang() }
         }
         section("Android Auto")
         choices(listOf("multi" to "🖐 Mirroring multi-sentuh", "standar" to "📱 Mirroring standar", "off" to "Tanpa ikon Mirroring"),

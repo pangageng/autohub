@@ -154,6 +154,14 @@
             </intent-filter>
         </service>
 
+        <!-- Ruang Virtual: menerima proses shell milik AutoHub. Hanya shell yang punya izin ini,
+             jadi aplikasi lain tidak bisa menyamar sebagai penghubung. -->
+        <provider
+            android:name=".ruang.RuangProvider"
+            android:authorities="${applicationId}.penghubung"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <!-- Musik di dalam AutoHub. Sengaja TIDAK didaftarkan sebagai aplikasi musik Android Auto:
              versi 0.1.48-0.1.51 yang mendaftarkannya membuat Android Auto terputus berulang di mobil. -->
         <service

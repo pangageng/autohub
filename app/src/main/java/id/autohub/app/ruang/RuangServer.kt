@@ -1,9 +1,11 @@
 package id.autohub.app.ruang
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.Application
 import android.app.Instrumentation
 import android.content.AttributionSource
+import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ApplicationInfo
@@ -24,6 +26,7 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
@@ -32,7 +35,7 @@ import kotlin.system.exitProcess
  * tempat aplikasi lain boleh dibuka, dan meneruskan sentuhan ke layar itu.
  * Cara menyiapkan konteks dan tanda layar mengikuti scrcpy (Genymobile, lisensi Apache 2.0).
  */
-@SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi", "BlockedPrivateApi")
+@SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi", "BlockedPrivateApi", "NewApi")
 object RuangServer {
     const val DESCRIPTOR = "id.autohub.ruang"
     const val BUAT = 1
@@ -41,24 +44,73 @@ object RuangServer {
     const val PERINTAH = 4
     const val TOMBOL = 5
     const val TUTUP = 6
+    const val TUGAS = 7
+    const val KEYBOARD = 8
+    const val KUNCI = 9
 
     private lateinit var context: Context
-    private var display: VirtualDisplay? = null
+    private lateinit var authority: String
+    private lateinit var paket: String
+    private val sumberApk = System.getenv("CLASSPATH") ?: ""
+    @Volatile private var display: VirtualDisplay? = null
+    @Volatile private var terpasang = false
     private var appUid = -1
 
     @JvmStatic
     fun main(args: Array<String>) {
         try {
             appUid = args[0].toInt()
+            authority = args[1]
+            paket = args[2]
             Looper.prepareMainLooper()
             context = shellContext()
-            val app = connect(args[1]) ?: throw IllegalStateException("aplikasi tidak menjawab")
-            app.linkToDeath({ println("aplikasi ditutup"); exitProcess(0) }, 0)
-            println("tersambung")
+            sambung()
+            Thread(::jagaMenyala, "jaga-menyala").apply { isDaemon = true }.start()
             Looper.loop()
         } catch (t: Throwable) {
             t.printStackTrace(System.out)
             exitProcess(1)
+        }
+    }
+
+    private fun sambung() {
+        val app = connect() ?: run { println("ditolak AutoHub (versi lama atau sudah ada yang jalan)"); exitProcess(0) }
+        app.linkToDeath({ Thread(::tungguAplikasi).start() }, 0)
+        println("tersambung")
+    }
+
+    /**
+     * AutoHub tertutup: layar virtual dilepas, tapi proses ini tetap menunggu supaya izin shell tidak perlu dinyalakan
+     * lagi (di mobil sering tidak ada Wi-Fi). Selesai sendiri bila AutoHub diperbarui atau dihapus.
+     */
+    private fun tungguAplikasi() {
+        println("aplikasi ditutup, menunggu dibuka lagi")
+        lepas()
+        while (true) {
+            Thread.sleep(2000)
+            if (!File(sumberApk).exists()) { println("AutoHub diganti atau dihapus"); exitProcess(0) }
+            if (!aplikasiHidup()) continue
+            try { sambung(); return } catch (t: Throwable) { println("sambung ulang: $t") }
+        }
+    }
+
+    private fun aplikasiHidup(): Boolean {
+        val am = context.getSystemService(ActivityManager::class.java)
+        val nilai = ActivityManager::class.java.getMethod("getPackageImportance", String::class.java).invoke(am, paket) as Int
+        return nilai < ActivityManager.RunningAppProcessInfo.IMPORTANCE_GONE
+    }
+
+    /** Layar virtual punya jam mati sendiri, terpisah dari layar HP: dijaga tetap menyala selama dipakai. */
+    private fun jagaMenyala() {
+        while (true) {
+            Thread.sleep(4000)
+            val d = display ?: continue
+            if (!terpasang) continue
+            try {
+                val pm = Class.forName("android.os.IPowerManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, service("power"))!!
+                pm.javaClass.getMethod("userActivity", Int::class.java, Long::class.java, Int::class.java, Int::class.java)
+                    .invoke(pm, d.display.displayId, SystemClock.uptimeMillis(), 0, 0)
+            } catch (t: Throwable) { println("jaga menyala: $t"); return }
         }
     }
 
@@ -88,17 +140,41 @@ object RuangServer {
             val d = display ?: throw IllegalStateException("layar belum dibuat")
             if (surface != null) d.resize(data.readInt(), data.readInt(), data.readInt())
             d.surface = surface
+            terpasang = surface != null
             ""
         }
         SENTUH -> kirim(MotionEvent.CREATOR.createFromParcel(data) as InputEvent).toString()
+        KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
         TOMBOL -> tombol(data.readInt()).toString()
         PERINTAH -> perintah(data.readString()!!)
-        TUTUP -> { display?.release(); display = null; "" }
+        TUTUP -> { lepas(); "" }
+        TUGAS -> tugas()
+        KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
         else -> throw IllegalArgumentException("kode $code")
     }
 
+    private fun lepas() { terpasang = false; display?.release(); display = null }
+
+    /** Nama paket setiap aplikasi yang sedang terlihat di layar virtual, satu per baris ("?" bila tidak diketahui). */
+    private fun tugas(): String {
+        val id = display?.display?.displayId ?: return ""
+        val atm = Class.forName("android.app.IActivityTaskManager\$Stub").getMethod("asInterface", IBinder::class.java)
+            .invoke(null, service("activity_task"))!!
+        val daftar = atm.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.java).invoke(atm, id) as List<*>
+        return daftar.filterNotNull().filter { t ->
+            try { t.javaClass.getField("visible").getBoolean(t) } catch (_: Throwable) { true }
+        }.joinToString("\n") { t -> (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?" }
+    }
+
+    /** Keyboard muncul di layar virtual (bukan di layar HP), atau tidak sama sekali. */
+    private fun keyboard(id: Int, boleh: Boolean) {
+        val wm = Class.forName("android.view.IWindowManager\$Stub").getMethod("asInterface", IBinder::class.java)
+            .invoke(null, service("window"))!!
+        wm.javaClass.getMethod("setDisplayImePolicy", Int::class.java, Int::class.java).invoke(wm, id, if (boleh) 0 else 2)
+    }
+
     private fun buat(surface: Surface, w: Int, h: Int, dpi: Int): Int {
-        display?.release()
+        lepas()
         var flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
             DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
             (1 shl 6) /* SUPPORTS_TOUCH */ or (1 shl 8) /* DESTROY_CONTENT_ON_REMOVAL */
@@ -108,13 +184,9 @@ object RuangServer {
         val dm = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
         val d = dm.createVirtualDisplay("AutoHubRuang", w, h, dpi, surface, flags) ?: throw IllegalStateException("layar ditolak sistem")
         display = d
+        terpasang = true
         val id = d.display.displayId
-        // Keyboard muncul di layar virtual, bukan di layar HP
-        try {
-            val wm = Class.forName("android.view.IWindowManager\$Stub").getMethod("asInterface", IBinder::class.java)
-                .invoke(null, service("window"))!!
-            wm.javaClass.getMethod("setDisplayImePolicy", Int::class.java, Int::class.java).invoke(wm, id, 0)
-        } catch (t: Throwable) { println("keyboard: $t") }
+        try { keyboard(id, true) } catch (t: Throwable) { println("keyboard: $t") }
         return id
     }
 
@@ -146,16 +218,22 @@ object RuangServer {
         Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, nama) as IBinder
 
     /** Serahkan binder ke aplikasi lewat providernya, terima binder aplikasi sebagai tanda masih hidup. */
-    private fun connect(authority: String): IBinder? {
+    private fun connect(): IBinder? {
         val am = Class.forName("android.app.ActivityManagerNative").getMethod("getDefault").invoke(null)!!
+        val pegangan = Binder()
         val holder = am.javaClass.getMethod("getContentProviderExternal", String::class.java, Int::class.java, IBinder::class.java, String::class.java)
-            .invoke(am, authority, 0, Binder(), null) ?: return null
+            .invoke(am, authority, 0, pegangan, null) ?: return null
         val provider = holder.javaClass.getField("provider").get(holder) ?: return null
         val sumber = AttributionSource.Builder(Process.SHELL_UID).setPackageName("com.android.shell").build()
-        val kirim = Bundle().apply { putBinder("binder", binder) }
-        val jawab = Class.forName("android.content.IContentProvider")
+        val kirim = Bundle().apply { putBinder("binder", binder); putString("apk", sumberApk) }
+        val jawab = try { Class.forName("android.content.IContentProvider")
             .getMethod("call", AttributionSource::class.java, String::class.java, String::class.java, String::class.java, Bundle::class.java)
             .invoke(provider, sumber, authority, "sambung", null, kirim) as Bundle?
+        } finally {
+            // Dilepas lagi, supaya AutoHub tidak dipaksa terus hidup di latar
+            am.javaClass.getMethod("removeContentProviderExternalAsUser", String::class.java, IBinder::class.java, Int::class.java)
+                .invoke(am, authority, pegangan, 0)
+        }
         return jawab?.getBinder("aplikasi")
     }
 
