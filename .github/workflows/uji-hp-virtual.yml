@@ -24,6 +24,7 @@ jobs:
           /tmp/scrcpy/scrcpy --version | head -1
           bash uji-hp-virtual/rakit.sh
       - name: Uji di emulator Android 14
+        timeout-minutes: 18
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

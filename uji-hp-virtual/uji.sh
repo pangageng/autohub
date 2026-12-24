@@ -3,14 +3,15 @@
 H=uji-hp-virtual/hasil; rm -rf $H; mkdir -p $H
 exec > >(tee $H/log.txt) 2>&1
 S=/tmp/scrcpy/scrcpy
+adb() { timeout 60 $(type -P adb) "$@"; }
 buka_layar() { # nama
   $S --new-display=1280x720/160 --no-window --no-audio --video-codec=h264 --record=/tmp/$1.mkv > /tmp/$1.txt 2>&1 & SP=$!
   for i in $(seq 1 30); do sleep 1; ID=$(grep -o 'id=[0-9]*' /tmp/$1.txt | head -1 | cut -d= -f2); [ -n "$ID" ] && break; done
   echo "layar virtual: id=$ID"; [ -z "$ID" ] && cat /tmp/$1.txt
 }
 tutup_layar() { # nama: gambar terakhir disimpan
-  kill -INT $SP; wait $SP 2>/dev/null
-  ffmpeg -loglevel error -y -sseof -0.5 -i /tmp/$1.mkv -update 1 $H/$1.png || ffmpeg -loglevel error -y -i /tmp/$1.mkv -update 1 $H/$1.png
+  kill -TERM $SP; for i in 1 2 3 4 5 6; do kill -0 $SP 2>/dev/null || break; sleep 1; done; kill -KILL $SP 2>/dev/null; wait $SP 2>/dev/null
+  timeout 40 ffmpeg -loglevel error -y -sseof -0.5 -i /tmp/$1.mkv -update 1 $H/$1.png || timeout 40 ffmpeg -loglevel error -y -i /tmp/$1.mkv -update 1 $H/$1.png
 }
 di_mana() { # paket: di layar mana aktivitas teratasnya
   adb shell dumpsys activity activities | awk -v p="$1" '/^Display #/{d=$2} /^ *\* Hist/ && index($0,p"/") {print "   " p " ada di layar " d; f=1; exit} END{if(!f) print "   " p " tidak ditemukan"}'
@@ -77,6 +78,6 @@ if [ -n "$U" ]; then
   buka_layar profil-chrome; adb shell am start -W --user $U --display $ID -n com.android.chrome/com.google.android.apps.chrome.Main | grep -E "Status|Error|Exception"; sleep 12; di_mana com.android.chrome; tutup_layar profil-chrome
 fi
 echo "== 7. setelah HP dinyalakan ulang"
-adb reboot; sleep 20; adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15
+adb reboot; sleep 20; timeout 120 $(type -P adb) wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15
 adb shell pm list users; echo "masih terpasang di ruang AutoHub: [$(adb shell pm list packages --user $U id.uji.tamu)]"
 echo "== selesai"; ls -la $H
