@@ -118,7 +118,7 @@ jobs:
             adb install -r -g apk/*.apk
             adb logcat -c
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --ez chrome true --es url "http://localhost:8080/drmtest.html?unmute" --es tv "https://www.rctiplus.com/tv/rcti,https://www.rctiplus.com/tv/gtv"
-            for i in $(seq 1 120); do sleep 10; if adb logcat -d | grep -q "UKUR selesai"; then break; fi; if adb logcat -d | grep -q "LINUX GAGAL"; then break; fi; done
+            for i in $(seq 1 120); do sleep 10; if adb logcat -d | grep -q "UKUR selesai"; then break; fi; if adb logcat -d | grep -q "LINUX GAGAL"; then break; fi; done; true
             adb logcat -d | grep -E "AutoHubLinux|AutoHubDiag|AutoHub|AndroidRuntime" | grep -v "\[chrome\].*:INFO:" | tail -800 > diag/car-log.txt || true
             adb logcat -d | grep -E "DIAG|AUDIO|uji |CDP|cdp" > diag/car-console.txt || true
             for n in 50 60 70 80 90 100 110; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_vd_$n.png diag/car-$n.png || true; done
@@ -126,21 +126,21 @@ jobs:
             for k in home settings tv_0 tv_1 drive_0 drive_1 park car_ketik car_isi; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
             adb logcat -d | grep -E "KETIK|JOYSTICK|TV |grab |berkendara|kendali Chrome|HEMAT|dihentikan|SUARA|AUDIO|UKUR|fokus suara" > diag/tv-log.txt || true
             adb shell am start -S -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --es url "https://appassets.androidplatform.net/assets/drmtest.html" --ez desktop false --ez drive true
-            for i in $(seq 1 12); do sleep 5; adb logcat -d | grep -q "JEDA-MIRROR layar diambil" && break; done
+            for i in $(seq 1 12); do sleep 5; adb logcat -d | grep -q "JEDA-MIRROR layar diambil" && break; done; true
             for k in web_parkir web_jalan web_berhenti mirror_jeda; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
             adb shell am start -S -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --es url "https://m.youtube.com/watch?v=aqz-KE-bpKQ" --ez desktop false --ez seek true
-            for i in $(seq 1 16); do sleep 5; adb logcat -d | grep -q "SEEK selesai" && break; done
+            for i in $(seq 1 16); do sleep 5; adb logcat -d | grep -q "SEEK selesai" && break; done; true
             for k in seek_awal seek_geser seek_gulir; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
             adb logcat -d | grep -E "maju/mundur|SEEK" > diag/seek-log.txt || true
             adb logcat -d | grep -E "penutup video|mode berkendara|JALAN-WEB" > diag/jalan-log.txt || true
             # Login harus bertahan: AutoHub dihentikan paksa (seperti ditutup/HP mati), lalu diperbarui di atasnya
             adb shell am force-stop id.autohub.app; sleep 5
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode loginkeep --es tahap setelah-ditutup
-            for i in $(seq 1 50); do sleep 10; adb logcat -d | grep -q "LOGIN-UJI setelah-ditutup" && break; done
+            for i in $(seq 1 50); do sleep 10; adb logcat -d | grep -q "LOGIN-UJI setelah-ditutup" && break; done; true
             adb shell am force-stop id.autohub.app; sleep 3
             adb install -r -g apk/*.apk
             adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode loginkeep --es tahap setelah-diperbarui
-            for i in $(seq 1 50); do sleep 10; adb logcat -d | grep -q "LOGIN-UJI setelah-diperbarui" && break; done
+            for i in $(seq 1 50); do sleep 10; adb logcat -d | grep -q "LOGIN-UJI setelah-diperbarui" && break; done; true
             adb logcat -d | grep "LOGIN-UJI" > diag/login-tersimpan.txt || true
             adb shell am force-stop id.autohub.app
             adb shell mkdir -p /sdcard/Music/Uji
