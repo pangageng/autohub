@@ -99,6 +99,7 @@ class SearchPanel(
         addView(ScrollView(context).apply { addView(list, LayoutParams(-1, -2)) }, LayoutParams(-1, 0, 1f))
         refresh()
         if (!inCar) post {
+            if (noAutoKeys) return@post   // dibuka lewat mikrofon atau perintah sudah dijalankan: keyboard tidak perlu muncul
             input.requestFocus()
             context.getSystemService(InputMethodManager::class.java)?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
         }
@@ -180,6 +181,7 @@ class SearchPanel(
     // ---------------- suara ----------------
 
     private fun listen() {
+        hideKeys()
         if (!SpeechRecognizer.isRecognitionAvailable(context)) { actions.notice("Pengenal suara tidak tersedia di HP ini"); return }
         if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             actions.notice("Izinkan mikrofon untuk AutoHub di HP (Setelan → Aplikasi → AutoHub → Izin)"); return
@@ -228,7 +230,9 @@ class SearchPanel(
         return ok
     }
     private var helpShownNow = false
+    private var noAutoKeys = false
     private fun hideKeys() {
+        noAutoKeys = true
         input.clearFocus()
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
     }
