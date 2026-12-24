@@ -31,21 +31,21 @@ LULUS  Play Store di layar mobil
 LULUS  mobil jalan: Play Store ditutup
 LULUS  mobil jalan: ketukan tidak tembus
 LULUS  mobil berhenti: penutup dibuka
-LULUS  ketukan layar mobil sampai ke aplikasi
+GAGAL  ketukan layar mobil sampai ke aplikasi (    topResumedActivity=ActivityRecord{93cdf40 u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t18})
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='7a3d27f com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarget=2650010
+        0 : name='935064 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarge
   RecentQueue: length=10
-    FocusEvent(hasFocus=true), age=19314ms
-    FocusEvent(hasFocus=true), age=8353ms
-    MotionEvent, age=7125ms
-    MotionEvent, age=7125ms
-    FocusEvent(hasFocus=false), age=7103ms
-    MotionEvent, age=3125ms
-    MotionEvent, age=3125ms
-    KeyEvent, age=3125ms
-    KeyEvent, age=3125ms
-    TouchModeEvent(inTouchMode=false), age=3111ms
+    FocusEvent(hasFocus=true), age=8663ms
+    FocusEvent(hasFocus=true), age=8414ms
+    MotionEvent, age=7124ms
+    MotionEvent, age=7124ms
+    FocusEvent(hasFocus=false), age=7100ms
+    MotionEvent, age=3124ms
+    MotionEvent, age=3124ms
+    KeyEvent, age=3124ms
+    KeyEvent, age=3124ms
+    TouchModeEvent(inTouchMode=false), age=3120ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
@@ -64,36 +64,36 @@ LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
 == izin shell berhenti saat aplikasi tampil: harus pulih sendiri
-12-24 07:12:48.334 11922 11922 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 07:12:48.336 11922 11922 I AutoHub : RUANG penutup=true
-12-24 07:12:52.229 11922 11922 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 07:12:53.373 11922 11922 I AutoHubDiag: RUANG uji jalan tidak
-12-24 07:12:53.373 11922 11922 I AutoHub : RUANG penutup=false
-12-24 07:12:57.412 11922 11922 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 07:14:01.755 11922 11922 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 07:14:02.798 11922 11922 I AutoHubDiag: RUANG uji beranda 
-12-24 07:14:05.833 11922 11922 I AutoHubDiag: RUANG uji foto beranda
-12-24 07:14:06.872 11922 11922 I AutoHubDiag: RUANG uji panel ruang
-12-24 07:14:06.976 11922 14410 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 07:14:07.087 11922 11922 I AutoHub : RUANG beranda 16 aplikasi
-12-24 07:14:12.904 11922 11922 I AutoHubDiag: RUANG uji foto daftar-lagi
-12-24 07:14:14.027 11922 11922 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 07:14:14.029 11922 14422 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
-12-24 07:14:14.110 11922 11922 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-12-24 07:14:14.136 11922 14410 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 07:24:05.292 11940 11940 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-24 07:24:05.292 11940 11940 I AutoHub : RUANG penutup=true
+12-24 07:24:09.283 11940 11940 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-24 07:24:10.367 11940 11940 I AutoHubDiag: RUANG uji jalan tidak
+12-24 07:24:10.367 11940 11940 I AutoHub : RUANG penutup=false
+12-24 07:24:14.399 11940 11940 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-24 07:25:18.707 11940 11940 I AutoHubDiag: RUANG uji foto setelah-mati
+12-24 07:25:19.811 11940 11940 I AutoHubDiag: RUANG uji beranda 
+12-24 07:25:22.865 11940 11940 I AutoHubDiag: RUANG uji foto beranda
+12-24 07:25:23.909 11940 11940 I AutoHubDiag: RUANG uji panel ruang
+12-24 07:25:24.013 11940 14869 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 07:25:24.124 11940 11940 I AutoHub : RUANG beranda 16 aplikasi
+12-24 07:25:29.941 11940 11940 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-24 07:25:31.045 11940 11940 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 07:25:31.047 11940 14881 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
+12-24 07:25:31.142 11940 11940 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-24 07:25:31.154 11940 14869 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
 LULUS  pulih sendiri setelah izin shell berhenti
 LULUS  aplikasi bisa dibuka lagi di layar virtual baru
-12-24 07:14:22.116 11922 11936 W AutoHub : RUANG proses shell berhenti
-12-24 07:14:23.228 14471 14471 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 07:14:23.232 14471 14471 I AndroidRuntime: Using default boot image
-12-24 07:14:23.232 14471 14471 I AndroidRuntime: Leaving lock profiling enabled
-12-24 07:14:23.341 14471 14471 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-24 07:14:23.623 11922 14410 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 07:14:23.726 11922 11922 I AutoHub : RUANG beranda 16 aplikasi
-12-24 07:14:25.243 11922 11922 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 07:14:25.282 11922 14422 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
-12-24 07:14:25.422 11922 14410 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 07:14:59.693 11922 11922 I AutoHubDiag: RUANG uji foto pulih
+12-24 07:25:39.130 11940 12923 W AutoHub : RUANG proses shell berhenti
+12-24 07:25:40.228 14934 14934 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 07:25:40.232 14934 14934 I AndroidRuntime: Using default boot image
+12-24 07:25:40.232 14934 14934 I AndroidRuntime: Leaving lock profiling enabled
+12-24 07:25:40.356 14934 14934 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-24 07:25:40.710 11940 14869 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 07:25:40.812 11940 11940 I AutoHub : RUANG beranda 16 aplikasi
+12-24 07:25:42.260 11940 11940 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 07:25:42.302 11940 14881 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
+12-24 07:25:42.409 11940 14869 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 07:26:16.707 11940 11940 I AutoHubDiag: RUANG uji foto pulih
 tersambung
 LULUS  tidak ada crash
-UJI RUANG LULUS
+UJI RUANG ADA YANG GAGAL
