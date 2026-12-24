@@ -8,19 +8,19 @@ LULUS  Play Store terbuka di layar virtual
 LULUS  kotak pindah aplikasi menampilkan Play Store
 == keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada
 LULUS  ruang yang sama dipakai lagi
-LULUS  tidak minta membuat ruang lagi
+GAGAL  tidak minta membuat ruang lagi (12-24 12:59:30.361  4272  4374 I AutoHub : RUANG daftar={0=Owner} tersimpan=-1 dipakai=null
+12-24 12:59:41.548  4272  4374 I AutoHub : RUANG daftar={0=Owner} tersimpan=-1 dipakai=null
+12-24 12:59:44.496  4272  4374 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=-1 dipakai=10)
 == ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saat dibuka
 Success
-dibunuh saat: RUANG langkah memasang com.android.vending
-LULUS  ruang setengah jadi dilengkapi, nomornya tetap
+tidak sempat dibunuh saat: RUANG langkah memasang com.android.vending
+GAGAL  ruang setengah jadi dilengkapi, nomornya tetap (12-24 13:01:04.804  8708  8708 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~GhQd14laz_3-F12OrsdI8Q==/id.autohub.app-MrmNV6MEg0hdvkFwc5HHFg==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
+12-24 13:02:04.841  8708  8756 I AutoHubDiag: RUANG tersambung=false
+12-24 13:02:24.003  8708  9655 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 13:02:24.003  8708  9655 I AutoHub : RUANG belum siap: Wireless debugging belum aktif atau belum dipasangkan)
 == ruang dalam keadaan mati: dinyalakan lagi saat dibuka
  User is not started: 10
-LULUS  ruang yang mati dinyalakan lagi, isinya tetap
-12-24 12:57:04.638  9667  9715 I AutoHub : RUANG langkah keadaan 10
-12-24 12:57:04.768  9667  9715 I AutoHub : RUANG keadaan 10: OK User is not started: 10
-12-24 12:57:04.768  9667  9715 I AutoHub : RUANG jeda 10: OK tidak dijeda
-12-24 12:57:06.237  9667  9715 I AutoHub : RUANG langkah keadaan 10
-12-24 12:57:06.364  9667  9715 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+GAGAL  ruang yang mati dinyalakan lagi, isinya tetap (12-24 13:02:26.099  9742  9742 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~GhQd14laz_3-F12OrsdI8Q==/id.autohub.app-MrmNV6MEg0hdvkFwc5HHFg==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2)
 == apakah ruang kedua bisa dibuat
 max-users: Maximum supported users: 4
 profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
@@ -40,192 +40,260 @@ ruang versi lama, HP utama versi baru: Failure [INSTALL_FAILED_VERSION_DOWNGRADE
 ruang versi sama: Success 
 == AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri
 == layar mobil 1280x720
-LULUS  menyambung lagi tanpa ADB
-LULUS  Play Store di layar mobil
-LULUS  mobil jalan: Play Store ditutup
-LULUS  mobil jalan: ketukan tidak tembus
-LULUS  mobil berhenti: penutup dibuka
-Starting: Intent { act=android.settings.SETTINGS flg=0x10008000 }
-LULUS  ketukan layar mobil sampai ke aplikasi
-Starting: Intent { flg=0x10000000 cmp=id.autohub.app/.diag.UjiTegakActivity }
-RUANG TEGAK 674x1280 Physical size: 1280x674 
-ketuk 640,337 seharusnya 337 640 dapat RUANG TITIK 337 640
-ketuk 520,150 seharusnya 109 284 dapat RUANG TITIK 109 284
-ketuk 740,600 seharusnya 526 1139 dapat RUANG TITIK 526 1139
-LULUS  ketukan tepat di aplikasi tegak
-geser: 2 sentuhan, mulai RUANG TITIK 337 683, RUANG GESER 284 189, seharusnya 284 189
-LULUS  geseran tersendat tetap satu geseran utuh
+GAGAL  menyambung lagi tanpa ADB (tersambung)
+GAGAL  Play Store di layar mobil ( 12-24 13:03:32.878 12362 12362 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~GhQd14laz_3-F12OrsdI8Q==/id.autohub.app-MrmNV6MEg0hdvkFwc5HHFg==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
+12-24 13:04:32.936 12362 12384 I AutoHubDiag: RUANG tersambung=false
+12-24 13:04:36.828 12362 12362 I AutoHubDiag: RUANG uji foto daftar
+12-24 13:04:37.863 12362 12362 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 13:04:37.863 12362 12362 W AutoHub : RUANG com.android.vending tidak ada di ruang
+12-24 13:04:52.026 12362 12558 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 13:04:52.027 12362 12558 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
+12-24 13:05:28.431 12362 12362 I AutoHubDiag: RUANG uji foto playstore)
+GAGAL  mobil jalan: Play Store ditutup (12-24 13:05:28.431 12362 12362 I AutoHubDiag: RUANG uji foto playstore
+12-24 13:05:29.524 12362 12362 I AutoHubDiag: RUANG uji jalan ya
+12-24 13:05:32.551 12362 12362 I AutoHubDiag: RUANG uji foto jalan-ditutup)
+GAGAL  mobil jalan: ketukan tidak tembus (0 0 12-24 13:05:32.551 12362 12362 I AutoHubDiag: RUANG uji foto jalan-ditutup
+12-24 13:05:33.652 12362 12362 I AutoHubDiag: RUANG uji ketuk 640,300
+12-24 13:05:36.679 12362 12362 I AutoHubDiag: RUANG uji ketuk 640,300)
+GAGAL  mobil berhenti: penutup dibuka (12-24 13:05:33.652 12362 12362 I AutoHubDiag: RUANG uji ketuk 640,300
+12-24 13:05:36.679 12362 12362 I AutoHubDiag: RUANG uji ketuk 640,300
+12-24 13:05:39.775 12362 12362 I AutoHubDiag: RUANG uji jalan tidak)
+
+Exception occurred while executing 'start':
+java.lang.NumberFormatException: For input string: "-f"
+	at java.lang.Integer.parseInt(Integer.java:797)
+	at java.lang.Integer.parseInt(Integer.java:915)
+	at com.android.server.am.ActivityManagerShellCommand$1.handleOption(ActivityManagerShellCommand.java:528)
+	at android.content.Intent.parseCommandArgs(Intent.java:8543)
+	at com.android.server.am.ActivityManagerShellCommand.makeIntent(ActivityManagerShellCommand.java:477)
+	at com.android.server.am.ActivityManagerShellCommand.runStartActivity(ActivityManagerShellCommand.java:601)
+	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:233)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.am.ActivityManagerService.onShellCommand(ActivityManagerService.java:9697)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:5267)
+	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+GAGAL  ketukan layar mobil sampai ke aplikasi (0 0 )
+12-24 12:59:04.449   497   529 I am_proc_start: [0,992,1000,com.android.settings,top-activity,{com.android.settings/com.android.settings.FallbackHome}]
+12-24 12:59:07.415   497   564 I wm_finish_activity: [0,4894572,5,com.android.settings/.FallbackHome,app-request]
+12-24 12:59:08.145   497   529 I am_proc_start: [0,1783,10131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 12:59:10.242   497   521 I wm_destroy_activity: [0,4894572,5,com.android.settings/.FallbackHome,finish-transit]
+12-24 12:59:10.540   497  1568 I wm_task_removed: [5,1,0,removeChild, last child = ActivityRecord{4aaf6c u0 com.android.settings/.FallbackHome t-1 f}} in Task{ac7c935 #5 type=home A=1000:com.android.settings.FallbackHome}]
+12-24 12:59:22.585   497   529 I am_proc_start: [0,3969,10124,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 12:59:23.804   497   551 I am_kill : [0,3969,com.google.android.settings.intelligence,905,change com.google.android.settings.intelligence]
+12-24 12:59:55.345   497   529 I am_proc_start: [10,5906,1010131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 13:00:16.550   497   529 I am_proc_start: [10,6460,1001000,com.android.settings,broadcast,{com.android.settings/com.android.settings.SettingsInitialize}]
+12-24 13:00:16.713   497   529 I am_proc_start: [0,6478,10124,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 13:00:24.810   497   529 I am_proc_start: [10,7277,1010124,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 13:00:25.197   497   551 I am_kill : [10,7277,com.google.android.settings.intelligence,0,change com.google.android.settings.intelligence]
+12-24 13:00:25.312   497   529 I am_proc_start: [10,7356,1010124,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.batterywidget.impl.BatteryWidgetBootBroadcastReceiver
+12-24 13:00:31.247   497   551 I am_kill : [0,6478,com.google.android.settings.intelligence,0,change com.google.android.settings.intelligence]
+12-24 13:00:32.273   497   529 I am_proc_start: [0,7540,10124,com.google.android.settings.intelligence,service,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.PruneDatabaseJobService}]
+12-24 13:02:25.509   497   528 I am_kill : [10,6460,com.android.settings,999,stop user 10 due to finish user]
+12-24 13:02:25.509   497   528 I am_kill : [10,7356,com.google.android.settings.intelligence,999,stop user 10 due to finish user]
+12-24 13:03:09.010   497   529 I am_proc_start: [11,10316,1101000,com.android.settings,broadcast,{com.android.settings/com.android.settings.SettingsInitialize}]
+12-24 13:03:11.590   497   529 I am_proc_start: [11,10945,1110131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-24 13:03:18.805   497   529 I am_proc_start: [11,11947,1110124,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}]
+12-24 13:03:19.517   497   551 I am_kill : [11,11947,com.google.android.settings.intelligence,0,change com.google.android.settings.intelligence]
+12-24 13:03:19.853   497   529 I am_proc_start: [11,12005,1110124,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.batterywidget.impl.BatteryWidgetBootBroadcastReceive
+12-24 13:03:24.112   497   528 I am_kill : [11,10316,com.android.settings,915,stop user 11 due to finish user]
+12-24 13:03:24.113   497   528 I am_kill : [11,12005,com.google.android.settings.intelligence,905,stop user 11 due to finish user]
+
+Exception occurred while executing 'start':
+java.lang.NumberFormatException: For input string: "-f"
+	at java.lang.Integer.parseInt(Integer.java:797)
+	at java.lang.Integer.parseInt(Integer.java:915)
+	at com.android.server.am.ActivityManagerShellCommand$1.handleOption(ActivityManagerShellCommand.java:528)
+	at android.content.Intent.parseCommandArgs(Intent.java:8543)
+	at com.android.server.am.ActivityManagerShellCommand.makeIntent(ActivityManagerShellCommand.java:477)
+	at com.android.server.am.ActivityManagerShellCommand.runStartActivity(ActivityManagerShellCommand.java:601)
+	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:233)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.am.ActivityManagerService.onShellCommand(ActivityManagerService.java:9697)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:5267)
+	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+ Physical size: 320x640 Override size: 1080x1920 
+ketuk 640,337 seharusnya  dapat 
+ketuk 520,150 seharusnya  dapat 
+ketuk 740,600 seharusnya  dapat 
+GAGAL  ketukan tepat di aplikasi tegak ()
+geser: 0 sentuhan, mulai , , seharusnya 
+GAGAL  geseran tersendat tetap satu geseran utuh ( / )
 LULUS  jari sedikit goyang tidak jadi ketukan lain
-Starting: Intent { act=android.media.action.STILL_IMAGE_CAMERA flg=0x10008000 pkg=com.android.camera2 }
-kotak izin:     topResumedActivity=ActivityRecord{914fc3d u10 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t25}
-tombol izinkan: [328,295][952,351]
-LULUS  kotak izin menerima ketukan layar mobil
+
+Exception occurred while executing 'start':
+java.lang.NumberFormatException: For input string: "-f"
+	at java.lang.Integer.parseInt(Integer.java:797)
+	at java.lang.Integer.parseInt(Integer.java:915)
+	at com.android.server.am.ActivityManagerShellCommand$1.handleOption(ActivityManagerShellCommand.java:528)
+	at android.content.Intent.parseCommandArgs(Intent.java:8543)
+	at com.android.server.am.ActivityManagerShellCommand.makeIntent(ActivityManagerShellCommand.java:477)
+	at com.android.server.am.ActivityManagerShellCommand.runStartActivity(ActivityManagerShellCommand.java:601)
+	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:233)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.am.ActivityManagerService.onShellCommand(ActivityManagerService.java:9697)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:5267)
+	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+kotak izin: 
+tombol izinkan: 
+GAGAL  kotak izin menerima ketukan layar mobil (1 1 0,0 )
 halaman izin di HP: Starting: Intent { act=android.settings.APPLICATION_DETAILS_SETTINGS dat=package: flg=0x10008000 } 
-LULUS  halaman izin terbuka di layar HP
-beban 10 detik (1/100 detik CPU): AutoHub=41 surfaceflinger=312 shell=1 Total frames rendered: 0 Janky frames: 0 (0.00%) 
-$ am get-started-user-state 10
-OK RUNNING_UNLOCKED
-$ ps -A -o PID,ETIME,ARGS | grep [R]uangServer
-OK 9405       02:45 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
-$ top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
-OK PID USER         PCY %CPU  RES[CMDLINE]
-  331 root          ta  0.5 137M zygote64
- 9585 webview_zygote fg 0.0  72M webview_zygote
-19735 shell         fg  0.5 5.4M top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE
-19736 shell         fg  0.0 3.5M tail -19
-  497 system        fg 36.5 297M system_server
-13879 u10_system    bg  0.0 107M system
-19733 shell         fg  0.0 3.3M sh -c top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
-  456 mediacodec    fg  0.0  12M media.swcodec oid.media.swcodec/bin/mediaswcodec
-  447 media         fg  0.0 5.0M media.metrics diametrics
-  446 mediaex       fg  0.0  18M media.extractor aextractor
-14157 u0_a190       ta  0.5 184M id.autohub.app
-10096 u10_a130      bg  0.0  85M com.google.process.gservices
- 1523 u0_a130       bg  0.0  90M com.google.process.gservices
-10292 u10_a130      bg  0.0  86M com.google.process.gapps
- 1798 u0_a130       bg  0.0  87M com.google.process.gapps
-16644 u10_a133      bg  0.0  91M com.google.android.webview:webview_service
- 2776 u0_a133       bg  0.0  88M com.google.android.webview:webview_service
- 7822 u0_a133       bg  0.0  82M com.google.android.webview
-$ dumpsys battery | grep -E 'powered|level|temperature|current|voltage'
-OK AC powered: true
-  USB powered: false
-  Wireless powered: false
-  Dock powered: false
-  Max charging current: 5000000
-  Max charging voltage: 5000000
-  level: 100
-  voltage: 5000
-  temperature: 250
-$ dumpsys thermalservice | grep -m 12 -E 'Status|Temperature'
-OK IsStatusOverride: false
-ThermalStatusListeners:
-Thermal Status: 0
-	Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}
-	Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}
-Temperature static thresholds from HAL:
-	TemperatureThreshold{mType=3, mName=test temperature sensor, mHotThrottlingThresholds=[NaN, NaN, NaN, 48.0, NaN, NaN, 60.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}
-$ dumpsys display | grep AutoHubRuang | cut -c1-500 | head -3
-OK mViewports=[DisplayViewport{type=INTERNAL, valid=true, isActive=true, displayId=0, uniqueId='local:4619827259835644672', physicalPort=0, orientation=1, logicalFrame=Rect(0, 0 - 1920, 1080), physica
-  DisplayDeviceInfo{"AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 674, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=674
-    mUniqueId=virtual:com.android.shell,2000,AutoHubRuang,0
-$ for p in $(ps -A -o PID,USER | grep u10_ | awk '{print $1}' | head -40); do echo $p $(cat 
-OK 9750 com.android.phone /background 999
-9767 com.google.android.as /foreground 100
-9787 com.google.android.providers.media.module /foreground -700
-9804 com.google.android.ext.services /foreground 100
-9833 com.google.android.apps.wellbeing /background 955
-9839 android.process.acore /background 700
-9862 com.android.printspooler /background 999
-9893 com.android.keychain /background 995
-9903 com.google.android.devicelockcontroller /background 999
-9957 com.google.android.onetimeinitializer /background 999
-10019 com.google.android.as.oss /background 999
-10069 com.google.android.dialer /background 955
-10096 com.google.process.gservices /foreground 0
-10281 com.android.dynsystem /background 999
-10292 com.google.process.gapps /foreground 0
-10359 com.android.imsserviceentitlement /background 999
-10387 com.google.android.contacts /background 955
-10447 com.android.managedprovisioning /background 999
-10508 com.android.providers.calendar /background 999
-10540 com.android.settings /background 900
-10577 com.android.shell /background 999
-10611 com.google.android.apps.wallpaper /background 999
-10647 com.google.android.cellbroadcastreceiver /background 999
-10671 com.google.android.configupdater /background 999
-10770 com.google.android.packageinstaller /background 999
-10832 com.google.android.partnersetup /background 999
-10894 com.google.android.permissioncontroller /foreground 100
-10920 com.google.android.projection.gearhead:shared /background 945
-10990 com.google.android.rkpdapp /background 999
-11026 com.google.android.settings.intelligence /background 250
-11057 com.google.android.gm /background 935
-11092 com.android.externalstorage /background 999
-11468 android.process.media /background 700
-13879 system /background 999
-14965 com.android.vending:background /background 925
-14998 com.android.vending:quick_launch /background 925
-15029 com.android.systemui /background 985
-15179 com.android.emergency /background 999
-15264 com.android.traceur /background 999
-15328 com.google.android.healthconnect.controller /background 999
-$ dumpsys gfxinfo com.android.vending --user 10 | grep -E 'Total frames|Janky|percentile' | 
-OK 
+GAGAL  halaman izin terbuka di layar HP (    topResumedActivity=ActivityRecord{5f8418f u0 id.autohub.app/.diag.DiagnosticActivity t19})
+beban 10 detik (1/100 detik CPU): AutoHub=0 surfaceflinger=1 shell=0 Total frames rendered: 0 Janky frames: 0 (0.00%) 
+== video AutoHub yang masih main tidak boleh merebut suara dari Ruang Virtual
+LULUS  video AutoHub sedang main
+LULUS  video AutoHub diam di Ruang Virtual
+izin shell tidak tersambung
 == Play Store ditutup sistem (pembaruan sendiri): dibuka lagi
-LULUS  Play Store dibuka lagi sendiri
+GAGAL  Play Store dibuka lagi sendiri (12-24 13:07:23.629 12362 12362 I AutoHub : RUANG video AutoHub dijeda: 0
+12-24 13:07:26.639 12362 12362 I AutoHubDiag: RUANG uji buka com.android.vending
+12-24 13:07:26.639 12362 12362 W AutoHub : RUANG com.android.vending tidak ada di ruang
+12-24 13:07:42.678 12362 13328 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 13:07:42.678 12362 13328 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).)
 == dua jari dan tombol gamepad
-  TouchStatesByDisplay:
-        0 : name='740bf87 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
+  TouchStates: <no displays touched>
   RecentQueue: length=10
-    FocusEvent(hasFocus=false), age=35412ms
-    FocusEvent(hasFocus=true), age=34680ms
-    FocusEvent(hasFocus=true), age=19330ms
-    MotionEvent, age=7116ms
-    MotionEvent, age=7116ms
-    MotionEvent, age=3115ms
-    MotionEvent, age=3114ms
-    KeyEvent, age=3114ms
-    KeyEvent, age=3113ms
-    TouchModeEvent(inTouchMode=false), age=3107ms
+    FocusEvent(hasFocus=false), age=268209ms
+    FocusEvent(hasFocus=true), age=267821ms
+    TouchModeEvent(inTouchMode=true), age=207914ms
+    KeyEvent, age=83553ms
+    KeyEvent, age=83553ms
+    FocusEvent(hasFocus=false), age=83513ms
+    FocusEvent(hasFocus=true), age=83212ms
+    FocusEvent(hasFocus=true), age=82953ms
+    FocusEvent(hasFocus=false), age=80742ms
+    FocusEvent(hasFocus=true), age=79948ms
   PendingEvent: <none>
   InboundQueue: <empty>
-jari: pointerIds=00000000000000000000000000000011 
+jari: 
 == HP jadi joystick untuk game di Ruang Virtual (dua jari sebagai sentuhan, lalu satu tombol gamepad)
-LULUS  joystick: dua jari sampai ke layar game
+GAGAL  joystick: dua jari sampai ke layar game (12-24 13:08:04.892 12362 13408 I AutoHub : JOYSTICK-RUANG tombol 96 turun=true hasil=GAGAL belum tersambung
+12-24 13:08:05.193 12362 13408 I AutoHub : JOYSTICK-RUANG tombol 96 turun=false hasil=GAGAL belum tersambung)
 LULUS  joystick: tombol gamepad terkirim
 == mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup
 LULUS  Chrome ditolak saat jalan
-LULUS  Maps tampil saat jalan
-sebelum Chrome: RUANG penutup=false
-Starting: Intent { act=android.intent.action.VIEW dat=https://example.com/... flg=0x10200000 cmp=com.android.chrome/com.google.android.apps.chrome.Main }
-LULUS  Chrome di atas Maps ditutup
+GAGAL  Maps tampil saat jalan (12-24 13:08:20.184 12362 12362 W AutoHub : RUANG com.google.android.apps.maps tidak ada di ruang
+12-24 13:08:28.097 12362 13427 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 13:08:28.097 12362 13427 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
+12-24 13:08:32.210 12362 12362 I AutoHubDiag: RUANG uji foto maps-jalan)
+Maps sudah tidak terbuka: 
+12-24 13:08:17.086 12362 12362 W AutoHub : RUANG com.android.chrome tidak ada di ruang
+12-24 13:08:20.184 12362 12362 I AutoHubDiag: RUANG uji buka com.google.android.apps.maps
+12-24 13:08:20.184 12362 12362 W AutoHub : RUANG com.google.android.apps.maps tidak ada di ruang
+12-24 13:08:28.097 12362 13427 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-24 13:08:28.097 12362 13427 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
+12-24 13:08:32.210 12362 12362 I AutoHubDiag: RUANG uji foto maps-jalan
+Maps dibuka sekali lagi
+Maps dibuka sekali lagi
+Maps dibuka sekali lagi
+sebelum Chrome: 
+
+Exception occurred while executing 'start':
+java.lang.NumberFormatException: For input string: "-f"
+	at java.lang.Integer.parseInt(Integer.java:797)
+	at java.lang.Integer.parseInt(Integer.java:915)
+	at com.android.server.am.ActivityManagerShellCommand$1.handleOption(ActivityManagerShellCommand.java:528)
+	at android.content.Intent.parseCommandArgs(Intent.java:8543)
+	at com.android.server.am.ActivityManagerShellCommand.makeIntent(ActivityManagerShellCommand.java:477)
+	at com.android.server.am.ActivityManagerShellCommand.runStartActivity(ActivityManagerShellCommand.java:601)
+	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:233)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.am.ActivityManagerService.onShellCommand(ActivityManagerService.java:9697)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:5267)
+	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+GAGAL  Chrome di atas Maps ditutup ()
 == layar HP mati 60 detik, layar virtual harus tetap hidup
-AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 674, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=674, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities nul
-AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 674, largest app 1280 x 674, smallest app 1280 x 674, appVsyncOff 0, presDeadline 16666666, mode 460.0, defaultMode 4, modes [{id=4, 
-LULUS  layar virtual tetap menyala
+AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1080 x 1800, modeId 2, renderFrameRate 60.0, defaultModeId 2, supportedModes [{id=2, width=1080, height=1800, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities n
+AutoHubRuang", displayId 2, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1080 x 1800, largest app 1080 x 1800, smallest app 1080 x 1800, appVsyncOff 0, presDeadline 16666666, mode 260.0, defaultMode 2, modes [{id=
+GAGAL  layar virtual tetap menyala (  mViewports=[DisplayViewport{type=INTERNAL, valid=true, isActive=false, displayId=0, uniqueId='local:4619827259835644672', physicalPort=0, orientation=0, logicalFrame=Rect(0, 0 - 1080, 1920), physicalFrame=Rect(0, 36 - 320, 604), deviceWidth=320, deviceHeight=640}, DisplayViewport{type=VIRTUAL, val
+  DisplayDeviceInfo{"AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1080 x 1800, modeId 2, renderFrameRate 60.0, defaultModeId 2, supportedModes [{id=2, width=1080, height=1800, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [)
+12-24 12:59:13.851   497   529 I am_proc_start: [0,2817,10142,com.android.chrome,service,{com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}]
+12-24 13:10:45.096   497   516 I ActivityManager: Process com.android.chrome (pid 2817) has died: cch+5 CEM 
+12-24 13:10:45.096   497   516 I am_proc_died: [0,2817,com.android.chrome,905,19]
+12-24 13:10:52.656   132   132 I lowmemorykiller: lmkd data connection established
+12-24 13:10:52.691   132   132 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-24 13:10:52.691   132   132 I lowmemorykiller: Properties reinitilized
+12-24 13:10:52.691 15212 15212 I lowmemorykiller: lmkd updated properties successfully
+12-24 13:10:52.691   132   132 I lowmemorykiller: lmkd data connection dropped
+12-24 13:10:52.691   132   132 I lowmemorykiller: closing lmkd data connection
+12-24 13:10:56.759   132   132 I lowmemorykiller: lmkd data connection established
+12-24 13:10:56.795   132   132 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-24 13:10:56.795   132   132 I lowmemorykiller: Properties reinitilized
+12-24 13:10:56.795 15251 15251 I lowmemorykiller: lmkd updated properties successfully
+12-24 13:10:56.795   132   132 I lowmemorykiller: lmkd data connection dropped
+12-24 13:10:56.795   132   132 I lowmemorykiller: closing lmkd data connection
 == kembali ke daftar, beranda, buka lagi
-LULUS  buka lagi memakai layar yang sama
+GAGAL  buka lagi memakai layar yang sama ()
 == izin shell berhenti saat aplikasi tampil: harus pulih sendiri
-12-24 13:01:13.750 14157 14157 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-24 13:01:13.750 14157 14157 I AutoHub : RUANG penutup=true
-12-24 13:01:17.750 14157 14157 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-24 13:01:18.860 14157 14157 I AutoHubDiag: RUANG uji jalan tidak
-12-24 13:01:18.860 14157 14157 I AutoHub : RUANG penutup=false
-12-24 13:01:22.893 14157 14157 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-24 13:02:27.200 14157 14157 I AutoHubDiag: RUANG uji foto setelah-mati
-12-24 13:02:28.254 14157 14157 I AutoHubDiag: RUANG uji beranda 
-12-24 13:02:31.295 14157 14157 I AutoHubDiag: RUANG uji foto beranda
-12-24 13:02:32.341 14157 14157 I AutoHubDiag: RUANG uji panel ruang
-12-24 13:02:32.446 14157 22290 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 13:02:32.446 14157 22290 I AutoHub : RUANG langkah keadaan 10
-12-24 13:02:32.547 14157 22290 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 13:02:32.547 14157 22290 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 13:02:32.649 14157 22290 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 13:02:32.665 14157 14157 I AutoHub : RUANG beranda 16 aplikasi
-12-24 13:02:38.377 14157 14157 I AutoHubDiag: RUANG uji foto daftar-lagi
-12-24 13:02:39.483 14157 14157 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 13:02:39.487 14157 22310 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
-12-24 13:02:39.704 14157 22290 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 13:02:39.714 14157 14157 I AutoHub : RUANG terlihat [com.android.vending, com.android.vending] aman=false
-12-24 13:02:40.014 14157 14157 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-LULUS  pulih sendiri setelah izin shell berhenti
-LULUS  aplikasi bisa dibuka lagi di layar virtual baru
-12-24 13:02:47.693 14157 16510 W AutoHub : RUANG proses shell berhenti
-12-24 13:02:48.897 22621 22621 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 13:02:48.901 22621 22621 I AndroidRuntime: Using default boot image
-12-24 13:02:48.901 22621 22621 I AndroidRuntime: Leaving lock profiling enabled
-12-24 13:02:49.046 22621 22621 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-24 13:02:49.248 14157 22290 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-24 13:02:49.248 14157 22290 I AutoHub : RUANG langkah keadaan 10
-12-24 13:02:49.360 14157 22290 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-24 13:02:49.360 14157 22290 I AutoHub : RUANG langkah memeriksa isi 10
-12-24 13:02:49.464 14157 22290 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-24 13:02:49.486 14157 14157 I AutoHub : RUANG beranda 16 aplikasi
-12-24 13:02:50.973 14157 14157 I AutoHubDiag: RUANG uji buka com.android.vending
-12-24 13:02:51.004 14157 22310 I AutoHub : RUANG layar 1280x674 dpi=160 id=5: OK 5
-12-24 13:02:51.243 14157 22290 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-24 13:03:25.909 14157 14157 I AutoHubDiag: RUANG uji foto pulih
+GAGAL  pulih sendiri setelah izin shell berhenti (12-24 13:11:33.524 12362 12362 I AutoHub : RUANG beranda 17 aplikasi
+12-24 13:11:33.654 12362 13427 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 13:11:33.654 12362 13427 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 13:11:33.778 12362 13427 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 13:11:33.781 12362 12362 I AutoHub : RUANG beranda 17 aplikasi)
+GAGAL  aplikasi bisa dibuka lagi di layar virtual baru (12-24 13:11:33.524 12362 12362 I AutoHub : RUANG beranda 17 aplikasi
+12-24 13:11:33.654 12362 13427 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 13:11:33.654 12362 13427 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 13:11:33.778 12362 13427 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 13:11:33.781 12362 12362 I AutoHub : RUANG beranda 17 aplikasi)
+12-24 13:11:30.348 15373 15373 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 13:11:30.351 15373 15373 I AndroidRuntime: Using default boot image
+12-24 13:11:30.351 15373 15373 I AndroidRuntime: Leaving lock profiling enabled
+12-24 13:11:30.455 15373 15373 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-24 13:11:30.685 12362 13277 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 13:11:30.685 12362 13277 I AutoHub : RUANG langkah keadaan 10
+12-24 13:11:30.786 12362 13277 I AutoHub : RUANG keadaan 10: OK User is not started: 10
+12-24 13:11:30.787 12362 13277 I AutoHub : RUANG jeda 10: OK tidak dijeda
+12-24 13:11:30.787 12362 13277 I AutoHub : RUANG langkah menyalakan 10
+12-24 13:11:30.917 12362 13328 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 13:11:30.988 12362 13277 I AutoHub : RUANG menyalakan 10: OK Success: user started
+12-24 13:11:31.381 12362 13427 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-24 13:11:31.988 12362 13277 I AutoHub : RUANG langkah keadaan 10
+12-24 13:11:32.093 12362 13277 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 13:11:32.093 12362 13277 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 13:11:32.200 12362 13277 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 13:11:32.200 12362 13277 I AutoHub : RUANG langkah memasang com.google.android.gsf
+12-24 13:11:32.305 12362 13277 I AutoHub : RUANG memasang com.google.android.gsf: OK Package com.google.android.gsf installed for user: 10
+12-24 13:11:32.305 12362 13277 I AutoHub : RUANG langkah memasang com.google.android.gms
+12-24 13:11:32.406 12362 13277 I AutoHub : RUANG memasang com.google.android.gms: OK Package com.google.android.gms installed for user: 10
+12-24 13:11:32.406 12362 13277 I AutoHub : RUANG langkah memasang com.android.vending
+12-24 13:11:32.710 12362 13277 I AutoHub : RUANG memasang com.android.vending: OK Package com.android.vending installed for user: 10
+12-24 13:11:32.710 12362 13277 I AutoHub : RUANG langkah memasang com.google.android.webview
+12-24 13:11:32.915 12362 13277 I AutoHub : RUANG memasang com.google.android.webview: OK Package com.google.android.webview installed for user: 10
+12-24 13:11:32.915 12362 13277 I AutoHub : RUANG langkah menandai siap
+12-24 13:11:33.062 12362 13277 I AutoHub : RUANG menandai siap: OK 
+12-24 13:11:33.062 12362 13277 I AutoHub : RUANG langkah Play Store
+12-24 13:11:33.192 12362 13277 I AutoHub : RUANG Play Store: OK package:com.android.vending
+12-24 13:11:33.192 12362 13328 I AutoHub : RUANG langkah keadaan 10
+12-24 13:11:33.210 12362 12362 I AutoHub : RUANG beranda 17 aplikasi
+12-24 13:11:33.230 16254 16254 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 13:11:33.309 12362 13328 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 13:11:33.309 12362 13328 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 13:11:33.523 12362 13328 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 13:11:33.523 12362 13427 I AutoHub : RUANG langkah keadaan 10
+12-24 13:11:33.524 12362 12362 I AutoHub : RUANG beranda 17 aplikasi
+12-24 13:11:33.654 12362 13427 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-24 13:11:33.654 12362 13427 I AutoHub : RUANG langkah memeriksa isi 10
+12-24 13:11:33.778 12362 13427 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-24 13:11:33.781 12362 12362 I AutoHub : RUANG beranda 17 aplikasi
 tersambung
 LULUS  tidak ada crash
-UJI RUANG LULUS
+UJI RUANG ADA YANG GAGAL
