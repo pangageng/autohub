@@ -95,7 +95,8 @@ object RuangLink {
     }
 
     fun buat(s: Surface, w: Int, h: Int, dpi: Int) = panggil(RuangServer.BUAT) {
-        lebar = w; tinggi = h s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
+        lebar = w; tinggi = h
+        s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
     fun permukaan(s: Surface?, w: Int, h: Int, dpi: Int) = panggil(RuangServer.PERMUKAAN) {
         it.writeInt(if (s != null) 1 else 0)
         if (s != null) { lebar = w; tinggi = h }
