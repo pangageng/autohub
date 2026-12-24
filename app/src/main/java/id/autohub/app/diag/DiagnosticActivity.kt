@@ -108,6 +108,14 @@ class DiagnosticActivity : Activity() {
             }
             "buka" -> v.testRuang(a)
             "video" -> { v.testVideo(); main.postDelayed({ v.testVideoMain() }, 5000) }
+            // Seolah Spotify mulai main: apakah AutoHub merebut suaranya kembali?
+            "musiklain" -> {
+                val am = getSystemService(android.media.AudioManager::class.java)
+                val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                    .setOnAudioFocusChangeListener { f -> Log.i(TAG, "RUANG musik lain kehilangan suara $f") }.build()
+                Log.i(TAG, "RUANG musik lain mulai ${am.requestAudioFocus(req)}")
+                main.postDelayed({ am.abandonAudioFocusRequest(req); Log.i(TAG, "RUANG musik lain selesai") }, 8000)
+            }
             "keadaanvideo" -> v.testVideoKeadaan()
             "jalan" -> v.setDriving(a == "ya")
             "kembali" -> v.goBack()

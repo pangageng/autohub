@@ -1503,7 +1503,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             .setWillPauseWhenDucked(false)
             .setOnAudioFocusChangeListener { change ->
                 Log.i("AutoHub", "media: fokus suara berubah $change")
-                if (change == android.media.AudioManager.AUDIOFOCUS_LOSS) focus = null
+                if (change == android.media.AudioManager.AUDIOFOCUS_LOSS) {
+                    focus = null
+                    // Aplikasi lain (mis. Spotify) mulai main: video yang terjeda karenanya tidak dilanjutkan sendiri
+                    post { web?.evaluateJavascript("window.__ahHilang = Date.now()", null) }
+                }
             }.build()
         val r = audio.requestAudioFocus(req)
         Log.i("AutoHub", "media: minta fokus suara hasil=$r")
@@ -1581,7 +1585,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 var now = Date.now(); resumes = resumes.filter(function(x){ return now - x < 60000; });
                 if (resumes.length >= 6) { log('berhenti terus, tidak dilanjutkan lagi'); return; }
                 resumes.push(now);
-                setTimeout(function(){ if (v.paused && !v.ended && !window.__ahDiam) v.play().then(function(){ log('dilanjutkan'); }, function(x){ log('gagal lanjut ' + x); }); }, 300);
+                setTimeout(function(){ if (Date.now() - (window.__ahHilang || 0) < 2500) { log('suara dipakai aplikasi lain, tidak dilanjutkan'); return; } if (v.paused && !v.ended && !window.__ahDiam) v.play().then(function(){ log('dilanjutkan'); }, function(x){ log('gagal lanjut ' + x); }); }, 300);
               }, true);
               document.addEventListener('error', function(e){
                 var v = e.target; if (v && v.error) log('error video ' + v.error.code + ' ' + (v.error.message||''));

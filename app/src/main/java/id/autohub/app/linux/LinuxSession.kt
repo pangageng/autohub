@@ -23,6 +23,12 @@ object LinuxSession {
     private var appCtx: Context? = null
     private var focusReq: android.media.AudioFocusRequest? = null
 
+    // Suara sudah diserahkan ke aplikasi lain (mis. Spotify). Sisa suara video yang sedang dijeda tidak boleh langsung
+    // merebutnya kembali; baru boleh setelah sempat hening, atau setelah pengguna menyentuh halaman.
+    @Volatile private var diserahkan = false
+    @Volatile private var keras = 0L
+    private fun jedaMedia() = evaluate("document.querySelectorAll('video,audio').forEach(v => v.pause())") {}
+
     // Fokus suara: saat telepon atau suara navigasi, suara Chrome mengecil/diam lalu kembali sendiri.
     // Saat aplikasi musik lain mulai main, video Chrome dijeda.
     private fun requestFocus() {
@@ -38,13 +44,15 @@ object LinuxSession {
                     android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> t?.setVolume(0f)
                     android.media.AudioManager.AUDIOFOCUS_GAIN -> t?.setVolume(1f)
                     android.media.AudioManager.AUDIOFOCUS_LOSS -> {
-                        evaluate("document.querySelectorAll('video,audio').forEach(v => v.pause())") {}
+                        diserahkan = true
+                        t?.setVolume(0f)
+                        jedaMedia()
                         releaseFocus()
                     }
                 }
                 Log.i(TAG, "fokus suara: $f")
             }.build()
-        if (am.requestAudioFocus(req) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focusReq = req
+        if (am.requestAudioFocus(req) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { focusReq = req; track?.setVolume(1f) }
     }
 
     private fun releaseFocus() {
@@ -208,6 +216,7 @@ object LinuxSession {
 
     /** Sentuhan asli: type = touchStart / touchMove / touchEnd. */
     fun touch(type: String, x: Int, y: Int) {
+        diserahkan = false
         val sid = pageSession ?: run { if (type == "touchEnd") tap(x, y); return }
         if (type == "touchMove") {
             synchronized(touchLock) {
@@ -279,6 +288,7 @@ object LinuxSession {
 
     /** Jalankan JavaScript di tab yang tampil, seolah dipicu sentuhan pengguna (boleh layar penuh). */
     fun evaluate(js: String, cb: (String?) -> Unit) {
+        if (".play()" in js) diserahkan = false // tombol putar milik AutoHub
         val sid = pageSession ?: run { cb("belum-tersambung"); return }
         cdp("Runtime.evaluate", org.json.JSONObject().put("expression", js).put("userGesture", true).put("returnByValue", true), sid) { r ->
             cb(r?.optJSONObject("result")?.opt("value")?.toString() ?: "galat")
@@ -356,7 +366,7 @@ object LinuxSession {
         }.start()
     }
 
-    fun tap(x: Int, y: Int) = send("mousemove $x $y click 1")
+    fun tap(x: Int, y: Int) { diserahkan = false; send("mousemove $x $y click 1") }
     fun move(x: Int, y: Int) = send("mousemove $x $y")
     /** Roda tetikus: positif = gulir ke bawah. */
     fun wheel(steps: Int) {
@@ -453,7 +463,11 @@ object LinuxSession {
                     var loud = false
                     while (i + 1 < n) { val s = (buf[i].toInt() and 255) or (buf[i + 1].toInt() shl 8); val a = kotlin.math.abs(s); if (a > peak) peak = a; if (a > 300) loud = true; i += 64 }
                     val now = System.currentTimeMillis()
-                    if (loud) { lastSoundAt = now; if (focusReq == null) requestFocus() }
+                    if (loud) {
+                        if (diserahkan && now - keras > 5000) diserahkan = false
+                        keras = now; lastSoundAt = now
+                        if (focusReq == null && !diserahkan) requestFocus()
+                    }
                     if (now - lastLog > 10000) { Log.i(TAG, "AUDIO bytes=$total puncak=$peak"); peak = 0; lastLog = now }
                 }
             } catch (_: Throwable) {}

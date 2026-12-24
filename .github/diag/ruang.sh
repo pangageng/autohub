@@ -138,7 +138,8 @@ if true; then
   tulis "beban 10 detik (1/100 detik CPU): AutoHub=$(( $(cpu $P)-C1 )) surfaceflinger=$(( $(cpu surfaceflinger)-F1 )) shell=$(( $(adb shell cat /proc/$S/stat | awk '{print $14+$15}')-R1 )) $(adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky frames:' | tr '\n' ' ')"
   tulis "== video AutoHub yang masih main tidak boleh merebut suara dari Ruang Virtual"
   aksi video "" 9; aksi keadaanvideo "" 2; cek "video AutoHub sedang main" "$(ada 'uji video AutoHub: "main"')" "$(log | grep 'media:\|uji video' | tail -4)"
-  aksi panel ruang 6; sleep 4; aksi keadaanvideo "" 2; A=$(log | grep -oE 'uji video AutoHub: .*' | tail -1)
+  aksi musiklain "" 10; cek "video AutoHub tidak merebut suara musik lain" "$([ "$(ada 'musik lain mulai 1')" = ya ] && [ "$(ada 'musik lain kehilangan suara')" = tidak ] && echo ya || echo tidak)" "$(log | grep 'media:\|musik lain' | tail -8)"
+  aksi video "" 9; aksi panel ruang 6; sleep 4; aksi keadaanvideo "" 2; A=$(log | grep -oE 'uji video AutoHub: .*' | tail -1)
   FK=$(adb shell dumpsys audio | grep -A 6 "Audio Focus stack" | grep -c "$P"); case "$A" in *jeda*) [ "$FK" = 0 ] && R=ya || R=tidak;; *) R=tidak;; esac; cek "video AutoHub diam di Ruang Virtual" $R "$A fokus=$FK"
   aksi buka com.android.settings 8
   aksi laporan "" 12; adb shell cat /sdcard/Android/data/$P/files/ruang-laporan.txt | head -150 | cut -c1-200 >> "$L"
