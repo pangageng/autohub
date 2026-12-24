@@ -34,6 +34,8 @@ object Report {
             sb.appendLine().appendLine("---- Ruang Virtual ----")
             sb.appendLine(try { id.autohub.app.ruang.Ruang.keadaanUntukLaporan(context) } catch (t: Throwable) { "gagal: $t" })
         }
+        sb.appendLine().appendLine("---- suara (siapa memegang fokus suara) ----")
+        sb.appendLine(try { suara(context) } catch (t: Throwable) { "tidak terbaca: ${t.message}" })
         sb.appendLine()
         sb.appendLine("---- log ----")
         try {
@@ -47,6 +49,18 @@ object Report {
             if (crash.exists()) { sb.appendLine("---- crash ----"); sb.appendLine(crash.readText().takeLast(20000)) }
         } catch (_: Throwable) {}
         return sb.toString()
+    }
+
+    /**
+     * Fokus suara semua aplikasi, lewat izin shell (Wireless debugging) bila tersambung: menunjukkan aplikasi mana
+     * yang merebut suara bila musik/video berhenti berulang. Log aplikasi lain tidak terbaca tanpa izin shell.
+     */
+    private fun suara(c: Context): String {
+        val adb = id.autohub.app.adb.AdbManager.connect(c)
+        val stack = adb.shell("dumpsys audio | sed -n '/Audio Focus stack/,/^$/p' | head -40")
+        val riwayat = adb.shell("logcat -d -v time -t 6000 | grep -iE 'MediaFocusControl|requestAudioFocus|abandonAudioFocus|AudioFocus' | tail -120")
+        val sesi = adb.shell("dumpsys media_session | grep -iE 'package=|state=PlaybackState' | head -40")
+        return "$stack\n-- riwayat fokus --\n$riwayat\n-- sesi media --\n$sesi"
     }
 
     /** Simpan ke Download/AutoHub-laporan-*.txt, kembalikan nama file. */
