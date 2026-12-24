@@ -460,6 +460,18 @@ class DiagnosticActivity : Activity() {
         main.postDelayed({
             val ts = id.autohub.app.mirror.TouchService.instance
             Log.i(TAG, "SENTUH-HP layanan aktif=${ts != null}")
+            // Pemetaan ketukan: HP tegak di layar mobil lebar (1920x720): tengah, tombol bawah (shutter), dan pita hitam
+            run {
+                val (pw, ph) = id.autohub.app.mirror.MirrorController.phoneSize(this)
+                val tw = maxOf(pw, ph).let { minOf(pw, ph) }; val th = maxOf(pw, ph)   // ukuran saat HP tegak
+                val sc = 720f / th; val left = (1920f - tw * sc) / 2f
+                val m = id.autohub.app.mirror.MirrorController
+                val tengah = m.map(1920f, 720f, tw, th, 960f, 360f)
+                val bawah = m.map(1920f, 720f, tw, th, 960f, 690f)
+                val kiri = m.map(1920f, 720f, tw, th, left + 10f, 360f)
+                val pita = m.map(1920f, 720f, tw, th, 100f, 360f)
+                Log.i(TAG, "PETA-SENTUH HP ${tw.toInt()}x${th.toInt()} tengah=$tengah bawah=$bawah kiri=$kiri pita=$pita (harapan tengah≈HP/2, bawah dekat dasar, pita=null)")
+            }
             if (ts == null) return@postDelayed
             val cx = v.width / 2f; val cy = v.height / 2f
             ts.tap(cx, cy)

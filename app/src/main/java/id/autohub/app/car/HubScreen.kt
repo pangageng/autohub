@@ -160,7 +160,9 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         if (!mirroring || MirrorController.paused) { touch.click(x, y); return }
         val ts = TouchService.instance
         if (ts == null) { touchMissing(); return }
-        MirrorController.mapToPhone(carContext, x, y)?.let { (px, py) -> ts.tap(px, py) }
+        val p = MirrorController.mapToPhone(carContext, x, y)
+        Log.i("AutoHub", "ketuk mobil $x,$y -> HP ${p?.first},${p?.second} (layar HP ${MirrorController.phoneSize(carContext)})")
+        p?.let { (px, py) -> ts.tap(px, py) }
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {

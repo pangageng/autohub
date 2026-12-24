@@ -126,9 +126,14 @@ object MirrorController {
     fun mapToPhone(context: Context, x: Float, y: Float, clamp: Boolean = false): Pair<Float, Float>? {
         val i = info ?: return null
         val (pw, ph) = phoneSize(context)
-        val scale = minOf(i.width / pw, i.height / ph)
-        val ox = (i.width - pw * scale) / 2f
-        val oy = (i.height - ph * scale) / 2f
+        return map(i.width.toFloat(), i.height.toFloat(), pw, ph, x, y, clamp)
+    }
+
+    /** Layar HP digambar di tengah layar mobil dengan perbandingan tetap (tegak = pita hitam kiri-kanan). */
+    fun map(cw: Float, ch: Float, pw: Float, ph: Float, x: Float, y: Float, clamp: Boolean = false): Pair<Float, Float>? {
+        val scale = minOf(cw / pw, ch / ph)
+        val ox = (cw - pw * scale) / 2f
+        val oy = (ch - ph * scale) / 2f
         val px = (x - ox) / scale
         val py = (y - oy) / scale
         if (clamp) return px.coerceIn(1f, pw - 1f) to py.coerceIn(1f, ph - 1f)
