@@ -84,6 +84,46 @@ class TouchService : AccessibilityService() {
 
     private fun reset() { stroke = null; inFlight = false; ending = false }
 
+    // ---------------- banyak jari (Mirroring multi-sentuh) ----------------
+    private class Finger(var x: Float, var y: Float, var t: Long, var stroke: GestureDescription.StrokeDescription)
+    private val fingers = HashMap<Int, Finger>()
+
+    /**
+     * Satu kejadian sentuh dari layar mobil (sudah dalam koordinat HP). Setiap jari jadi satu goresan bersambung;
+     * setiap kiriman memuat semua jari yang sedang menempel, supaya jari yang diam tidak dianggap terangkat.
+     */
+    fun motion(action: Int, index: Int, ids: IntArray, xs: FloatArray, ys: FloatArray, time: Long) {
+        if (stroke != null) { handler.removeCallbacks(endDrag); reset() }
+        val b = GestureDescription.Builder()
+        var n = 0
+        val seen = HashSet<Int>()
+        for (k in ids.indices) {
+            val id = ids[k]; val x = xs[k]; val y = ys[k]
+            seen.add(id)
+            val down = action == android.view.MotionEvent.ACTION_DOWN || (action == android.view.MotionEvent.ACTION_POINTER_DOWN && k == index)
+            val up = action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL ||
+                (action == android.view.MotionEvent.ACTION_POINTER_UP && k == index)
+            val f = fingers[id]
+            val s = try {
+                if (down || f == null) {
+                    GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 1, !up)
+                } else {
+                    val p = Path().apply { moveTo(f.x, f.y); if (x != f.x || y != f.y) lineTo(x, y) }
+                    f.stroke.continueStroke(p, 0, (time - f.t).coerceIn(1L, 100L), !up)
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "jari $id: $t")
+                GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 1, !up)
+            }
+            if (up) fingers.remove(id) else fingers[id] = Finger(x, y, time, s)
+            if (n < GestureDescription.getMaxStrokeCount()) { b.addStroke(s); n++ }
+        }
+        fingers.keys.retainAll(seen)
+        if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) fingers.clear()
+        if (n > 0 && !dispatchGesture(b.build(), null, handler)) fingers.clear()
+        if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) Log.i(TAG, "SENTUH jari ke-${ids.size}")
+    }
+
     fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
     fun home() = performGlobalAction(GLOBAL_ACTION_HOME)
 

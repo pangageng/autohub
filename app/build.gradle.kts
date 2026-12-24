@@ -75,6 +75,8 @@ dependencies {
     implementation("androidx.media3:media3-session:1.4.1")
     implementation("androidx.car.app:app:1.4.0")
     implementation("androidx.car.app:app-projected:1.4.0")
+    // Jalur Android Auto lama (seperti Fermata): memberi sentuhan mentah banyak jari untuk Mirroring multi-sentuh
+    implementation(files("libs/aauto.aar"))
 
     // ADB over Wireless debugging: pengganti Shizuku + KingInstaller
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")

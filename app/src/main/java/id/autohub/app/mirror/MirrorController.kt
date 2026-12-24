@@ -111,7 +111,7 @@ object MirrorController {
     }
 
     /** Ubah titik sentuh di layar mobil menjadi titik di layar ponsel. */
-    fun mapToPhone(context: Context, x: Float, y: Float): Pair<Float, Float>? {
+    fun mapToPhone(context: Context, x: Float, y: Float, clamp: Boolean = false): Pair<Float, Float>? {
         val i = info ?: return null
         val wm = context.getSystemService(WindowManager::class.java)
         val bounds = wm.maximumWindowMetrics.bounds
@@ -122,6 +122,7 @@ object MirrorController {
         val oy = (i.height - ph * scale) / 2f
         val px = (x - ox) / scale
         val py = (y - oy) / scale
+        if (clamp) return px.coerceIn(1f, pw - 1f) to py.coerceIn(1f, ph - 1f)
         if (px < 0 || py < 0 || px > pw || py > ph) return null
         return px to py
     }

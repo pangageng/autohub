@@ -95,11 +95,11 @@ class SettingsPanel(
             chrome.edit().putBoolean("mouse", it == "mouse").apply(); render()
         }
         section("Android Auto")
-        val mirrorOn = MirrorCarAppService.isEnabled(context)
-        choices(listOf("on" to "📱 Dua ikon (Dashboard + Mirroring)", "off" to "Satu ikon"), if (mirrorOn) "on" else "off") {
-            MirrorCarAppService.setEnabled(context, it == "on"); render()
+        choices(listOf("multi" to "🖐 Mirroring multi-sentuh", "standar" to "📱 Mirroring standar", "off" to "Tanpa ikon Mirroring"),
+            id.autohub.app.car.MirrorIcons.mode(context)) {
+            id.autohub.app.car.MirrorIcons.setMode(context, it); render()
         }
-        hint("Ikon \"AutoHub Mirroring\" di Android Auto langsung membuka layar HP, seperti Fermata. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
+        hint("Ikon \"AutoHub Mirroring\" di Android Auto langsung membuka layar HP, seperti Fermata. Multi-sentuh meneruskan banyak jari sekaligus (cubit, game). Kalau Android Auto jadi tidak stabil, pilih Standar. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
         section("Bantuan")
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
         section("Tentang")

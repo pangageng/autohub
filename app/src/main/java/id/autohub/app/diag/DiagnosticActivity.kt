@@ -43,10 +43,10 @@ class DiagnosticActivity : Activity() {
         if (mode == "touch") { touchTest(); return }
         if (mode == "loginkeep") { loginKeepTest(); return }
         if (mode == "mirroricon") {
-            // Uji ikon kedua: nyalakan/matikan dari dalam aplikasi, sama seperti tombol di Setelan
-            val on = intent.getBooleanExtra("on", true)
-            id.autohub.app.car.MirrorCarAppService.setEnabled(this, on)
-            android.util.Log.i("AutoHubDiag", "IKON-MIRROR diminta=$on sekarang=${id.autohub.app.car.MirrorCarAppService.isEnabled(this)}")
+            // Uji ikon Mirroring: pilih mode dari dalam aplikasi, sama seperti tombol di Setelan
+            val m = intent.getStringExtra("ikon") ?: "multi"
+            id.autohub.app.car.MirrorIcons.setMode(this, m)
+            android.util.Log.i("AutoHubDiag", "IKON-MIRROR mode=${id.autohub.app.car.MirrorIcons.mode(this)}")
             finish(); return
         }
         if (mode == "panel") {
@@ -342,8 +342,15 @@ class DiagnosticActivity : Activity() {
     /** Uji sentuhan mirroring: ketuk dan geser bersambung lewat layanan sentuh harus sampai ke layar HP. */
     private fun touchTest() {
         var taps = 0; var downY = 0f; var maxDrag = 0f; var moves = 0
+        var maxFingers = 0; var pinchStart = 0f; var pinchMax = 0f
         val v = object : View(this) {
             override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+                maxFingers = maxOf(maxFingers, e.pointerCount)
+                if (e.pointerCount == 2) {
+                    val d = kotlin.math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1))
+                    if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_DOWN) pinchStart = d
+                    pinchMax = maxOf(pinchMax, d - pinchStart)
+                }
                 when (e.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> downY = e.y
                     android.view.MotionEvent.ACTION_MOVE -> { moves++; maxDrag = maxOf(maxDrag, kotlin.math.abs(e.y - downY)) }
@@ -362,6 +369,34 @@ class DiagnosticActivity : Activity() {
             ts.tap(cx, cy)
             main.postDelayed({ for (k in 1..12) main.postDelayed({ ts.scroll(cx, cy, 0f, -25f) }, k * 30L) }, 1500)
             main.postDelayed({ Log.i(TAG, "SENTUH-HP ketuk=$taps gerak=$moves jarak geser=${maxDrag.toInt()}px (harapan ±300)") }, 4500)
+            // Banyak jari (Mirroring multi-sentuh): cubit dua jari melebar, lalu sepuluh jari menempel bersamaan
+            val M = android.view.MotionEvent::class.java
+            fun send(a: Int, i: Int, pts: List<Pair<Float, Float>>, t: Long) =
+                ts.motion(a, i, IntArray(pts.size) { it }, FloatArray(pts.size) { pts[it].first }, FloatArray(pts.size) { pts[it].second }, t)
+            main.postDelayed({
+                val t0 = android.os.SystemClock.uptimeMillis()
+                send(android.view.MotionEvent.ACTION_DOWN, 0, listOf(cx - 50 to cy), t0)
+                send(android.view.MotionEvent.ACTION_POINTER_DOWN, 1, listOf(cx - 50 to cy, cx + 50 to cy), t0 + 16)
+                for (k in 1..10) main.postDelayed({
+                    send(android.view.MotionEvent.ACTION_MOVE, 0, listOf(cx - 50 - k * 15f to cy, cx + 50 + k * 15f to cy), t0 + 16 + k * 16L)
+                }, k * 16L)
+                main.postDelayed({
+                    send(android.view.MotionEvent.ACTION_POINTER_UP, 1, listOf(cx - 200 to cy, cx + 200 to cy), t0 + 200)
+                    send(android.view.MotionEvent.ACTION_UP, 0, listOf(cx - 200 to cy), t0 + 216)
+                }, 200)
+            }, 5000)
+            main.postDelayed({
+                val t0 = android.os.SystemClock.uptimeMillis()
+                val pts = ArrayList<Pair<Float, Float>>()
+                for (k in 0 until 10) {
+                    pts.add(cx - 270 + k * 60f to cy + (k % 2) * 80f)
+                    send(if (k == 0) android.view.MotionEvent.ACTION_DOWN else android.view.MotionEvent.ACTION_POINTER_DOWN, k, ArrayList(pts), t0 + k * 10L)
+                }
+                main.postDelayed({
+                    for (k in 9 downTo 0) send(if (k == 0) android.view.MotionEvent.ACTION_UP else android.view.MotionEvent.ACTION_POINTER_UP, k, pts.subList(0, k + 1).toList(), t0 + 300 + (9 - k) * 10L)
+                }, 300)
+            }, 7000)
+            main.postDelayed({ Log.i(TAG, "SENTUH-JARI terbanyak=$maxFingers cubit melebar=${pinchMax.toInt()}px (harapan 10 jari, ±300px)") }, 9000)
         }, 4000)
     }
 

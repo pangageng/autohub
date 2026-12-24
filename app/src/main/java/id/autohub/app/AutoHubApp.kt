@@ -14,6 +14,8 @@ class AutoHubApp : Application() {
         } catch (t: Throwable) {
             Log.w(TAG, "Conscrypt gagal dimuat", t)
         }
+        // Ikon Mirroring di Android Auto sesuai pilihan (menyala lagi bila sempat mati dari versi lama)
+        try { id.autohub.app.car.MirrorIcons.apply(this) } catch (t: Throwable) { Log.w(TAG, "ikon Mirroring", t) }
         // Catat crash ke file agar bisa dikirim saat uji
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
