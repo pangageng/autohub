@@ -13,7 +13,9 @@ import android.widget.TextView
 class MirrorLobbyView(context: Context, private val onStart: () -> Unit,
                       private val onOpenApp: (String) -> Unit = {},
                       /** Tampilkan Ruang Virtual (game dan aplikasinya) dengan multi-sentuh; null bila Ruang tidak aktif. */
-                      private val onRuang: (() -> Unit)? = null) : LinearLayout(context) {
+                      private val onRuang: (() -> Unit)? = null,
+                      /** Dibuka dari Dashboard (jalur templat): mobil hanya mengirim ketuk dan geser, tanpa tahan/banyak jari. */
+                      private val dariDashboard: Boolean = false) : LinearLayout(context) {
     private val status = TextView(context)
     private val button = TextView(context)
 
@@ -23,7 +25,9 @@ class MirrorLobbyView(context: Context, private val onStart: () -> Unit,
         addView(TextView(context).apply { text = "📱"; textSize = 64f; gravity = Gravity.CENTER })
         addView(TextView(context).apply { text = "Mirroring HP"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
         addView(TextView(context).apply {
-            text = "Layar HP tampil di sini dan bisa disentuh, digeser, dan dipakai mengetik."
+            text = if (dariDashboard) "Layar HP tampil di sini dan bisa diketuk, digeser, dan dipakai mengetik.\n" +
+                    "🎮 Untuk game (tombol ditahan, beberapa jari): buka ikon \"AutoHub Mirroring\" di daftar aplikasi Android Auto."
+            else "Layar HP tampil di sini dan bisa disentuh, digeser, dan dipakai mengetik."
             textSize = 17f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(dp(40), dp(8), dp(40), dp(24))
         })
         button.apply {

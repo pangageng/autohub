@@ -473,9 +473,16 @@ class DiagnosticActivity : Activity() {
     private fun touchTest() {
         var taps = 0; var downY = 0f; var maxDrag = 0f; var moves = 0
         var maxFingers = 0; var pinchStart = 0f; var pinchMax = 0f
+        var tahanMulai = 0L; var tahanLama = 0L; var batal = 0
         val v = object : View(this) {
             override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
                 maxFingers = maxOf(maxFingers, e.pointerCount)
+                // Tahan dua jari diam (gas + rem / setir di game balap)
+                if (e.actionMasked == android.view.MotionEvent.ACTION_CANCEL) batal++
+                if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_DOWN && e.pointerCount == 2) tahanMulai = e.eventTime
+                if (tahanMulai > 0 && (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_UP || e.actionMasked == android.view.MotionEvent.ACTION_CANCEL)) {
+                    tahanLama = maxOf(tahanLama, e.eventTime - tahanMulai); tahanMulai = 0
+                }
                 if (e.pointerCount == 2) {
                     val d = kotlin.math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1))
                     if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_DOWN) pinchStart = d
@@ -557,6 +564,20 @@ class DiagnosticActivity : Activity() {
                 .getDisplay(android.view.Display.DEFAULT_DISPLAY).rotation)
             val rumah = id.autohub.app.mirror.DriveSafeApps.homePackage(app) ?: "?"
             main.postDelayed({ L.on(app) }, 13500)
+            // Tahan dua jari diam 3 detik (seperti pedal gas dan rem), tanpa gerakan
+            main.postDelayed({
+                tahanLama = 0; batal = 0
+                val w = v.width.toFloat(); val h = v.height.toFloat()
+                val kiri = w * 0.1f to h * 0.85f; val kanan = w * 0.9f to h * 0.85f
+                val t0 = android.os.SystemClock.uptimeMillis()
+                send(android.view.MotionEvent.ACTION_DOWN, 0, listOf(kiri), t0)
+                send(android.view.MotionEvent.ACTION_POINTER_DOWN, 1, listOf(kiri, kanan), t0 + 30)
+                main.postDelayed({
+                    send(android.view.MotionEvent.ACTION_POINTER_UP, 1, listOf(kiri, kanan), t0 + 3030)
+                    send(android.view.MotionEvent.ACTION_UP, 0, listOf(kiri), t0 + 3050)
+                }, 3030)
+                main.postDelayed({ Log.i(TAG, "SENTUH-TAHAN dua jari tertahan=${tahanLama}ms batal=$batal (harapan ≥2900, batal 0)") }, 4000)
+            }, 22500)
             main.postDelayed({ val a = putaran(); L.aplikasiDepan(app, rumah)
                 main.postDelayed({ val b = putaran(); L.aplikasiDepan(app, "com.android.chrome")
                     main.postDelayed({ val c = putaran(); L.off(app)
