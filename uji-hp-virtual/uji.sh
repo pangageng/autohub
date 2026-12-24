@@ -59,9 +59,24 @@ if [ -n "$U" ]; then
   echo "di HP utama: [$(adb shell pm list packages --user 0 id.uji.tamu)] di ruang AutoHub: [$(adb shell pm list packages --user $U id.uji.tamu)]"
   echo "Play Store di ruang itu: [$(adb shell pm list packages --user $U com.android.vending)]"
   adb logcat -c; buka_layar profil; adb shell am start -W --user $U --display $ID -n id.uji.tamu/.Layar | grep -E "Status|Error|Exception"; sleep 3; adb logcat -d -s TAMU; di_mana id.uji.tamu; tutup_layar profil
+  adb shell pm list users; adb shell dumpsys user | grep -A12 "UserInfo{$U" | grep -E "Type|State|Flags" 
+  adb shell pm install-existing --user $U com.android.vending; adb shell pm install-existing --user $U com.google.android.gms; adb shell pm install-existing --user $U com.android.chrome
   adb shell pm enable --user $U com.android.vending
+  echo "data ruang AutoHub: $(adb shell dumpsys package id.uji.tamu | grep -E 'User '$U':' | tr -d '\r')"
   buka_layar profil-play
   C=$(adb shell cmd package resolve-activity --user $U --brief -c android.intent.category.LAUNCHER com.android.vending | tail -1 | tr -d '\r')
-  adb shell am start -W --user $U --display $ID -n "'$C'" | grep -E "Status|Error|Exception"; sleep 15; di_mana com.android.vending; tutup_layar profil-play
+  adb shell am start -W --user $U --display $ID -n "'$C'" | grep -E "Status|Error|Exception"; sleep 15; di_mana com.android.vending
+  adb shell uiautomator dump --display-id $ID /sdcard/d.xml >/dev/null 2>&1
+  XY=$(adb shell cat /sdcard/d.xml | tr '>' '\n' | grep -i 'text="sign in"' | grep -o 'bounds="[^"]*"' | tail -1 | grep -o '[0-9]*' | tr '\n' ' '); echo "tombol Sign in: $XY"
+  if [ -n "$XY" ]; then set -- $XY; adb shell input -d $ID tap $((($1+$3)/2)) $((($2+$4)/2)); else adb shell input -d $ID tap 640 620; fi
+  sleep 25; di_mana com.google.android.gms; adb exec-out screencap -p > $H/layar-hp-saat-login.png
+  adb shell dumpsys activity activities | grep -E "^Display #|topResumedActivity|ResumedActivity" | head -20
+  tutup_layar profil-play
+  buka_layar profil-akun; adb shell am start -W --user $U --display $ID -a android.settings.ADD_ACCOUNT_SETTINGS | grep -E "Status|Error|Activity"; sleep 10
+  adb shell dumpsys activity activities | grep -E "^Display #|ResumedActivity" | head; tutup_layar profil-akun
+  buka_layar profil-chrome; adb shell am start -W --user $U --display $ID -n com.android.chrome/com.google.android.apps.chrome.Main | grep -E "Status|Error|Exception"; sleep 12; di_mana com.android.chrome; tutup_layar profil-chrome
 fi
+echo "== 7. setelah HP dinyalakan ulang"
+adb reboot; sleep 20; adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15
+adb shell pm list users; echo "masih terpasang di ruang AutoHub: [$(adb shell pm list packages --user $U id.uji.tamu)]"
 echo "== selesai"; ls -la $H
