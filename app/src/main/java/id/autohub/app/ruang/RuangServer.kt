@@ -54,6 +54,7 @@ object RuangServer {
     const val KUNCI = 9
     const val TUTUP_TUGAS = 10
     const val LANJUTKAN = 11
+    const val DENYUT = 12
 
     private lateinit var context: Context
     private lateinit var authority: String
@@ -155,13 +156,14 @@ object RuangServer {
             terpasang = surface != null
             ""
         }
-        SENTUH -> kirim(sesuaikan(MotionEvent.CREATOR.createFromParcel(data))).toString()
+        SENTUH -> { sentuhPada = SystemClock.uptimeMillis(); kirim(sesuaikan(MotionEvent.CREATOR.createFromParcel(data))).toString() }
         KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
         TOMBOL -> tombol(data.readInt()).toString()
         PERINTAH -> perintah(data.readString()!!)
         TUTUP -> { lepas(); "" }
         TUGAS -> tugas()
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
+        DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
         LANJUTKAN -> lanjutkan(data.readInt())
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
         else -> throw IllegalArgumentException("kode $code")
@@ -185,11 +187,44 @@ object RuangServer {
         val id = display?.display?.displayId ?: return ""
         val atm = atm()
         val daftar = atm.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.java).invoke(atm, id) as List<*>
-        return daftar.filterNotNull().joinToString("\n") { t ->
+        val hasil = daftar.filterNotNull().joinToString("\n") { t ->
             val terlihat = try { t.javaClass.getField("visible").getBoolean(t) } catch (_: Throwable) { true }
             val paket = (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?"
             "${if (terlihat) 1 else 0}|$paket|${t.javaClass.getField("taskId").getInt(t)}"
         }
+        try { catatDenyut(hasil.lineSequence().firstOrNull { it.startsWith("1|") }?.split('|')?.get(1)) } catch (_: Throwable) {}
+        return hasil
+    }
+
+    private val denyut = ArrayDeque<String>()
+    @Volatile private var sentuhPada = 0L
+    private var denyutPaket = ""
+    private var denyutProses = listOf<File>()
+    private var denyutCari = 0L
+    private var denyutKerja = 0L
+
+    /** Untuk laporan diagnosa: waktu kerja prosesor aplikasi yang terlihat, dan apakah HP sedang membekukannya. */
+    private fun catatDenyut(paket: String?) = synchronized(denyut) {
+        if (paket == null || paket == "?") return@synchronized
+        val kini = SystemClock.uptimeMillis()
+        if (paket != denyutPaket || kini - denyutCari > 10_000) {
+            denyutProses = File("/proc").listFiles { f -> f.name[0].isDigit() }.orEmpty()
+                .filter { try { File(it, "cmdline").readText().startsWith(paket) } catch (_: Throwable) { false } }
+            if (paket != denyutPaket) denyutKerja = 0
+            denyutPaket = paket; denyutCari = kini
+        }
+        var beku = 0
+        val kerja = denyutProses.sumOf { p ->
+            try {
+                val stat = File(p, "stat").readText().substringAfterLast(") ").split(' ')
+                val cg = "/sys/fs/cgroup" + File(p, "cgroup").readLines().first { it.startsWith("0::") }.substring(3)
+                if (listOf(cg, cg.substringBeforeLast('/')).any { d -> try { File(d, "cgroup.events").readText().contains("frozen 1") } catch (_: Throwable) { false } }) beku++
+                stat[11].toLong() + stat[12].toLong()
+            } catch (_: Throwable) { 0L }
+        }
+        denyut += "${java.time.LocalTime.now().withNano(0)} $paket proses=${denyutProses.size} beku=$beku cpu=${if (denyutKerja == 0L) "?" else (kerja - denyutKerja)} sentuhan=${(kini - sentuhPada) / 1000} dtk lalu"
+        denyutKerja = kerja
+        while (denyut.size > 90) denyut.removeFirst()
     }
 
     /** Keyboard muncul di layar virtual (bukan di layar HP), atau tidak sama sekali. */

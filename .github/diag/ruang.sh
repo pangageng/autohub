@@ -136,7 +136,12 @@ if true; then
   adb shell dumpsys gfxinfo $P reset >/dev/null; C1=$(cpu $P); F1=$(cpu surfaceflinger); R1=$(adb shell cat /proc/$S/stat | awk '{print $14+$15}')
   adb shell "for i in 1 2 3 4 5; do input -d $(layar) swipe 300 600 300 100 900; input -d $(layar) swipe 300 100 300 600 900; done"
   tulis "beban 10 detik (1/100 detik CPU): AutoHub=$(( $(cpu $P)-C1 )) surfaceflinger=$(( $(cpu surfaceflinger)-F1 )) shell=$(( $(adb shell cat /proc/$S/stat | awk '{print $14+$15}')-R1 )) $(adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky frames:' | tr '\n' ' ')"
-  aksi laporan "" 10; adb shell cat /sdcard/Android/data/$P/files/ruang-laporan.txt | head -90 | cut -c1-200 >> "$L"
+  tulis "== video AutoHub yang masih main tidak boleh merebut suara dari Ruang Virtual"
+  aksi video "" 9; aksi keadaanvideo "" 2; cek "video AutoHub sedang main" "$(ada 'uji video AutoHub: "main"')" "$(log | grep 'media:\|uji video' | tail -4)"
+  aksi panel ruang 6; sleep 4; aksi keadaanvideo "" 2; A=$(log | grep -oE 'uji video AutoHub: .*' | tail -1)
+  FK=$(adb shell dumpsys audio | grep -A 6 "Audio Focus stack" | grep -c "$P"); case "$A" in *jeda*) [ "$FK" = 0 ] && R=ya || R=tidak;; *) R=tidak;; esac; cek "video AutoHub diam di Ruang Virtual" $R "$A fokus=$FK"
+  aksi buka com.android.settings 8
+  aksi laporan "" 12; adb shell cat /sdcard/Android/data/$P/files/ruang-laporan.txt | head -150 | cut -c1-200 >> "$L"
   adb shell am force-stop com.android.settings
   tulis "== Play Store ditutup sistem (pembaruan sendiri): dibuka lagi"
   aksi panel ruang 3; aksi buka com.android.vending 8; adb shell pm disable-user --user "$U" com.android.vending >/dev/null

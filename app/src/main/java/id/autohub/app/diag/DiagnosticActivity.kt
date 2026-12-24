@@ -107,6 +107,8 @@ class DiagnosticActivity : Activity() {
                 for (k in 1..5) main.postDelayed({ inj.scroll(xy[0] / 5, xy[1] / 5) }, 600 + k * 150L)
             }
             "buka" -> v.testRuang(a)
+            "video" -> { v.testVideo(); main.postDelayed({ v.testVideoMain() }, 5000) }
+            "keadaanvideo" -> v.testVideoKeadaan()
             "jalan" -> v.setDriving(a == "ya")
             "kembali" -> v.goBack()
             "panel" -> v.openNamed(a)

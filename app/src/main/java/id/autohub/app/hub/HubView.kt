@@ -645,8 +645,29 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     // ---------------- Ruang Virtual ----------------
     /** Play Store dan aplikasi yang tersimpan di ruang terpisah, terbuka di dalam layar AutoHub. */
-    private fun openRuang() = showPanel(RuangPanel(context, inCar, mengemudi = { driving }, onExit = { showHome() },
-        onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }))
+    private fun openRuang() {
+        diamkanVideoAutoHub()
+        showPanel(RuangPanel(context, inCar, mengemudi = { driving }, onExit = { showHome() },
+            onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }))
+    }
+
+    /**
+     * Video AutoHub yang masih terbuka di belakang dijeda dan tidak boleh melanjutkan diri. Kalau tidak, ia merebut suara
+     * dari aplikasi di Ruang Virtual, dan video di sana ikut berhenti.
+     */
+    private fun diamkanVideoAutoHub() {
+        semuaHub.toList().forEach { h ->
+            h.web?.evaluateJavascript(DIAM_JS) { r -> Log.i("AutoHub", "RUANG video AutoHub dijeda: $r") }
+            h.focus?.let { h.audio.abandonAudioFocusRequest(it) }
+            h.focus = null
+        }
+        if (LinuxSession.running) LinuxSession.evaluate("(() => { document.querySelectorAll('video,audio').forEach(v => v.pause()); return 'jeda'; })()") { }
+    }
+
+    /** Uji: putar video bersuara di WebView AutoHub, seperti YouTube. */
+    fun testVideo() = open("https://appassets.androidplatform.net/assets/seektest.html", desktop = false)
+    fun testVideoMain() = web?.evaluateJavascript("(() => { const v = document.querySelector('video'); v.loop = true; v.muted = false; v.volume = 1; v.play(); return 'putar'; })()", null)
+    fun testVideoKeadaan() = web?.evaluateJavascript("(() => { const v = document.querySelector('video'); return v ? (v.paused ? 'jeda' : 'main') : 'tanpa-video'; })()") { r -> Log.i("AutoHub", "RUANG uji video AutoHub: $r") }
 
     /** Uji: buka aplikasi di Ruang Virtual seolah ikonnya diketuk. */
     fun testRuang(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.bukaPaket(pkg) }
@@ -1460,6 +1481,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private val audio = context.getSystemService(android.media.AudioManager::class.java)
     private var focus: android.media.AudioFocusRequest? = null
+    init { semuaHub += this }
 
     /** Dipanggil dari halaman web lewat PLAY_GUARD. */
     private inner class MediaBridge {
@@ -1489,6 +1511,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     companion object {
+        /** Tampilan AutoHub yang masih hidup (HP dan mobil). */
+        private val semuaHub = java.util.Collections.newSetFromMap(java.util.WeakHashMap<HubView, Boolean>())
+        private const val DIAM_JS = "(() => { window.__ahDiam = 1; const v = [...document.querySelectorAll('video,audio')].filter(v => !v.paused); v.forEach(x => x.pause()); return v.length; })()"
         private val PLAYERS = listOf(
             Triple("hp", "Musik HP", "com.android.music"),
             Triple("spotify", "Spotify", "https://open.spotify.com"),
@@ -1541,21 +1566,22 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
               var B = window.AutoHubMedia, lastInput = 0, resumes = [];
               function log(m){ try { B && B.log(location.host + ' ' + m); } catch(e){} }
               ['pointerdown','touchstart','mousedown','keydown','click'].forEach(function(t){
-                window.addEventListener(t, function(){ lastInput = Date.now(); }, true);
+                window.addEventListener(t, function(){ lastInput = Date.now(); window.__ahDiam = 0; }, true);
               });
               document.addEventListener('visibilitychange', function(){ log('visibility=' + document.visibilityState); }, true);
               document.addEventListener('playing', function(e){
+                if (window.__ahDiam) { e.target.pause(); return; }
                 if (e.target && !e.target.muted) { try { B && B.playing(); } catch(x){} }
               }, true);
               document.addEventListener('pause', function(e){
                 var v = e.target; if (!v || v.ended) return;
                 var user = Date.now() - lastInput < 1500;
                 log('pause t=' + (v.currentTime||0).toFixed(1) + ' user=' + user + ' hidden=' + document.hidden);
-                if (user) return;
+                if (user || window.__ahDiam) return;
                 var now = Date.now(); resumes = resumes.filter(function(x){ return now - x < 60000; });
                 if (resumes.length >= 6) { log('berhenti terus, tidak dilanjutkan lagi'); return; }
                 resumes.push(now);
-                setTimeout(function(){ if (v.paused && !v.ended) v.play().then(function(){ log('dilanjutkan'); }, function(x){ log('gagal lanjut ' + x); }); }, 300);
+                setTimeout(function(){ if (v.paused && !v.ended && !window.__ahDiam) v.play().then(function(){ log('dilanjutkan'); }, function(x){ log('gagal lanjut ' + x); }); }, 300);
               }, true);
               document.addEventListener('error', function(e){
                 var v = e.target; if (v && v.error) log('error video ' + v.error.code + ' ' + (v.error.message||''));

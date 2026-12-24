@@ -131,13 +131,17 @@ object Ruang {
             "am get-started-user-state $u",
             "ps -A -o PID,ETIME,ARGS | grep [R]uangServer",
             "top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19",
+            "dumpsys power | grep -m 6 -E 'mWakefulness=|Display Power|mLowPowerMode|mBatterySaver'",
+            "dumpsys audio | grep -A 8 'Audio Focus stack' | cut -c1-220",
+            // Pembekuan oleh HP (bawaan Android atau HyperOS) untuk aplikasi di ruang
+            "logcat -d -t 6000 | grep -iE 'greez|millet|freez|froze' | tail -25 | cut -c1-220",
             "dumpsys battery | grep -E 'powered|level|temperature|current|voltage'",
             "dumpsys thermalservice | grep -m 12 -E 'Status|Temperature'",
             "dumpsys display | grep AutoHubRuang | cut -c1-500 | head -3",
             // cpuset memperlihatkan apakah HP menaruh aplikasi ruang di inti lambat (background)
             "for p in \$(ps -A -o PID,USER | grep u${u}_ | awk '{print \$1}' | head -40); do echo \$p \$(cat /proc/\$p/cmdline | tr '\\0' ' ' | cut -c1-60) \$(cat /proc/\$p/cpuset) \$(cat /proc/\$p/oom_score_adj); done",
         ) + (paket?.let { listOf("dumpsys gfxinfo $it --user $u | grep -E 'Total frames|Janky|percentile' | head -12") } ?: emptyList())
-        return perintah.joinToString("\n") { "\$ ${it.take(90)}\n" + RuangLink.perintah(it).take(6000) }
+        return "Denyut aplikasi di ruang:\n" + RuangLink.denyut().takeLast(7000) + "\n" + perintah.joinToString("\n") { "\$ ${it.take(90)}\n" + RuangLink.perintah(it).take(6000) }
     }
 
     /** Halaman aplikasi di Setelan, di layar HP yang sebenarnya: izin ditekan sendiri oleh pengguna di sana. */
