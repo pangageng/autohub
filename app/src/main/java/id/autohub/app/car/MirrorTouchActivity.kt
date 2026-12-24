@@ -44,6 +44,9 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
     /** Layar mobil sedang menampilkan Ruang Virtual (bukan layar HP). */
     private var ruangMode = false
     private val ruangQ = Executors.newSingleThreadExecutor()
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    /** CarActivity tidak punya runOnUiThread. */
+    private fun runOnUiThread(r: () -> Unit) { ui.post(r) }
     private val prefs get() = app.getSharedPreferences("aa", Context.MODE_PRIVATE)
     private val app: Context get() = applicationContext
 
