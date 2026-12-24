@@ -110,6 +110,39 @@ class TouchService : AccessibilityService() {
         pump()
     }
 
+    // ---------------- tombol ditahan dari Android Auto templat (Mirroring dari Dashboard) ----------------
+    // Mobil hanya mengirim ketukan dan geseran. Dalam mode game, ketukan menekan dan menahan jari di titik itu;
+    // ketukan berikutnya di dekatnya mengangkatnya. Geseran menggerakkan jari terakhir yang ditahan.
+    private var tahanTerakhir = -1
+
+    /** true = jari ditekan dan ditahan, false = jari di titik itu diangkat. */
+    fun tahan(x: Float, y: Float): Boolean {
+        if (stroke != null) { handler.removeCallbacks(endDrag); reset() }
+        val dekat = want.entries.firstOrNull { it.key >= TAHAN && kotlin.math.hypot(it.value.first - x, it.value.second - y) < 120f }
+        if (dekat != null) {
+            want.remove(dekat.key); if (tahanTerakhir == dekat.key) tahanTerakhir = want.keys.lastOrNull { it >= TAHAN } ?: -1
+            Log.i(TAG, "TAHAN lepas jari ${dekat.key} di $x,$y (tertahan ${want.size})"); pump(); return false
+        }
+        val id = (TAHAN until TAHAN + 10).firstOrNull { it !in want && it !in sent } ?: return false
+        want[id] = x to y; tahanTerakhir = id
+        Log.i(TAG, "TAHAN tekan jari $id di $x,$y (tertahan ${want.size})"); pump(); return true
+    }
+
+    /** Geser jari terakhir yang ditahan (setir/joystick di game); false bila tidak ada jari ditahan. */
+    fun geserTahan(dx: Float, dy: Float): Boolean {
+        val w = want[tahanTerakhir] ?: return false
+        want[tahanTerakhir] = (w.first + dx).coerceAtLeast(1f) to (w.second + dy).coerceAtLeast(1f); pump(); return true
+    }
+
+    fun lepasSemua() {
+        val ada = want.keys.filter { it >= TAHAN }
+        if (ada.isEmpty()) return
+        ada.forEach { want.remove(it) }; tahanTerakhir = -1
+        Log.i(TAG, "TAHAN semua jari dilepas"); pump()
+    }
+
+    fun jumlahTahan() = want.keys.count { it >= TAHAN }
+
     private fun pump() {
         if (multiBusy) return
         val now = android.os.SystemClock.uptimeMillis()
@@ -154,6 +187,7 @@ class TouchService : AccessibilityService() {
     fun home() = performGlobalAction(GLOBAL_ACTION_HOME)
 
     companion object {
+        private const val TAHAN = 100
         private const val TAG = "AutoHub"
         @Volatile var instance: TouchService? = null
         @Volatile var foreground: String? = null

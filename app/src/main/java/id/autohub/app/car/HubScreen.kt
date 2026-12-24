@@ -55,6 +55,8 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     private var lastCarSpeedAt = 0L
     private var canvasInfo: MirrorController.CanvasInfo? = null
     private var mirroring = false
+    /** Mode game: ketukan menekan dan menahan tombol game, ketukan lagi melepasnya. */
+    private var modeGame = false
     private var lastX = -1f
     private var lastY = -1f
 
@@ -76,6 +78,16 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             .addAction(Action.Builder().setTitle("Kembali").setOnClickListener {
                 if (mirroring) TouchService.instance?.back() else hub?.goBack()
             }.build())
+            .apply {
+                if (mirroring) addAction(Action.Builder().setTitle(if (modeGame) "🎮 Tahan: nyala" else "🎮 Tahan").setOnClickListener {
+                    modeGame = !modeGame
+                    if (!modeGame) TouchService.instance?.lepasSemua()
+                    say(if (modeGame) "Mode game: ketuk tombol game untuk menahannya (gas, rem, setir), ketuk lagi untuk melepas. Geser untuk menggerakkan jari yang ditahan."
+                        else "Mode game mati, ketukan biasa lagi.")
+                    Log.i("AutoHub", "TAHAN mode game=$modeGame")
+                    invalidate()
+                }.build())
+            }
             .build()
         val mapStrip = ActionStrip.Builder().addAction(Action.PAN).build()
         return NavigationTemplate.Builder()
@@ -162,6 +174,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         if (ts == null) { touchMissing(); return }
         val p = MirrorController.mapToPhone(carContext, x, y)
         Log.i("AutoHub", "ketuk mobil $x,$y -> HP ${p?.first},${p?.second} (layar HP ${MirrorController.phoneSize(carContext)})")
+        if (modeGame) { p?.let { (px, py) -> ts.tahan(px, py) }; return }
         p?.let { (px, py) -> ts.tap(px, py) }
     }
 
@@ -175,6 +188,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         val cy = info.height / 2f
         val start = MirrorController.mapToPhone(carContext, cx, cy) ?: return
         val end = MirrorController.mapToPhone(carContext, cx - distanceX, cy - distanceY) ?: return
+        if (modeGame) { ts.geserTahan(end.first - start.first, end.second - start.second); return }
         ts.scroll(start.first, start.second, start.first - end.first, start.second - end.second)
     }
 
@@ -226,6 +240,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
 
     override fun onMirrorChanged(active: Boolean, message: String?) {
         mirroring = active
+        if (!active && modeGame) { modeGame = false; TouchService.instance?.lepasSemua() }
         if (active) checkMirrorWhileDriving() else { hub?.hideMirrorGuard(); lobby?.setPausedApp(null) }
         invalidate()
         if (message != null) say(message)

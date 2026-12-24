@@ -578,6 +578,17 @@ class DiagnosticActivity : Activity() {
                 }, 3030)
                 main.postDelayed({ Log.i(TAG, "SENTUH-TAHAN dua jari tertahan=${tahanLama}ms batal=$batal (harapan ≥2900, batal 0)") }, 4000)
             }, 22500)
+            // Mode game dari Dashboard: ketuk = tekan dan tahan, ketuk lagi = lepas; dua tombol tertahan 3 detik
+            main.postDelayed({
+                tahanLama = 0; batal = 0
+                val w = v.width.toFloat(); val h = v.height.toFloat()
+                ts.tahan(w * 0.1f, h * 0.85f)
+                main.postDelayed({ ts.tahan(w * 0.9f, h * 0.85f) }, 300)
+                main.postDelayed({ ts.geserTahan(-30f, 0f) }, 1500)
+                main.postDelayed({ ts.tahan(w * 0.9f - 30f, h * 0.85f) }, 3300)
+                main.postDelayed({ ts.tahan(w * 0.1f, h * 0.85f) }, 3600)
+                main.postDelayed({ Log.i(TAG, "SENTUH-TAHAN-DASHBOARD dua tombol tertahan=${tahanLama}ms batal=$batal sisa=${ts.jumlahTahan()} (harapan ≥2900, batal 0, sisa 0)") }, 4500)
+            }, 27500)
             main.postDelayed({ val a = putaran(); L.aplikasiDepan(app, rumah)
                 main.postDelayed({ val b = putaran(); L.aplikasiDepan(app, "com.android.chrome")
                     main.postDelayed({ val c = putaran(); L.off(app)
