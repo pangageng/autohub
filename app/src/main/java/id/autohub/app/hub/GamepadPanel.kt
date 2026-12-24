@@ -61,6 +61,22 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
         buildBars()
     }
 
+    // Pegangan joystick paling nyaman mendatar (seperti stik game), dan tombol tidak saling menimpa.
+    private var oldOrientation: Int? = null
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        (context as? android.app.Activity)?.let { a ->
+            if (oldOrientation == null) oldOrientation = a.requestedOrientation
+            a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+    override fun onDetachedFromWindow() {
+        releaseAll()
+        oldOrientation?.let { o -> (context as? android.app.Activity)?.requestedOrientation = o }
+        oldOrientation = null
+        super.onDetachedFromWindow()
+    }
+
     // ---------------- tata letak ----------------
 
     private fun presets(): List<Pair<String, List<Pad>>> = listOf(

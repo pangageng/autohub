@@ -157,7 +157,7 @@ class SearchPanel(
 
     private fun row(r: Result): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(10), dp(16), dp(10))
-        isClickable = true; setOnClickListener { r.go() }
+        isClickable = true; setOnClickListener { hideKeys(); r.go() }
         if (r.icon != null) addView(ImageView(context).apply { setImageDrawable(r.icon) }, LayoutParams(dp(40), dp(40)))
         else addView(TextView(context).apply {
             text = r.glyph; textSize = 22f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
@@ -221,6 +221,19 @@ class SearchPanel(
      * "navigasi ke Monas", "jeda", "lanjut", "lagu berikutnya", "beranda". Selain itu jadi kata pencarian.
      */
     fun command(raw: String, depth: Int = 0): Boolean {
+        val ok = runCommand(raw, depth)
+        // Perintah yang membuka sesuatu menutup keyboard HP; daftar perintah tetap boleh diketik
+        if (ok && !helpShownNow) hideKeys()
+        helpShownNow = false
+        return ok
+    }
+    private var helpShownNow = false
+    private fun hideKeys() {
+        input.clearFocus()
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
+    }
+
+    private fun runCommand(raw: String, depth: Int = 0): Boolean {
         var t = raw.trim().lowercase().replace(Regex("[.,!?]"), "").replace(Regex("\\s+"), " ")
         // Kata pembuka/penutup yang wajar diucapkan
         t = t.removePrefix("ok autohub ").removePrefix("hai autohub ").removePrefix("autohub ").removePrefix("tolong ").removePrefix("coba ")
@@ -292,7 +305,7 @@ class SearchPanel(
             input.setText("buat perintah "); input.setSelection(input.text.length)
             if (!inCar) { input.requestFocus(); context.getSystemService(InputMethodManager::class.java)?.showSoftInput(input, 0) }
         }))
-        helpShown = true
+        helpShown = true; helpShownNow = true
     }
     private var helpShown = false
 
