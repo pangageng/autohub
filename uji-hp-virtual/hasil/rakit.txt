@@ -1,17 +1,40 @@
 > Task :ruang:preBuild UP-TO-DATE
 > Task :ruang:preReleaseBuild UP-TO-DATE
 > Task :ruang:mergeReleaseJniLibFolders
-> Task :ruang:mergeReleaseNativeLibs FAILED
-* What went wrong:
-> Could not resolve all files for configuration ':ruang:releaseRuntimeClasspath'.
-      > Could not download kotlinx-coroutines-android-1.6.4.jar (org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4)
-         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.6.4/kotlinx-coroutines-android-1.6.4.jar'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.6.4/kotlinx-coroutines-android-1.6.4.jar'. Received status code 429 from server: Too Many Requests
-      > Could not download listenablefuture-1.0.jar (com.google.guava:listenablefuture:1.0)
-         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.jar'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.jar'. Received status code 429 from server: Too Many Requests
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-BUILD FAILED in 17s
+> Task :ruang:mergeReleaseNativeLibs
+> Task :ruang:checkReleaseDuplicateClasses
+> Task :ruang:buildKotlinToolingMetadata
+> Task :ruang:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ruang:stripReleaseDebugSymbols
+> Task :ruang:generateReleaseResValues
+> Task :ruang:checkReleaseAarMetadata
+> Task :ruang:extractReleaseNativeSymbolTables
+> Task :ruang:mapReleaseSourceSetPaths
+> Task :ruang:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :ruang:generateReleaseResources
+> Task :ruang:packageReleaseResources
+> Task :ruang:mergeReleaseResources
+> Task :ruang:createReleaseCompatibleScreenManifests
+> Task :ruang:extractDeepLinksRelease
+> Task :ruang:parseReleaseLocalResources
+> Task :ruang:processReleaseMainManifest
+> Task :ruang:processReleaseManifest
+> Task :ruang:desugarReleaseFileDependencies
+> Task :ruang:javaPreCompileRelease
+> Task :ruang:processReleaseManifestForPackage
+> Task :ruang:mergeReleaseStartupProfile
+> Task :ruang:processReleaseResources
+> Task :ruang:mergeReleaseArtProfile
+> Task :ruang:mergeReleaseShaders
+> Task :ruang:compileReleaseShaders NO-SOURCE
+> Task :ruang:generateReleaseAssets UP-TO-DATE
+> Task :ruang:mergeReleaseAssets
+> Task :ruang:compressReleaseAssets
+> Task :ruang:extractReleaseVersionControlInfo
+> Task :ruang:collectReleaseDependencies
+> Task :ruang:sdkReleaseDependencyData
+> Task :ruang:optimizeReleaseResources
+> Task :ruang:validateSigningRelease
+> Task :ruang:writeReleaseAppMetadata
+> Task :ruang:writeReleaseSigningConfigVersions
+> Task :ruang:mergeExtDexRelease

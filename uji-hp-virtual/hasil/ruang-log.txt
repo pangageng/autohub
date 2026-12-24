@@ -1,64 +1,65 @@
 Performing Streamed Install
 Success
 Status: ok
-perintah: CLASSPATH=/data/app/~~wfkk21CsDmXY4yCbIwvZvQ==/id.autohub.ruang--DsysvJv1R2f8HUG5FlIyg==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.ruang.penghubung > /data/local/tmp/ruang.log 2>&1 < /dev/null &
+perintah: CLASSPATH=/data/app/~~_4uyapQV1QdumRmtOQtozg==/id.autohub.ruang-vKLeVeNLa2KDaYXDU3mjzQ==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.ruang.penghubung > /data/local/tmp/ruang.log 2>&1 < /dev/null &
 --- ruang.log
 tersambung
-12-24 03:23:08.980  3755  3755 I AutoHub : RUANG MULAI CLASSPATH=/data/app/~~wfkk21CsDmXY4yCbIwvZvQ==/id.autohub.ruang--DsysvJv1R2f8HUG5FlIyg==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.ruang.penghubung > /data/local/tmp/ruang.log 2>&1 < /dev/null &
-12-24 03:23:14.408  4305  4305 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-24 03:23:14.412  4305  4305 I AndroidRuntime: Using default boot image
-12-24 03:23:14.417  4305  4305 I AndroidRuntime: Leaving lock profiling enabled
-12-24 03:23:14.582  4305  4305 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-24 03:23:14.862  3755  3826 I AutoHub : RUANG HP: OK sdk_gphone64_x86_64
-12-24 03:23:19.383  3755  3826 I AutoHub : RUANG Membuat ruang: OK Success: created user id 10
-12-24 03:23:25.447  3755  3826 I AutoHub : RUANG Menyalakan ruang 10: OK Success: user started
-12-24 03:23:25.954  3755  3826 I AutoHub : RUANG Memasang com.google.android.gsf: OK Package com.google.android.gsf installed for user: 10
-12-24 03:23:26.272  3755  3826 I AutoHub : RUANG Memasang com.google.android.gms: OK Package com.google.android.gms installed for user: 10
-12-24 03:23:26.808  3755  3826 I AutoHub : RUANG Memasang com.android.vending: OK Package com.android.vending installed for user: 10
-12-24 03:23:27.021  3755  3826 I AutoHub : RUANG Memasang com.google.android.webview: OK Package com.google.android.webview installed for user: 10
-12-24 03:23:27.321  3755  3826 I AutoHub : RUANG Menandai ruang siap: OK 
-12-24 03:23:27.424  3755  3826 I AutoHub : RUANG Play Store di ruang: OK package:com.android.vending
-12-24 03:23:28.028  3755  3755 I AutoHub : RUANG beranda 18 aplikasi
-12-24 03:23:28.716  3755  5247 I AutoHub : RUANG layar 1080x1731: OK 2
-12-24 03:23:29.173  3755  5247 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 03:36:08.084  3671  3671 I AutoHub : RUANG MULAI CLASSPATH=/data/app/~~_4uyapQV1QdumRmtOQtozg==/id.autohub.ruang-vKLeVeNLa2KDaYXDU3mjzQ==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.ruang.penghubung > /data/local/tmp/ruang.log 2>&1 < /dev/null &
+12-24 03:36:13.615  4292  4292 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 03:36:13.619  4292  4292 I AndroidRuntime: Using default boot image
+12-24 03:36:13.619  4292  4292 I AndroidRuntime: Leaving lock profiling enabled
+12-24 03:36:13.757  4292  4292 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-24 03:36:13.961  3671  3738 I AutoHub : RUANG HP: OK sdk_gphone64_x86_64
+12-24 03:36:17.288  3671  3738 I AutoHub : RUANG Membuat ruang: OK Success: created user id 10
+12-24 03:36:22.219  3671  3738 I AutoHub : RUANG Menyalakan ruang 10: OK Success: user started
+12-24 03:36:22.448  3671  3738 I AutoHub : RUANG Memasang com.google.android.gsf: OK Package com.google.android.gsf installed for user: 10
+12-24 03:36:22.652  3671  3738 I AutoHub : RUANG Memasang com.google.android.gms: OK Package com.google.android.gms installed for user: 10
+12-24 03:36:22.859  3671  3738 I AutoHub : RUANG Memasang com.android.vending: OK Package com.android.vending installed for user: 10
+12-24 03:36:23.084  3671  3738 I AutoHub : RUANG Memasang com.google.android.webview: OK Package com.google.android.webview installed for user: 10
+12-24 03:36:23.407  3671  3738 I AutoHub : RUANG Menandai ruang siap: OK 
+12-24 03:36:23.534  3671  3738 I AutoHub : RUANG Play Store di ruang: OK package:com.android.vending
+12-24 03:36:23.882  3671  3671 I AutoHub : RUANG beranda 18 aplikasi
+12-24 03:36:24.491  3671  5120 I AutoHub : RUANG layar 1080x1731: OK 2
+12-24 03:36:24.804  3671  5120 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-24 03:36:33.428  5458  5458 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
 Display #2 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{172ba3d u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t10}
+    topResumedActivity=ActivityRecord{9b75072 u10 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity t10}
 Display #0 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{4327207 u0 id.autohub.ruang/id.autohub.app.ruang.RuangActivity t8}
+    topResumedActivity=ActivityRecord{5bdf9ff u0 id.autohub.ruang/id.autohub.app.ruang.RuangActivity t8}
 --- ketuk Sign in lewat layar HP (diteruskan ke layar virtual)
 UI hierchary dumped to: /sdcard/v.xml
 text="Sign in to find the latest Android apps, games, movies, music, &amp; more" bounds="[108,1011][972,1097]"
 text="Sign in" bounds="[382,1197][697,1292]"
 tombol: 382 1197 697 1292 
-    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mGivenContentInsets=[0,1731][0,0] mGivenVisibleInsets=[0,0][0,0]
     Frames: parent=[0,0][1080,1731] display=[0,0][1080,1731] frame=[0,0][1080,1731] last=[0,0][1080,1731] insetsChanged=false
     mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
-    Frames: parent=[0,0][1080,1920] display=[0,0][1080,1920] frame=[0,1857][1080,1920] last=[0,0][320,640] insetsChanged=false
-12-24 03:23:30.100  5297  5332 I Finsky  : [120] aguu.d(4): SysUA: Disable SystemUpdateActivity, because no login account
-12-24 03:23:31.173   497   510 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cmp=com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity (has extras)} with LAUNCH_SINGLE_INSTANCE from uid 1010130 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:23:32.599   497   513 I ActivityTaskManager: Displayed com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity for user 10: +3s424ms
-12-24 03:23:54.485  3013  6362 I Finsky  : [172] jtf.h(1): Completed 0 account content syncs with 0 successful.
-12-24 03:23:56.498   497   783 I ActivityTaskManager: START u10 {act=com.google.android.gms.ui.UNPACKING_REDIRECT dat=intent://com.google.android.gms.auth.uiflows.common/... pkg=com.google.android.gms cmp=com.google.android.gms/.auth.uiflows.common.UnpackingRedirectActivity clip={text/plain {}} (has
-12-24 03:23:56.850   497  2649 I ActivityTaskManager: START u10 {cat=[categoryhack:sessionid=f71cd4ca-efd9-4a76-b710-b2ba7597bba7] flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.addaccount.AccountIntroActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) res
-12-24 03:23:56.897   497   846 I ActivityTaskManager: START u10 {flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.addaccount.WrapperControlledActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:23:56.966   497   846 I ActivityTaskManager: START u10 {act=com.google.android.gms.auth.addaccount.PRE_ADD_ACCOUNT cmp=com.google.android.gms/.auth.uiflows.addaccount.PreAddAccountActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:23:58.564   497   783 I ActivityTaskManager: START u10 {flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-12-24 03:23:58.663  6453  6453 I Auth    : [MinuteMaidFragment] shouldDrawStatusBarInWebview: false, useNativeNavigationBar: false, shouldForceUseNativeNavigationBar: false, isTablet: false
-12-24 03:23:59.138   497  1674 D CoreBackPreview: Window{48fa337 u10 com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3ba524b, mPriority=0, mIsAnimatio
-12-24 03:23:59.198   794   832 V WindowManagerShell: onTransitionReady android.os.BinderProxy@14d2744: {id=16 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{18c55e8 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0x50c01c
-12-24 03:23:59.198   794   832 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=16 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{18c55e8 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMai
-12-24 03:23:59.198   794   832 V WindowManagerShell: start default transition animation, info = {id=16 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{18c55e8 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0x50c01c8 sb=Re
-12-24 03:23:59.201   497   513 I ActivityTaskManager: Displayed com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity for user 10: +638ms
-12-24 03:23:59.201   497   513 V WindowManager:     info={id=16 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{18c55e8 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0x1ba206c sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 17
-12-24 03:23:59.740  6453  6453 W Auth    : [MinuteMaidFragment] com.google.android.androidforwork is not installed on system
-12-24 03:24:09.372   497  1673 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:24:09.430   497  1673 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:24:09.439   497  2651 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:24:09.440   497  1673 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:24:09.786   497  1673 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:24:10.009   497   783 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:24:10.019   497   783 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
-12-24 03:24:10.044   497   783 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+    Frames: parent=[0,0][1080,1731] display=[0,0][1080,1731] frame=[0,0][1080,1731] last=[0,0][1080,1731] insetsChanged=false
+12-24 03:36:25.977   502  2632 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:25.978   502  1561 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:25.978   502   882 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:25.979   502  2354 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:25.985   502  2354 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:26.008   502  2367 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:26.036   502  2367 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:26.064   502  1740 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-24 03:36:26.270  5156  5211 I Finsky  : [111] aguu.d(4): SysUA: Disable SystemUpdateActivity, because no login account
+12-24 03:36:29.133   502   901 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cmp=com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity (has extras)} with LAUNCH_SINGLE_INSTANCE from uid 1010130 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-24 03:36:31.531   502   518 I ActivityTaskManager: Displayed com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity for user 10: +6s871ms
+12-24 03:37:00.617   502  1561 I ActivityTaskManager: START u10 {act=com.google.android.gms.ui.UNPACKING_REDIRECT dat=intent://com.google.android.gms.auth.uiflows.common/... pkg=com.google.android.gms cmp=com.google.android.gms/.auth.uiflows.common.UnpackingRedirectActivity clip={text/plain {}} (has
+12-24 03:37:01.296   502  2170 I ActivityTaskManager: START u10 {cat=[categoryhack:sessionid=f88624ed-5307-48a6-913b-9819f97deb93] flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.addaccount.AccountIntroActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) res
+12-24 03:37:01.459   502   516 I ActivityTaskManager: START u10 {flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.addaccount.WrapperControlledActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-24 03:37:01.610   502   781 I ActivityTaskManager: START u10 {act=com.google.android.gms.auth.addaccount.PRE_ADD_ACCOUNT cmp=com.google.android.gms/.auth.uiflows.addaccount.PreAddAccountActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-24 03:37:13.385   502  2406 I ActivityTaskManager: START u10 {flg=0x2000000 cmp=com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity (has extras)} with LAUNCH_MULTIPLE from uid 1010131 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-24 03:37:13.479  7239  7239 I Auth    : [MinuteMaidFragment] shouldDrawStatusBarInWebview: false, useNativeNavigationBar: false, shouldForceUseNativeNavigationBar: false, isTablet: false
+12-24 03:37:14.393   502  2487 D CoreBackPreview: Window{ee31610 u10 com.google.android.gms/com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ed3588d, mPriority=0, mIsAnimatio
+12-24 03:37:14.519   798   839 V WindowManagerShell: onTransitionReady android.os.BinderProxy@c559703: {id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{36da725 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0xd92b91
+12-24 03:37:14.519   502   518 I ActivityTaskManager: Displayed com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity for user 10: +1s134ms
+12-24 03:37:14.519   502   518 V WindowManager:     info={id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{36da725 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0xba69f22 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 17
+12-24 03:37:14.520   798   839 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{36da725 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMai
+12-24 03:37:14.521   798   839 V WindowManagerShell: start default transition animation, info = {id=15 t=CLOSE f=0x0 trk=0 r=[2@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{36da725 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity)/@0xd92b91b sb=Re
+12-24 03:37:16.304  7239  7328 W Auth    : [MinuteMaidFragment] Error getting backup sync suggestion
+12-24 03:37:17.674  7239  7239 W Auth    : [MinuteMaidFragment] com.google.android.androidforwork is not installed on system
     Restrictions:
       no_wallpaper
     Device policy restrictions:
@@ -79,18 +80,24 @@ tombol: 382 1197 697 1292
     no_sms
     no_install_unknown_sources
     no_config_wifi
-12-24 03:23:53.824  6359  6359 I AndroidRuntime: Using default boot image
-12-24 03:23:53.824  6359  6359 I AndroidRuntime: Leaving lock profiling enabled
-12-24 03:23:54.079  6359  6359 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-12-24 03:23:55.204  6359  6359 D AndroidRuntime: Shutting down VM
-12-24 03:24:10.606  6826  6826 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 03:36:53.593  6925  6925 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 03:36:53.622  6925  6925 I AndroidRuntime: Using default boot image
+12-24 03:36:53.622  6925  6925 I AndroidRuntime: Leaving lock profiling enabled
+12-24 03:36:54.001  6925  6925 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 03:36:55.519  6925  6925 D AndroidRuntime: Shutting down VM
 Display #2 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{18c55e8 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity t10}
+    topResumedActivity=ActivityRecord{36da725 u10 com.google.android.gms/.auth.uiflows.minutemaid.MinuteMaidActivity t10}
 Display #0 (activities from top to bottom):
-    topResumedActivity=ActivityRecord{4327207 u0 id.autohub.ruang/id.autohub.app.ruang.RuangActivity t8}
+    topResumedActivity=ActivityRecord{5bdf9ff u0 id.autohub.ruang/id.autohub.app.ruang.RuangActivity t8}
+--- keyboard: ketuk kolom email, ketik lewat tombol di layar
+  mCurTokenDisplayId=2
+  mInputShown=true
+--- tombol Beranda dan Kembali
+12-24 03:36:55.519  6925  6925 D AndroidRuntime: Shutting down VM
+12-24 03:37:50.816  3671  3671 I AutoHub : RUANG beranda 17 aplikasi
 --- layar HP mati lalu nyala
-12-24 03:23:53.824  6359  6359 I AndroidRuntime: Leaving lock profiling enabled
-12-24 03:23:54.079  6359  6359 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-12-24 03:23:55.204  6359  6359 D AndroidRuntime: Shutting down VM
-12-24 03:24:10.606  6826  6826 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 03:36:53.622  6925  6925 I AndroidRuntime: Leaving lock profiling enabled
+12-24 03:36:54.001  6925  6925 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 03:36:55.519  6925  6925 D AndroidRuntime: Shutting down VM
+12-24 03:37:50.816  3671  3671 I AutoHub : RUANG beranda 17 aplikasi
 UJI SELESAI
