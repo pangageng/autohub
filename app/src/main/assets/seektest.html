@@ -1,4 +1,5 @@
 <!doctype html><meta name="viewport" content="width=device-width"><title>Uji geser video</title>
 <style>body{background:#111;color:#eee;font:16px sans-serif;margin:12px}video{width:100%;max-height:70vh;background:#000}</style>
 <h3>Uji geser maju/mundur (video lokal, tanpa internet)</h3>
-<video src="seektest.mp4" muted autoplay playsinline controls></video>
+<video id="v" muted autoplay playsinline controls></video>
+<script>fetch('seektest.mp4').then(r=>r.blob()).then(b=>{document.getElementById('v').src=URL.createObjectURL(b)})</script>
