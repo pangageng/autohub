@@ -25,6 +25,18 @@ sleep 9
 adb exec-out screencap -p > diag/perintah-buka-file.png
 adb logcat -d | grep -E "PERINTAH" >> $L
 adb shell am force-stop id.autohub.app
+adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "sebutkan voice command" >/dev/null
+sleep 8
+adb exec-out screencap -p > diag/perintah-daftar.png
+adb shell am force-stop id.autohub.app
+adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "buat perintah santai untuk buka file" >/dev/null
+sleep 8
+adb shell am force-stop id.autohub.app
+adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es cmd "santai dong" >/dev/null
+sleep 8
+adb exec-out screencap -p > diag/perintah-sendiri.png
+adb logcat -d | grep -E "PERINTAH" >> $L
+adb shell am force-stop id.autohub.app
 adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel gamepad >/dev/null
 sleep 6
 adb exec-out screencap -p > diag/joystick.png

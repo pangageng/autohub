@@ -113,6 +113,7 @@ class SearchPanel(
     fun enter() {
         val q = query.trim()
         if (q.isEmpty()) return
+        if (command(q)) return
         results.firstOrNull()?.go?.invoke()
     }
 
@@ -138,6 +139,7 @@ class SearchPanel(
             out += Result(null, "🌐", "Cari \"$q\" di web", "Google", { actions.searchWeb(q) })
             out += Result(null, "⬇", "Cari aplikasi \"$q\" untuk diunduh", "Play Store", { actions.searchPlayStore(q) })
         }
+        if (q.lowercase().startsWith("buat perintah")) out.clear()
         results = out
         list.removeAllViews()
         if (out.isEmpty()) list.addView(TextView(context).apply {
@@ -146,6 +148,11 @@ class SearchPanel(
             textSize = 16f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(24), dp(24), dp(24), dp(24))
         })
         out.forEach { r -> list.addView(row(r)) }
+        if (q.isEmpty()) list.addView(row(Result(null, "🗣", "Lihat daftar perintah suara", "Atau ucapkan \"sebutkan voice command\"") { showHelp() }))
+        if (q.lowercase().startsWith("buat perintah")) list.addView(TextView(context).apply {
+            text = "Lanjutkan: buat perintah <ucapan> untuk <perintah>, lalu Enter.\nContoh: buat perintah santai untuk putar lagu jazz"
+            textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(24), dp(16), dp(24), dp(16))
+        })
     }
 
     private fun row(r: Result): View = LinearLayout(context).apply {
@@ -213,8 +220,21 @@ class SearchPanel(
      * ke Claude. Contoh: "buka Netflix", "putar lagu Separuh Aku", "putar Upin Ipin di YouTube", "cari resep",
      * "navigasi ke Monas", "jeda", "lanjut", "lagu berikutnya", "beranda". Selain itu jadi kata pencarian.
      */
-    fun command(raw: String): Boolean {
-        val t = raw.trim().lowercase().replace(Regex("\\s+"), " ")
+    fun command(raw: String, depth: Int = 0): Boolean {
+        var t = raw.trim().lowercase().replace(Regex("[.,!?]"), "").replace(Regex("\\s+"), " ")
+        // Kata pembuka/penutup yang wajar diucapkan
+        t = t.removePrefix("ok autohub ").removePrefix("hai autohub ").removePrefix("autohub ").removePrefix("tolong ").removePrefix("coba ")
+            .removeSuffix(" dong").removeSuffix(" ya").removeSuffix(" sekarang").trim()
+        // Perintah buatan pengguna (dicek paling awal)
+        if (depth < 3) VoiceCommands.custom(context)[t]?.let { return command(it, depth + 1) }
+        // Daftar perintah untuk dipelajari
+        if (t in setOf("sebutkan voice command", "voice command", "daftar perintah", "perintah apa saja", "bantuan", "sebutkan perintah", "help")) { showHelp(); return true }
+        // Tambah perintah sendiri: "buat perintah <ucapan> untuk <perintah>"
+        Regex("^(?:buat|tambah|simpan) perintah (.+?) (?:untuk|jadi|artinya) (.+)$").find(t)?.let { m ->
+            VoiceCommands.add(context, m.groupValues[1], m.groupValues[2])
+            actions.notice("Perintah \"${m.groupValues[1]}\" disimpan: ${m.groupValues[2]}")
+            showHelp(); return true
+        }
         fun after(vararg w: String): String? = w.firstNotNullOfOrNull { k -> if (t.startsWith("$k ")) t.removePrefix("$k ").trim() else null }
         when (t) {
             "jeda", "pause", "stop", "berhenti", "hentikan musik", "jeda musik" -> { actions.media("pause"); return true }
@@ -242,6 +262,40 @@ class SearchPanel(
         return false
     }
 
+
+    /** Daftar perintah yang bisa diucapkan, plus perintah buatan sendiri (bisa dihapus). Ketuk untuk mencoba. */
+    private fun showHelp() {
+        input.setText("")
+        list.removeAllViews()
+        fun head(s: String) = list.addView(TextView(context).apply { text = s; textSize = 14f; setTextColor(0xFF8FB8FF.toInt()); setPadding(dp(20), dp(16), dp(20), dp(4)) })
+        head("PERINTAH SUARA (ketuk 🎤 lalu ucapkan; ketuk contoh untuk mencoba)")
+        VoiceCommands.BUILT_IN.forEach { (say, what) ->
+            list.addView(row(Result(null, "🗣", say, what) { if (!command(say)) { input.setText(say) } }))
+        }
+        head("PERINTAH BUATAN SENDIRI")
+        val mine = VoiceCommands.custom(context)
+        if (mine.isEmpty()) list.addView(TextView(context).apply {
+            text = "Belum ada. Ucapkan atau ketik: \"buat perintah pulang untuk navigasi ke rumah\" lalu Enter."
+            textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(20), dp(6), dp(20), dp(6))
+        })
+        mine.forEach { (say, cmd) ->
+            list.addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(row(Result(null, "⭐", say, cmd) { command(say) }), LayoutParams(0, -2, 1f))
+                addView(TextView(context).apply {
+                    text = "🗑"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                    setOnClickListener { VoiceCommands.remove(context, say); showHelp() }
+                }, LayoutParams(dp(56), dp(56)))
+            })
+        }
+        list.addView(row(Result(null, "＋", "Tambah perintah sendiri", "Isi: buat perintah <ucapan> untuk <perintah>") {
+            input.setText("buat perintah "); input.setSelection(input.text.length)
+            if (!inCar) { input.requestFocus(); context.getSystemService(InputMethodManager::class.java)?.showSoftInput(input, 0) }
+        }))
+        helpShown = true
+    }
+    private var helpShown = false
+
     private fun done() { mic.text = "🎤"; input.hint = "Cari aplikasi, lagu, video, situs…" }
 
     fun release() {
@@ -250,4 +304,25 @@ class SearchPanel(
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}
+
+/** Perintah suara: daftar bawaan untuk dipelajari dan perintah buatan pengguna (prefs "voicecmd"). */
+object VoiceCommands {
+    val BUILT_IN = listOf(
+        "buka netflix" to "Membuka aplikasi atau pintasan di AutoHub",
+        "putar lagu separuh aku" to "Memutar lagu di HP; kalau tidak ada, mencarinya di YouTube",
+        "putar upin ipin di youtube" to "Mencari video di YouTube",
+        "navigasi ke monas" to "Membuka petunjuk arah di Google Maps",
+        "jeda" to "Menjeda musik atau video",
+        "lanjut" to "Melanjutkan musik",
+        "lagu berikutnya" to "Lagu berikutnya (juga: lagu sebelumnya)",
+        "cari resep rendang" to "Mencari di web",
+        "unduh waze" to "Mencari aplikasi untuk diunduh di Play Store",
+        "beranda" to "Kembali ke layar utama AutoHub",
+        "buat perintah pulang untuk navigasi ke rumah" to "Membuat perintah sendiri",
+    )
+    private fun prefs(c: Context) = c.getSharedPreferences("voicecmd", Context.MODE_PRIVATE)
+    fun custom(c: Context): Map<String, String> = prefs(c).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap().toSortedMap()
+    fun add(c: Context, say: String, cmd: String) = prefs(c).edit().putString(say.trim().lowercase(), cmd.trim()).apply()
+    fun remove(c: Context, say: String) = prefs(c).edit().remove(say).apply()
 }
