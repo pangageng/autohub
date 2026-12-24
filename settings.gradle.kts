@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AutoHub"
 include(":app")
+include(":ruang")

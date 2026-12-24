@@ -1,0 +1,40 @@
+package id.autohub.app.ruang
+
+import android.util.Log
+
+/** Ruang terpisah (profil Android) tempat Play Store dan aplikasinya dipasang. */
+object Ruang {
+    private const val NAMA = "RuangAutoHub"
+    private val INTI = listOf("com.google.android.gsf", "com.google.android.gms", "com.android.vending", "com.google.android.webview")
+
+    /** Nomor ruang, atau null bila belum dibuat. Ruang lain (Aplikasi ganda, profil kerja) tidak pernah disentuh. */
+    fun nomor(): Int? = Regex("UserInfo\\{(\\d+):$NAMA:").find(RuangLink.perintah("pm list users"))?.groupValues?.get(1)?.toInt()
+
+    fun siapkan(lapor: (String) -> Unit): Int? {
+        fun jalankan(judul: String, cmd: String): String {
+            val r = RuangLink.perintah(cmd)
+            Log.i("AutoHub", "RUANG $judul: $r")
+            lapor("$judul\n   ${r.take(300)}")
+            return r
+        }
+        jalankan("HP", "getprop ro.product.model; getprop ro.build.version.release; getprop ro.mi.os.version.name; pm get-max-users")
+        if (nomor() == null) jalankan("Membuat ruang", "pm create-user --profileOf 0 --managed $NAMA")
+        val u = nomor() ?: run { lapor("✗ Ruang terpisah ditolak HP ini"); return null }
+        jalankan("Menyalakan ruang $u", "am start-user -w $u")
+        for (p in INTI) jalankan("Memasang $p", "pm install-existing --user $u $p; pm enable --user $u $p")
+        jalankan("Menandai ruang siap", "settings --user $u put secure user_setup_complete 1")
+        val ada = jalankan("Play Store di ruang", "pm list packages --user $u com.android.vending").contains("com.android.vending")
+        lapor(if (ada) "✓ Ruang siap" else "✗ Play Store tidak bisa dipasang di ruang")
+        return if (ada) u else null
+    }
+
+    fun nyalakan(u: Int) = RuangLink.perintah("am start-user -w $u")
+
+    fun buka(u: Int, layar: Int, komponen: String): String =
+        RuangLink.perintah("am start --user $u --display $layar -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n '$komponen'")
+
+    fun hapus(): String {
+        val u = nomor() ?: return "OK tidak ada ruang"
+        return RuangLink.perintah("pm remove-user $u")
+    }
+}

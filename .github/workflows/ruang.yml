@@ -1,0 +1,51 @@
+name: Ruang Virtual (uji)
+on:
+  push:
+    branches: [claude/project-thread-mlio7g]
+    paths: ['ruang/**', '.github/workflows/ruang.yml', 'uji-hp-virtual/ruang.sh']
+permissions:
+  contents: write
+jobs:
+  rakit-dan-uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Rakit
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :ruang:assembleRelease 2>&1 | tee rakit.txt | grep -E "^e:|^w: .*ruang|BUILD|went wrong" || true
+          mkdir -p uji-hp-virtual/hasil; grep -E "^e:|BUILD|went wrong|^>|Could not" rakit.txt | head -40 > uji-hp-virtual/hasil/rakit.txt
+          cp ruang/build/outputs/apk/release/ruang-release.apk "RuangVirtual-uji-${{ github.run_number }}.apk"
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Uji di emulator Android 14
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash uji-hp-virtual/ruang.sh
+      - name: Terbitkan APK uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "ruang-uji-${{ github.run_number }}" RuangVirtual-uji-*.apk --prerelease --target "${{ github.sha }}" --title "Ruang Virtual uji ${{ github.run_number }}" --notes "Aplikasi uji terpisah, bukan AutoHub."
+      - name: Simpan hasil ke cabang
+        if: always()
+        run: |
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add -A uji-hp-virtual/hasil && git commit -qm "Hasil uji Ruang Virtual" && git pull -q --rebase origin claude/project-thread-mlio7g && git push -q || true
