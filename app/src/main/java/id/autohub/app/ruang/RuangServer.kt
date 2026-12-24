@@ -9,6 +9,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ApplicationInfo
+import android.graphics.Matrix
+import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.hardware.input.InputManager
@@ -59,6 +61,8 @@ object RuangServer {
     private val sumberApk = System.getenv("CLASSPATH") ?: ""
     @Volatile private var display: VirtualDisplay? = null
     @Volatile private var terpasang = false
+    @Volatile private var lebarGambar = 0
+    @Volatile private var tinggiGambar = 0
     private var appUid = -1
 
     @JvmStatic
@@ -143,12 +147,15 @@ object RuangServer {
         PERMUKAAN -> {
             val surface = if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null
             val d = display ?: throw IllegalStateException(TANPA_LAYAR)
-            if (surface != null) d.resize(data.readInt(), data.readInt(), data.readInt())
+            if (surface != null) {
+                lebarGambar = data.readInt(); tinggiGambar = data.readInt()
+                d.resize(lebarGambar, tinggiGambar, data.readInt())
+            }
             d.surface = surface
             terpasang = surface != null
             ""
         }
-        SENTUH -> kirim(MotionEvent.CREATOR.createFromParcel(data) as InputEvent).toString()
+        SENTUH -> kirim(sesuaikan(MotionEvent.CREATOR.createFromParcel(data))).toString()
         KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
         TOMBOL -> tombol(data.readInt()).toString()
         PERINTAH -> perintah(data.readString()!!)
@@ -203,10 +210,37 @@ object RuangServer {
         val dm = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
         val d = dm.createVirtualDisplay("AutoHubRuang", w, h, dpi, surface, flags) ?: throw IllegalStateException("layar ditolak sistem")
         display = d
+        lebarGambar = w; tinggiGambar = h
         terpasang = true
         val id = d.display.displayId
         try { keyboard(id, true) } catch (t: Throwable) { println("keyboard: $t") }
         return id
+    }
+
+    /** Dari titik di gambar yang terlihat ke titik di layar virtual; null bila keduanya sama. */
+    private var kePutaran: Matrix? = null
+
+    /**
+     * Aplikasi tegak di layar mendatar (atau sebaliknya) membuat Android memutar layar virtual, lalu gambarnya dikecilkan
+     * dan ditaruh di tengah. Sentuhan harus dihitung balik dengan cara yang sama. Dihitung sekali per sentuhan.
+     */
+    private fun sesuaikan(e: MotionEvent): MotionEvent {
+        if (!e.isFromSource(InputDevice.SOURCE_CLASS_POINTER)) return e
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            val ukuran = Point()
+            display?.display?.getRealSize(ukuran)
+            val lebar = lebarGambar.toFloat(); val tinggi = tinggiGambar.toFloat()
+            kePutaran = if (ukuran.x <= 0 || ukuran.y <= 0 || (ukuran.x == lebarGambar && ukuran.y == tinggiGambar)) null
+            else {
+                val skala = minOf(lebar / ukuran.x, tinggi / ukuran.y)
+                Matrix().apply {
+                    setTranslate(-(lebar - ukuran.x * skala) / 2, -(tinggi - ukuran.y * skala) / 2)
+                    postScale(1 / skala, 1 / skala)
+                }
+            }
+        }
+        kePutaran?.let { e.transform(it) }
+        return e
     }
 
     private fun kirim(e: InputEvent): Boolean {

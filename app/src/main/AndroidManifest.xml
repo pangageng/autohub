@@ -85,6 +85,14 @@
             android:exported="true"
             android:screenOrientation="landscape"
             android:theme="@style/Theme.AutoHub.Fullscreen" />
+        <activity
+            android:name=".diag.UjiTegakActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:screenOrientation="portrait"
+            android:taskAffinity=".uji"
+            android:theme="@style/Theme.AutoHub.Fullscreen" />
 
         <service
             android:name=".adb.PairingService"

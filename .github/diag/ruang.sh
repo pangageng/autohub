@@ -106,7 +106,16 @@ if true; then
   adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
   B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
-  # Beban menampilkan ruang: layar Setelan digulir 10 detik
+  # Aplikasi tegak di layar mendatar: gambarnya dikecilkan ke tengah, ketukan harus tetap tepat (terjadi di mobil)
+  adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiTegakActivity >> "$L" 2>&1; sleep 5; fotomobil tegak
+  UK=$(log | grep -oE "RUANG TEGAK [0-9]+x[0-9]+" | tail -1); tulis "$UK $(adb shell wm size -d "$(layar)" | tr '\n' ' ')"
+  R=ya; for t in 640,337 520,150 740,600; do aksi ketuk "$t" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1)
+    HARUS=$(echo "$t" "${UK#RUANG TEGAK }" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",(t[1]-(1280-u[1]*s)/2)/s,(t[2]-(674-u[2]*s)/2)/s}')
+    tulis "ketuk $t seharusnya $HARUS dapat $DAPAT"; echo "$HARUS ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=16 && ($2-$4)^2<=16)}' || R=tidak; done
+  case "$UK" in *x*) ;; *) R=tidak;; esac
+  cek "ketukan tepat di aplikasi tegak" $R "$UK"
+  adb shell input -d "$(layar)" keyevent 4; sleep 2
+# Beban menampilkan ruang: layar Setelan digulir 10 detik
   cpu() { adb shell "cat /proc/\$(pidof -s $1)/stat" | awk '{print $14+$15}'; }
   S=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1)
   adb shell dumpsys gfxinfo $P reset >/dev/null; C1=$(cpu $P); F1=$(cpu surfaceflinger); R1=$(adb shell cat /proc/$S/stat | awk '{print $14+$15}')
