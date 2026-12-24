@@ -128,7 +128,7 @@ jobs:
             adb shell am start -S -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --es url "https://appassets.androidplatform.net/assets/drmtest.html" --ez desktop false --ez drive true
             for i in $(seq 1 12); do sleep 5; adb logcat -d | grep -q "JEDA-MIRROR layar diambil" && break; done; true
             for k in web_parkir web_jalan web_berhenti mirror_jeda; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
-            adb shell am start -S -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --es url "https://m.youtube.com/watch?v=aqz-KE-bpKQ" --ez desktop false --ez seek true
+            adb shell am start -S -W -n id.autohub.app/.diag.DiagnosticActivity --es mode vd --es url "https://appassets.androidplatform.net/assets/seektest.html" --ez desktop false --ez seek true
             for i in $(seq 1 16); do sleep 5; adb logcat -d | grep -q "SEEK selesai" && break; done; true
             for k in seek_awal seek_geser seek_gulir; do adb pull /sdcard/Android/data/id.autohub.app/files/diag_$k.png diag/$k.png || true; done
             adb logcat -d | grep -E "maju/mundur|SEEK" > diag/seek-log.txt || true
