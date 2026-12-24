@@ -26,7 +26,8 @@ object TouchHelp {
      * dinyalakan ulang sendiri tanpa pengguna membuka menu Aksesibilitas. Mengembalikan true bila sudah berjalan.
      */
     fun ensure(c: Context): Boolean {
-        if (TouchService.instance != null) return true
+        // Layanan bisa masih tercatat hidup sebentar setelah sistem mematikannya: periksa juga daftar di Setelan
+        if (TouchService.instance != null && isEnabled(c)) return true
         val me = component(c).flattenToString()
         return try {
             val cur = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""

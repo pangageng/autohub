@@ -23,24 +23,24 @@ object TouchFix {
     private var shownThisLaunch = false
 
     fun check(a: Activity) {
-        if (TouchService.instance != null) return
         val app = a.applicationContext
+        if (TouchService.instance != null && TouchHelp.isEnabled(app)) return
         TouchHelp.ensure(app)
         val main = Handler(Looper.getMainLooper())
         main.postDelayed({
-            if (TouchService.instance != null || a.isFinishing) return@postDelayed
+            if ((TouchService.instance != null && TouchHelp.isEnabled(app)) || a.isFinishing) return@postDelayed
             Thread {
                 // Izin sistem hilang atau setelan terkunci lagi (mis. sesudah pembaruan): buka lewat Debug nirkabel
                 var fixed = false
                 if (PairingStore.isPaired(app) && Updater.onWifi(app)) try {
                     AutoSetup.applyTweaks(app, AdbManager.connect(app))
                     Thread.sleep(2500)
-                    fixed = TouchService.instance != null
+                    fixed = TouchService.instance != null && TouchHelp.isEnabled(app)
                     Log.i("AutoHub", "SENTUH-PERBAIKI lewat Debug nirkabel: aktif=$fixed")
                 } catch (t: Throwable) { Log.w("AutoHub", "SENTUH-PERBAIKI Debug nirkabel gagal: $t") }
                 val canWrite = app.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
                 Log.i("AutoHub", "SENTUH-PERBAIKI aktif=${TouchService.instance != null} terdaftar=${TouchHelp.isEnabled(app)} izinSistem=$canWrite")
-                if (!fixed && TouchService.instance == null) main.post { if (!a.isFinishing) showSteps(a) }
+                if (!fixed && !(TouchService.instance != null && TouchHelp.isEnabled(app))) main.post { if (!a.isFinishing) showSteps(a) }
             }.start()
         }, 2500)
     }

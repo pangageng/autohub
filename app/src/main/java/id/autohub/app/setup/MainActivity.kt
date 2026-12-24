@@ -52,6 +52,8 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         PairingState.listener = { render() }
         render()
+        // Sentuhan layar mobil: nyalakan sendiri setiap AutoHub dibuka, atau tunjukkan langkahnya
+        id.autohub.app.mirror.TouchFix.check(this)
     }
 
     override fun onPause() {

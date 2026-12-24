@@ -46,7 +46,7 @@ adb shell am force-stop id.autohub.app
 # Layanan sentuh mobil dimatikan sistem (seperti di HP pengguna): AutoHub harus menyalakannya sendiri saat dibuka
 adb shell settings put secure enabled_accessibility_services "''"
 adb logcat -c
-adb shell am start -W -n id.autohub.app/.hub.PhoneHubActivity >/dev/null
+adb shell am start -W -n id.autohub.app/.setup.MainActivity >/dev/null
 sleep 10
 echo "SENTUH-PULIH terdaftar: $(adb shell settings get secure enabled_accessibility_services)" >> $L
 adb logcat -d | grep -E "layanan sentuh|SENTUH-PERBAIKI" >> $L
