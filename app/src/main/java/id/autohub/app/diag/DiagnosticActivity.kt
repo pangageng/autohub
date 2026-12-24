@@ -315,6 +315,21 @@ class DiagnosticActivity : Activity() {
                     main.postDelayed({ grab("diag_seek_geser.png") }, 45_700L)
                     main.postDelayed({ for (j in 1..8) main.postDelayed({ inj.scroll(0f, 25f) }, j * 40L) }, 50_000L)
                     main.postDelayed({ grab("diag_seek_gulir.png"); Log.i(TAG, "SEEK selesai") }, 53_000L)
+                    // Aplikasi lain (di sini tiruan Spotify) mengambil suara: AutoHub tidak boleh merebutnya kembali
+                    main.postDelayed({
+                        val am = getSystemService(android.media.AudioManager::class.java)
+                        var direbut = 0
+                        val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                            .setAudioAttributes(android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                            .setOnAudioFocusChangeListener { ch -> if (ch < 0) direbut++; Log.i(TAG, "SUARA-REBUT perubahan $ch") }.build()
+                        Log.i(TAG, "SUARA-REBUT tiruan musik minta fokus hasil=${am.requestAudioFocus(req)}")
+                        main.postDelayed({
+                            Log.i(TAG, "SUARA-REBUT direbut=$direbut dalam 12 dtk (harapan 0)")
+                            am.abandonAudioFocusRequest(req)
+                        }, 12_000L)
+                    }, 55_000L)
                 } else v.open(url, desktop = desk)
             }
             main.postDelayed(::sample, 5000)
