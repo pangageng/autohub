@@ -82,8 +82,8 @@ class GamepadPanel(context: Context, private val onClose: () -> Unit) : LinearLa
     private fun presets(): List<Pair<String, List<Pad>>> = listOf(
         "Balap satu jari" to listOf(Pad("steer", "", 0.36f, 0.55f, 260f, 0.55f, true), Pad("btn", " ", 0.86f, 0.62f, 110f, 0.6f, true)),
         "Arah + 2 tombol" to listOf(Pad("dpad", "arrows", 0.2f, 0.6f, 220f, 0.55f, true), Pad("btn", "z", 0.74f, 0.7f, 100f, 0.6f, true), Pad("btn", "x", 0.88f, 0.48f, 100f, 0.6f, true)),
-        "Arcade" to listOf(Pad("dpad", "arrows", 0.2f, 0.6f, 220f, 0.55f, true), Pad("btn", " ", 0.7f, 0.72f, 90f, 0.6f, true),
-            Pad("btn", "Enter", 0.86f, 0.72f, 90f, 0.6f, true), Pad("btn", "Shift", 0.7f, 0.42f, 90f, 0.6f, true), Pad("btn", "Control", 0.86f, 0.42f, 90f, 0.6f, true)),
+        "Arcade" to listOf(Pad("dpad", "arrows", 0.2f, 0.6f, 220f, 0.55f, true), Pad("btn", " ", 0.7f, 0.78f, 84f, 0.6f, true),
+            Pad("btn", "Enter", 0.88f, 0.78f, 84f, 0.6f, true), Pad("btn", "Shift", 0.7f, 0.36f, 84f, 0.6f, true), Pad("btn", "Control", 0.88f, 0.36f, 84f, 0.6f, true)),
         "WASD + mouse kiri" to listOf(Pad("dpad", "wasd", 0.2f, 0.6f, 220f, 0.55f, true), Pad("btn", " ", 0.84f, 0.65f, 110f, 0.6f, true)),
     )
 
