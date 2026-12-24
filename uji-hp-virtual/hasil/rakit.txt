@@ -5,13 +5,13 @@
 > Task :ruang:checkReleaseDuplicateClasses
 > Task :ruang:buildKotlinToolingMetadata
 > Task :ruang:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :ruang:stripReleaseDebugSymbols
 > Task :ruang:generateReleaseResValues
 > Task :ruang:checkReleaseAarMetadata
-> Task :ruang:extractReleaseNativeSymbolTables
+> Task :ruang:stripReleaseDebugSymbols
 > Task :ruang:mapReleaseSourceSetPaths
-> Task :ruang:mergeReleaseNativeDebugMetadata NO-SOURCE
 > Task :ruang:generateReleaseResources
+> Task :ruang:extractReleaseNativeSymbolTables
+> Task :ruang:mergeReleaseNativeDebugMetadata NO-SOURCE
 > Task :ruang:packageReleaseResources
 > Task :ruang:mergeReleaseResources
 > Task :ruang:createReleaseCompatibleScreenManifests
@@ -22,19 +22,19 @@
 > Task :ruang:javaPreCompileRelease
 > Task :ruang:desugarReleaseFileDependencies
 > Task :ruang:mergeReleaseStartupProfile
-> Task :ruang:processReleaseManifestForPackage
 > Task :ruang:mergeReleaseArtProfile
 > Task :ruang:mergeReleaseShaders
 > Task :ruang:compileReleaseShaders NO-SOURCE
 > Task :ruang:generateReleaseAssets UP-TO-DATE
 > Task :ruang:mergeReleaseAssets
+> Task :ruang:processReleaseManifestForPackage
 > Task :ruang:compressReleaseAssets
 > Task :ruang:extractReleaseVersionControlInfo
 > Task :ruang:processReleaseResources
 > Task :ruang:collectReleaseDependencies
 > Task :ruang:sdkReleaseDependencyData
 > Task :ruang:validateSigningRelease
+> Task :ruang:optimizeReleaseResources
 > Task :ruang:writeReleaseAppMetadata
 > Task :ruang:writeReleaseSigningConfigVersions
-> Task :ruang:optimizeReleaseResources
 > Task :ruang:mergeExtDexRelease
