@@ -381,7 +381,7 @@ class RuangPanel(
             terbuka = false
             fokusHp(true)
             pilihan.visibility = VISIBLE
-            pilihan.isi(kartu)
+            pilihan.isi(kartu, layar.width, layar.height)
             perbaruiPenutup()
             Log.i("AutoHub", "RUANG pilihan ${kartu.map { it.paket }}")
         }

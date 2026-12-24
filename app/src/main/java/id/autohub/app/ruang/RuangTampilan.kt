@@ -58,14 +58,15 @@ class PilihanAplikasi(context: Context, private val onBuka: (Kartu) -> Unit, pri
 
     init { orientation = VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(0xFF12141F.toInt()); setOnClickListener { onLuar() } }
 
-    fun isi(kartu: List<Kartu>) {
+    /** w, h = ukuran tempatnya; panel ini sendiri belum berukuran saat pertama ditampilkan. */
+    fun isi(kartu: List<Kartu>, w: Int, h: Int) {
         removeAllViews()
         if (kartu.isEmpty()) {
             addView(TextView(context).apply { text = "Belum ada aplikasi yang terbuka"; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
             return
         }
-        val tinggi = (height * 0.62f).toInt().coerceIn(dp(150), dp(420))
-        val lebar = (if (width > height) tinggi * 1.35f else tinggi * 0.62f).toInt()
+        val tinggi = (h * 0.62f).toInt().coerceIn(dp(150), dp(420))
+        val lebar = (if (w > h) tinggi * 1.35f else tinggi * 0.62f).toInt()
         val baris = LinearLayout(context).apply { setPadding(dp(16), 0, dp(16), 0) }
         kartu.forEach { k ->
             val kotak = LinearLayout(context).apply {
