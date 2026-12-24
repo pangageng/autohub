@@ -58,7 +58,9 @@ class MainActivity : AppCompatActivity() {
             list.post { list.getChildAt(posLangkah2)?.let { gulir?.smoothScrollTo(0, it.top) } }
         }
         // Sentuhan layar mobil: nyalakan sendiri setiap AutoHub dibuka, atau tunjukkan langkahnya
-        id.autohub.app.mirror.TouchFix.check(this)
+        // Saat persiapan belum selesai, alur persiapan di atas yang menangani sentuhan (tanpa dialog tambahan)
+        val bisaSendiri = checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (bisaSendiri || (PairingStore.isPaired(this) && AutoSetup.isFromPlayStore(this, packageName))) id.autohub.app.mirror.TouchFix.check(this)
     }
 
     override fun onPause() {
@@ -68,26 +70,109 @@ class MainActivity : AppCompatActivity() {
 
     private var gulir: ScrollView? = null
     private var posLangkah2 = -1
+    private var sudahOtomatis = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
     }
 
+    private var lengkap = false
+    @Volatile private var otomatisJalan = false
+
+    /**
+     * Persiapan satu alur: hanya langkah yang sedang perlu dikerjakan yang tampil, dengan satu tombol.
+     * Setelah pairing, pendaftaran ke Android Auto dan izin sentuh dikerjakan AutoHub sendiri.
+     */
+    private fun wizard(devOn: Boolean, paired: Boolean, registered: Boolean, touchOk: Boolean) {
+        val sisa = listOf(devOn, paired, registered && touchOk).count { !it }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(if (sisa == 0) 0xFF16301F.toInt() else 0xFF1B2A44.toInt())
+            }
+        }
+        fun isi(judul: String, teks: String, tombol: String?, aksi: () -> Unit = {}) {
+            card.addView(text(judul, 20f, bold = true))
+            card.addView(text(teks, 15f, Color.LTGRAY).apply { setPadding(0, dp(8), 0, dp(12)) })
+            if (tombol != null) card.addView(button(tombol, true, aksi).apply { textSize = 18f },
+                LinearLayout.LayoutParams(-1, dp(60)))
+        }
+        val pairingInfo = when (PairingState.status) {
+            PairingState.Status.SEARCHING -> "\n\n⏳ Menunggu dialog pairing dibuka…"
+            PairingState.Status.WAITING_CODE -> "\n\n🔔 Tarik notifikasi ke bawah, ketuk \"Ketik kode\", masukkan 6 angka."
+            PairingState.Status.FAILED -> "\n\n⚠️ ${PairingState.message ?: "Gagal"}"
+            else -> ""
+        }
+        when {
+            !devOn -> isi("Persiapan 1 dari 2 · Opsi Pengembang",
+                "Sekali saja. Ketuk tombol di bawah, cari \"Versi OS\", lalu ketuk 7 kali sampai muncul tulisan Anda sudah menjadi pengembang. Setelah itu kembali ke sini.",
+                "Buka Tentang ponsel") { open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
+            !paired -> isi("Persiapan 2 dari 2 · Kode pairing",
+                "Sekali saja, tersambung Wi-Fi. Ketuk tombol di bawah, nyalakan \"Wireless debugging\", masuk ke dalamnya, lalu ketuk \"Pasangkan perangkat dengan kode pairing\". " +
+                        "Ketik 6 angka kodenya lewat notifikasi AutoHub, dialognya jangan ditutup. Sisanya dikerjakan AutoHub sendiri." + pairingInfo,
+                "Mulai pairing") {
+                startForegroundService(Intent(this, PairingService::class.java))
+                open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+            }
+            !(registered && touchOk) -> isi("Menyelesaikan otomatis…",
+                if (otomatisJalan) "AutoHub sedang mendaftarkan diri ke Android Auto dan menyalakan sentuhan layar mobil. Layar bisa tertutup sebentar lalu terbuka lagi sendiri."
+                else "Ketuk tombol di bawah. AutoHub mendaftarkan diri ke Android Auto dan menyalakan sentuhan layar mobil. Wireless debugging harus masih menyala.",
+                if (otomatisJalan) null else "Selesaikan sekarang") { selesaikanOtomatis(registered) }
+            else -> isi("✅ AutoHub siap",
+                "Sambungkan HP ke mobil, lalu ketuk ikon AutoHub atau AutoHub Mirroring di layar mobil. Kalau ikonnya tidak muncul, buka Langkah lengkap di bawah (langkah 4).",
+                "Buka AutoHub") { startActivity(Intent(this, PhoneHubActivity::class.java)) }
+        }
+        posLangkah2 = list.childCount
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+    }
+
+    private fun selesaikanOtomatis(registered: Boolean, diam: Boolean = false) {
+        if (otomatisJalan) return
+        otomatisJalan = true
+        render()
+        io.execute {
+            val hasil = try {
+                AutoSetup.applyTweaks(this)
+                if (!registered) AutoSetup.registerSelf(this)   // AutoHub terpasang ulang lalu terbuka lagi sendiri
+                null
+            } catch (t: Throwable) { "Belum berhasil: ${t.message}. Pastikan tersambung Wi-Fi dan Wireless debugging menyala, lalu ketuk lagi." }
+            runOnUiThread {
+                otomatisJalan = false
+                if (isFinishing) return@runOnUiThread
+                if (hasil != null && !diam) AlertDialog.Builder(this).setMessage(hasil).setPositiveButton("OK", null).show()
+                render()
+            }
+        }
+    }
+
     private fun render() {
         list.removeAllViews()
         list.addView(text("AutoHub", 28f, bold = true))
-        list.addView(text("YouTube, Netflix, browser, dan mirroring di Android Auto. " +
-                "Ikuti langkah di bawah sekali saja, sebaiknya di rumah dan tersambung Wi-Fi.", 15f, Color.LTGRAY))
-        list.addView(button("🎬  Mode Penumpang: tonton di HP ini", true) {
-            startActivity(Intent(this, PhoneHubActivity::class.java))
-        }.apply { textSize = 18f })
-        list.addView(text("Untuk penumpang selama perjalanan: YouTube, Netflix, TV dan video diputar di layar HP ini, " +
-                "suaranya keluar lewat speaker mobil saat HP tersambung Android Auto. Layar mobil tetap aman untuk pengemudi.", 14f, Color.LTGRAY))
+        list.addView(text("YouTube, Netflix, browser, dan mirroring di Android Auto.", 15f, Color.LTGRAY))
 
         val devOn = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
         val paired = PairingStore.isPaired(this)
         val registered = AutoSetup.isFromPlayStore(this, packageName)
+        val touchOk = id.autohub.app.mirror.TouchHelp.isEnabled(this) && Settings.canDrawOverlays(this)
+        wizard(devOn, paired, registered, touchOk)
+        // Pairing baru selesai: lanjutkan sendiri tanpa menunggu ketukan
+        if (devOn && paired && !(registered && touchOk) && !otomatisJalan && !sudahOtomatis) {
+            sudahOtomatis = true
+            list.post { selesaikanOtomatis(registered, diam = true) }
+        }
+
+        list.addView(button("🎬  Mode Penumpang: tonton di HP ini", true) {
+            startActivity(Intent(this, PhoneHubActivity::class.java))
+        }.apply { textSize = 18f }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        list.addView(text("Untuk penumpang: video diputar di layar HP ini, suaranya lewat speaker mobil. Layar mobil tetap aman untuk pengemudi.", 14f, Color.LTGRAY))
+
+        list.addView(button(if (lengkap) "▴ Sembunyikan langkah lengkap" else "▾ Langkah lengkap dan alat lain", true) {
+            lengkap = !lengkap; render()
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
+        if (!lengkap) return
 
         step(1, "Aktifkan Opsi Pengembang", devOn,
             "Buka Tentang ponsel, lalu ketuk \"Versi OS\" 7 kali sampai muncul tulisan Anda sudah menjadi pengembang.",
@@ -101,7 +186,6 @@ class MainActivity : AppCompatActivity() {
             PairingState.Status.FAILED -> "\n\n⚠️ ${PairingState.message ?: "Gagal"}"
             else -> ""
         }
-        posLangkah2 = list.childCount
         step(2, "Pasangkan Wireless debugging", paired,
             "Ketuk tombol di bawah. Di Opsi Pengembang, aktifkan \"Wireless debugging\", " +
                     "masuk ke dalamnya, lalu ketuk \"Pasangkan perangkat dengan kode pairing\". " +
