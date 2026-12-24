@@ -8,18 +8,21 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.SurfaceTexture
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.view.Surface
-import android.view.TextureView
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -51,12 +54,13 @@ class RuangPanel(
     private val onNetflix: () -> Unit,
     private val onSetelan: () -> Unit,
     private val pesan: (String) -> Unit,
-) : LinearLayout(context), TextureView.SurfaceTextureListener {
+) : LinearLayout(context), SurfaceHolder.Callback {
     /** Sentuhan, permukaan, dan pemeriksaan: harus cepat. Perintah lama (am, pm, ADB) punya benang sendiri. */
     private val cepat = Executors.newSingleThreadExecutor()
     private val lama = Executors.newSingleThreadExecutor()
 
-    private val layar = TextureView(context)
+    /** SurfaceView, bukan TextureView: gambar dari ruang langsung ke layar, tanpa menggambar ulang seluruh AutoHub tiap bingkai. */
+    private val layar = SurfaceView(context)
     private val beranda = LinearLayout(context).apply { orientation = VERTICAL; isClickable = true }
     private val kisi = GridView(context)  // semua aplikasi
     private val info = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER; isClickable = true }
@@ -93,7 +97,7 @@ class RuangPanel(
     init {
         orientation = VERTICAL
         setBackgroundColor(Color.BLACK)
-        layar.surfaceTextureListener = this
+        layar.holder.addCallback(this)
         layar.setOnTouchListener { _, e -> sentuh(e); true }
         kisi.apply {
             numColumns = GridView.AUTO_FIT
@@ -202,16 +206,11 @@ class RuangPanel(
         }
     }
 
-    override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) { permukaan = Surface(t); pasang() }
-    override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = pasang()
-    override fun onSurfaceTextureUpdated(t: SurfaceTexture) {}
-    override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean {
-        val s = permukaan
+    override fun surfaceCreated(h: SurfaceHolder) {}
+    override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) { permukaan = h.surface; pasang() }
+    override fun surfaceDestroyed(h: SurfaceHolder) {
         permukaan = null
-        // Dilepas dari layar virtual dulu, baru dibuang
-        val buang = { lepasPermukaan(); s?.release(); t.release() }
-        try { cepat.execute(buang) } catch (_: RejectedExecutionException) { Thread(buang).start() }
-        return false
+        try { cepat.execute { lepasPermukaan() } } catch (_: RejectedExecutionException) { Thread { lepasPermukaan() }.start() }
     }
 
     /** Aplikasi berhenti menggambar tapi tidak ditutup, seperti saat pindah aplikasi di HP. */
@@ -375,7 +374,15 @@ class RuangPanel(
     private fun potret() {
         if (!terbuka || memuat.visibility == VISIBLE || penutup.visibility == VISIBLE) return
         val paket = terakhirTerlihat.firstOrNull() ?: return
-        try { layar.getBitmap(layar.width / 3, layar.height / 3)?.let { gambar[paket] = it } } catch (_: Throwable) {}
+        if (permukaan?.isValid != true || layar.width < 3 || layar.height < 3) return
+        try {
+            val b = Bitmap.createBitmap(layar.width / 3, layar.height / 3, Bitmap.Config.ARGB_8888)
+            PixelCopy.request(layar, b, { hasil ->
+                if (hasil != PixelCopy.SUCCESS) return@request
+                gambar[paket] = b
+                if (!dilepas && pilihan.visibility == VISIBLE) isiPilihan()
+            }, Handler(Looper.getMainLooper()))
+        } catch (t: Throwable) { Log.w("AutoHub", "RUANG potret: $t") }
     }
 
     private fun tampilPilihan() {
