@@ -10,6 +10,8 @@ cek() { if [ "$2" = ya ]; then tulis "LULUS  $1"; else tulis "GAGAL  $1 ($3)"; G
 log() { adb logcat -d | grep -E "RUANG|FATAL|E AndroidRuntime" | cut -c1-300; }
 ada() { log | grep -qE "$1" && echo ya || echo tidak; }
 tunggu() { for i in $(seq 1 "$2"); do log | grep -qE "$1" && return 0; sleep 2; done; return 1; }
+# Kenapa sistem menutup atau memulai ulang sebuah aplikasi
+sistem() { adb logcat -d -b main,system,events | grep -E "$1" | grep -E "Killing|has died|Force stop|am_kill|am_proc_died|am_proc_start|wm_finish_activity|wm_destroy|wm_task_removed|wm_task_moved|START u|am_crash|removeTask|ANR" | tail -${2:-25} | cut -c1-260 | tee -a "$L"; }
 foto() { adb exec-out screencap -p > "$H/ruang-$1.png"; }
 aksi() { adb shell am start --activity-single-top -n $D --es aksi "$1" --es nilai "'$2'" >/dev/null 2>&1; sleep "${3:-2}"; }
 fotomobil() { aksi foto "$1" 1; adb pull "/sdcard/Android/data/$P/files/diag_ruang_$1.png" "$H/ruang-mobil-$1.png" >/dev/null; }
@@ -34,16 +36,16 @@ tap() {
 # Izin shell mati di dua titik penyiapan (terjadi di POCO F6): harus dilanjutkan sendiri sampai selesai
 bunuh() { for i in $(seq 1 150); do adb logcat -d | grep -q "$1" && { adb shell pkill -f ruang.RuangServer; tulis "dibunuh saat: $1"; sleep 1; adb shell "$CMD"; return; }; sleep 0.2; done; tulis "tidak sempat dibunuh saat: $1"; }
 tap "Buat Ruang Virtual"
-bunuh "RUANG langkah menyalakan"; bunuh "RUANG langkah memasang com.android.vending"
+bunuh "RUANG langkah menyalakan"
 tunggu "RUANG beranda [1-9]" 60; cek "ruang dibuat dan daftar aplikasi tampil" "$(ada 'RUANG beranda [1-9]')" "$(log | tail -4)"
-cek "penyiapan dilanjutkan walau izin shell mati 2 kali" "$([ "$(log | grep -c 'proses shell berhenti')" -ge 2 ] && ada 'RUANG beranda [1-9]')" "$(log | tail -25)"
+cek "penyiapan dilanjutkan walau izin shell mati di tengah" "$([ "$(log | grep -c 'proses shell berhenti')" -ge 1 ] && ada 'RUANG beranda [1-9]')" "$(log | tail -25)"
 U=$(adb shell pm list users | grep RuangAutoHub | grep -oE '\{[0-9]+' | tr -d '{'); tulis "ruang=$U"
 for p in com.google.android.apps.maps com.android.chrome; do adb shell pm install-existing --user "$U" $p >/dev/null; done
 sleep 3; foto hp-daftar
 tap "Play Store"; tunggu "RUANG terlihat .*vending" 20; cek "Play Store terbuka di layar virtual" "$(ada 'RUANG terlihat .*com.android.vending')" "$(log | tail -4)"
 sleep 12; foto hp-playstore
 nav() { adb shell input tap "$1" $((1920-60)); sleep "${2:-3}"; }
-nav 285; foto hp-pilihan; cek "kotak pindah aplikasi menampilkan Play Store" "$(ada 'RUANG pilihan \[.*vending')" "$(log | tail -3)"
+nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending'); cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -3)"; [ $R = ya ] || sistem vending
 nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
 U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
 tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
@@ -53,8 +55,12 @@ for k in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $D --es 
 cek "ruang yang sama dipakai lagi" $R "$(adb shell pm list users)"; cek "tidak minta membuat ruang lagi" "$([ "$(ada 'tersimpan=[0-9]+ dipakai=null')" = tidak ] && [ "$(log | grep -cE 'tersimpan=[0-9]+ dipakai=[0-9]+')" -ge 3 ] && echo ya || echo tidak)" "$(log | grep dipakai)"
 tulis "== ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saat dibuka"
 adb shell am force-stop $P; adb shell pm uninstall --user "$U" com.android.vending | tee -a "$L"; adb logcat -c
-adb shell am start -W -n $D --es mode ruang >/dev/null; tunggu "RUANG beranda [1-9]" 20
+adb shell am start -W -n $D --es mode ruang >/dev/null; bunuh "RUANG langkah memasang com.android.vending"; tunggu "RUANG beranda [1-9]" 20
 cek "ruang setengah jadi dilengkapi, nomornya tetap" "$([ "$(ada "dipakai=$U")" = ya ] && adb shell pm list packages -e --user "$U" com.android.vending | grep -q vending && ada 'RUANG beranda [1-9]')" "$(log | tail -8)"
+tulis "== Play Store dibuka pertama kali 3 kali: harus tetap terbuka"
+N=0; for k in 1 2 3; do adb shell pm clear --user "$U" com.android.vending >/dev/null; adb logcat -b all -c; aksi buka com.android.vending 25
+  case "$(atas)" in *vending*) N=$((N+1));; *) tulis "percobaan $k tertutup sendiri"; log | tail -4 | tee -a "$L"; sistem vending;; esac; aksi panel ruang 2; done
+cek "Play Store tetap terbuka $N dari 3" "$([ $N = 3 ] && echo ya || echo tidak)" ""
 tulis "== apakah ruang kedua bisa dibuat"
 adb shell getprop | grep -iE "max_(profiles|users)" >> "$L"; tulis "max-users: $(adb shell pm get-max-users)"
 tulis "profil kedua: $(adb shell pm create-user --profileOf 0 --managed RuangUji2 2>&1 | tr '\n' ' ')"
@@ -90,7 +96,7 @@ if true; then
   cek "mobil jalan: Play Store ditutup" "$(ada 'RUANG penutup=true')" "$(log | tail -3)"
   aksi ketuk "$T" 6; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "mobil jalan: ketukan tidak tembus" $R "$(atas)"
   aksi jalan tidak 3; cek "mobil berhenti: penutup dibuka" "$(ada 'RUANG penutup=false')" "$(log | tail -3)"
-  aksi ketuk "$T" 14; fotomobil masuk; case "$(atas)" in *vending*|"") R=tidak;; *) R=ya;; esac; cek "ketukan layar mobil sampai ke aplikasi" $R "$(atas)"
+  aksi ketuk "$T" 14; fotomobil masuk; case "$(atas)" in *vending*|"") R=tidak;; *) R=ya;; esac; cek "ketukan layar mobil sampai ke aplikasi" $R "$(atas)"; [ $R = ya ] || sistem "vending|minutemaid|gms.*auth"
 fi
 tulis "== dua jari dan tombol gamepad"
 aksi duajari "" 2; N=$(adb shell dumpsys input | grep -A12 "TouchStatesByDisplay" | grep -oE "pointerIds?=[^,]*|pointers?=[^,]*" | head -4 | tr '\n' ' ')
