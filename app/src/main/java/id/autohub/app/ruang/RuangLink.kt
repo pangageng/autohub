@@ -41,12 +41,11 @@ object RuangLink {
     }
 
     /**
-     * Proses dipisah dari sesi dan (bila HP mengizinkan) dari kelompok proses ADB, supaya tidak ikut mati saat
-     * Debug nirkabel berhenti. "sleep 2" menahan sesi ADB sampai pemisahan itu selesai.
+     * "sleep 2" menahan sesi ADB sampai prosesnya benar-benar terpisah; tanpa itu kadang ikut mati saat sesi ditutup.
+     * Android tetap mematikannya bila layanan ADB HP dimulai ulang (mis. setelan USB debugging diubah).
      */
-    fun perintahMulai(c: Context) = "nohup setsid sh -c 'for f in /sys/fs/cgroup/cgroup.procs /dev/cg2_bpf/cgroup.procs /acct/cgroup.procs; " +
-        "do echo \$\$ > \$f; done 2>/dev/null; CLASSPATH=${c.applicationInfo.sourceDir} exec app_process /system/bin " +
-        "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName}' " +
+    fun perintahMulai(c: Context) = "CLASSPATH=${c.applicationInfo.sourceDir} nohup setsid app_process /system/bin " +
+        "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName} " +
         "> /data/local/tmp/ruang.log 2>&1 < /dev/null & sleep 2"
 
     private fun tunggu(detik: Int): Boolean {
@@ -88,7 +87,7 @@ object RuangLink {
         Thread { try { pastikanJalan(app, nyalakan = false) } catch (t: Throwable) { Log.i("AutoHub", "RUANG belum siap: ${t.message}") } }.start()
     }
 
-    private const val TANPA_WIFI = "Setelah HP dimulai ulang, Ruang Virtual perlu dinyalakan sekali dengan Wi-Fi (Wi-Fi rumah atau hotspot). Setelah itu tidak perlu Wi-Fi lagi."
+    private const val TANPA_WIFI = "Ruang Virtual perlu dinyalakan lagi, dan itu butuh Wi-Fi sebentar (Wi-Fi rumah atau hotspot). Biasanya hanya setelah HP dimulai ulang atau setelan USB debugging berubah."
     private const val TANPA_ADB = "Debug nirkabel HP belum menyala. Di HP: Setelan → Setelan tambahan → Opsi pengembang → Debug nirkabel, nyalakan, lalu coba lagi."
 
     private fun panggil(kode: Int, oneway: Boolean = false, isi: (Parcel) -> Unit = {}): String {

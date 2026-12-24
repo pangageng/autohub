@@ -70,13 +70,6 @@ fi
 
 tulis "== AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri"
 adb shell am force-stop $P; sleep 4; adb logcat -c
-tulis "== ADB dimulai ulang: proses shell harus tetap hidup"
-A=$(adb shell pgrep -f ruang.RuangServer | head -1); tulis "kelompok proses: $(adb shell cat /proc/$A/cgroup | tr '\n' ' ')"
-S0=$(adb shell pgrep -x adbd); adb tcpip 5555 | tee -a "$L"; sleep 4; adb wait-for-device; sleep 3; S1=$(adb shell pgrep -x adbd)
-B=$(adb shell pgrep -f ruang.RuangServer | head -1); tulis "adbd $S0 -> $S1, proses shell $A -> $B"
-[ -n "$A" ] && [ "$A" = "$B" ] && R=ya || R=tidak; cek "proses shell bertahan saat ADB dimulai ulang" $R "$A -> $B"
-[ $R = tidak ] && adb shell "$CMD"
-adb logcat -c
 tulis "== layar mobil 1280x720"
 adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG beranda [1-9]')" "$(adb shell cat /data/local/tmp/ruang.log | tail -5)"
@@ -114,6 +107,12 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shel
 tulis "== kembali ke daftar, beranda, buka lagi"
 aksi beranda "" 3; fotomobil beranda; aksi panel ruang 6; fotomobil daftar-lagi
 cek "buka lagi memakai layar yang sama" "$(ada 'RUANG beranda [1-9]')" "$(log | tail -4)"
+tulis "== izin shell berhenti saat aplikasi tampil: harus pulih sendiri"
+aksi buka com.android.vending 8; adb logcat -d | grep -E "RUANG" | cut -c1-300 >> "$L"; adb logcat -c
+adb shell pkill -f ruang.RuangServer; sleep 1; adb shell "$CMD"
+tunggu "RUANG beranda [1-9]" 15; cek "pulih sendiri setelah izin shell berhenti" "$([ "$(ada 'proses shell berhenti')" = ya ] && ada 'RUANG beranda [1-9]')" "$(log | tail -5)"
+aksi buka com.android.vending 1; tunggu "RUANG terlihat .*vending" 15; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac
+cek "aplikasi bisa dibuka lagi di layar virtual baru" $R "$(log | tail -5)"; sleep 3; fotomobil pulih
 adb logcat -d | grep -E "RUANG|FATAL|AndroidRuntime" | cut -c1-300 >> "$L"; adb shell cat /data/local/tmp/ruang.log >> "$L"
 [ "$(adb logcat -d | grep -cE 'FATAL EXCEPTION')" = 0 ] && R=ya || R=tidak; cek "tidak ada crash" $R ""
 adb shell cat /sdcard/Android/data/$P/files/crash.txt 2>/dev/null | head -40 >> "$L"
