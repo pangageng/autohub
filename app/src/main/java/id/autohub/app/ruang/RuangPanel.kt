@@ -3,11 +3,17 @@ package id.autohub.app.ruang
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.SurfaceTexture
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
@@ -22,9 +28,12 @@ import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextClock
 import android.widget.TextView
 import id.autohub.app.hub.DriveCover
+import id.autohub.app.hub.HomeTheme
 import id.autohub.app.mirror.DriveSafeApps
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -40,6 +49,7 @@ class RuangPanel(
     private val mengemudi: () -> Boolean,
     private val onExit: () -> Unit,
     private val onNetflix: () -> Unit,
+    private val onSetelan: () -> Unit,
     private val pesan: (String) -> Unit,
 ) : LinearLayout(context), TextureView.SurfaceTextureListener {
     /** Sentuhan, permukaan, dan pemeriksaan: harus cepat. Perintah lama (am, pm, ADB) punya benang sendiri. */
@@ -47,19 +57,29 @@ class RuangPanel(
     private val lama = Executors.newSingleThreadExecutor()
 
     private val layar = TextureView(context)
-    private val kisi = GridView(context)
+    private val beranda = LinearLayout(context).apply { orientation = VERTICAL; isClickable = true }
+    private val kisi = GridView(context)  // semua aplikasi
     private val info = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER; isClickable = true }
     private val penutup = DriveCover(context) { a -> aksiPenutup(a) }
-    private val tombolKembali = tombol("◀ Kembali") { back() }
-    private val tombolAplikasi = tombol("▦ Aplikasi") { tampilKisi() }
+    /** Ikon aplikasi yang sedang dibuka, sampai aplikasinya benar-benar tampil. */
+    private val memuat = ImageView(context).apply { setBackgroundColor(0xFF181A2C.toInt()); scaleType = ImageView.ScaleType.CENTER; visibility = GONE; isClickable = true }
+    private val pilihan = PilihanAplikasi(context, onBuka = { k -> bukaPaket(k.paket) }, onTutup = { k -> tutup(k) }, onLuar = { tutupPilihan() }).apply { visibility = GONE }
+    private val menu = FrameLayout(context).apply { visibility = GONE; setOnClickListener { visibility = GONE } }
+    private val gambar = HashMap<String, Bitmap>()  // tampilan terakhir tiap aplikasi, untuk kotak pindah aplikasi
 
     private var permukaan: Surface? = null
     @Volatile private var ruang = -1
     private var aplikasi: List<LauncherActivityInfo> = emptyList()
     private var terbuka = false       // aplikasi sedang ditampilkan (bukan kisi)
     private var aman = false          // semua aplikasi yang terlihat boleh tampil saat mobil jalan
+    private var paketDibuka = ""
+    private var terakhirTerlihat: List<String> = emptyList()
+    private var kembaliPada = 0L      // kapan tombol Kembali terakhir ditekan
+    private var dariAplikasi = false  // kotak pindah aplikasi dibuka saat aplikasi tampil
     private var pernahTampil = false  // aplikasi yang diluncurkan sudah pernah terlihat
     private var kosong = 0            // berapa kali berturut-turut layar virtual tidak berisi aplikasi
+    private var kosongSejak = 0L
+    private var dibukaPada = 0L
     private var peluncuran = 0        // nomor peluncuran terakhir; hasil pemeriksaan sebelum itu diabaikan
     private var meluncurkan = false
     private var memeriksa = false
@@ -70,13 +90,6 @@ class RuangPanel(
     init {
         orientation = VERTICAL
         setBackgroundColor(Color.BLACK)
-        addView(LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(0xFF1B222B.toInt())
-            addView(tombol("⌂ AutoHub") { onExit() }, LayoutParams(-2, -1))
-            addView(tombolAplikasi, LayoutParams(-2, -1))
-            addView(tombolKembali, LayoutParams(-2, -1))
-        }, LayoutParams(-1, dp(44)))
         layar.surfaceTextureListener = this
         layar.setOnTouchListener { _, e -> sentuh(e); true }
         kisi.apply {
@@ -89,9 +102,20 @@ class RuangPanel(
         }
         info.setBackgroundColor(0xFF181A2C.toInt())
         info.setPadding(dp(32), dp(16), dp(32), dp(16))
+        pilihan.isClickable = true
         addView(FrameLayout(context).apply {
-            addView(layar); addView(penutup); addView(kisi); addView(info)
+            // Urutan = lapisan: penutup selalu di atas aplikasi, menu paling atas
+            for (v in listOf(layar, memuat, penutup, beranda, kisi, pilihan, info, menu)) addView(v, FrameLayout.LayoutParams(-1, -1))
         }, LayoutParams(-1, 0, 1f))
+        // Baris bawah seperti HP: kotak, beranda, kembali; titik tiga kecil di sudut
+        addView(LinearLayout(context).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(View(context), LayoutParams(dp(44), -1))
+            addView(TombolNav(context, TombolNav.Jenis.KOTAK) { tampilPilihan() }, LayoutParams(0, -1, 1f))
+            addView(TombolNav(context, TombolNav.Jenis.BERANDA) { menu.visibility = GONE; tampilBeranda() }, LayoutParams(0, -1, 1f))
+            addView(TombolNav(context, TombolNav.Jenis.KEMBALI) { if (!back() && info.visibility == VISIBLE) onExit() }, LayoutParams(0, -1, 1f))
+            addView(TombolNav(context, TombolNav.Jenis.MENU) { tampilMenu() }, LayoutParams(dp(44), -1))
+        }, LayoutParams(-1, dp(46)))
         mulai()
     }
 
@@ -102,7 +126,7 @@ class RuangPanel(
         jalankan(lama) {
             try {
                 RuangLink.pastikanJalan(context.applicationContext, nyalakan = true)
-                val u = Ruang.nomor()
+                val u = Ruang.nomor(context)
                 if (u == null) post { perkenalan() } else masuk(u)
             } catch (t: Throwable) { gagal(t.message ?: t.toString()) }
         }
@@ -110,14 +134,15 @@ class RuangPanel(
 
     private fun perkenalan() {
         if (inCar) { tampilInfo("Ruang Virtual belum dibuat. Buka AutoHub di HP, lalu ketuk ikon Ruang Virtual di sana."); return }
-        tampilInfo("Ruang Virtual adalah tempat terpisah di HP ini dengan Play Store dan akun Google sendiri. " +
+        val pembuka = if (Ruang.tersimpan(context) > 0) "Ruang yang dulu dibuat sudah tidak ada di HP ini, jadi perlu dibuat baru dan login Google lagi.\n\n" else ""
+        tampilInfo(pembuka + "Ruang Virtual adalah tempat terpisah di HP ini dengan Play Store dan akun Google sendiri. " +
             "Aplikasi yang diunduh di sana tersimpan di ruang itu dan terbuka di dalam layar AutoHub.\n\n" +
             "Netflix tetap memakai Netflix AutoHub, karena Android menghitamkan gambar aplikasi Netflix di layar virtual.",
             "Buat Ruang Virtual") {
             tampilInfo("Membuat Ruang Virtual, sekitar satu menit…")
             jalankan(lama) {
                 var catatan = ""
-                val u = try { Ruang.siapkan { catatan = it } } catch (t: Throwable) { catatan = t.toString(); null }
+                val u = try { Ruang.siapkan(context) { catatan = it } } catch (t: Throwable) { catatan = t.toString(); null }
                 if (u != null) masuk(u) else gagal(catatan)
             }
         }
@@ -127,7 +152,7 @@ class RuangPanel(
     private fun masuk(u: Int) {
         Ruang.nyalakan(u)
         ruang = u
-        post { if (!dilepas) { info.visibility = GONE; pasang(); tampilKisi(); removeCallbacks(detak); post(detak) } }
+        post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); removeCallbacks(detak); post(detak) } }
     }
 
     private fun gagal(s: String) {
@@ -143,22 +168,23 @@ class RuangPanel(
             background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(0xFF2F80ED.toInt()) }
         }, LayoutParams(-2, dp(56)).apply { topMargin = dp(20) })
         info.visibility = VISIBLE
-        info.bringToFront()
-        tombolKembali.visibility = GONE; tombolAplikasi.visibility = GONE
     }
 
     // ---------------- layar virtual ----------------
 
     private fun pasang() {
         val s = permukaan ?: return
-        if (ruang < 0 || !isShown || windowVisibility != VISIBLE) return
+        if (ruang < 0 || !(terbuka || pilihan.visibility == VISIBLE) || !isShown || windowVisibility != VISIBLE) return
         val w = layar.width; val h = layar.height; val dpi = resources.displayMetrics.densityDpi
         if (w <= 0 || h <= 0) return
         jalankan(cepat) {
             if (!s.isValid) return@jalankan
             pemilik = this
-            val r = if (RuangLink.idLayar >= 0) RuangLink.permukaan(s, w, h, dpi)
-                else RuangLink.buat(s, w, h, dpi).also { if (it.startsWith("OK ")) RuangLink.idLayar = it.removePrefix("OK ").toInt() }
+            var r = if (RuangLink.idLayar >= 0) RuangLink.permukaan(s, w, h, dpi) else "GAGAL"
+            if (!r.startsWith("OK")) { // belum ada, atau hilang (mis. HP menutup AutoHub di latar): dibuat baru
+                r = RuangLink.buat(s, w, h, dpi)
+                RuangLink.idLayar = if (r.startsWith("OK ")) r.removePrefix("OK ").toInt() else -1
+            }
             Log.i("AutoHub", "RUANG layar ${w}x$h dpi=$dpi id=${RuangLink.idLayar}: $r")
             if (!r.startsWith("OK")) gagal("Layar virtual ditolak HP ini.\n$r") else RuangLink.keyboard(keyboardBoleh)
         }
@@ -190,7 +216,8 @@ class RuangPanel(
             val turun = salin.actionMasked == MotionEvent.ACTION_DOWN
             val r = RuangLink.sentuh(salin, turun)
             salin.recycle()
-            if (turun && !r.startsWith("OK true") && !sentuhGagal) {
+            if (turun && r.contains(RuangServer.TANPA_LAYAR)) post { tampilBeranda() }
+            else if (turun && !r.startsWith("OK true") && !sentuhGagal) {
                 sentuhGagal = true
                 Log.w("AutoHub", "RUANG sentuh: $r")
                 post { pesan("Sentuhan ditolak HP. Di Opsi pengembang, nyalakan \"USB debugging (Security settings)\"") }
@@ -200,33 +227,82 @@ class RuangPanel(
 
     // ---------------- daftar aplikasi ----------------
 
-    private fun tampilKisi() {
+    private fun tampilBeranda() {
         if (ruang < 0) return
+        potret()
         terbuka = false
+        pilihan.visibility = GONE
+        // Seperti menekan Beranda di HP: video berhenti, musik di latar tetap jalan, aplikasinya tidak ditutup
+        jalankan(cepat) { lepasPermukaan() }
         fokusHp(true)
         val la = context.getSystemService(LauncherApps::class.java)
         val pemilikRuang = la.profiles.firstOrNull { it.hashCode() == ruang }
         aplikasi = (try { pemilikRuang?.let { la.getActivityList(null, it) } } catch (t: Throwable) { Log.w("AutoHub", "RUANG daftar: $t"); null })
             ?.sortedWith(compareBy({ it.componentName.packageName != "com.android.vending" }, { it.label.toString().lowercase() })) ?: emptyList()
         Log.i("AutoHub", "RUANG beranda ${aplikasi.size} aplikasi")
-        kisi.adapter = object : BaseAdapter() {
-            override fun getCount() = aplikasi.size
-            override fun getItem(i: Int) = aplikasi[i]
-            override fun getItemId(i: Int) = i.toLong()
-            override fun getView(i: Int, v: View?, induk: ViewGroup?): View = LinearLayout(context).apply {
-                orientation = VERTICAL; gravity = Gravity.CENTER
-                addView(ImageView(context).apply { setImageDrawable(aplikasi[i].getIcon(0)) }, LayoutParams(dp(60), dp(60)))
-                addView(TextView(context).apply {
-                    text = aplikasi[i].label; textSize = 14f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(Color.WHITE)
-                    ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(4), dp(6), dp(4), 0)
-                })
-            }
-        }
-        kisi.visibility = VISIBLE
-        kisi.bringToFront()
-        tombolKembali.visibility = GONE; tombolAplikasi.visibility = GONE
+        kisi.adapter = isiKisi(aplikasi)
+        kisi.visibility = GONE
+        susunBeranda()
+        beranda.visibility = VISIBLE
         perbaruiPenutup()
     }
+
+    private fun isiKisi(daftar: List<LauncherActivityInfo>) = object : BaseAdapter() {
+        override fun getCount() = daftar.size
+        override fun getItem(i: Int) = daftar[i]
+        override fun getItemId(i: Int) = i.toLong()
+        override fun getView(i: Int, v: View?, induk: ViewGroup?): View = ikon(daftar[i].getIcon(0), daftar[i].label)
+    }
+
+    private fun ikon(gambar: Drawable?, nama: CharSequence, ukuran: Int = 60) = LinearLayout(context).apply {
+        orientation = VERTICAL; gravity = Gravity.CENTER
+        addView(ImageView(context).apply { setImageDrawable(gambar) }, LayoutParams(dp(ukuran), dp(ukuran)))
+        addView(TextView(context).apply {
+            text = nama; textSize = 14f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(Color.WHITE)
+            ellipsize = TextUtils.TruncateAt.END; setPadding(dp(4), dp(6), dp(4), 0)
+        })
+    }
+
+    /** Layar utama ruang, seperti HP: jam, aplikasi yang diunduh sendiri, dok di bawah. Sisanya di "Semua aplikasi". */
+    private fun susunBeranda() {
+        beranda.removeAllViews()
+        beranda.background = HomeTheme.background(context)
+        val pendek = height in 1..dp(560)
+        beranda.addView(TextClock(context).apply {
+            format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = if (pendek) 40f else 64f; setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER; typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        }, LayoutParams(-1, -2).apply { topMargin = dp(if (pendek) 10 else 40) })
+        beranda.addView(TextClock(context).apply {
+            format24Hour = "EEEE, d MMMM"; format12Hour = "EEEE, d MMMM"; textSize = 16f; setTextColor(0xDDFFFFFF.toInt())
+            textLocale = Locale("id", "ID"); gravity = Gravity.CENTER
+        }, LayoutParams(-1, -2))
+        val dok = DOK.mapNotNull { p -> aplikasi.firstOrNull { it.componentName.packageName == p } }
+        val unduhan = aplikasi.filter { it !in dok && it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
+        if (unduhan.isEmpty()) beranda.addView(TextView(context).apply {
+            text = "Aplikasi yang Anda unduh dari Play Store akan tampil di sini"; textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER
+        }, LayoutParams(-1, 0, 1f))
+        else beranda.addView(GridView(context).apply {
+            numColumns = GridView.AUTO_FIT; columnWidth = dp(84); verticalSpacing = dp(14); stretchMode = GridView.STRETCH_SPACING_UNIFORM
+            isVerticalScrollBarEnabled = false; setPadding(dp(16), dp(if (pendek) 12 else 32), dp(16), 0)
+            adapter = isiKisi(unduhan)
+            setOnItemClickListener { _, _, i, _ -> buka(unduhan[i]) }
+        }, LayoutParams(-1, 0, 1f))
+        beranda.addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER; setPadding(dp(8), dp(10), dp(8), dp(10))
+            background = GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(0x40FFFFFF) }
+            for (a in dok) addView(ikon(a.getIcon(0), a.label, 50).apply { setOnClickListener { buka(a) } }, LayoutParams(dp(78), -2))
+            addView(LinearLayout(context).apply {
+                orientation = VERTICAL; gravity = Gravity.CENTER; setOnClickListener { tampilSemua() }
+                addView(TextView(context).apply {
+                    text = "⋯"; textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x55000000) }
+                }, LayoutParams(dp(50), dp(50)))
+                addView(TextView(context).apply { text = "Semua"; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
+            }, LayoutParams(dp(78), -2))
+        }, LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(8), 0, dp(10)) })
+    }
+
+    private fun tampilSemua() { kisi.visibility = VISIBLE; kisi.setSelection(0) }
 
     /** Dipakai uji otomatis. */
     fun bukaPaket(paket: String) = aplikasi.firstOrNull { it.componentName.packageName == paket }?.let { buka(it) }
@@ -241,29 +317,105 @@ class RuangPanel(
         kosong = 0
         pernahTampil = false
         meluncurkan = true
+        dibukaPada = SystemClock.uptimeMillis()
         val nomor = ++peluncuran
-        kisi.visibility = GONE
-        tombolKembali.visibility = VISIBLE; tombolAplikasi.visibility = VISIBLE
+        paketDibuka = paket
+        kembaliPada = 0
+        beranda.visibility = GONE; kisi.visibility = GONE; pilihan.visibility = GONE
+        memuat.setImageDrawable(a.getIcon(0)); memuat.visibility = VISIBLE
+        pasang()
         fokusHp(false)
         perbaruiPenutup()
         jalankan(lama) {
+            try { cepat.submit {}.get() } catch (_: Exception) {} // layar virtual dipasang dulu
             val id = RuangLink.idLayar
             val r = if (id < 0) "GAGAL layar virtual belum ada" else Ruang.buka(ruang, id, a.componentName.flattenToString())
             Log.i("AutoHub", "RUANG buka $paket: $r")
             post {
                 if (nomor != peluncuran) return@post
                 meluncurkan = false
-                if (r.startsWith("GAGAL") || r.contains("Error") || r.contains("Exception")) { pesan("${a.label} tidak bisa dibuka"); tampilKisi() }
+                if (r.startsWith("GAGAL") || r.contains("Error") || r.contains("Exception")) { pesan("${a.label} tidak bisa dibuka"); tampilBeranda() }
             }
         }
     }
 
     /** true bila Kembali dipakai di dalam ruang; false bila panel boleh ditutup. */
     fun back(): Boolean {
-        if (!terbuka) return false
-        if (inCar && mengemudi() && !aman) { tampilKisi(); return true }
+        if (menu.visibility == VISIBLE) { menu.visibility = GONE; return true }
+        if (pilihan.visibility == VISIBLE) { tutupPilihan(); return true }
+        if (!terbuka) { if (kisi.visibility == VISIBLE) { kisi.visibility = GONE; return true }; return false }
+        if (inCar && mengemudi() && !aman) { tampilBeranda(); return true }
+        kembaliPada = SystemClock.uptimeMillis()
         jalankan(cepat) { RuangLink.tombol(KeyEvent.KEYCODE_BACK) }
         return true
+    }
+
+    // ---------------- pindah aplikasi dan menu ----------------
+
+    private fun potret() {
+        if (!terbuka || memuat.visibility == VISIBLE || penutup.visibility == VISIBLE) return
+        val paket = terakhirTerlihat.firstOrNull() ?: return
+        try { layar.getBitmap(layar.width / 3, layar.height / 3)?.let { gambar[paket] = it } } catch (_: Throwable) {}
+    }
+
+    private fun tampilPilihan() {
+        if (ruang < 0 || info.visibility == VISIBLE) return
+        if (pilihan.visibility == VISIBLE) { tutupPilihan(); return }
+        menu.visibility = GONE
+        potret()
+        dariAplikasi = terbuka
+        isiPilihan()
+    }
+
+    private fun isiPilihan() = jalankan(cepat) {
+        val daftar = RuangLink.tugas() ?: emptyList()
+        post {
+            if (dilepas) return@post
+            val jalan = inCar && mengemudi()
+            val kartu = daftar.distinctBy { it.paket }.mapNotNull { t ->
+                val a = aplikasi.firstOrNull { it.componentName.packageName == t.paket } ?: return@mapNotNull null
+                PilihanAplikasi.Kartu(t.paket, t.id, a.label, a.getIcon(0), if (jalan) null else gambar[t.paket])
+            }
+            terbuka = false
+            fokusHp(true)
+            pilihan.visibility = VISIBLE
+            pilihan.isi(kartu)
+            perbaruiPenutup()
+            Log.i("AutoHub", "RUANG pilihan ${kartu.map { it.paket }}")
+        }
+    }
+
+    private fun tutup(k: PilihanAplikasi.Kartu) {
+        gambar.remove(k.paket)
+        if (k.paket == terakhirTerlihat.firstOrNull()) dariAplikasi = false
+        jalankan(cepat) { RuangLink.tutupTugas(k.tugas) }
+        isiPilihan()
+    }
+
+    private fun tutupPilihan() {
+        if (!dariAplikasi) { tampilBeranda(); return }
+        pilihan.visibility = GONE
+        terbuka = true
+        aman = false
+        fokusHp(false)
+        perbaruiPenutup()
+    }
+
+    private fun tampilMenu() {
+        if (menu.visibility == VISIBLE) { menu.visibility = GONE; return }
+        menu.removeAllViews()
+        val isi = LinearLayout(context).apply {
+            orientation = VERTICAL; setPadding(0, dp(6), 0, dp(6))
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0xF2222B36.toInt()) }
+        }
+        fun baris(t: String, aksi: () -> Unit) = isi.addView(TextView(context).apply {
+            text = t; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(20), 0)
+            setOnClickListener { menu.visibility = GONE; aksi() }
+        }, LayoutParams(-1, dp(52)))
+        baris("⚙️   Setelan") { onSetelan() }
+        baris("⌂   Keluar ke AutoHub") { onExit() }
+        menu.addView(isi, FrameLayout.LayoutParams(dp(250), -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
+        menu.visibility = VISIBLE
     }
 
     // ---------------- pemeriksaan berkala ----------------
@@ -272,10 +424,10 @@ class RuangPanel(
         override fun run() {
             if (dilepas) return
             if (isShown && windowVisibility == VISIBLE && ruang >= 0) {
-                if (pemilik == null) pasang() // panel di layar lain sudah selesai memakainya
+                if (pemilik == null && terbuka) pasang() // panel di layar lain sudah selesai memakainya
                 periksa()
             }
-            postDelayed(this, if (inCar && mengemudi()) 300 else 1000)
+            postDelayed(this, if ((inCar && mengemudi()) || memuat.visibility == VISIBLE) 300 else 1000)
         }
     }
 
@@ -287,20 +439,25 @@ class RuangPanel(
         val sedangMeluncur = meluncurkan
         jalankan(cepat) {
             val putus = RuangLink.server == null
-            val daftar = RuangLink.tugas()
+            val daftar = RuangLink.tugas()?.filter { it.terlihat }?.map { it.paket }
             post {
                 memeriksa = false
                 if (dilepas || info.visibility == VISIBLE) return@post
                 if (putus) { ruang = -1; gagal("Sambungan Ruang Virtual terputus."); return@post }
                 if (!terbuka || nomor != peluncuran) return@post
                 val amanBaru = !daftar.isNullOrEmpty() && daftar.all { DriveSafeApps.isSafe(context, it) }
-                if (amanBaru != aman) { aman = amanBaru; Log.i("AutoHub", "RUANG terlihat $daftar aman=$aman") }
+                if (amanBaru != aman || (daftar != null && daftar != terakhirTerlihat)) { aman = amanBaru; Log.i("AutoHub", "RUANG terlihat $daftar aman=$aman") }
                 perbaruiPenutup()
+                if (daftar != null) terakhirTerlihat = daftar
                 if (daftar != null && Ruang.NETFLIX in daftar) { alihkanNetflix(); return@post }
                 kosong = if (daftar != null && daftar.isEmpty() && !sedangMeluncur) kosong + 1 else 0
+                if (kosong == 1) kosongSejak = SystemClock.uptimeMillis()
                 if (!daftar.isNullOrEmpty()) pernahTampil = true
-                // Aplikasi yang baru dibuka bisa butuh beberapa detik sampai tampil: jangan buru-buru kembali ke daftar
-                if (kosong >= (if (pernahTampil) 2 else 20)) tampilKisi()
+                val lamaBuka = SystemClock.uptimeMillis() - dibukaPada
+                if ((daftar != null && paketDibuka in daftar && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
+                // Kosong setelah Kembali = aplikasinya ditutup. Tanpa itu, aplikasi mungkin baru menyala atau berganti layar: tunggu.
+                val ditutup = kembaliPada > 0 && pernahTampil
+                if (kosong > 0 && SystemClock.uptimeMillis() - kosongSejak > (if (ditutup) 900 else 12_000)) tampilBeranda()
             }
         }
     }
@@ -310,7 +467,7 @@ class RuangPanel(
         val u = ruang
         jalankan(lama) { Ruang.hentikan(u, Ruang.NETFLIX) }
         Log.i("AutoHub", "RUANG Netflix dialihkan")
-        tampilKisi()
+        tampilBeranda()
         onNetflix()
         pesan("Netflix dibuka lewat AutoHub supaya gambarnya tampil")
     }
@@ -384,6 +541,8 @@ class RuangPanel(
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        private val DOK = listOf("com.android.vending", "com.android.chrome", "com.google.android.apps.maps")
+
         /** Panel yang terakhir memakai layar virtual (HP atau mobil); hanya dia yang boleh melepasnya. */
         @Volatile private var pemilik: RuangPanel? = null
     }

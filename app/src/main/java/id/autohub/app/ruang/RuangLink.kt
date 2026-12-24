@@ -99,10 +99,14 @@ object RuangLink {
     /** Ketuk satu tombol (tekan lalu lepas). */
     fun tombol(kode: Int) = panggil(RuangServer.TOMBOL) { it.writeInt(kode) }
     fun perintah(cmd: String) = panggil(RuangServer.PERINTAH) { it.writeString(cmd) }
-    /** Paket yang terlihat di layar virtual; null bila tidak bisa diketahui. */
-    fun tugas(): List<String>? = panggil(RuangServer.TUGAS).let { r ->
-        if (r.startsWith("OK ")) r.removePrefix("OK ").split('\n').filter { it.isNotBlank() } else null
+    class Tugas(val terlihat: Boolean, val paket: String, val id: Int)
+
+    /** Aplikasi yang terbuka di layar virtual, terbaru dulu; null bila tidak bisa diketahui. */
+    fun tugas(): List<Tugas>? = panggil(RuangServer.TUGAS).let { r ->
+        if (!r.startsWith("OK ")) return null
+        r.removePrefix("OK ").split('\n').filter { it.isNotBlank() }.map { it.split('|').let { b -> Tugas(b[0] == "1", b[1], b[2].toInt()) } }
     }
+    fun tutupTugas(id: Int) = panggil(RuangServer.TUTUP_TUGAS) { it.writeInt(id) }
     fun keyboard(boleh: Boolean) = panggil(RuangServer.KEYBOARD) { it.writeInt(if (boleh) 1 else 0) }
 }
 

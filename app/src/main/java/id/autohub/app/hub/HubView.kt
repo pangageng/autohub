@@ -638,7 +638,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- Ruang Virtual ----------------
     /** Play Store dan aplikasi yang tersimpan di ruang terpisah, terbuka di dalam layar AutoHub. */
     private fun openRuang() = showPanel(RuangPanel(context, inCar, mengemudi = { driving }, onExit = { showHome() },
-        onNetflix = { openNetflix() }, pesan = { notice(it) }))
+        onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }))
 
     /** Uji: buka aplikasi di Ruang Virtual seolah ikonnya diketuk. */
     fun testRuang(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.bukaPaket(pkg) }
@@ -646,7 +646,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun hapusRuang() = confirmNotice("Semua aplikasi, login, dan data di Ruang Virtual akan terhapus") {
         notice("Menghapus Ruang Virtual…")
         Thread {
-            val r = try { RuangLink.pastikanJalan(context.applicationContext, nyalakan = true); Ruang.hapus() } catch (t: Throwable) { "GAGAL ${t.message}" }
+            val r = try { RuangLink.pastikanJalan(context.applicationContext, nyalakan = true); Ruang.hapus(context) } catch (t: Throwable) { "GAGAL ${t.message}" }
             val ok = r.startsWith("OK") && !r.contains("Error")
             post {
                 if (ok) Ruang.setAktif(context, false)

@@ -8,7 +8,6 @@ import android.util.Log
 object Ruang {
     private const val NAMA = "RuangAutoHub"
     private val INTI = listOf("com.google.android.gsf", "com.google.android.gms", "com.android.vending", "com.google.android.webview")
-
     const val NETFLIX = "com.netflix.mediaclient"
 
     val didukung = Build.VERSION.SDK_INT >= 31
@@ -17,25 +16,48 @@ object Ruang {
     fun aktif(c: Context) = didukung && prefs(c).getBoolean("aktif", false)
     fun setAktif(c: Context, on: Boolean) = prefs(c).edit().putBoolean("aktif", on).apply()
 
-    /** Nomor ruang, atau null bila belum dibuat. Ruang lain (Aplikasi ganda, profil kerja) tidak pernah disentuh. */
-    fun nomor(): Int? = Regex("UserInfo\\{(\\d+):$NAMA:").find(RuangLink.perintah("pm list users"))?.groupValues?.get(1)?.toInt()
+    /** Ruang yang pernah dipakai AutoHub, -1 bila belum pernah. */
+    fun tersimpan(c: Context) = prefs(c).getInt("nomor", -1)
 
+    /**
+     * Nomor ruang, atau null bila benar-benar tidak ada. Bila daftarnya tidak terbaca, melempar galat: jangan sampai
+     * dianggap "belum ada" lalu ruang baru dibuat dan login Google hilang.
+     * Ruang lain (Aplikasi ganda, profil kerja) tidak pernah disentuh.
+     */
+    fun nomor(c: Context): Int? {
+        var jawab = ""
+        for (i in 1..3) {
+            jawab = RuangLink.perintah("pm list users")
+            if (jawab.contains("UserInfo{0:")) break
+            Thread.sleep(1000)
+        }
+        if (!jawab.contains("UserInfo{0:")) throw IllegalStateException("Daftar ruang di HP tidak terbaca, coba lagi.\n${jawab.take(200)}")
+        val semua = Regex("UserInfo\\{(\\d+):([^:}]*):").findAll(jawab).associate { it.groupValues[1].toInt() to it.groupValues[2] }
+        val lama = tersimpan(c)
+        // Ruang yang tersimpan tetap dipakai walau HP mengganti namanya
+        val u = lama.takeIf { it > 0 && it in semua } ?: semua.entries.firstOrNull { it.value == NAMA }?.key
+        Log.i("AutoHub", "RUANG daftar=$semua tersimpan=$lama dipakai=$u")
+        if (u != null && u != lama) prefs(c).edit().putInt("nomor", u).apply()
+        return u
+    }
+
+    /** Membuat ruang bila belum ada. Ruang yang sudah ada tidak diubah sama sekali. */
     @Synchronized
-    fun siapkan(lapor: (String) -> Unit): Int? {
+    fun siapkan(c: Context, lapor: (String) -> Unit): Int? {
         fun jalankan(judul: String, cmd: String): String {
             val r = RuangLink.perintah(cmd)
             Log.i("AutoHub", "RUANG $judul: $r")
-            lapor("$judul\n   ${r.take(300)}")
             return r
         }
+        nomor(c)?.let { return it }
         jalankan("HP", "getprop ro.product.model; getprop ro.build.version.release; getprop ro.mi.os.version.name; pm get-max-users")
-        if (nomor() == null) jalankan("Membuat ruang", "pm create-user --profileOf 0 --managed $NAMA")
-        val u = nomor() ?: run { lapor("✗ Ruang terpisah ditolak HP ini"); return null }
-        jalankan("Menyalakan ruang $u", "am start-user -w $u")
-        for (p in INTI) jalankan("Memasang $p", "pm install-existing --user $u $p; pm enable --user $u $p")
-        jalankan("Menandai ruang siap", "settings --user $u put secure user_setup_complete 1")
-        val ada = jalankan("Play Store di ruang", "pm list packages --user $u com.android.vending").contains("com.android.vending")
-        lapor(if (ada) "✓ Ruang siap" else "✗ Play Store tidak bisa dipasang di ruang")
+        val buat = jalankan("membuat", "pm create-user --profileOf 0 --managed $NAMA")
+        val u = nomor(c) ?: run { lapor("HP ini menolak membuat Ruang Virtual.\n${buat.take(300)}"); return null }
+        jalankan("menyalakan $u", "am start-user -w $u")
+        for (p in INTI) jalankan("memasang $p", "pm install-existing --user $u $p; pm enable --user $u $p")
+        jalankan("menandai siap", "settings --user $u put secure user_setup_complete 1")
+        val ada = jalankan("Play Store", "pm list packages --user $u com.android.vending").contains("com.android.vending")
+        if (!ada) lapor("Play Store tidak bisa dipasang di Ruang Virtual.")
         return if (ada) u else null
     }
 
@@ -46,8 +68,10 @@ object Ruang {
 
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 
-    fun hapus(): String {
-        val u = nomor() ?: return "OK tidak ada ruang"
-        return RuangLink.perintah("pm remove-user $u")
+    fun hapus(c: Context): String {
+        val u = nomor(c) ?: return "OK tidak ada ruang"
+        val r = RuangLink.perintah("pm remove-user $u")
+        if (r.startsWith("OK") && !r.contains("Error")) prefs(c).edit().remove("nomor").apply()
+        return r
     }
 }

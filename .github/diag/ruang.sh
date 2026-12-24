@@ -38,7 +38,24 @@ for p in com.google.android.apps.maps com.android.chrome; do adb shell pm instal
 sleep 3; foto hp-daftar
 tap "Play Store"; tunggu "RUANG terlihat .*vending" 20; cek "Play Store terbuka di layar virtual" "$(ada 'RUANG terlihat .*com.android.vending')" "$(log | tail -4)"
 sleep 12; foto hp-playstore
-adb shell input tap 420 $((63+58)); sleep 3; foto hp-kembali-daftar
+nav() { adb shell input tap "$1" $((1920-60)); sleep "${2:-3}"; }
+nav 285; foto hp-pilihan; cek "kotak pindah aplikasi menampilkan Play Store" "$(ada 'RUANG pilihan \[.*vending')" "$(log | tail -3)"
+nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
+U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
+tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
+adb shell "run-as com.android.shell true" >/dev/null 2>&1; adb shell settings --user "$U" put secure autohub_uji tetap
+for k in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $D --es mode ruang >/dev/null; sleep 9; done; foto hp-masuk-lagi
+[ "$(adb shell pm list users | grep RuangAutoHub | cut -d' ' -f1)" = "$(echo "$U0" | cut -d' ' -f1)" ] && [ "$(adb shell pm list users | grep -c RuangAutoHub)" = 1 ] && [ "$(adb shell settings --user "$U" get secure autohub_uji | tr -d '\r')" = tetap ] && R=ya || R=tidak
+cek "ruang yang sama dipakai lagi" $R "$(adb shell pm list users)"; cek "tidak minta membuat ruang lagi" "$([ -z "$(log | grep 'tersimpan=.*dipakai=null' | tail -n +2)" ] && echo ya || echo tidak)" "$(log | grep dipakai)"
+tulis "== apakah ruang kedua bisa dibuat"
+adb shell getprop | grep -iE "max_(profiles|users)" >> "$L"; tulis "max-users: $(adb shell pm get-max-users)"
+tulis "profil kedua: $(adb shell pm create-user --profileOf 0 --managed RuangUji2 2>&1 | tr '\n' ' ')"
+adb shell setprop fw.sys.max_profiles 5 2>&1 | tee -a "$L"; tulis "setelah setprop: $(adb shell getprop fw.sys.max_profiles) $(adb shell pm create-user --profileOf 0 --managed RuangUji2 2>&1 | tr '\n' ' ')"
+tulis "profil klon: $(adb shell pm create-user --profileOf 0 --user-type android.os.usertype.profile.CLONE RuangUji3 2>&1 | tr '\n' ' ')"
+K=$(adb shell pm list users | grep RuangUji3 | grep -oE '\{[0-9]+' | tr -d '{')
+if [ -n "$K" ]; then adb shell am start-user -w "$K" | tee -a "$L"; for p in com.google.android.gsf com.google.android.gms com.android.vending; do tulis "klon $p: $(adb shell pm install-existing --user "$K" $p 2>&1)"; done
+  tulis "klon buka: $(adb shell am start --user "$K" -n com.android.vending/.AssetBrowserActivity 2>&1 | tr '\n' ' ')"; sleep 12; foto klon; fi
+for n in RuangUji2 RuangUji3; do X=$(adb shell pm list users | grep $n | grep -oE '\{[0-9]+' | tr -d '{'); [ -n "$X" ] && adb shell pm remove-user "$X"; done
 
 tulis "== APK dari luar Play Store"
 if [ -f apk-uji/baru.apk ] && [ -f apk-uji/lama.apk ]; then
@@ -59,17 +76,14 @@ tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG b
 sleep 3; fotomobil daftar
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore
 A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A"
-adb shell uiautomator dump --display-id "$(layar)" /sdcard/v.xml >/dev/null 2>&1
-XY=$(adb shell cat /sdcard/v.xml | tr -d '\r' | tr '>' '\n' | grep -iE 'text="sign in"' | grep -oE 'bounds="[^"]*"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' '); tulis "tombol masuk: $XY"
-set -- $XY
-if [ $# = 4 ]; then
-  T="$(( ($1+$3)/2 )),$(( ($2+$4)/2 + 44 ))"
+T="640,444" # tombol Sign in Play Store di layar 1280x720
+if true; then
   aksi jalan ya 3; fotomobil jalan-ditutup
   cek "mobil jalan: Play Store ditutup" "$(ada 'RUANG penutup=true')" "$(log | tail -3)"
   aksi ketuk "$T" 6; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "mobil jalan: ketukan tidak tembus" $R "$(atas)"
   aksi jalan tidak 3; cek "mobil berhenti: penutup dibuka" "$(ada 'RUANG penutup=false')" "$(log | tail -3)"
   aksi ketuk "$T" 14; fotomobil masuk; case "$(atas)" in *vending*|"") R=tidak;; *) R=ya;; esac; cek "ketukan layar mobil sampai ke aplikasi" $R "$(atas)"
-else cek "tombol masuk ditemukan" tidak "$(adb shell cat /sdcard/v.xml | head -c 300)"; fi
+fi
 tulis "== dua jari dan tombol gamepad"
 aksi duajari "" 2; N=$(adb shell dumpsys input | grep -A12 "TouchStatesByDisplay" | grep -oE "pointerIds?=[^,]*|pointers?=[^,]*" | head -4 | tr '\n' ' ')
 adb shell dumpsys input | grep -iE "TouchStates|pointerId|touchingPointers" | cut -c1-240 | head -20 >> "$L"

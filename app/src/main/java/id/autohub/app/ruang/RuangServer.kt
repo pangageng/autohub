@@ -38,6 +38,7 @@ import kotlin.system.exitProcess
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi", "BlockedPrivateApi", "NewApi")
 object RuangServer {
     const val DESCRIPTOR = "id.autohub.ruang"
+    const val TANPA_LAYAR = "layar belum dibuat"
     const val BUAT = 1
     const val PERMUKAAN = 2
     const val SENTUH = 3
@@ -47,6 +48,7 @@ object RuangServer {
     const val TUGAS = 7
     const val KEYBOARD = 8
     const val KUNCI = 9
+    const val TUTUP_TUGAS = 10
 
     private lateinit var context: Context
     private lateinit var authority: String
@@ -137,7 +139,7 @@ object RuangServer {
         }
         PERMUKAAN -> {
             val surface = if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null
-            val d = display ?: throw IllegalStateException("layar belum dibuat")
+            val d = display ?: throw IllegalStateException(TANPA_LAYAR)
             if (surface != null) d.resize(data.readInt(), data.readInt(), data.readInt())
             d.surface = surface
             terpasang = surface != null
@@ -149,21 +151,26 @@ object RuangServer {
         PERINTAH -> perintah(data.readString()!!)
         TUTUP -> { lepas(); "" }
         TUGAS -> tugas()
+        TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
         else -> throw IllegalArgumentException("kode $code")
     }
 
     private fun lepas() { terpasang = false; display?.release(); display = null }
 
-    /** Nama paket setiap aplikasi yang sedang terlihat di layar virtual, satu per baris ("?" bila tidak diketahui). */
+    private fun atm(): Any = Class.forName("android.app.IActivityTaskManager\$Stub").getMethod("asInterface", IBinder::class.java)
+        .invoke(null, service("activity_task"))!!
+
+    /** Aplikasi yang terbuka di layar virtual, terbaru dulu, satu per baris: terlihat(1/0)|paket|nomor tugas. */
     private fun tugas(): String {
         val id = display?.display?.displayId ?: return ""
-        val atm = Class.forName("android.app.IActivityTaskManager\$Stub").getMethod("asInterface", IBinder::class.java)
-            .invoke(null, service("activity_task"))!!
+        val atm = atm()
         val daftar = atm.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.java).invoke(atm, id) as List<*>
-        return daftar.filterNotNull().filter { t ->
-            try { t.javaClass.getField("visible").getBoolean(t) } catch (_: Throwable) { true }
-        }.joinToString("\n") { t -> (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?" }
+        return daftar.filterNotNull().joinToString("\n") { t ->
+            val terlihat = try { t.javaClass.getField("visible").getBoolean(t) } catch (_: Throwable) { true }
+            val paket = (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?"
+            "${if (terlihat) 1 else 0}|$paket|${t.javaClass.getField("taskId").getInt(t)}"
+        }
     }
 
     /** Keyboard muncul di layar virtual (bukan di layar HP), atau tidak sama sekali. */
@@ -191,7 +198,7 @@ object RuangServer {
     }
 
     private fun kirim(e: InputEvent): Boolean {
-        val id = display?.display?.displayId ?: return false
+        val id = display?.display?.displayId ?: throw IllegalStateException(TANPA_LAYAR)
         InputEvent::class.java.getMethod("setDisplayId", Int::class.java).invoke(e, id)
         val im = context.getSystemService(InputManager::class.java)
         return InputManager::class.java.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java).invoke(im, e, 0) as Boolean
