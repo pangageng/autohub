@@ -58,6 +58,7 @@ class RuangPanel(
     private var aplikasi: List<LauncherActivityInfo> = emptyList()
     private var terbuka = false       // aplikasi sedang ditampilkan (bukan kisi)
     private var aman = false          // semua aplikasi yang terlihat boleh tampil saat mobil jalan
+    private var pernahTampil = false  // aplikasi yang diluncurkan sudah pernah terlihat
     private var kosong = 0            // berapa kali berturut-turut layar virtual tidak berisi aplikasi
     private var peluncuran = 0        // nomor peluncuran terakhir; hasil pemeriksaan sebelum itu diabaikan
     private var meluncurkan = false
@@ -238,6 +239,7 @@ class RuangPanel(
         terbuka = true
         aman = false
         kosong = 0
+        pernahTampil = false
         meluncurkan = true
         val nomor = ++peluncuran
         kisi.visibility = GONE
@@ -296,7 +298,9 @@ class RuangPanel(
                 perbaruiPenutup()
                 if (daftar != null && Ruang.NETFLIX in daftar) { alihkanNetflix(); return@post }
                 kosong = if (daftar != null && daftar.isEmpty() && !sedangMeluncur) kosong + 1 else 0
-                if (kosong >= 2) tampilKisi()
+                if (!daftar.isNullOrEmpty()) pernahTampil = true
+                // Aplikasi yang baru dibuka bisa butuh beberapa detik sampai tampil: jangan buru-buru kembali ke daftar
+                if (kosong >= (if (pernahTampil) 2 else 20)) tampilKisi()
             }
         }
     }

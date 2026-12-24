@@ -16,6 +16,7 @@ fotomobil() { aksi foto "$1" 1; adb pull "/sdcard/Android/data/$P/files/diag_rua
 layar() { log | grep -oE "RUANG layar .* id=[0-9]+" | tail -1 | grep -oE "[0-9]+$"; }
 atas() { adb shell dumpsys activity activities | awk -v d="Display #$(layar) " 'index($0,d){a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'; }
 
+adb shell wm size 1080x2400; adb shell wm density 420; sleep 4
 adb shell am force-stop $P; adb logcat -G 8M; adb logcat -c
 tulis "== layar HP"
 adb shell am start -W -n $D --es mode ruang >/dev/null
@@ -37,7 +38,18 @@ for p in com.google.android.apps.maps com.android.chrome; do adb shell pm instal
 sleep 3; foto hp-daftar
 tap "Play Store"; tunggu "RUANG terlihat .*vending" 20; cek "Play Store terbuka di layar virtual" "$(ada 'RUANG terlihat .*com.android.vending')" "$(log | tail -4)"
 sleep 12; foto hp-playstore
-tap "▦ Aplikasi"; sleep 3; foto hp-kembali-daftar
+adb shell input tap 420 $((63+58)); sleep 3; foto hp-kembali-daftar
+
+tulis "== APK dari luar Play Store"
+if [ -f apk-uji/baru.apk ] && [ -f apk-uji/lama.apk ]; then
+  adb push apk-uji/baru.apk /data/local/tmp/baru.apk >/dev/null; adb push apk-uji/lama.apk /data/local/tmp/lama.apk >/dev/null
+  tulis "belum ada di HP utama: $(adb shell pm install --user "$U" /data/local/tmp/lama.apk 2>&1 | tr '\n' ' ')"
+  tulis "HP utama versi baru: $(adb shell pm install -r --user 0 /data/local/tmp/baru.apk 2>&1 | tr '\n' ' ')"
+  adb shell pm uninstall --user "$U" id.autohub.ruang
+  tulis "ruang versi lama, HP utama versi baru: $(adb shell pm install --user "$U" /data/local/tmp/lama.apk 2>&1 | tr '\n' ' ')"
+  tulis "ruang versi sama: $(adb shell pm install --user "$U" /data/local/tmp/baru.apk 2>&1 | tr '\n' ' ')"
+  adb shell pm uninstall id.autohub.ruang >/dev/null
+fi
 
 tulis "== AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri"
 adb shell am force-stop $P; sleep 4; adb logcat -c
@@ -60,7 +72,7 @@ if [ $# = 4 ]; then
 else cek "tombol masuk ditemukan" tidak "$(adb shell cat /sdcard/v.xml | head -c 300)"; fi
 tulis "== dua jari dan tombol gamepad"
 aksi duajari "" 2; N=$(adb shell dumpsys input | grep -A12 "TouchStatesByDisplay" | grep -oE "pointerIds?=[^,]*|pointers?=[^,]*" | head -4 | tr '\n' ' ')
-adb shell dumpsys input | grep -A25 "TouchStatesByDisplay" | head -30 >> "$L"
+adb shell dumpsys input | grep -iE "TouchStates|pointerId|touchingPointers" | cut -c1-240 | head -20 >> "$L"
 sleep 5; adb shell dumpsys input | grep -E "RecentQueue" -A12 | cut -c1-260 >> "$L"; tulis "jari: $N"
 tulis "== mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup"
 aksi panel ruang 6; aksi jalan ya 2; aksi buka com.android.chrome 3; case "$(atas)" in *chrome*) R=tidak;; *) R=ya;; esac; cek "Chrome ditolak saat jalan" $R "$(atas)"
@@ -81,5 +93,5 @@ adb logcat -d | grep -E "RUANG|FATAL|AndroidRuntime" | cut -c1-300 >> "$L"; adb 
 [ "$(adb logcat -d | grep -cE 'FATAL EXCEPTION')" = 0 ] && R=ya || R=tidak; cek "tidak ada crash" $R ""
 adb shell cat /sdcard/Android/data/$P/files/crash.txt 2>/dev/null | head -40 >> "$L"
 [ $GAGAL = 0 ] && tulis "UJI RUANG LULUS" || tulis "UJI RUANG ADA YANG GAGAL"
-adb shell am force-stop $P
+adb shell am force-stop $P; adb shell wm size reset; adb shell wm density reset
 exit $GAGAL
