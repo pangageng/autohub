@@ -129,9 +129,11 @@ if true; then
   I0=$(adb shell dumpsys package com.android.camera2 | grep -cE "(LOCATION|CAMERA): granted=true"); T2=$(echo "$B" | tr -c '0-9' ' ' | awk '{printf "%d,%d",($1+$3)/2,($2+$4)/2}')
   aksi ketuk "$T2" 4; I1=$(adb shell dumpsys package com.android.camera2 | grep -cE "(LOCATION|CAMERA): granted=true"); [ "$I1" -gt "$I0" ] && R=ya || R=tidak
   cek "kotak izin menerima ketukan layar mobil" $R "$I0 $I1 $T2 $(atas)"; fotomobil izin-sesudah
-  tulis "halaman izin di HP: $(adb shell am start --user "$U" --display 0 -f 0x10008000 -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:com.android.camera2 2>&1 | tr '\n' ' ')"; sleep 4; foto izin-hp
-  R=$(adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'); cek "halaman izin terbuka di layar HP" "$(echo "$R" | grep -q settings && echo ya || echo tidak)" "$R"
-  adb shell input keyevent 4; adb shell am force-stop --user "$U" com.android.camera2; sleep 2
+  tulis "halaman izin di HP: $(adb shell am start --user "$U" --display 0 -f 0x10008000 -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:com.android.camera2 2>&1 | tr '\n' ' ')"
+  # Kembali hanya ditekan bila Setelan benar-benar di depan; kalau tidak, layar mobil tiruan yang tertutup dan uji berikutnya tidak sah
+  for k in 1 2 3 4 5 6; do R=$(adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'); case "$R" in *android.settings*) break;; esac; sleep 2; done; foto izin-hp
+  case "$R" in *android.settings*) cek "halaman izin terbuka di layar HP" ya "$R"; adb shell input keyevent 4;; *) cek "halaman izin terbuka di layar HP" tidak "$R"; adb logcat -d | grep -iE "START u.*DETAILS|android.settings.*(died|crash|ANR|kill)|Force stopping.*settings" | tail -12 | cut -c1-240 | tee -a "$L";; esac
+  adb shell am force-stop --user "$U" com.android.camera2; sleep 2
 # Beban menampilkan ruang: layar Setelan digulir 10 detik
   cpu() { adb shell "cat /proc/\$(pidof -s $1)/stat" | awk '{print $14+$15}'; }
   S=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1)
@@ -159,6 +161,7 @@ tulis "== HP jadi joystick untuk game di Ruang Virtual (dua jari sebagai sentuha
 aksi joystick "" 8
 cek "joystick: dua jari sampai ke layar game" "$(ada 'JOYSTICK-RUANG sentuh aksi=5 jari=2 hasil=OK true')" "$(log | grep JOYSTICK | tail -4)"
 cek "joystick: tombol gamepad terkirim" "$(ada 'JOYSTICK-RUANG tombol 96 turun=true')" "$(log | grep JOYSTICK | tail -4)"
+cek "layar mobil tiruan masih hidup" "$(adb shell dumpsys display | grep -q "AutoHubDiag" && echo ya || echo tidak)" ""
 tulis "== mobil jalan: Maps boleh, Chrome yang muncul di atasnya langsung ditutup"
 aksi panel ruang 6; aksi jalan ya 2; aksi buka com.android.chrome 3; case "$(atas)" in *chrome*) R=tidak;; *) R=ya;; esac; cek "Chrome ditolak saat jalan" $R "$(atas)"
 aksi buka com.google.android.apps.maps 12; fotomobil maps-jalan; cek "Maps tampil saat jalan" "$(ada 'terlihat \[com.google.android.apps.maps\] aman=true')" "$(log | tail -4)"
