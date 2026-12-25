@@ -1,0 +1,24 @@
+# Uji pemakaian nyata
+
+`uji-host` adalah "mobil tiruan": aplikasi uji yang menyambung ke AutoHub lewat Car App Library, jalur yang sama dengan
+Android Auto. Ia memberi layar, mengetuk, menggeser, menekan tombol, mengirim kecepatan mobil, lalu membaca gambar yang
+dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
+
+- Jalankan: workflow "Uji pemakaian nyata" (`versi` = tag rilis, `uji` = nama uji, kosong = semua).
+- Hasil: `diag-uji-nyata.txt` dan `diag-uji-nyata.zip` di rilis yang diuji. Satu baris GAGAL membuat uji gagal.
+- Batas: tampilan harus bereaksi dalam 5 detik, AutoHub tidak boleh membeku 3 detik atau lebih.
+
+| Perjalanan | Diuji oleh |
+| --- | --- |
+| Menyambung, putus, mobil mati mendadak, ganti ukuran layar | `putus`, `mendadak`, `layar` |
+| Layar utama, semua ikon bawaan, pindah cepat | `ikon` |
+| Cari: mengetik cepat, Enter, mikrofon tidak menunggu selamanya | `cari` |
+| Mobil jalan: video ditutup, kembali saat berhenti, jalan-berhenti | `jalan` |
+| Mirroring: mulai, berhenti 40 kali, ketuk, layar diambil, ganti ikon | `mirror`, `mirrorulang`, `gantiikon` |
+| Android mematikan mesin browser | `renderer` |
+| Pemakaian lama (memori), ketukan dan geseran acak | `lama`, `acak1`, `acak2` |
+| Chrome komputer, Netflix, login tersimpan, joystick, multi-sentuh | job `diag` di build.yml |
+| Ruang Virtual | `ruang.sh`; lewat jalur mobil: `ruang` (buka, keluar-masuk, putus, mobil jalan, sesudah Mirroring) |
+
+Tidak bisa diuji di sini: ikon muncul di Android Auto asli, suara dan mikrofon mobil, rasa sentuhan layar mobil,
+sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Pembaruan aplikasi dari dalam AutoHub belum punya uji.

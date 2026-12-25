@@ -279,3 +279,10 @@ jobs:
         run: |
           mkdir -p diag && cd diag && find . -size 0 -delete && for f in *; do [ -e "$f" ] && mv "$f" "diag-$f"; done; ls
           gh release upload "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" diag-* --clobber || true
+
+  # Layar mobil lewat jalur Android Auto yang sebenarnya; gagal bila ada yang macet (lihat uji-host/README.md)
+  uji-nyata:
+    needs: build
+    uses: ./.github/workflows/uji-nyata.yml
+    with:
+      versi: v0.1.${{ github.run_number }}

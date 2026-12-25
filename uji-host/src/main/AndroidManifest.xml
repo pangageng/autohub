@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="id.autohub.app" /></queries>
+    <application android:label="Mobil Uji" android:allowBackup="false">
+        <activity
+            android:name=".UjiActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
+            android:exported="true" />
+    </application>
+</manifest>
