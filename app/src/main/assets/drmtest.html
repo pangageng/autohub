@@ -19,6 +19,18 @@ function log(m){ console.log('DIAG ' + m); document.getElementById('log').textCo
 function res(m){ console.log('DIAG RESULT ' + m); document.getElementById('res').textContent = m; }
 log('UA ' + navigator.userAgent);
 log('brands ' + JSON.stringify(navigator.userAgentData && navigator.userAgentData.brands) + ' mobile=' + (navigator.userAgentData && navigator.userAgentData.mobile) + ' chromeObj=' + (typeof window.chrome));
+(function(){ // WebGL untuk game web (Poki dll.): jalan atau tidak, dan seberapa cepat
+  try {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+    const g = c.getContext('webgl2') || c.getContext('webgl');
+    if (!g) { log('WEBGL TIDAK ADA'); return; }
+    const d = g.getExtension('WEBGL_debug_renderer_info');
+    log('WEBGL ADA ' + (g instanceof (window.WebGL2RenderingContext||Object) ? 'v2 ' : 'v1 ') + (d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''));
+    let n = 0; const t0 = performance.now();
+    (function f(){ g.clearColor(Math.random(),0,0,1); g.clear(g.COLOR_BUFFER_BIT); n++;
+      if (performance.now() - t0 < 3000) requestAnimationFrame(f); else log('WEBGL FPS ' + Math.round(n/3)); })();
+  } catch(e){ log('WEBGL GALAT ' + e); }
+})();
 async function probe(rob){
   try {
     await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{initDataTypes:['cenc'],
