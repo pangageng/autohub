@@ -94,7 +94,7 @@ if [ -f apk-uji/baru.apk ] && [ -f apk-uji/lama.apk ]; then
   adb shell pm uninstall id.autohub.ruang >/dev/null
 fi
 
-# Uji pendek (pesan commit berisi [ketik]): seberapa sering keyboard muncul dari satu ketukan setelah layar HP dipakai
+# Uji pendek saja (pesan commit berisi [ketik]): seberapa sering keyboard muncul dari satu ketukan setelah layar HP dipakai
 if [ "$HANYA" = ketik ]; then
   tap "Play Store"; sleep 10
   adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.vending 12; fotomobil ketik-awal
