@@ -129,6 +129,8 @@ class TouchInjector(private val target: () -> View?) {
         val v = target() ?: return
         if (hooked) { hooked = false; (v as? DragHook)?.carDragEnd(); return }
         send(v, downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y)
+        // Goresan berikutnya di game (menggambar) boleh melanjutkan dari ujung goresan ini
+        if (dariKetukan) { ketukX = x; ketukY = y; ketukPada = SystemClock.uptimeMillis(); dariKetukan = false }
         x = v.width / 2f; y = v.height / 2f
     }
 
