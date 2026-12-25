@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
+import android.util.DisplayMetrics
 import android.util.Log
 import id.autohub.app.adb.AdbManager
 import id.autohub.app.adb.Batas
@@ -183,6 +184,14 @@ object RuangLink {
         it.writeInt(if (s != null) 1 else 0)
         if (s != null) { lebar = w; tinggi = h }
         if (s != null) { s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
+    }
+    /** Ukuran layar virtual (lebar, tinggi, dpi) untuk panel ini; game yang sudah terbuka mempertahankan ukuran awalnya. */
+    fun ukuran(w: Int, h: Int, dpi: Int, tujuan: String, pengguna: Int, hp: DisplayMetrics): List<Int> = panggil(RuangServer.UKURAN) {
+        it.writeInt(w); it.writeInt(h); it.writeInt(dpi); it.writeString(tujuan)
+        it.writeInt(pengguna); it.writeInt(hp.widthPixels); it.writeInt(hp.heightPixels); it.writeInt(hp.densityDpi)
+    }.let { r ->
+        val u = if (r.startsWith("OK ")) r.removePrefix("OK ").split(' ').mapNotNull { it.toIntOrNull() } else emptyList()
+        if (u.size == 3 && u.all { it > 0 }) u else listOf(w, h, dpi)
     }
     /** Sentuhan dalam koordinat layar virtual. Boleh banyak jari (satu MotionEvent), juga gerakan stik SOURCE_JOYSTICK. */
     fun sentuh(e: MotionEvent, tunggu: Boolean) = panggil(RuangServer.SENTUH, !tunggu) { e.writeToParcel(it, 0) }

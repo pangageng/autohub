@@ -92,6 +92,29 @@ if [ -f apk-uji/baru.apk ] && [ -f apk-uji/lama.apk ]; then
   adb shell pm uninstall id.autohub.ruang >/dev/null
 fi
 
+tulis "== game yang mengunci ukuran gambarnya: utuh di HP dan mobil, ketukan tepat"
+# Ketuk dekat empat sudut gambar yang terlihat di area mobil 1280x674, bandingkan dengan titik yang diterima game
+sudut() { local UK R=ya t DAPAT HARUS; UK=$(log | grep -oE "RUANG KUNCI [0-9]+x[0-9]+" | tail -1); UK=${UK#RUANG KUNCI }; case "$UK" in *x*) ;; *) R=tidak;; esac
+  for t in 0.02,0.03 0.98,0.03 0.02,0.97 0.98,0.97; do
+    set -- $(echo "$t ${UK:-1x1}" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; x=int((1280-u[1]*s)/2+t[1]*u[1]*s); y=int((674-u[2]*s)/2+t[2]*u[2]*s); printf "%d,%d %d %d",x,y,t[1]*u[1],t[2]*u[2]}')
+    aksi ketuk "$1" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1); tulis "$NAMA $UK ketuk $1 seharusnya $2 $3 dapat $DAPAT"
+    echo "$2 $3 ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=64 && ($2-$4)^2<=64)}' || R=tidak; done
+  cek "$NAMA" $R "$UK $(log | grep 'RUANG layar' | tail -3)"; }
+adb shell pm install-existing --user "$U" $P >/dev/null
+tap "Play Store"; sleep 8
+adb shell am start --user "$U" --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKunciActivity >> "$L" 2>&1; sleep 6; foto hp-game
+tulis "di HP: $(log | grep 'RUANG KUNCI\|RUANG layar' | tail -3)"
+adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12
+aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-hp; NAMA="game dari HP utuh di mobil"; sudut
+aksi hp "" 6; tap "Play Store"; sleep 6; foto hp-rebut; adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi beranda >/dev/null 2>&1; sleep 4; aksi beranda "" 3; aksi panel ruang 6
+aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-kembali; NAMA="game utuh lagi setelah dipakai HP"; sudut
+aksi buka com.android.vending 8; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); [ "$A" = "RUANG layar 1280x674" ] && R=ya || R=tidak; cek "aplikasi biasa tetap memakai seluruh panel" $R "$A"; fotomobil sesudah-game
+adb shell am force-stop --user "$U" $P; sleep 3
+aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-mobil; NAMA="game dibuka baru dari mobil utuh"; sudut
+aksi buka $P/.diag.UjiLayarHpActivity 7; fotomobil game-ukuran-hp; NAMA="game yang memakai ukuran layar HP utuh"; sudut
+adb logcat -d | grep -E "RUANG" | cut -c1-300 >> "$L"
+adb shell am force-stop $P; adb shell pm uninstall --user "$U" $P >/dev/null
+
 tulis "== AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri"
 adb shell am force-stop $P; sleep 4; adb logcat -c
 tulis "== layar mobil 1280x720"

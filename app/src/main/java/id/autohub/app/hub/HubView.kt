@@ -670,7 +670,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun testVideoKeadaan() = web?.evaluateJavascript("(() => { const v = document.querySelector('video'); return v ? (v.paused ? 'jeda' : 'main') : 'tanpa-video'; })()") { r -> Log.i("AutoHub", "RUANG uji video AutoHub: $r") }
 
     /** Uji: buka aplikasi di Ruang Virtual seolah ikonnya diketuk. */
-    fun testRuang(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.bukaPaket(pkg) }
+    fun testRuang(pkg: String) {
+        val p = panels.lastOrNull() as? RuangPanel ?: return
+        android.content.ComponentName.unflattenFromString(pkg)?.let { p.bukaUji(it) } ?: p.bukaPaket(pkg)
+    }
 
     private fun hapusRuang() = confirmNotice("Semua aplikasi, login, dan data di Ruang Virtual akan terhapus") {
         notice("Menghapus Ruang Virtual…")

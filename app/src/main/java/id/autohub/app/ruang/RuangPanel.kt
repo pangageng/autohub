@@ -2,20 +2,25 @@ package id.autohub.app.ruang
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
 import android.text.TextUtils
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.DisplayMetrics
 import android.util.Log
+import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -72,11 +77,21 @@ class RuangPanel(
     private val gambar = HashMap<String, Bitmap>()  // tampilan terakhir tiap aplikasi, untuk kotak pindah aplikasi
 
     private var permukaan: Surface? = null
+    private var lebarGambar = 0       // ukuran gambar SurfaceView; bisa berbeda dari ukuran tampilnya
+    private var tinggiGambar = 0
+    @Volatile private var cocok = false                // layar virtual sudah tergambar di permukaan ini
+    @Volatile private var terpasangDi: Surface? = null
+    private val pindah = TextView(context).apply {
+        visibility = GONE; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        setBackgroundColor(0xF2181A2C.toInt()); setOnClickListener { pasang(rebut = true) }
+    }
+    private val wadah = FrameLayout(context)
     @Volatile private var ruang = -1
     private var aplikasi: List<LauncherActivityInfo> = emptyList()
     private var terbuka = false       // aplikasi sedang ditampilkan (bukan kisi)
     private var aman = false          // semua aplikasi yang terlihat boleh tampil saat mobil jalan
     private var paketDibuka = ""
+    private var komponenDibuka = ""
     private var terakhirTerlihat: List<String> = emptyList()
     private var kembaliPada = 0L      // kapan tombol Kembali terakhir ditekan
     private var dariAplikasi = false  // kotak pindah aplikasi dibuka saat aplikasi tampil
@@ -116,9 +131,11 @@ class RuangPanel(
         info.setBackgroundColor(0xFF181A2C.toInt())
         info.setPadding(dp(32), dp(16), dp(32), dp(16))
         pilihan.isClickable = true
-        addView(FrameLayout(context).apply {
+        addView(wadah.apply {
             // Urutan = lapisan: penutup selalu di atas aplikasi, menu paling atas
-            for (v in listOf(layar, memuat, penutup, beranda, kisi, pilihan, info, menu)) addView(v, FrameLayout.LayoutParams(-1, -1))
+            for (v in listOf(layar, memuat, pindah, penutup, beranda, kisi, pilihan, info, menu)) addView(v, FrameLayout.LayoutParams(-1, -1))
+            // HP diputar atau layar mobil berganti ukuran
+            addOnLayoutChangeListener { _, l, t, r, b, l0, t0, r0, b0 -> if (r - l != r0 - l0 || b - t != b0 - t0) post { if (!dilepas) pasang() } }
         }, LayoutParams(-1, 0, 1f))
         // Baris bawah seperti HP: kotak, beranda, kembali; titik tiga kecil di sudut
         addView(LinearLayout(context).apply {
@@ -243,27 +260,65 @@ class RuangPanel(
 
     // ---------------- layar virtual ----------------
 
-    private fun pasang() {
+    /**
+     * Menampilkan layar virtual di panel ini. HP dan mobil memakai satu layar virtual, jadi hanya satu yang menampilkannya;
+     * [rebut] = ambil alih dari yang lain. Bila ukuran gambarnya belum cocok, SurfaceView disesuaikan dulu lalu dipanggil lagi.
+     */
+    private fun pasang(rebut: Boolean = false) {
         val s = permukaan ?: return
         if (ruang < 0 || !(terbuka || pilihan.visibility == VISIBLE) || !isShown || windowVisibility != VISIBLE) return
         if (RuangLink.diMirroring) return   // sedang tampil di AutoHub Mirroring multi-sentuh
-        val w = layar.width; val h = layar.height; val dpi = resources.displayMetrics.densityDpi
-        if (w <= 0 || h <= 0) return
+        val w = wadah.width; val h = wadah.height; val dpi = resources.displayMetrics.densityDpi
+        val bw = lebarGambar; val bh = tinggiGambar
+        if (w <= 0 || h <= 0 || bw <= 0 || bh <= 0) return
+        val lain = pemilik
+        if (lain != null && lain !== this && !rebut) { perbaruiPindah(); return }
+        pemilik = this
+        perbaruiPindah()
+        val tujuan = if (meluncurkan) komponenDibuka else ""
+        val hp = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        context.applicationContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(hp)
         jalankan(cepat) {
-            if (!s.isValid) return@jalankan
-            pemilik = this
-            var r = if (RuangLink.idLayar >= 0) RuangLink.permukaan(s, w, h, dpi) else "GAGAL"
+            if (pemilik == null && !dilepas) pemilik = this // baru dilepas saat kembali ke Beranda
+            if (!s.isValid || pemilik !== this) return@jalankan
+            val ada = RuangLink.idLayar >= 0
+            val (lw, lh, ld) = if (ada) RuangLink.ukuran(w, h, dpi, tujuan, ruang, hp) else listOf(w, h, dpi)
+            if (lw != bw || lh != bh) { post { aturGambar(lw, lh) }; return@jalankan }
+            if (cocok && lw == RuangLink.lebar && lh == RuangLink.tinggi && s === terpasangDi) return@jalankan
+            var r = if (ada) RuangLink.permukaan(s, lw, lh, ld) else "GAGAL"
             if (!r.startsWith("OK")) { // belum ada, atau hilang (mis. HP menutup AutoHub di latar): dibuat baru
-                r = RuangLink.buat(s, w, h, dpi)
+                r = RuangLink.buat(s, lw, lh, ld)
                 RuangLink.idLayar = if (r.startsWith("OK ")) r.removePrefix("OK ").toInt() else -1
             }
-            Log.i("AutoHub", "RUANG layar ${w}x$h dpi=$dpi id=${RuangLink.idLayar}: $r")
-            if (!r.startsWith("OK")) gagal("Layar virtual ditolak HP ini.\n$r") else RuangLink.keyboard(keyboardBoleh)
+            Log.i("AutoHub", "RUANG layar ${lw}x$lh dpi=$ld id=${RuangLink.idLayar}: $r panel=${w}x$h")
+            if (!r.startsWith("OK")) gagal("Layar virtual ditolak HP ini.\n$r")
+            else { terpasangDi = s; cocok = true; RuangLink.keyboard(keyboardBoleh) }
         }
     }
 
+    /** Gambar [w]x[h] ditampilkan utuh di tengah panel, dikecilkan atau dibesarkan bila perlu. */
+    private fun aturGambar(w: Int, h: Int) {
+        if (dilepas || wadah.width <= 0 || wadah.height <= 0) return
+        val skala = minOf(wadah.width.toFloat() / w, wadah.height.toFloat() / h)
+        val pas = w == wadah.width && h == wadah.height
+        layar.layoutParams = FrameLayout.LayoutParams(if (pas) -1 else (w * skala).toInt(), if (pas) -1 else (h * skala).toInt(), Gravity.CENTER)
+        layar.holder.setFixedSize(w, h)
+    }
+
+    /** Aplikasi sedang tampil di layar lain: dijelaskan di sini, dan satu ketukan memindahkannya. */
+    private fun perbaruiPindah() {
+        val lain = pemilik
+        val tampil = lain != null && lain !== this && terbuka
+        if (tampil) pindah.text = "Aplikasi ini sedang tampil di ${if (lain?.inCar == true) "layar mobil" else "layar HP"}.\nKetuk untuk menampilkannya di sini."
+        if (tampil != (pindah.visibility == VISIBLE)) pindah.visibility = if (tampil) VISIBLE else GONE
+    }
+
     override fun surfaceCreated(h: SurfaceHolder) {}
-    override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) { permukaan = h.surface; pasang() }
+    override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {
+        permukaan = h.surface; lebarGambar = w; tinggiGambar = hgt; cocok = false
+        pasang()
+    }
     override fun surfaceDestroyed(h: SurfaceHolder) {
         permukaan = null
         try { cepat.execute { lepasPermukaan() } } catch (_: RejectedExecutionException) { Thread { lepasPermukaan() }.start() }
@@ -273,12 +328,16 @@ class RuangPanel(
     private fun lepasPermukaan() {
         if (pemilik !== this) return
         pemilik = null
+        cocok = false
         if (RuangLink.idLayar >= 0) RuangLink.permukaan(null, 0, 0, 0)
     }
 
     private fun sentuh(e: MotionEvent) {
-        if (!terbuka || (inCar && mengemudi() && !aman)) return
+        if (!terbuka || pemilik !== this || (inCar && mengemudi() && !aman)) return
         val salin = MotionEvent.obtain(e)
+        // Gambar yang dikecilkan: titik di layar dihitung balik ke titik di gambar
+        if (layar.width > 0 && layar.height > 0 && (layar.width != lebarGambar || layar.height != tinggiGambar))
+            salin.transform(Matrix().apply { setScale(lebarGambar.toFloat() / layar.width, tinggiGambar.toFloat() / layar.height) })
         val e0 = e.eventTime
         jalankan(cepat) {
             val turun = salin.actionMasked == MotionEvent.ACTION_DOWN
@@ -377,12 +436,17 @@ class RuangPanel(
     fun bukaPaket(paket: String) = aplikasi.firstOrNull { it.componentName.packageName == paket }?.let { buka(it) }
         ?: Log.w("AutoHub", "RUANG $paket tidak ada di ruang")
 
-    private fun buka(a: LauncherActivityInfo, ulang: Boolean = false) {
-        if (ruang < 0) { Log.i("AutoHub", "RUANG masih menyambung, ${a.label} belum dibuka"); return }
-        val paket = a.componentName.packageName
+    private fun buka(a: LauncherActivityInfo, ulang: Boolean = false) { buka(a.componentName, a.label, a.getIcon(0), ulang) }
+
+    /** Uji otomatis: aplikasi uji tidak punya ikon di daftar. */
+    fun bukaUji(k: ComponentName) { buka(k, k.className, null, false) }
+
+    private fun buka(komponen: ComponentName, nama: CharSequence, ikon: Drawable?, ulang: Boolean) {
+        if (ruang < 0) { Log.i("AutoHub", "RUANG masih menyambung, $nama belum dibuka"); return }
+        val paket = komponen.packageName
         if (paket == Ruang.NETFLIX) { onNetflix(); return }
         RuangLink.paketTerakhir = paket
-        if (inCar && mengemudi() && !DriveSafeApps.isSafe(context, paket)) { pesan("${a.label} tersedia saat mobil berhenti"); return }
+        if (inCar && mengemudi() && !DriveSafeApps.isSafe(context, paket)) { pesan("$nama tersedia saat mobil berhenti"); return }
         terbuka = true
         aman = false
         kosong = 0
@@ -392,16 +456,20 @@ class RuangPanel(
         dibukaPada = SystemClock.uptimeMillis()
         val nomor = ++peluncuran
         paketDibuka = paket
+        komponenDibuka = komponen.flattenToString()
         kembaliPada = 0
         beranda.visibility = GONE; kisi.visibility = GONE; pilihan.visibility = GONE
-        memuat.setImageDrawable(a.getIcon(0)); memuat.visibility = VISIBLE
-        pasang()
+        memuat.setImageDrawable(ikon); memuat.visibility = VISIBLE
+        cocok = false
+        pasang(rebut = true)
         fokusHp(false)
         perbaruiPenutup()
         jalankan(lama) {
-            try { cepat.submit {}.get() } catch (_: Exception) {} // layar virtual dipasang dulu
+            // Layar virtual dipasang dulu dengan ukuran akhirnya, karena game mengunci ukuran yang ia temui saat dibuka
+            val batas = SystemClock.uptimeMillis() + 1500
+            do { try { cepat.submit {}.get() } catch (_: Exception) { break }; if (cocok) break; Thread.sleep(20) } while (SystemClock.uptimeMillis() < batas)
             val id = RuangLink.idLayar
-            val r = if (id < 0) "GAGAL layar virtual belum ada" else Ruang.buka(ruang, id, a.componentName.flattenToString())
+            val r = if (id < 0) "GAGAL layar virtual belum ada" else Ruang.buka(ruang, id, komponen.flattenToString())
             Log.i("AutoHub", "RUANG buka $paket: $r")
             post {
                 if (nomor != peluncuran) return@post
@@ -409,7 +477,7 @@ class RuangPanel(
                 if (r.startsWith("GAGAL") || r.contains("Error") || r.contains("Exception")) {
                     // Masih dipasang pembaruannya oleh sistem: periksa() mencoba lagi
                     if (paket == TOKO && SystemClock.uptimeMillis() - tokoTutup < 25_000 && RuangLink.server != null) return@post
-                    pesan("${a.label} tidak bisa dibuka"); tampilBeranda()
+                    pesan("$nama tidak bisa dibuka"); tampilBeranda()
                 }
             }
         }
@@ -526,6 +594,7 @@ class RuangPanel(
             if (menungguIzin && RuangLink.server != null) mulai()
             if (isShown && windowVisibility == VISIBLE && ruang >= 0) {
                 if (pemilik == null && terbuka && !RuangLink.diMirroring) pasang() // panel di layar lain sudah selesai memakainya
+                perbaruiPindah()
                 periksa()
             }
             postDelayed(this, if ((inCar && mengemudi()) || memuat.visibility == VISIBLE) 300 else 1000)
@@ -560,6 +629,8 @@ class RuangPanel(
                 val amanBaru = !daftar.isNullOrEmpty() && daftar.all { DriveSafeApps.isSafe(context, it) }
                 if (amanBaru != aman || (daftar != null && daftar != terakhirTerlihat)) { aman = amanBaru; Log.i("AutoHub", "RUANG terlihat $daftar aman=$aman") }
                 perbaruiPenutup()
+                // Game dan aplikasi biasa butuh ukuran berbeda: disesuaikan dengan yang sedang tampil
+                if (daftar != null && !meluncurkan) pasang()
                 if (daftar != null) terakhirTerlihat = daftar
                 if (daftar != null && Ruang.NETFLIX in daftar) { alihkanNetflix(); return@post }
                 kosong = if (daftar != null && daftar.isEmpty() && !sedangMeluncur) kosong + 1 else 0
@@ -643,14 +714,14 @@ class RuangPanel(
         if (v !== this || dilepas) return
         // Panel lain di atasnya (mis. Netflix) butuh keyboard HP
         fokusHp(visibility != VISIBLE || !terbuka)
-        if (visibility == VISIBLE) pasang() else jalankan(cepat) { lepasPermukaan() }
+        if (visibility == VISIBLE) pasang(rebut = inCar) else jalankan(cepat) { lepasPermukaan() }
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
         if (dilepas) return
         if (visibility == VISIBLE && dariSetelan) { dariSetelan = false; if (info.visibility == VISIBLE) postDelayed({ if (!dilepas) mulai() }, 1500) }
-        if (visibility == VISIBLE) pasang() else jalankan(cepat) { lepasPermukaan() }
+        if (visibility == VISIBLE) pasang(rebut = inCar) else jalankan(cepat) { lepasPermukaan() }
     }
 
     fun release() {
@@ -682,7 +753,7 @@ class RuangPanel(
         /** Ruang sedang tampil di layar mobil (Dashboard atau Mirroring multi-sentuh): joystick HP bisa dipakai. */
         fun tampilDiMobil() = RuangLink.idLayar >= 0 && (RuangLink.diMirroring || pemilik?.inCar == true)
         /** Mirroring multi-sentuh mengambil layar virtual; panel yang memakainya berhenti menggambar. */
-        fun serahkanKeMirroring() { pemilik = null }
+        fun serahkanKeMirroring() { pemilik?.cocok = false; pemilik = null }
     }
 }
 
