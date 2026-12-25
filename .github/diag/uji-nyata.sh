@@ -44,6 +44,10 @@ nilai() { # nilai NAMA: kumpulkan hasil, crash, dan ANR
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
+# Jam tetap siang: tema layar utama berganti pukul 18 dan membuat perbandingan gambar keliru
+adb shell settings put global auto_time 0; adb shell "date $(date +%m%d)1000 >/dev/null"
+# Mobil tiruan tidak boleh dibekukan Android saat aplikasi lain di depan
+adb shell settings put global cached_apps_freezer disabled
 # Ukuran layar seperti HP sungguhan (bawaan emulator 320x640)
 adb shell wm size 1080x2400; adb shell wm density 420
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
@@ -55,7 +59,7 @@ adb shell am start -W -n $P/.setup.MainActivity >/dev/null; sleep 6
 adb shell input keyevent KEYCODE_HOME
 # Satu video di Galeri HP untuk uji kunci saat jalan
 adb shell mkdir -p /sdcard/DCIM/Camera
-(sleep 1; adb shell input swipe 540 1500 540 500 300) & adb shell screenrecord --time-limit 6 /sdcard/DCIM/Camera/VID_uji.mp4; wait
+(sleep 1; adb shell input swipe 540 1500 540 500 300) & adb shell screenrecord --time-limit 25 /sdcard/DCIM/Camera/VID_uji.mp4; wait
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
 for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror gantiikon lama acak1 acak2}; do

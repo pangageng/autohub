@@ -62,6 +62,9 @@ public final class UjiActivity extends Activity {
         }, "uji").start();
     }
 
+    /** Saat Mirroring, ketukan acak dan tombol kembali sampai ke HP: jangan sampai mobil tiruannya yang tertutup. */
+    @Override public void onBackPressed() {}
+
     // ---------------- perjalanan ----------------
 
     private void ikon() throws Exception {
@@ -202,7 +205,7 @@ public final class UjiActivity extends Activity {
         int[] setelan = mobil.contoh();
         mobil.langkah = "ketuk saat Mirroring";
         mobil.ketuk(640, 400);
-        hasil(tungguBeda(setelan, 0.05, BATAS) >= 0, "ketukan dari mobil sampai ke HP saat Mirroring");
+        hasil(tungguBeda(setelan, 0.01, BATAS) >= 0, "ketukan dari mobil sampai ke HP saat Mirroring");
         Thread.sleep(1500);
         mobil.simpan("mirror-ketuk");
         mobil.langkah = "layar diambil saat Mirroring";
@@ -222,7 +225,7 @@ public final class UjiActivity extends Activity {
         sambung();
         Mobil dash = mobil;
         dash.ambilLayar();
-        Mobil m = new Mobil(this, "MirrorCarAppService");
+        Mobil m = new Mobil(getApplicationContext(), "MirrorCarAppService");
         m.langkah = "ikon AutoHub Mirroring";
         long t0 = now();
         if (!m.sambung(1280, 720, 160)) { gagal("ikon AutoHub Mirroring tidak menyambung"); m.cabut(); return; }
@@ -326,7 +329,7 @@ public final class UjiActivity extends Activity {
     // ---------------- langkah bersama ----------------
 
     private void sambung() throws Exception {
-        mobil = new Mobil(this, "HubCarAppService");
+        mobil = new Mobil(getApplicationContext(), "HubCarAppService");
         mobil.langkah = "menyambung";
         long t0 = now();
         if (!mobil.sambung(1280, 720, 160)) { gagal("menyambung ke AutoHub"); throw new IllegalStateException("tidak tersambung"); }
@@ -347,6 +350,7 @@ public final class UjiActivity extends Activity {
         mobil.simpan("mirror-" + dari.replace(' ', '-'));
         hasil(ms >= 0, "Mirroring dari " + dari + " tampil di mobil (" + ms + " ms)");
         Thread.sleep(1500);
+        mobil.simpan("mirror-" + dari.replace(' ', '-') + "-tenang");
         return ms >= 0;
     }
 
