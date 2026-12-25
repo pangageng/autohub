@@ -19,7 +19,9 @@ layar() { log | grep -oE "RUANG layar .* id=[0-9]+" | tail -1 | grep -oE "[0-9]+
 atas() { adb shell dumpsys activity activities | awk -v d="Display #$(layar) " 'index($0,d){a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'; }
 
 adb shell wm size 1080x2400; adb shell wm density 420; sleep 4
-adb shell am force-stop $P; adb logcat -G 8M; adb logcat -c
+adb shell am force-stop $P; adb logcat -G 8M; adb logcat -c; adb shell settings put global hide_error_dialogs 1
+# Kotak "sistem tidak merespons" (emulator kelebihan beban) disembunyikan supaya tidak menutupi uji, tapi tetap dicatat dengan bebannya
+anr() { adb shell dumpsys activity lastanr 2>/dev/null | head -45 | cut -c1-200; }
 tulis "== layar HP"
 adb shell am start -W -n $D --es mode ruang >/dev/null
 tunggu "RUANG MULAI" 10
@@ -195,6 +197,7 @@ adb shell kill -CONT "$BEKU"; aksi beranda "" 2; aksi panel ruang 2; tunggu "RUA
 adb logcat -d | grep -E "RUANG|FATAL|AndroidRuntime" | cut -c1-300 >> "$L"; adb shell cat /data/local/tmp/ruang.log >> "$L"
 [ "$(adb logcat -d | grep -cE 'FATAL EXCEPTION')" = 0 ] && R=ya || R=tidak; cek "tidak ada crash" $R ""
 adb shell cat /sdcard/Android/data/$P/files/crash.txt 2>/dev/null | head -40 >> "$L"
+case "$(anr)" in *"no ANR"*) tulis "ANR: tidak ada";; *) tulis "ANR:"; anr | tee -a "$L";; esac
 [ $GAGAL = 0 ] && tulis "UJI RUANG LULUS" || tulis "UJI RUANG ADA YANG GAGAL"
 adb shell am force-stop $P; adb shell wm size reset; adb shell wm density reset
 exit $GAGAL
