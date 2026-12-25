@@ -764,6 +764,7 @@ class RuangPanel(
     }
 
     /** Aplikasi apa yang sedang terlihat: menentukan penutup, Netflix, dan kembali ke daftar bila semua sudah ditutup. */
+    private var tergantikanSejak = 0L
     private fun periksa() {
         if (memeriksa) return
         memeriksa = true
@@ -773,7 +774,8 @@ class RuangPanel(
             val putus = RuangLink.server == null
             RuangLink.cobaLagi()
             val mulaiCek = SystemClock.uptimeMillis()
-            val daftar = RuangLink.tugas()?.filter { it.terlihat }?.map { it.paket }
+            val semua = RuangLink.tugas()
+            val daftar = semua?.filter { it.terlihat }?.map { it.paket }
             val lamaCek = SystemClock.uptimeMillis() - mulaiCek
             if (lamaCek > 150) Log.w("AutoHub", "RUANG pemeriksaan lambat: $lamaCek ms")
             post {
@@ -814,7 +816,12 @@ class RuangPanel(
                     Log.i("AutoHub", "RUANG $paketDibuka tidak muncul, dibuka lagi")
                     aplikasi.firstOrNull { it.componentName.packageName == paketDibuka }?.let { buka(it, ulang = true); return@post }
                 }
-                if (kosong > 0 && kembaliPada == 0L && paketDibuka == TOKO && kini - kosongSejak > 2500) {
+                // Bila ada aplikasi lain di bawahnya, aplikasi itu yang tampak. Aplikasi yang dibuka dari Play Store tidak
+                // terhitung: tugas Play Store-nya masih ada.
+                val tergantikan = paketDibuka == TOKO && pernahTampil && kembaliPada == 0L && !semua.isNullOrEmpty() && semua.none { it.paket == TOKO }
+                if (!tergantikan) tergantikanSejak = 0L else if (tergantikanSejak == 0L) tergantikanSejak = kini
+                val tokoHilang = (kosong > 0 && kini - kosongSejak > 2500) || (tergantikan && kini - tergantikanSejak > 2500)
+                if (tokoHilang && kembaliPada == 0L && paketDibuka == TOKO) {
                     if (pernahTampil && kini - tokoTutup > 60_000) tokoTutup = kini
                     if (kini - tokoTutup < 30_000) {
                         Log.i("AutoHub", "RUANG Play Store tertutup sendiri, dibuka lagi")
