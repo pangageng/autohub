@@ -124,6 +124,7 @@ tulis "== layar mobil 1280x720"
 adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG beranda [1-9]')" "$(adb shell cat /data/local/tmp/ruang.log | tail -5)"
 sleep 3; fotomobil daftar
+aksi tambah com.google.android.apps.photos 8; fotomobil tambah; adb shell pm list packages -e --user "$U" com.google.android.apps.photos | grep -q photos && R=ya || R=tidak; cek "aplikasi HP ditambahkan ke ruang" $R "$(log | grep 'RUANG tambah\|tidak ada di daftar' | tail -2)"
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore
 A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A $(log | tail -25)"
 T="640,444" # tombol Sign in Play Store di layar 1280x720

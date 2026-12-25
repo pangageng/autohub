@@ -153,6 +153,13 @@ object Ruang {
     fun bukaIzinDiHp(u: Int, paket: String): String =
         RuangLink.perintah("am start --user $u --display 0 -f 0x10008000 -a android.settings.APPLICATION_DETAILS_SETTINGS -d 'package:$paket'")
 
+    /** Aplikasi yang sudah ada di HP dipasang juga di ruang, tanpa mengunduh. Login dan datanya tidak ikut. null = berhasil. */
+    fun tambahDariHp(u: Int, paket: String): String? {
+        val r = RuangLink.perintah("pm install-existing --user $u '$paket'; pm list packages -e --user $u '$paket'")
+        Log.i("AutoHub", "RUANG tambah $paket: $r")
+        return if (r.lineSequence().any { it.trim().endsWith("package:$paket") }) null else r.take(160)
+    }
+
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 
     fun hapus(c: Context): String {

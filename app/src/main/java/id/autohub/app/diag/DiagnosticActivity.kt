@@ -107,6 +107,7 @@ class DiagnosticActivity : Activity() {
                 for (k in 1..5) main.postDelayed({ inj.scroll(xy[0] / 5, xy[1] / 5) }, 600 + k * 150L)
             }
             "buka" -> v.testRuang(a)
+            "tambah" -> v.testTambah(a)
             "hp" -> startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtra("panel", "ruang"))
             "video" -> { v.testVideo(); main.postDelayed({ v.testVideoMain() }, 5000) }
             // Seolah Spotify mulai main: apakah AutoHub merebut suaranya kembali?

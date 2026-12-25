@@ -18,6 +18,7 @@ import android.media.AudioManager
 import android.text.TextUtils
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.util.Log
@@ -138,7 +139,7 @@ class RuangPanel(
             verticalSpacing = dp(16)
             setPadding(dp(16), dp(20), dp(16), dp(16))
             setBackgroundColor(0xFF181A2C.toInt())
-            setOnItemClickListener { _, _, i, _ -> aplikasi.getOrNull(i)?.let { buka(it) } }
+            setOnItemClickListener { _, _, i, _ -> if (menambah) dariHp.getOrNull(i)?.let { tambah(it) } else if (i == 0) tampilTambah() else aplikasi.getOrNull(i - 1)?.let { buka(it) } }
         }
         info.setBackgroundColor(0xFF181A2C.toInt())
         info.setPadding(dp(32), dp(16), dp(32), dp(16))
@@ -382,22 +383,60 @@ class RuangPanel(
         fokusHp(true)
         val la = context.getSystemService(LauncherApps::class.java)
         val pemilikRuang = la.profiles.firstOrNull { it.hashCode() == ruang }
+        menambah = false
         aplikasi = (try { pemilikRuang?.let { la.getActivityList(null, it) } } catch (t: Throwable) { Log.w("AutoHub", "RUANG daftar: $t"); null })
             ?.sortedWith(compareBy({ it.componentName.packageName != "com.android.vending" }, { it.label.toString().lowercase() })) ?: emptyList()
         Log.i("AutoHub", "RUANG beranda ${aplikasi.size} aplikasi")
-        kisi.adapter = isiKisi(aplikasi)
+        kisi.adapter = isiKisi(aplikasi, tombolTambah = true)
         kisi.visibility = GONE
         susunBeranda()
         beranda.visibility = VISIBLE
         perbaruiPenutup()
     }
 
-    private fun isiKisi(daftar: List<LauncherActivityInfo>) = object : BaseAdapter() {
-        override fun getCount() = daftar.size
-        override fun getItem(i: Int) = daftar[i]
+    private fun isiKisi(daftar: List<LauncherActivityInfo>, tombolTambah: Boolean = false) = object : BaseAdapter() {
+        private val awal = if (tombolTambah) 1 else 0
+        override fun getCount() = daftar.size + awal
+        override fun getItem(i: Int) = i
         override fun getItemId(i: Int) = i.toLong()
-        override fun getView(i: Int, v: View?, induk: ViewGroup?): View = ikon(daftar[i].getIcon(0), daftar[i].label)
+        override fun getView(i: Int, v: View?, induk: ViewGroup?): View =
+            if (i < awal) ikon(context.getDrawable(android.R.drawable.ic_menu_add), "Tambah dari HP")
+            else daftar[i - awal].let { ikon(it.getIcon(0), it.label) }
     }
+
+    // ---------------- menambahkan aplikasi yang sudah ada di HP ----------------
+
+    private var menambah = false
+    private var dariHp: List<LauncherActivityInfo> = emptyList()
+
+    private fun tampilTambah() {
+        val sudah = aplikasi.map { it.componentName.packageName }.toSet() + setOf(context.packageName, Ruang.NETFLIX)
+        dariHp = (try { context.getSystemService(LauncherApps::class.java).getActivityList(null, Process.myUserHandle()) } catch (t: Throwable) { emptyList<LauncherActivityInfo>() })
+            .filter { it.componentName.packageName !in sudah }.distinctBy { it.componentName.packageName }.sortedBy { it.label.toString().lowercase() }
+        if (dariHp.isEmpty()) { pesan("Semua aplikasi HP sudah ada di Ruang Virtual"); return }
+        menambah = true
+        kisi.adapter = isiKisi(dariHp)
+        kisi.visibility = VISIBLE
+        pesan("Ketuk aplikasi HP untuk menambahkannya. Login dan datanya tidak ikut")
+    }
+
+    private fun tambah(a: LauncherActivityInfo) {
+        if (inCar && mengemudi()) { pesan("Tambahkan aplikasi saat mobil berhenti"); return }
+        val u = ruang; val paket = a.componentName.packageName
+        pesan("Menambahkan ${a.label}…")
+        jalankan(lama) {
+            val salah = Ruang.tambahDariHp(u, paket)
+            post {
+                if (dilepas) return@post
+                if (salah != null) { pesan("${a.label} tidak bisa ditambahkan: $salah"); return@post }
+                pesan("${a.label} sudah ada di Ruang Virtual")
+                if (!terbuka && menambah) tampilBeranda()
+            }
+        }
+    }
+
+    /** Uji otomatis. */
+    fun tambahUji(paket: String) { tampilTambah(); dariHp.firstOrNull { it.componentName.packageName == paket }?.let { tambah(it) } ?: Log.w("AutoHub", "RUANG $paket tidak ada di daftar HP") }
 
     private fun ikon(gambar: Drawable?, nama: CharSequence, ukuran: Int = 60) = LinearLayout(context).apply {
         orientation = VERTICAL; gravity = Gravity.CENTER
@@ -424,7 +463,7 @@ class RuangPanel(
         val dok = DOK.mapNotNull { p -> aplikasi.firstOrNull { it.componentName.packageName == p } }
         val unduhan = aplikasi.filter { it !in dok && it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
         if (unduhan.isEmpty()) beranda.addView(TextView(context).apply {
-            text = "Aplikasi yang Anda unduh dari Play Store akan tampil di sini"; textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER
+            text = "Aplikasi dari Play Store atau yang ditambahkan dari HP (Semua > Tambah dari HP) akan tampil di sini"; textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER
         }, LayoutParams(-1, 0, 1f))
         else beranda.addView(GridView(context).apply {
             numColumns = GridView.AUTO_FIT; columnWidth = dp(84); verticalSpacing = dp(14); stretchMode = GridView.STRETCH_SPACING_UNIFORM
@@ -447,7 +486,7 @@ class RuangPanel(
         }, LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(8), 0, dp(10)) })
     }
 
-    private fun tampilSemua() { kisi.visibility = VISIBLE; kisi.setSelection(0) }
+    private fun tampilSemua() { menambah = false; kisi.adapter = isiKisi(aplikasi, tombolTambah = true); kisi.visibility = VISIBLE; kisi.setSelection(0) }
 
     /** Dipakai uji otomatis. */
     fun bukaPaket(paket: String) = aplikasi.firstOrNull { it.componentName.packageName == paket }?.let { buka(it) }
@@ -505,7 +544,7 @@ class RuangPanel(
     fun back(): Boolean {
         if (menu.visibility == VISIBLE) { menu.visibility = GONE; return true }
         if (pilihan.visibility == VISIBLE) { tutupPilihan(); return true }
-        if (!terbuka) { if (kisi.visibility == VISIBLE) { kisi.visibility = GONE; return true }; return false }
+        if (!terbuka) { if (kisi.visibility == VISIBLE) { if (menambah) tampilSemua() else kisi.visibility = GONE; return true }; return false }
         if (inCar && mengemudi() && !aman) { tampilBeranda(); return true }
         kembaliPada = SystemClock.uptimeMillis()
         jalankan(cepat) { RuangLink.tombol(KeyEvent.KEYCODE_BACK) }
