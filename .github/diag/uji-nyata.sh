@@ -17,7 +17,7 @@ mulai() { # mulai NAMA [argumen am]
   adb shell am start -S -W -n $U/.UjiActivity --es uji "$n" "$@" >/dev/null
 }
 tunggu() { # tunggu NAMA DETIK: menunggu selesai sambil menjalankan permintaan dari mobil tiruan
-  local n=$1 akhir=$(( $(date +%s) + $2 )) L bunuh=0 b setelan=0 ukur=""
+  local n=$1 akhir=$(( $(date +%s) + $2 )) L bunuh=0 b setelan=0 game=0 ukur=""
   while [ "$(date +%s)" -lt "$akhir" ]; do
     L=$(adb logcat -d -s UjiMobil:V)
     b=$(grep -c BUNUH-RENDERER <<<"$L")
@@ -27,6 +27,8 @@ tunggu() { # tunggu NAMA DETIK: menunggu selesai sambil menjalankan permintaan d
       catat "  mesin browser dimatikan ($b)"
     fi
     if [ $setelan = 0 ] && grep -q BUKA-SETELAN-HP <<<"$L"; then setelan=1; adb shell am start -W -a android.settings.SETTINGS >/dev/null; fi
+    b=$(grep -c BUKA-GAME <<<"$L")
+    if [ "$b" -gt "$game" ]; then game=$b; bukaGame; fi
     b=$(grep -oE 'UKUR-MEMORI [0-9]+' <<<"$L" | tail -1)
     if [ -n "$b" ] && [ "$b" != "$ukur" ]; then ukur=$b; catat "  $b putaran: $(memori) MB, $(utas) utas"; memori >> "$H/memori-$n.txt"; fi
     grep -q "SELESAI $n" <<<"$L" && return 0
@@ -40,6 +42,36 @@ nilai() { # nilai NAMA: kumpulkan hasil, crash, dan ANR
   adb logcat -d > "$H/log-$n.txt"
   adb logcat -d -b events | grep -E "am_crash|am_anr" | grep "$P" | sed "s/^/GAGAL [$n] AutoHub berhenti: /" | cut -c1-400 | tee -a "$R"
   adb shell screencap -p /data/local/tmp/hp.png && adb pull /data/local/tmp/hp.png "$H/hp-$n.png" >/dev/null 2>&1
+}
+# --- Ruang Virtual: dibuat sekali lewat izin shell dari adb (di HP lewat Debug nirkabel)
+logRuang() { adb logcat -d | grep RUANG; }
+siapkanRuang() {
+  adb logcat -G 8M; adb logcat -c
+  adb shell am start -W -n $P/.diag.DiagnosticActivity --es mode ruang >/dev/null
+  local i C B
+  for i in $(seq 1 15); do C=$(adb logcat -d | grep -o 'RUANG MULAI .*' | head -1 | sed 's/RUANG MULAI //' | tr -d '\r'); [ -n "$C" ] && break; sleep 1; done
+  adb shell "$C"; sleep 6
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  B=$(adb shell cat /sdcard/ui.xml | tr -d '\r' | tr '>' '\n' | grep 'text="Buat Ruang Virtual"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+  set -- $(tr -c '0-9' ' ' <<<"$B"); [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2))
+  for i in $(seq 1 60); do logRuang | grep -qE 'RUANG beranda [1-9]' && break; sleep 2; done
+  N=$(adb shell pm list users | grep RuangAutoHub | grep -oE '\{[0-9]+' | tr -d '{')
+  adb shell pm install-existing --user "$N" $P >/dev/null
+  if [ -n "$N" ] && logRuang | grep -qE 'RUANG beranda [1-9]'; then catat "LULUS [ruang] Ruang Virtual dibuat"; else catat "GAGAL [ruang] Ruang Virtual tidak bisa dibuat"; logRuang | tail -20 | cut -c1-250 | tee -a "$R"; fi
+  adb exec-out screencap -p > "$H/hp-ruang-siap.png"
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+}
+bukaGame() {
+  local D; D=$(adb logcat -d | grep -oE 'RUANG layar .* id=[0-9]+' | tail -1 | grep -oE '[0-9]+$')
+  [ -z "$D" ] && D=$(adb shell dumpsys display | grep -oE 'mDisplayId=[0-9]+|AutoHubRuang' | grep -B1 AutoHubRuang | grep -oE '[0-9]+' | tail -1)
+  catat "  membuka game uji di layar $D"
+  adb shell am start --user "$N" --display "$D" -f 0x10000000 -n $P/.diag.UjiKunciActivity 2>&1 | grep -iE 'error|exception' | tee -a "$R"
+}
+nilaiKetuk() { # ketukan yang diharapkan sampai, dibandingkan dengan yang dicatat game uji
+  adb logcat -d | grep -E 'UjiMobil.*KETUK-|RUANG TITIK' | awk '
+    /KETUK-MULAI/ { sub(/.*KETUK-MULAI /,""); mau=$1; sub(/^[0-9]+ /,""); nama=$0; n=0; di=1; next }
+    /RUANG TITIK/ { if (di) n++ }
+    /KETUK-SELESAI/ { di=0; printf "%s [ruang] ketukan sampai ke game, %s: %d dari %d\n", (n==mau ? "LULUS" : "GAGAL"), nama, n, mau }' | tee -a "$R"
 }
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
@@ -67,6 +99,7 @@ for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang g
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
+    ruang) siapkanRuang; jalankan ruang 240; nilaiKetuk; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
     cari) jalankan cari 120 ;;
     jalan) jalankan jalan 120 ;;
     renderer) jalankan renderer 120 ;;

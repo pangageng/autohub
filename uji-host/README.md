@@ -18,7 +18,7 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Android mematikan mesin browser | `renderer` |
 | Pemakaian lama (memori), ketukan dan geseran acak | `lama`, `acak1`, `acak2` |
 | Chrome komputer, Netflix, login tersimpan, joystick, multi-sentuh | job `diag` di build.yml |
-| Ruang Virtual | `ruang.sh` (dari layar HP, belum lewat jalur mobil) |
+| Ruang Virtual | `ruang.sh`; lewat jalur mobil: `ruang` (masih dicoba, hanya di PR) |
 
 Tidak bisa diuji di sini: ikon muncul di Android Auto asli, suara dan mikrofon mobil, rasa sentuhan layar mobil,
 sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Pembaruan aplikasi dari dalam AutoHub belum punya uji.

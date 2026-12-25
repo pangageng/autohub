@@ -3,6 +3,8 @@ name: Uji pemakaian nyata
 # Menguji APK yang sudah terbit (bukan membangun ulang AutoHub), jadi yang diuji persis yang akan dipasang.
 # Dari workflow lain: uses: ./.github/workflows/uji-nyata.yml, with: { versi: "v0.1.N" }
 on:
+  pull_request:
+    paths: [uji-host/**, .github/diag/uji-nyata.sh, .github/workflows/uji-nyata.yml]
   workflow_dispatch:
     inputs:
       versi: { description: "Tag rilis, misal v0.1.139 (kosong = terbaru)", type: string, default: "" }
@@ -19,9 +21,17 @@ jobs:
   uji:
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        # "ruang" belum terbukti, jadi untuk sekarang hanya jalan di PR dan belum menahan build
+        include: ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang","target":"google_apis_playstore","cabang":"claude/project-thread-mlio7g"}]'
+          || '[{"nama":"uji-nyata","uji":"","target":"google_apis"}]') }}
     env:
       GH_TOKEN: ${{ github.token }}
-      UJI: ${{ inputs.uji }}
+      UJI: ${{ inputs.uji || matrix.uji }}
+      HASIL: diag-${{ matrix.nama }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -31,7 +41,19 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon -p uji-host assembleDebug
+      - name: Ambil kode cabang yang belum terbit
+        if: matrix.cabang
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.cabang }}
+          path: cabang
+      - name: Bangun AutoHub dari cabang itu
+        if: matrix.cabang
+        run: |
+          (cd cabang && git log --oneline -1 && chmod +x gradlew && ./gradlew --no-daemon -q :app:assembleRelease)
+          mkdir -p apk; cp cabang/app/build/outputs/apk/release/*x86_64*.apk apk/AutoHub-emulator-x86_64.apk
       - name: Ambil APK AutoHub
+        if: ${{ !matrix.cabang }}
         env:
           VERSI: ${{ inputs.versi }}
         run: |
@@ -50,7 +72,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: ${{ matrix.target }}
           arch: x86_64
           ram-size: 4096M
           disk-size: 6G
@@ -65,6 +87,14 @@ jobs:
         run: |
           [ -d hasil ] || exit 0
           { echo "### Uji pemakaian nyata $V"; echo '```'; cat hasil/uji-nyata.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          cp hasil/uji-nyata.txt diag-uji-nyata.txt
-          (cd hasil && zip -qr ../diag-uji-nyata.zip .)
-          gh release upload "$V" -R "$GITHUB_REPOSITORY" diag-uji-nyata.txt diag-uji-nyata.zip --clobber
+          cp hasil/uji-nyata.txt $HASIL.txt
+          (cd hasil && zip -qr ../$HASIL.zip .)
+          if [ -n "$V" ]; then gh release upload "$V" -R "$GITHUB_REPOSITORY" $HASIL.txt $HASIL.zip --clobber; fi
+      - name: Simpan hasil uji cabang
+        if: always() && matrix.cabang
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.HASIL }}
+          path: hasil
+          retention-days: 3

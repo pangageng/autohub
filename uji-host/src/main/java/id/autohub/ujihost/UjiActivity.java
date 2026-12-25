@@ -18,8 +18,8 @@ public final class UjiActivity extends Activity {
     private static final long BATAS = 5000;
     /** AutoHub membeku selama ini terasa macet di mobil. */
     private static final long BATAS_BEKU = 3000;
-    private static final String[] IKON = {"YouTube", "Netflix", "TV", "Musik", "Karaoke", "Galeri", "Chrome", "Mirroring", "File"};
-    private static final int GALERI = 5, MIRRORING = 7, FILE = 8;
+    private static final String[] IKON = {"YouTube", "Netflix", "TV", "Musik", "Karaoke", "Galeri", "Chrome", "Mirroring", "File", "Ruang Virtual"};
+    private static final int GALERI = 5, MIRRORING = 7, FILE = 8, RUANG = 9;
 
     private Mobil mobil;
     private int[] beranda;
@@ -46,6 +46,7 @@ public final class UjiActivity extends Activity {
                     case "mirrorulang": mirrorUlang(n > 0 ? n : 40); break;
                     case "gantiikon": gantiIkon(); break;
                     case "lama": lama(n > 0 ? n : 40); break;
+                    case "ruang": ruang(); break;
                     case "cari": cari(); break;
                     case "acak": acak(benih, n > 0 ? n : 300); break;
                     default: gagal("uji tidak dikenal: " + uji);
@@ -70,7 +71,7 @@ public final class UjiActivity extends Activity {
 
     private void ikon() throws Exception {
         sambung();
-        for (int i = 0; i < IKON.length; i++) {
+        for (int i = 0; i <= FILE; i++) {
             if (i == MIRRORING) continue;
             buka(i);
             Thread.sleep(6000);
@@ -219,6 +220,92 @@ public final class UjiActivity extends Activity {
         hasil(ms >= 0, "Mirroring kembali setelah layar diambil (" + ms + " ms)");
         mobil.simpan("mirror-layar-kembali");
         pulang("Mirroring dihentikan");
+    }
+
+    /**
+     * Ruang Virtual lewat layar mobil. Skrip membuka game uji (latar kuning, tiap ketukan dicatat) saat diminta "BUKA-GAME",
+     * dan menilai apakah ketukan di antara "KETUK-MULAI" dan "KETUK-SELESAI" sampai ke game.
+     */
+    private void ruang() throws Exception {
+        sambung();
+        buka(RUANG);
+        Thread.sleep(5000);
+        mobil.simpan("ruang-masuk");
+        hasil(!kosong(), "Ruang Virtual tampil dalam 5 detik");
+        gameTampil("pertama dibuka");
+        ketukGame("pertama dibuka", 1);
+        ketukGame("ketuk cepat", 10);
+        for (int i = 1; i <= 3; i++) {
+            pulang("Ruang Virtual " + i);
+            buka(RUANG);
+            gameTampil("keluar masuk " + i);
+            ketukGame("keluar masuk " + i, 1);
+        }
+        mobil.langkah = "layar diambil di Ruang";
+        mobil.ambilLayar();
+        Thread.sleep(800);
+        mobil.beriLayar(1280, 720, 160);
+        gameTampil("layar diambil");
+        ketukGame("layar diambil", 1);
+        for (int i = 1; i <= 2; i++) {
+            String cara = i == 1 ? "putus" : "kabel dicabut";
+            if (i == 1) mobil.putus(); else mobil.cabut();
+            Thread.sleep(2000);
+            sambung();
+            buka(RUANG);
+            gameTampil(cara);
+            ketukGame(cara, 1);
+        }
+        mobil.langkah = "Ruang saat mobil jalan";
+        for (int i = 0; i < 8; i++) { mobil.kecepatan(40); Thread.sleep(400); }
+        mobil.simpan("ruang-jalan");
+        hasil(!kuning(), "game ditutup saat mobil jalan");
+        Log.i(Mobil.TAG, "KETUK-MULAI 0 saat mobil jalan");
+        mobil.ketuk(640, 300);
+        Thread.sleep(1500);
+        Log.i(Mobil.TAG, "KETUK-SELESAI");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(400); }
+        gameTampil("mobil berhenti");
+        ketukGame("mobil berhenti", 1);
+        pulang("Ruang sebelum Mirroring");
+        mirrorDari("Dashboard sesudah Ruang");
+        pulang("Mirroring sesudah Ruang");
+        buka(RUANG);
+        gameTampil("sesudah Mirroring");
+        ketukGame("sesudah Mirroring", 1);
+        pulang("Ruang selesai");
+    }
+
+    /** Game harus tampil dalam 5 detik; bila Ruang kembali ke daftar aplikasi, game dibuka lagi dari sana. */
+    private void gameTampil(String saat) throws Exception {
+        mobil.langkah = "game di Ruang, " + saat;
+        long t0 = now();
+        while (now() - t0 < BATAS && !kuning()) Thread.sleep(50);
+        if (!kuning()) {
+            hasil(mobil.contoh() != null && !kosong(), "Ruang tidak kosong, " + saat);
+            Log.i(Mobil.TAG, "BUKA-GAME " + saat);
+            t0 = now();
+            while (now() - t0 < 12000 && !kuning()) Thread.sleep(50);
+        }
+        long ms = now() - t0;
+        mobil.simpan("ruang-game-" + saat.replace(' ', '-'));
+        hasil(kuning(), "game tampil di layar mobil, " + saat + " (" + ms + " ms)");
+        Thread.sleep(700);
+    }
+
+    private void ketukGame(String saat, int n) throws Exception {
+        mobil.langkah = "ketuk game, " + saat;
+        Log.i(Mobil.TAG, "KETUK-MULAI " + n + " " + saat);
+        for (int i = 0; i < n; i++) { mobil.ketuk(560 + i * 15, 300); Thread.sleep(250); }
+        Thread.sleep(1500);
+        Log.i(Mobil.TAG, "KETUK-SELESAI");
+    }
+
+    private boolean kuning() {
+        int[] a = mobil.contoh();
+        if (a == null) return false;
+        int p = a[35 * Mobil.GX + 80];
+        return Math.abs((p >> 16 & 255) - 0xFF) < 30 && Math.abs((p >> 8 & 255) - 0xC2) < 30 && Math.abs((p & 255) - 0x3C) < 40;
     }
 
     /** Mulai dan berhenti berkali-kali: layar mobil tidak boleh sekali pun membeku pada gambar lama. */
