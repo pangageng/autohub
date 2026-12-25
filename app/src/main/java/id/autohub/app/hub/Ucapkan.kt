@@ -38,10 +38,30 @@ object Ucapkan {
 
     // Layanan suara yang tidak menjawab, atau mikrofon yang hening terus, tidak boleh ditunggu selamanya
     private val pewaktu = android.os.Handler(android.os.Looper.getMainLooper())
+    private const val BATAS_MOBIL = 1_500L
     private const val BATAS_SIAP = 5_000L
     private const val BATAS_BICARA = 15_000L
 
-    fun berhenti() { pewaktu.removeCallbacksAndMessages(null); rekaman?.set(false); rekaman = null; try { aktif?.destroy() } catch (_: Throwable) {}; aktif = null }
+    /** Ujung baca pipa mikrofon mobil yang sedang dipakai pengenal suara. */
+    private var pipa: ParcelFileDescriptor? = null
+    // Terpisah dari pewaktu, yang selalu dikosongkan oleh berhenti()
+    private val penutup = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Bertambah tiap mulai atau berhenti, supaya persiapan mikrofon mobil yang terlambat selesai diabaikan. */
+    private var giliran = 0
+
+    fun berhenti() {
+        giliran++
+        pewaktu.removeCallbacksAndMessages(null)
+        rekaman?.set(false); rekaman = null
+        try { aktif?.destroy() } catch (_: Throwable) {}
+        aktif = null
+        // SpeechRecognizer mengirim Intent-nya belakangan lewat Handler. Pipa yang sudah tertutup saat itu membuat AutoHub
+        // crash ("Bad file descriptor"), jadi baru ditutup setelah pesan itu pasti lewat.
+        pipa?.let { p -> penutup.postDelayed({ tutup(p) }, 2000) }
+        pipa = null
+    }
+
+    private fun tutup(p: ParcelFileDescriptor) { try { p.close() } catch (_: Throwable) {} }
 
     fun dengar(c: Context, h: Hasil) {
         if (!SpeechRecognizer.isRecognitionAvailable(c)) { h.gagal("Pengenal suara tidak tersedia di HP ini"); return }
@@ -49,9 +69,27 @@ object Ucapkan {
             h.gagal("Izinkan mikrofon untuk AutoHub di HP (Setelan → Aplikasi → AutoHub → Izin)"); return
         }
         berhenti()
-        val r = try { SpeechRecognizer.createSpeechRecognizer(c.applicationContext) } catch (t: Throwable) { h.gagal("Pengenal suara gagal"); return }
+        val mobil = konteksMobil
+        if (lewatiMobil || mobil == null || Build.VERSION.SDK_INT < 33) { lewatiMobil = false; mulai(c, h, null); return }
+        // Mobil bisa menolak mikrofonnya: dipakai hanya bila suaranya benar-benar mengalir, selain itu langsung mikrofon HP
+        val ini = giliran
+        val jalan = AtomicBoolean(true)
+        rekaman = jalan
+        var diputuskan = false
+        fun putuskan(baca: ParcelFileDescriptor?) {
+            if (diputuskan || ini != giliran) { jalan.set(false); baca?.let { tutup(it) }; return }
+            diputuskan = true
+            if (baca == null) jalan.set(false)
+            mulai(c, h, baca)
+        }
+        Thread({ rekamMobil(mobil, jalan) { baca -> penutup.post { putuskan(baca) } } }, "mikrofon-mobil").start()
+        pewaktu.postDelayed({ putuskan(null) }, BATAS_MOBIL)
+    }
+
+    private fun mulai(c: Context, h: Hasil, dariMobil: ParcelFileDescriptor?) {
+        pipa = dariMobil
+        val r = try { SpeechRecognizer.createSpeechRecognizer(c.applicationContext) } catch (t: Throwable) { berhenti(); h.gagal("Pengenal suara gagal"); return }
         aktif = r
-        val dariMobil = if (lewatiMobil) null else mikrofonMobil()
         Log.i("AutoHub", "UCAPKAN mulai, mikrofon ${if (dariMobil != null) "mobil" else "HP"}")
         fun gagal(pesan: String) {
             lewatiMobil = dariMobil != null
@@ -98,33 +136,36 @@ object Ucapkan {
         r.startListening(niat)
     }
 
-    /** Mikrofon mobil lewat Android Auto, dialirkan ke pengenal suara. null bila tidak tersedia. */
+    /**
+     * Mikrofon mobil lewat Android Auto, dialirkan ke pengenal suara. [siap] dipanggil sekali: dengan ujung baca pipa
+     * setelah potongan suara pertama diterima, atau null bila mobil tidak memberi suara. Ujung baca milik penerimanya;
+     * benang ini hanya menutup ujung tulis.
+     */
     @android.annotation.SuppressLint("MissingPermission")
-    private fun mikrofonMobil(): ParcelFileDescriptor? {
-        val mobil = konteksMobil ?: return null
-        if (Build.VERSION.SDK_INT < 33) return null
-        return try {
-            if (mobil.carAppApiLevel < 5) return null
-            val rekam = CarAudioRecord.create(mobil)
-            rekam.startRecording()
-            val (baca, tulis) = ParcelFileDescriptor.createPipe()
-            val jalan = AtomicBoolean(true)
-            rekaman = jalan
-            Thread({
+    private fun rekamMobil(mobil: CarContext, jalan: AtomicBoolean, siap: (ParcelFileDescriptor?) -> Unit) {
+        var rekam: CarAudioRecord? = null
+        var diserahkan = false
+        try {
+            if (mobil.carAppApiLevel >= 5) {
+                val m = CarAudioRecord.create(mobil)
+                rekam = m
+                m.startRecording()
                 val isi = ByteArray(CarAudioRecord.AUDIO_CONTENT_BUFFER_SIZE)
-                try {
+                var n = m.read(isi, 0, isi.size)
+                if (n > 0 && jalan.get()) {
+                    val (baca, tulis) = ParcelFileDescriptor.createPipe()
+                    diserahkan = true
+                    siap(baca)
                     ParcelFileDescriptor.AutoCloseOutputStream(tulis).use { keluar ->
-                        while (jalan.get()) {
-                            val n = rekam.read(isi, 0, isi.size)
-                            if (n < 0) break
+                        while (jalan.get() && n >= 0) {
                             keluar.write(isi, 0, n)
+                            n = m.read(isi, 0, isi.size)
                         }
                     }
-                } catch (t: Throwable) { Log.i("AutoHub", "UCAPKAN rekaman mobil berhenti: $t") }
-                try { rekam.stopRecording() } catch (_: Throwable) {}
-                try { baca.close() } catch (_: Throwable) {}
-            }, "mikrofon-mobil").start()
-            baca
-        } catch (t: Throwable) { Log.w("AutoHub", "UCAPKAN mikrofon mobil: $t"); null }
+                }
+            }
+        } catch (t: Throwable) { Log.i("AutoHub", "UCAPKAN mikrofon mobil berhenti: $t") }
+        if (!diserahkan) { Log.i("AutoHub", "UCAPKAN mobil tidak memberi suara"); siap(null) }
+        try { rekam?.stopRecording() } catch (_: Throwable) {}
     }
 }

@@ -74,7 +74,7 @@
 
         <activity
             android:name=".hub.PhoneHubActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|touchscreen|uiMode|density|fontScale|locale|layoutDirection|colorMode|mcc|mnc"
             android:exported="false"
             android:theme="@style/Theme.AutoHub.Fullscreen" />
 

@@ -233,7 +233,24 @@ class RuangPanel(
         Ruang.lengkapi(context, u)
         ruang = u
         Log.i("AutoHub", "RUANG siap dalam ${SystemClock.uptimeMillis() - mulaiPada} ms")
-        post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); removeCallbacks(detak); post(detak) } }
+        post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); lanjutkanAplikasi(); removeCallbacks(detak); post(detak) } }
+    }
+
+    /** Dipanggil sebelum layar HP dibuat ulang, supaya aplikasi yang sedang dipakai tampil lagi, bukan layar muka ruang. */
+    fun ingatUntukLanjut() {
+        // Bisa dibuat ulang dua kali berturut-turut, sebelum aplikasinya sempat dibuka lagi: ingatan yang lama dipertahankan
+        if (terbuka) lanjut = terakhirTerlihat.firstOrNull() ?: paketDibuka
+        else if (info.visibility != VISIBLE || !perluLanjut()) lanjut = ""
+        lanjutPada = SystemClock.uptimeMillis()
+    }
+
+    private fun lanjutkanAplikasi() {
+        val paket = lanjut
+        if (inCar || !perluLanjut()) return
+        lanjut = null
+        if (paket.isNullOrEmpty()) return
+        Log.i("AutoHub", "RUANG layar HP dibuat ulang, dilanjutkan ke $paket")
+        bukaPaket(paket)
     }
 
     private fun gagal(s: String) {
@@ -938,6 +955,10 @@ class RuangPanel(
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        private var lanjut: String? = null
+        private var lanjutPada = 0L
+        fun perluLanjut() = lanjut != null && SystemClock.uptimeMillis() - lanjutPada < 10_000
+
         private val KOTAK_IZIN = setOf("com.lbe.security.miui", "com.android.permissioncontroller", "com.google.android.permissioncontroller")
         private const val TOKO = "com.android.vending"
         private val DOK = listOf(TOKO, "com.android.chrome", "com.google.android.apps.maps")

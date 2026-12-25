@@ -54,7 +54,13 @@ nav() { adb shell input tap "$1" $((1920-60)); sleep "${2:-3}"; }
 nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending')
 if [ $R = tidak ] && adb logcat -d | grep -q "stop com.android.vending due to"; then tulis "Play Store sedang diperbarui sistem, diulang"
   sleep 20; nav 540; tap "Play Store"; sleep 15; foto hp-playstore; nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending'); fi
+if [ $R = tidak ] && [ "$(ada 'dibuat ulang, dilanjutkan ke')" = ya ]; then tulis "layar AutoHub dibuat ulang tepat saat diketuk, diulang"; sleep 6; nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending'); fi
 cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -45)"; [ $R = ya ] || sistem vending
+# Android mengubah setelan layar atau membuat ulang layar AutoHub saat aplikasi terbuka: aplikasinya harus tetap tampil
+nav 540; tap "Play Store"; sleep 8; S0=$(log | grep -c "RUANG siap dalam"); adb shell cmd uimode night yes >/dev/null; sleep 5; S1=$(log | grep -c "RUANG siap dalam")
+[ "$S0" = "$S1" ] && R=ya || R=tidak; cek "mode gelap HP berganti: aplikasi tetap terbuka" $R "$S0 $S1 $(log | tail -8)"; adb shell cmd uimode night no >/dev/null; sleep 3
+W0=$(log | grep -c "RUANG buka com.android.vending"); adb shell "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"FF0000\",\"android.theme.customization.accent_color\":\"FF0000\",\"android.theme.customization.color_source\":\"preset\"}'"; sleep 12
+S2=$(log | grep -c "RUANG siap dalam"); tulis "layar dibuat ulang: $((S2-S1)) kali"; if [ "$S2" -gt "$S1" ]; then [ "$(ada 'dibuat ulang, dilanjutkan ke')" = ya ] && [ "$(log | grep -c 'RUANG buka com.android.vending')" -gt "$W0" ] && R=ya || R=tidak; cek "layar AutoHub dibuat ulang: kembali ke aplikasi" $R "$(log | tail -12)"; fi; foto hp-dibuat-ulang; nav 285
 nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
 U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
 tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
