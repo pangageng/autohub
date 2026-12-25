@@ -96,11 +96,13 @@ fi
 
 # Uji pendek (pesan commit berisi [ketik]): seberapa sering keyboard muncul dari satu ketukan setelah layar HP dipakai
 if [ "$HANYA" = ketik ]; then
-  adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.settings 8
+  tap "Play Store"; sleep 10
+  adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.vending 12; fotomobil ketik-awal
+  [ -z "$(layar)" ] && { tulis "layar virtual tidak ada"; log | tail -40 | tee -a "$L"; exit 1; }
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity; sleep 5
   for J in -1 120 350 1000; do adb shell setprop debug.autohub.jeda "$J"; N=0
     for k in 1 2 3 4 5 6 7 8; do sleep 3; adb logcat -c; aksi ketuk 640,50 5
-      if adb shell dumpsys input_method | grep -q "mInputShown=true"; then N=$((N+1)); else tulis "-- jeda $J putaran $k tidak muncul"; adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused" | cut -c1-230 | tail -40 | tee -a "$L"; fi; done
+      if adb shell dumpsys input_method | grep -q "mInputShown=true"; then N=$((N+1)); else tulis "-- jeda $J putaran $k tidak muncul"; [ $k = 1 ] && fotomobil "ketik-$J"; adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused" | cut -c1-230 | tail -40 | tee -a "$L"; fi; done
     tulis "jeda $J: keyboard muncul $N dari 8"; done
   adb shell cat /data/local/tmp/ruang.log | tail -20 | tee -a "$L"; exit 0
 fi
