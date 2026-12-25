@@ -20,13 +20,13 @@ import android.widget.TextView
 /** Tombol baris bawah, bentuknya sama dengan tombol navigasi HP. */
 @SuppressLint("ViewConstructor")
 class TombolNav(context: Context, private val jenis: Jenis, aksi: () -> Unit) : View(context) {
-    enum class Jenis { KOTAK, BERANDA, KEMBALI, MENU }
+    enum class Jenis { KOTAK, BERANDA, KEMBALI, MENU, JOYSTICK }
     private val cat = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD5DAE0.toInt() }
     private val bentuk = Path()
 
     init {
         contentDescription = when (jenis) {
-            Jenis.KOTAK -> "Pindah aplikasi"; Jenis.BERANDA -> "Beranda Ruang Virtual"; Jenis.KEMBALI -> "Kembali"; Jenis.MENU -> "Menu"
+            Jenis.KOTAK -> "Pindah aplikasi"; Jenis.BERANDA -> "Beranda Ruang Virtual"; Jenis.KEMBALI -> "Kembali"; Jenis.MENU -> "Menu"; Jenis.JOYSTICK -> "Joystick"
         }
         setOnClickListener { aksi() }
     }
@@ -45,6 +45,13 @@ class TombolNav(context: Context, private val jenis: Jenis, aksi: () -> Unit) : 
             Jenis.KEMBALI -> {
                 bentuk.reset(); bentuk.moveTo(x + r * 0.8f, y - r); bentuk.lineTo(x - r, y); bentuk.lineTo(x + r * 0.8f, y + r); bentuk.close()
                 c.drawPath(bentuk, cat)
+            }
+            Jenis.JOYSTICK -> {
+                cat.style = Paint.Style.STROKE; cat.strokeWidth = 2 * d
+                c.drawRoundRect(x - r * 1.5f, y - r * 0.9f, x + r * 1.5f, y + r * 0.9f, r * 0.8f, r * 0.8f, cat)
+                c.drawLine(x - r * 1.1f, y, x - r * 0.3f, y, cat); c.drawLine(x - r * 0.7f, y - r * 0.4f, x - r * 0.7f, y + r * 0.4f, cat)
+                cat.style = Paint.Style.FILL
+                c.drawCircle(x + r * 0.5f, y + r * 0.25f, 1.6f * d, cat); c.drawCircle(x + r * 0.95f, y - r * 0.25f, 1.6f * d, cat)
             }
             Jenis.MENU -> for (k in -1..1) c.drawCircle(x, y + k * 6 * d, 1.8f * d, cat)
         }

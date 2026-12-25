@@ -48,7 +48,9 @@ object Ruang {
     /** Perintah yang aman diulang. Bila izin shell mati di tengah jalan, dinyalakan lagi lalu perintahnya diulang. */
     private fun jalankan(c: Context, judul: String, cmd: String): String {
         var r = ""
+        val mulai = android.os.SystemClock.uptimeMillis()
         for (coba in 1..3) {
+            if (android.os.SystemClock.uptimeMillis() - mulai > 40_000) break // layar sudah berhenti menunggu
             Log.i("AutoHub", "RUANG langkah $judul")
             RuangLink.langkah = judul.replaceFirstChar { it.uppercase() }
             r = RuangLink.perintah(cmd)
@@ -152,6 +154,22 @@ object Ruang {
     /** Halaman aplikasi di Setelan, di layar HP yang sebenarnya: izin ditekan sendiri oleh pengguna di sana. */
     fun bukaIzinDiHp(u: Int, paket: String): String =
         RuangLink.perintah("am start --user $u --display 0 -f 0x10008000 -a android.settings.APPLICATION_DETAILS_SETTINGS -d 'package:$paket'")
+
+    /** Aplikasi yang sudah ada di HP dipasang juga di ruang, tanpa mengunduh. Login dan datanya tidak ikut. null = berhasil. */
+    fun tambahDariHp(u: Int, paket: String): String? {
+        val r = RuangLink.perintah("pm install-existing --user $u '$paket'; pm list packages -e --user $u '$paket'")
+        Log.i("AutoHub", "RUANG tambah $paket: $r")
+        return if (r.lineSequence().any { it.trim().endsWith("package:$paket") }) null else r.take(160)
+    }
+
+    /** Hasil ucapan: di Play Store langsung dicari, di aplikasi lain ditulis di kolom yang sedang dipilih. */
+    fun tulis(u: Int, layar: Int, teks: String, diToko: Boolean): String {
+        if (diToko) return RuangLink.perintah("am start --user $u --display $layar -f 0x10000000 -a android.intent.action.VIEW " +
+            "-d 'market://search?q=${android.net.Uri.encode(teks)}&c=apps' -p com.android.vending")
+        val aman = java.text.Normalizer.normalize(teks, java.text.Normalizer.Form.NFD).filter { it.isLetterOrDigit() && it.code < 128 || it in " .,?!-" }.trim()
+        if (aman.isEmpty()) return "GAGAL teks kosong"
+        return RuangLink.perintah("input -d $layar text '${aman.replace(" ", "%s")}'")
+    }
 
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 

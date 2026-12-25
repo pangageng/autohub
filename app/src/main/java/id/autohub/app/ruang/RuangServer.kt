@@ -8,7 +8,10 @@ import android.content.AttributionSource
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.graphics.Matrix
 import android.graphics.Point
 import android.hardware.display.DisplayManager
@@ -31,6 +34,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import java.io.File
+import java.util.zip.ZipFile
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
@@ -55,6 +59,9 @@ object RuangServer {
     const val TUTUP_TUGAS = 10
     const val LANJUTKAN = 11
     const val DENYUT = 12
+    const val UKURAN = 13
+    const val PULIHKAN = 14
+    const val FOKUS = 15
     const val TERLALU_LAMA = "perintah terlalu lama"
 
     private lateinit var context: Context
@@ -65,6 +72,7 @@ object RuangServer {
     @Volatile private var terpasang = false
     @Volatile private var lebarGambar = 0
     @Volatile private var tinggiGambar = 0
+    @Volatile private var dpiGambar = 0
     private var appUid = -1
 
     @JvmStatic
@@ -125,7 +133,7 @@ object RuangServer {
                 val pm = Class.forName("android.os.IPowerManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, service("power"))!!
                 pm.javaClass.getMethod("userActivity", Int::class.java, Long::class.java, Int::class.java, Int::class.java)
                     .invoke(pm, d.display.displayId, SystemClock.uptimeMillis(), 0, 0)
-            } catch (t: Throwable) { println("jaga menyala: $t"); return }
+            } catch (t: Throwable) { println("jaga menyala: ${generateSequence(t) { it.cause }.last()}") }
         }
     }
 
@@ -154,14 +162,20 @@ object RuangServer {
             val surface = if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null
             val d = display ?: throw IllegalStateException(TANPA_LAYAR)
             if (surface != null) {
-                lebarGambar = data.readInt(); tinggiGambar = data.readInt()
-                d.resize(lebarGambar, tinggiGambar, data.readInt())
+                val w = data.readInt(); val h = data.readInt(); val dpi = data.readInt()
+                if (w != lebarGambar || h != tinggiGambar) try { ingatUkuran() } catch (t: Throwable) { println("ukuran: $t") }
+                lebarGambar = w; tinggiGambar = h; dpiGambar = dpi
+                d.resize(w, h, dpi)
             }
             d.surface = surface
             terpasang = surface != null
             ""
         }
-        SENTUH -> { sentuhPada = SystemClock.uptimeMillis(); kirim(sesuaikan(MotionEvent.CREATOR.createFromParcel(data))).toString() }
+        SENTUH -> {
+            val e = MotionEvent.CREATOR.createFromParcel(data)
+            sentuhPada = SystemClock.uptimeMillis()
+            kirim(sesuaikan(e)).toString()
+        }
         KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
         TOMBOL -> tombol(data.readInt()).toString()
         PERINTAH -> perintah(data.readString()!!)
@@ -170,6 +184,10 @@ object RuangServer {
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
         DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
         LANJUTKAN -> lanjutkan(data.readInt())
+        PULIHKAN -> { pulihRingan("ketukan berulang"); "" }
+        FOKUS -> layarLainTeratas()
+        UKURAN -> ukuran(data.readInt(), data.readInt(), data.readInt(), data.readString().orEmpty(),
+            data.readInt(), intArrayOf(data.readInt(), data.readInt(), data.readInt()))
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
         else -> throw IllegalArgumentException("kode $code")
     }
@@ -182,24 +200,120 @@ object RuangServer {
         return "dijeda, dilanjutkan=" + um.requestQuietModeEnabled(false, profil)
     }
 
-    private fun lepas() { terpasang = false; display?.release(); display = null }
+    private fun lepas() { terpasang = false; ukuranGame.clear(); display?.release(); display = null }
 
     private fun atm(): Any = Class.forName("android.app.IActivityTaskManager\$Stub").getMethod("asInterface", IBinder::class.java)
         .invoke(null, service("activity_task"))!!
 
+    private fun tugasDiLayar(id: Int): List<Any> =
+        atm().let { it.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.java).invoke(it, id) as List<*> }.filterNotNull()
+
     /** Aplikasi yang terbuka di layar virtual, terbaru dulu, satu per baris: terlihat(1/0)|paket|nomor tugas. */
     private fun tugas(): String {
         val id = display?.display?.displayId ?: return ""
-        val atm = atm()
-        val daftar = atm.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.java).invoke(atm, id) as List<*>
-        val hasil = daftar.filterNotNull().joinToString("\n") { t ->
+        val hasil = tugasDiLayar(id).joinToString("\n") { t ->
             val terlihat = try { t.javaClass.getField("visible").getBoolean(t) } catch (_: Throwable) { true }
             val paket = (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?"
             "${if (terlihat) 1 else 0}|$paket|${t.javaClass.getField("taskId").getInt(t)}"
         }
-        try { catatDenyut(hasil.lineSequence().firstOrNull { it.startsWith("1|") }?.split('|')?.get(1)) } catch (_: Throwable) {}
+        try {
+            val atas = tugasDiLayar(id).firstOrNull { it.javaClass.getField("visible").getBoolean(it) }
+            catatDenyut((atas?.javaClass?.getField("topActivity")?.get(atas) as ComponentName?)?.packageName, atas?.let { it.javaClass.getField("userId").getInt(it) } ?: 0)
+        } catch (_: Throwable) {}
         return hasil
     }
+
+    // ---------------- game yang mengunci ukuran gambarnya ----------------
+
+    /** Ukuran layar (lebar, tinggi, dpi) yang dipertahankan per paket, selama game itu belum ditutup. */
+    private val ukuranGame = HashMap<String, IntArray>()
+    private val mesinGame = HashMap<String, Boolean>()
+    private var baruDibuka = ""
+    private var baruDibukaPada = 0L
+
+    /**
+     * Game umumnya menetapkan ukuran gambarnya sekali saja, dari layar tempat ia pertama jalan atau dari layar HP. Di layar
+     * virtual yang ukurannya berbeda gambarnya terpotong. Jadi game selalu diberi layar yang sedikitnya seukuran layar HP di mana pun
+     * ditampilkan, dan panel yang mengecilkan gambarnya. Aplikasi biasa tetap mengikuti ukuran panel [w]x[h].
+     * [tujuan] = komponen yang akan dibuka di pengguna [u], kosong = yang sedang tampil. Jawaban: lebar tinggi dpi.
+     */
+    private fun ukuran(w: Int, h: Int, dpi: Int, tujuan: String, u: Int, hp: IntArray): String {
+        val atas = if (display == null) null else try { ingatUkuran() } catch (t: Throwable) { println("ukuran: $t"); null }
+        val komponen = ComponentName.unflattenFromString(tujuan)
+        val paket = komponen?.packageName ?: atas
+        if (komponen != null && komponen.packageName !in ukuranGame) try {
+            arahGame(komponen, u, w > h)?.let { mendatar ->
+                val pendek = minOf(hp[0], hp[1]); val panjang = maxOf(hp[0], hp[1])
+                var lebar = if (mendatar) panjang else pendek; var tinggi = if (mendatar) pendek else panjang
+                // Panel searah: dilebarkan sampai sebanding dengan panel, supaya game mengisi layar tanpa pita hitam
+                if (w > h == mendatar) {
+                    if (lebar.toLong() * h < tinggi.toLong() * w) lebar = (tinggi.toLong() * w / h).toInt()
+                    else tinggi = (lebar.toLong() * h / w).toInt()
+                }
+                ukuranGame[komponen.packageName] = intArrayOf(lebar, tinggi, hp[2])
+                baruDibuka = komponen.packageName; baruDibukaPada = SystemClock.uptimeMillis()
+                println("ukuran $baruDibuka ${lebar}x$tinggi untuk panel ${w}x$h, mendatar=$mendatar")
+            }
+        } catch (t: Throwable) { println("ukuran $tujuan: $t") }
+        return ukuranGame[paket]?.joinToString(" ") ?: "$w $h $dpi"
+    }
+
+    /** null = aplikasi biasa; selain itu true bila gamenya mendatar. */
+    private fun arahGame(k: ComponentName, u: Int, panelMendatar: Boolean): Boolean? {
+        val pm = context.packageManager
+        val isi = PackageManager::class.java.getMethod("getPackageInfoAsUser", String::class.java, Int::class.java, Int::class.java)
+            .invoke(pm, k.packageName, PackageManager.GET_ACTIVITIES, u) as PackageInfo
+        val a = isi.activities?.firstOrNull { it.name == k.className } ?: return null
+        if (!mengunciUkuran(a)) return null
+        return when (a.screenOrientation) { in MENDATAR -> true; in TEGAK -> false; else -> panelMendatar }
+    }
+
+    /** Memeriksa game yang sedang tampil dan melupakan yang sudah ditutup. Hasilnya paket yang tampil. */
+    private fun ingatUkuran(): String? {
+        val d = display ?: return null
+        val daftar = tugasDiLayar(d.display.displayId)
+        // Paket dasar tugasnya, supaya kotak izin atau iklan di atas game tidak dianggap aplikasi lain
+        fun paket(t: Any) = ((t.javaClass.getField("baseActivity").get(t) ?: t.javaClass.getField("topActivity").get(t)) as ComponentName?)?.packageName
+        val terbuka = daftar.mapNotNull { paket(it) }.toSet()
+        ukuranGame.keys.retainAll { it in terbuka || (it == baruDibuka && SystemClock.uptimeMillis() - baruDibukaPada < 15_000) }
+        val t = daftar.firstOrNull { it.javaClass.getField("visible").getBoolean(it) } ?: return null
+        val p = paket(t) ?: return null
+        val nyata = Point().also { d.display.getRealSize(it) }
+        if (nyata.x <= 0 || nyata.y <= 0) return p
+        val tetap = ukuranGame[p]
+        if (tetap != null) {
+            // Gamenya meminta arah lain dari dugaan: ukurannya sama, arahnya diikuti
+            if (tetap[0] == lebarGambar && tetap[1] == tinggiGambar && nyata.x == tetap[1] && nyata.y == tetap[0] && nyata.x != nyata.y)
+                ukuranGame[p] = intArrayOf(nyata.x, nyata.y, tetap[2])
+            return p
+        }
+        // Dibuka oleh aplikasi lain atau baru ketahuan sekarang: ukuran yang sudah ia pakai dipertahankan
+        val a = t.javaClass.getField("topActivityInfo").get(t) as ActivityInfo? ?: return p
+        if (a.packageName == p && mengunciUkuran(a)) {
+            ukuranGame[p] = intArrayOf(nyata.x, nyata.y, dpiGambar)
+            println("ukuran $p dipertahankan ${nyata.x}x${nyata.y}")
+        }
+        return p
+    }
+
+    private fun mengunciUkuran(a: ActivityInfo): Boolean {
+        if (a.screenOrientation in MENDATAR || a.screenOrientation in TEGAK) return true
+        val app = a.applicationInfo ?: return false
+        @Suppress("DEPRECATION")
+        if (app.category == ApplicationInfo.CATEGORY_GAME || app.flags and ApplicationInfo.FLAG_IS_GAME != 0) return true
+        return mesinGame.getOrPut(a.packageName) {
+            (listOf(app.sourceDir) + app.splitSourceDirs.orEmpty()).filterNotNull().any { apk ->
+                try { ZipFile(apk).use { z -> z.entries().asSequence().any { e -> e.name.startsWith("lib/") && MESIN.any { it in e.name } } } }
+                catch (_: Throwable) { false }
+            }
+        }
+    }
+
+    private val MESIN = listOf("libunity.so", "libcocos", "libgodot", "libUE4", "libUnreal", "libgdx.so")
+    private val MENDATAR = setOf(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+        ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE, ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE)
+    private val TEGAK = setOf(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+        ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT, ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT)
 
     private val denyut = ArrayDeque<String>()
     @Volatile private var sentuhPada = 0L
@@ -209,12 +323,12 @@ object RuangServer {
     private var denyutKerja = 0L
 
     /** Untuk laporan diagnosa: waktu kerja prosesor aplikasi yang terlihat, dan apakah HP sedang membekukannya. */
-    private fun catatDenyut(paket: String?) = synchronized(denyut) {
+    private fun catatDenyut(paket: String?, u: Int) = synchronized(denyut) {
         if (paket == null || paket == "?") return@synchronized
         val kini = SystemClock.uptimeMillis()
         if (paket != denyutPaket || kini - denyutCari > 10_000) {
             denyutProses = File("/proc").listFiles { f -> f.name[0].isDigit() }.orEmpty()
-                .filter { try { File(it, "cmdline").readText().startsWith(paket) } catch (_: Throwable) { false } }
+                .filter { try { File(it, "cmdline").readText().startsWith(paket) && android.system.Os.stat(it.path).st_uid / 100_000 == u } catch (_: Throwable) { false } }
             if (paket != denyutPaket) denyutKerja = 0
             denyutPaket = paket; denyutCari = kini
         }
@@ -227,9 +341,49 @@ object RuangServer {
                 stat[11].toLong() + stat[12].toLong()
             } catch (_: Throwable) { 0L }
         }
-        denyut += "${java.time.LocalTime.now().withNano(0)} $paket proses=${denyutProses.size} beku=$beku cpu=${if (denyutKerja == 0L) "?" else (kerja - denyutKerja)} sentuhan=${(kini - sentuhPada) / 1000} dtk lalu"
+        val nyata = Point().also { display?.display?.getRealSize(it) }
+        denyut += "${java.time.LocalTime.now().withNano(0)} $paket proses=${denyutProses.size} beku=$beku cpu=${if (denyutKerja == 0L) "?" else (kerja - denyutKerja)} sentuhan=${(kini - sentuhPada) / 1000} dtk lalu layar=${nyata.x}x${nyata.y} gambar=${lebarGambar}x$tinggiGambar"
+        if (beku > 0) cairkan(paket, kini)
         denyutKerja = kerja
         while (denyut.size > 90) denyut.removeFirst()
+    }
+
+    private var cairPada = 0L
+
+    /** Aplikasi yang sedang tampil tidak boleh dibekukan HP; kalau terjadi, sentuhan tidak dijawab. Dicairkan lagi. */
+    private fun cairkan(paket: String, kini: Long) {
+        if (kini - cairPada < 5000) return
+        cairPada = kini
+        println("pulih: $paket dibekukan HP, dicairkan")
+        val nomor = denyutProses.joinToString(" ") { it.name }
+        Thread { try { println("pulih: " + perintah("for p in $nomor; do am unfreeze \$p; done").take(200)) } catch (t: Throwable) { println("pulih: $t") } }.start()
+    }
+
+    /** "1" bila yang terakhir dipakai adalah layar lain (mis. layar HP), jadi keyboard belum mengikuti layar ruang. */
+    private fun layarLainTeratas(): String {
+        val id = display?.display?.displayId ?: return "0"
+        val a = atm()
+        val teratas = a.javaClass.getMethod("getFocusedRootTaskInfo").invoke(a) ?: return "0"
+        return if (teratas.javaClass.getField("displayId").getInt(teratas) == id) "0" else "1"
+    }
+
+    /** Tidak berpengaruh pada aplikasi yang sehat: jari yang mungkin masih dianggap menempel dilepas, fokus dikembalikan. */
+    private fun pulihRingan(sebab: String) {
+        val id = display?.display?.displayId ?: return
+        val hasil = StringBuilder(sebab)
+        try {
+            val t = SystemClock.uptimeMillis()
+            val e = MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+            e.source = InputDevice.SOURCE_TOUCHSCREEN
+            hasil.append(" lepas=").append(kirim(e))
+        } catch (t: Throwable) { hasil.append(" lepas: ").append(generateSequence(t) { it.cause }.last()) }
+        try {
+            val t = tugasDiLayar(id).first { it.javaClass.getField("visible").getBoolean(it) }
+            hasil.append(" fokus-awal=").append(t.javaClass.getField("isFocused").getBoolean(t))
+            atm().let { it.javaClass.getMethod("setFocusedRootTask", Int::class.java).invoke(it, t.javaClass.getField("taskId").getInt(t)) }
+        } catch (t: Throwable) { hasil.append(" fokus: ").append(generateSequence(t) { it.cause }.last()) }
+        println("pulih ringan: $hasil")
+        synchronized(denyut) { denyut += "${java.time.LocalTime.now().withNano(0)} pulih ringan: $hasil" }
     }
 
     /** Keyboard muncul di layar virtual (bukan di layar HP), atau tidak sama sekali. */
@@ -250,7 +404,7 @@ object RuangServer {
         val dm = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
         val d = dm.createVirtualDisplay("AutoHubRuang", w, h, dpi, surface, flags) ?: throw IllegalStateException("layar ditolak sistem")
         display = d
-        lebarGambar = w; tinggiGambar = h
+        lebarGambar = w; tinggiGambar = h; dpiGambar = dpi
         terpasang = true
         val id = d.display.displayId
         try { keyboard(id, true) } catch (t: Throwable) { println("keyboard: $t") }

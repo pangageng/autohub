@@ -146,6 +146,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun seekSeconds(): Int = (seekDx / width.coerceAtLeast(1) * 120f / 10f).toInt() * 10
 
     override fun carDragRuang() = panels.lastOrNull() is RuangPanel
+    override fun carKetukPanjang(x: Float, y: Float) = (panels.lastOrNull() as? RuangPanel)?.ketukPanjang(this, x, y) == true
+    override fun carGeserPanjang(dx: Float, dy: Float) = (panels.lastOrNull() as? RuangPanel)?.geserPanjang(dx, dy) == true
+    override fun carGame() = (panels.lastOrNull() as? RuangPanel)?.game == true
 
     override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
         if (carSteer && !driving && (panels.lastOrNull() is ChromePanel || (panels.isEmpty() && WebKunci.aktif()))) { steerDrag(dx, dy, first); seekDx = Float.NaN; return true }
@@ -660,7 +663,18 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun openRuang() {
         diamkanVideoAutoHub()
         showPanel(RuangPanel(context, inCar, mengemudi = { driving }, onExit = { showHome() },
-            onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }))
+            onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }, onJoystick = { if (inCar) joystickDiHp() else openGamepad() }))
+    }
+
+    /** Dari layar mobil: joystick dibuka di layar HP. */
+    private fun joystickDiHp() {
+        if (driving) { notice("Joystick tersedia saat mobil berhenti"); return }
+        if (!RuangPanel.tampilDiMobil()) { notice("Buka gamenya dulu, lalu ketuk Joystick"); return }
+        notice("Joystick dibuka di layar HP. Buka kunci HP bila terkunci")
+        Thread {
+            val r = RuangLink.perintah("input keyevent 224; am start --user 0 --display 0 -f 0x10000000 -n ${context.packageName}/.setup.MainActivity --ez joystick true")
+            Log.i("AutoHub", "RUANG joystick di HP: $r")
+        }.start()
     }
 
     /**
@@ -682,7 +696,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun testVideoKeadaan() = web?.evaluateJavascript("(() => { const v = document.querySelector('video'); return v ? (v.paused ? 'jeda' : 'main') : 'tanpa-video'; })()") { r -> Log.i("AutoHub", "RUANG uji video AutoHub: $r") }
 
     /** Uji: buka aplikasi di Ruang Virtual seolah ikonnya diketuk. */
-    fun testRuang(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.bukaPaket(pkg) }
+    fun testUcapan(t: String) { (panels.lastOrNull() as? RuangPanel)?.tulisUcapan(t) }
+    fun testJoystick() = joystickDiHp()
+    fun testPanjang(nyala: Boolean) { (panels.lastOrNull() as? RuangPanel)?.panjangUji(nyala) }
+    fun testTambah(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.tambahUji(pkg) }
+    fun testRuang(pkg: String) {
+        val p = panels.lastOrNull() as? RuangPanel ?: return
+        android.content.ComponentName.unflattenFromString(pkg)?.let { p.bukaUji(it) } ?: p.bukaPaket(pkg)
+    }
 
     private fun hapusRuang() = confirmNotice("Semua aplikasi, login, dan data di Ruang Virtual akan terhapus") {
         notice("Menghapus Ruang Virtual…")

@@ -107,6 +107,30 @@ class DiagnosticActivity : Activity() {
                 for (k in 1..5) main.postDelayed({ inj.scroll(xy[0] / 5, xy[1] / 5) }, 600 + k * 150L)
             }
             "buka" -> v.testRuang(a)
+            "tambah" -> v.testTambah(a)
+            // Kiri diketuk berulang (tetap ditahan) sambil kanan diketuk sekali
+            "kemudi" -> {
+                v.testPanjang(true)
+                for (k in 0..3) main.postDelayed({ inj.click(120f, 400f) }, 300 + k * 400L)
+                main.postDelayed({ inj.click(1160f, 400f) }, 900)
+                main.postDelayed({ v.testPanjang(false) }, 3500)
+            }
+            // Mengetik cepat: banyak ketukan di area keyboard, sebagian dengan jari sedikit bergeser
+            "ketikcepat" -> {
+                // Perintah ujinya sendiri memindahkan fokus ke layar HP; ditunggu selesai supaya tidak berebut dengan ketukan
+                main.postDelayed({ inj.click(640f, 50f) }, 1500)
+                for (k in 0 until 60) main.postDelayed({
+                    inj.click(150f + (k * 173) % 940, 484f + (k * 61) % 115 /* hanya baris huruf; bilah alat Gboard membuka jendelanya sendiri */)
+                    if (k % 5 == 0) inj.scroll(4f, 2f)
+                }, 6500 + k * 160L)
+                main.postDelayed({ Log.i(TAG, "RUANG uji selesai mengetik"); inj.click(640f, 160f) }, 17_000)
+                main.postDelayed({ v.goBack() }, 18_000)
+                main.postDelayed({ inj.click(640f, 300f) }, 19_500)
+                main.postDelayed({ inj.click(640f, 600f) }, 20_500)
+            }
+            "ucapan" -> v.testUcapan(a)
+            "tomboljoystick" -> v.testJoystick()
+            "hp" -> startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtra("panel", "ruang"))
             "video" -> { v.testVideo(); main.postDelayed({ v.testVideoMain() }, 5000) }
             // Seolah Spotify mulai main: apakah AutoHub merebut suaranya kembali?
             "musiklain" -> {

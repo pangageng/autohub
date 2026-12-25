@@ -15,6 +15,8 @@ sistem() { adb logcat -d -b main,system,events | grep -E "$1" | grep -E "Killing
 foto() { adb exec-out screencap -p > "$H/ruang-$1.png"; }
 aksi() { adb shell am start --activity-single-top -n $D --es aksi "$1" --es nilai "'$2'" >/dev/null 2>&1; sleep "${3:-2}"; }
 fotomobil() { aksi foto "$1" 1; adb pull "/sdcard/Android/data/$P/files/diag_ruang_$1.png" "$H/ruang-mobil-$1.png" >/dev/null; }
+# Tinggi area aplikasi di layar mobil tiruan 1280x720 (tanpa baris bawah)
+tinggipanel() { local T; T=$(log | grep -oE "panel=1280x[0-9]+" | tail -1); echo "${T:-panel=1280x684}" | grep -oE "[0-9]+$"; }
 layar() { log | grep -oE "RUANG layar .* id=[0-9]+" | tail -1 | grep -oE "[0-9]+$"; }
 atas() { adb shell dumpsys activity activities | awk -v d="Display #$(layar) " 'index($0,d){a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'; }
 
@@ -52,7 +54,7 @@ nav() { adb shell input tap "$1" $((1920-60)); sleep "${2:-3}"; }
 nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending')
 if [ $R = tidak ] && adb logcat -d | grep -q "stop com.android.vending due to"; then tulis "Play Store sedang diperbarui sistem, diulang"
   sleep 20; nav 540; tap "Play Store"; sleep 15; foto hp-playstore; nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending'); fi
-cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -3)"; [ $R = ya ] || sistem vending
+cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -45)"; [ $R = ya ] || sistem vending
 nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
 U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
 tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
@@ -92,14 +94,62 @@ if [ -f apk-uji/baru.apk ] && [ -f apk-uji/lama.apk ]; then
   adb shell pm uninstall id.autohub.ruang >/dev/null
 fi
 
+# Uji pendek (pesan commit berisi [ketik]): seberapa sering keyboard muncul dari satu ketukan setelah layar HP dipakai
+if [ "$HANYA" = ketik ]; then
+  tap "Play Store"; sleep 10
+  adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.vending 12; fotomobil ketik-awal
+  [ -z "$(layar)" ] && { tulis "layar virtual tidak ada"; log | tail -40 | tee -a "$L"; exit 1; }
+  adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity; sleep 5
+  N=0; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb logcat -c; aksi ketikcepat "" 6; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tr '\n' ' '; sleep 18
+    B=$(log | grep -c "RUANG BIDANG"); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$'); tulis "putaran $k: huruf=$HU, ketukan sampai $B dari 3"
+    if [ "$B" = 3 ]; then N=$((N+1)); else adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused|wm_finish|am_proc|LatinIME|InputMethodService" | grep -v "RUANG BIDANG" | cut -c1-230 | awk '/uji ketikcepat/{a=1} {b[NR%12]=$0} a&&!m{for(i=NR+1;i<=NR+12;i++)if(b[i%12]!="")print b[i%12];m=1;next} m&&++n<45' | tee -a "$L"; fi
+    case "$(atas)" in *UjiKetik*) ;; *) adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 3;; esac; done
+  tulis "keyboard muncul dan sentuhan tetap sampai: $N dari 12"
+  adb shell cat /data/local/tmp/ruang.log | tail -20 | tee -a "$L"; exit 0
+fi
+tulis "== game yang mengunci ukuran gambarnya: utuh di HP dan mobil, ketukan tepat"
+# Ketuk dekat empat sudut gambar yang terlihat di area mobil 1280x674, bandingkan dengan titik yang diterima game
+sudut() { local UK DL R=ya t DAPAT HARUS; UK=$(log | grep -oE "RUANG KUNCI [0-9]+x[0-9]+" | tail -1); UK=${UK#RUANG KUNCI }; case "$UK" in *x*) ;; *) R=tidak;; esac
+  DL=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); DL=${DL#RUANG layar }; TP=$(tinggipanel)
+  for t in 0.02,0.03 0.98,0.03 0.02,0.97 0.98,0.97; do
+    set -- $(echo "$t ${UK:-1x1} ${DL:-1x1} $TP" | awk '{split($1,t,",");split($2,u,"x");split($3,d,"x"); s=1280/d[1]; if($4/d[2]<s)s=$4/d[2]; x=int((1280-d[1]*s)/2+t[1]*u[1]*s); y=int(($4-d[2]*s)/2+t[2]*u[2]*s); printf "%d,%d %d %d",x,y,t[1]*u[1],t[2]*u[2]}')
+    aksi ketuk "$1" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1); tulis "$NAMA gambar=$UK layar=$DL ketuk $1 seharusnya $2 $3 dapat $DAPAT"
+    echo "$2 $3 ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=64 && ($2-$4)^2<=64)}' || R=tidak; done
+  cek "$NAMA" $R "$UK $(log | grep 'RUANG layar' | tail -3)"; }
+adb shell pm install-existing --user "$U" $P >/dev/null
+tap "Play Store"; sleep 8
+adb shell am start --user "$U" --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKunciActivity >> "$L" 2>&1; sleep 6; foto hp-game
+tulis "di HP: $(log | grep 'RUANG KUNCI\|RUANG layar' | tail -3)"
+adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12
+aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-hp; NAMA="game dari HP utuh di mobil"; sudut
+aksi tomboljoystick "" 9; foto hp-joystick; adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}' | grep -q PhoneHubActivity && R=ya || R=tidak; cek "tombol joystick di mobil membuka joystick di HP" $R "$(log | grep joystick | tail -2)"
+adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi keadaanvideo >/dev/null 2>&1; sleep 4
+aksi hp "" 6; tap "Play Store"; sleep 6; foto hp-rebut; adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi beranda >/dev/null 2>&1; sleep 4; aksi beranda "" 3; aksi panel ruang 6
+aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-kembali; NAMA="game utuh lagi setelah dipakai HP"; sudut
+aksi buka com.android.vending 8; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); [ "$A" = "RUANG layar 1280x$(tinggipanel)" ] && R=ya || R=tidak; cek "aplikasi biasa tetap memakai seluruh panel" $R "$A"; fotomobil sesudah-game
+adb shell am force-stop --user "$U" $P; sleep 3
+aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-mobil; adb logcat -d | grep -q "MIRROR-SUARA minta fokus hasil=1" && adb shell dumpsys audio | grep -A 6 "Audio Focus stack" | grep -q "$P" && R=ya || R=tidak; cek "jalur suara mobil dibuka untuk game" $R "$(adb logcat -d | grep MIRROR-SUARA | tail -3)"; NAMA="game dibuka baru dari mobil utuh"; sudut
+T0=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "$T0"; echo "$T0" | awk '{exit !($3>=60)}' && R=ya || R=tidak; cek "ketukan cukup lama untuk dibaca game" $R "$T0"
+J0=$(log | grep -c "RUANG TITIK"); aksi kemudi "" 6; J1=$(log | grep -c "RUANG TITIK"); T3=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "kemudi: $((J1-J0)) jari pertama, $T3, $(log | grep -oE 'RUANG JARI .*' | tail -1)"
+[ $((J1-J0)) = 1 ] && [ "$(ada 'RUANG JARI 2')" = ya ] && echo "$T3" | awk '{exit !($3>=1500 && $3<=2600)}' && R=ya || R=tidak; cek "ketukan panjang: kemudi tetap ditahan, jari kedua ikut" $R "$T3"
+aksi gesermobil "-200,0,400,300" 4; T1=$(log | grep -oE "RUANG TITIK .*" | tail -2 | tr '\n' ' '); T2=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "geser dari ketukan: $T1 $T2"
+echo "$T1 $T2" | awk '{exit !(($3-$7)^2<=64 && ($4-$8)^2<=64 && $13>300)}' && R=ya || R=tidak; cek "geseran di game mulai dari titik yang diketuk" $R "$T1 $T2"
+aksi buka $P/.diag.UjiLayarHpActivity 7; fotomobil game-ukuran-hp; NAMA="game yang memakai ukuran layar HP utuh"; sudut
+adb logcat -d | grep -E "RUANG" | cut -c1-300 >> "$L"
+adb shell am force-stop $P; adb shell pm uninstall --user "$U" $P >/dev/null
+
 tulis "== AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri"
 adb shell am force-stop $P; sleep 4; adb logcat -c
 tulis "== layar mobil 1280x720"
 adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG beranda [1-9]')" "$(adb shell cat /data/local/tmp/ruang.log | tail -5)"
 sleep 3; fotomobil daftar
+if [ -f apk-uji/baru.apk ]; then adb push apk-uji/baru.apk /data/local/tmp/baru.apk >/dev/null; adb shell pm install -r --user 0 /data/local/tmp/baru.apk >/dev/null; sleep 2
+  aksi tambah id.autohub.ruang 8; fotomobil tambah; adb shell pm list packages -e --user "$U" id.autohub.ruang | grep -q ruang && [ "$(ada 'RUANG tambah id.autohub.ruang')" = ya ] && R=ya || R=tidak; cek "aplikasi HP ditambahkan ke ruang" $R "$(log | grep 'RUANG tambah\|tidak ada di daftar' | tail -2)"
+  adb shell pm uninstall id.autohub.ruang >/dev/null; fi
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore
 A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A $(log | tail -25)"
+aksi ucapan "game balap" 8; fotomobil ucapan; adb logcat -d | grep -q "START u.*market://search" && R=ya || R=tidak; cek "hasil ucapan dicari di Play Store" $R "$(log | grep ucapan | tail -2)"
 T="640,444" # tombol Sign in Play Store di layar 1280x720
 if true; then
   aksi jalan ya 3; fotomobil jalan-ditutup
@@ -110,18 +160,28 @@ if true; then
   aksi jalan tidak 3; cek "mobil berhenti: penutup dibuka" "$(ada 'RUANG penutup=false')" "$(log | tail -3)"
   # Setelan dipakai karena Play Store dan Maps di emulator sering ditutup sistem yang memperbarui diri
   adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
-  B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
+  B=$(hitung "START u.*(SubSettings|NetworkDashboard)"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*(SubSettings|NetworkDashboard)"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
+  # Mengetik lama lalu mengetuk aplikasi lagi, tiga putaran (Play Store di mobil macet setelah mengetik)
+  adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >> "$L" 2>&1; sleep 5; R=ya; bidang() { log | grep -c "RUANG BIDANG"; }
+  pidketik() { adb shell pidof com.google.android.inputmethod.latin | tr -d "\r"; }; ULANG=0
+  for k in 1 2 3; do N0=$(bidang); K0=$(pidketik); aksi ketikcepat "" 8; sleep 16; K1=$(pidketik)
+    # Proses keyboard dimatikan sistem di tengah putaran (memori emulator habis): diulang sekali, dan dicatat
+    [ "$K0" != "$K1" ] && [ $ULANG = 0 ] && { tulis "putaran $k diulang: proses keyboard berganti $K0 -> $K1"; sistem inputmethod 8; ULANG=1; adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 4; N0=$(bidang); aksi ketikcepat "" 8; sleep 16; }
+    N1=$(bidang); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$')
+    tulis "putaran $k: huruf=$HU, ketukan sampai $((N1-N0)) dari 3"; [ $((N1-N0)) = 3 ] && [ "${HU:-0}" -ge $((k*25)) ] || { R=tidak; adb logcat -d | grep -E "ImeTracker|InputMethodManager|RUANG (uji|fokus)" | cut -c1-200 | tail -40 >> "$L"; log | grep -E 'KETIK|BIDANG' | awk '/fokus/||++n<4' | tail -12 >> "$L"; adb shell "date; tail -5 /data/local/tmp/ruang.log; dumpsys input_method | grep -E 'mCurTokenDisplayId|mInputShown|mCurFocusedWindow|mShowRequested' | head; dumpsys activity activities | grep -E 'mFocusedApp|ResumedActivity' | head" >> "$L"; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
+  cek "sentuhan tetap sampai setelah mengetik" $R "$(log | grep 'KETIK\|BIDANG' | tail -4)"; adb shell am start --display "$(layar)" --user "$U" -f 0x10008000 -a android.settings.SETTINGS >/dev/null 2>&1; sleep 5
+  tulis "catatan pulih: $(adb shell grep pulih /data/local/tmp/ruang.log | tail -6)"
   # Aplikasi tegak di layar mendatar: gambarnya dikecilkan ke tengah, ketukan harus tetap tepat (terjadi di mobil)
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiTegakActivity >> "$L" 2>&1; sleep 5; fotomobil tegak
   UK=$(log | grep -oE "RUANG TEGAK [0-9]+x[0-9]+" | tail -1); tulis "$UK $(adb shell wm size -d "$(layar)" | tr '\n' ' ')"
   R=ya; for t in 640,337 520,150 740,600; do aksi ketuk "$t" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1)
-    HARUS=$(echo "$t" "${UK#RUANG TEGAK }" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",(t[1]-(1280-u[1]*s)/2)/s,(t[2]-(674-u[2]*s)/2)/s}')
+    HARUS=$(echo "$t" "${UK#RUANG TEGAK } $(tinggipanel)" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if($3/u[2]<s)s=$3/u[2]; printf "%d %d",(t[1]-(1280-u[1]*s)/2)/s,(t[2]-($3-u[2]*s)/2)/s}')
     tulis "ketuk $t seharusnya $HARUS dapat $DAPAT"; echo "$HARUS ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=16 && ($2-$4)^2<=16)}' || R=tidak; done
   case "$UK" in *x*) ;; *) R=tidak;; esac
   cek "ketukan tepat di aplikasi tegak" $R "$UK"
   N0=$(log | grep -c "RUANG TITIK"); aksi gesermobil "-150,-100,740,600" 3; N1=$(log | grep -c "RUANG TITIK"); G=$(log | grep -oE "RUANG GESER .*" | tail -1); M=$(log | grep -oE "RUANG TITIK .*" | tail -1)
-  W=$(echo "${UK#RUANG TEGAK }" | awk '{split($1,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",150/s,100/s}'); tulis "geser: $((N1-N0)) sentuhan, mulai $M, $G, seharusnya $W"
+  W=$(echo "${UK#RUANG TEGAK } $(tinggipanel)" | awk '{split($1,u,"x"); s=1280/u[1]; if($2/u[2]<s)s=$2/u[2]; printf "%d %d",150/s,100/s}'); tulis "geser: $((N1-N0)) sentuhan, mulai $M, $G, seharusnya $W"
   echo "$W ${G#RUANG GESER }" | awk '{exit !(NF==4 && ($1-$3)^2<=36 && ($2-$4)^2<=36)}' && [ $((N1-N0)) = 2 ] && R=ya || R=tidak; cek "geseran tersendat tetap satu geseran utuh" $R "$G / $W"
   aksi gulir "4,3" 2; N2=$(log | grep -c "RUANG TITIK"); [ "$N2" = "$N1" ] && R=ya || R=tidak; cek "jari sedikit goyang tidak jadi ketukan lain" $R "$N1 $N2"
   adb shell input -d "$(layar)" keyevent 4; sleep 2
@@ -192,6 +252,10 @@ adb shell pkill -f ruang.RuangServer; sleep 1; adb shell "$CMD"
 tunggu "RUANG beranda [1-9]" 15; cek "pulih sendiri setelah izin shell berhenti" "$([ "$(ada 'proses shell berhenti')" = ya ] && ada 'RUANG beranda [1-9]')" "$(log | tail -5)"
 aksi buka com.android.vending 1; tunggu "RUANG terlihat .*vending" 15; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac
 cek "aplikasi bisa dibuka lagi di layar virtual baru" $R "$(log | tail -5)"; sleep 3; fotomobil pulih
+tulis "== proses shell membeku sebentar saat aplikasi tampil: ketukan harus jalan lagi tanpa keluar dari ruang"
+aksi buka com.android.settings 8; adb logcat -c; BEKU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1); adb shell kill -STOP "$BEKU"
+aksi ketuk 640,300 12; cek "beku terdeteksi" "$(ada 'RUANG proses shell tidak menjawab')" "$(log | tail -6)"
+adb shell kill -CONT "$BEKU"; sleep 6; adb logcat -c; aksi ketuk 640,300 3; cek "ketukan jalan lagi setelah beku sebentar" "$(ada 'RUANG sentuhan diteruskan: OK true')" "$(log | tail -8)"; fotomobil beku-pulih
 tulis "== proses shell dibekukan HP: harus ada penjelasan dan tombol, bukan menunggu selamanya"
 aksi beranda "" 2; adb logcat -c; BEKU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1); adb shell kill -STOP "$BEKU"
 aksi panel ruang 5; fotomobil beku-menunggu; tunggu "RUANG gagal" 110; cek "macet berakhir dengan penjelasan" "$(ada 'RUANG gagal')" "$(log | tail -6)"; sleep 2; fotomobil beku-pesan
