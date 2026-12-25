@@ -14,7 +14,10 @@ class TouchInjector(private val target: () -> View?) {
         /** true = yang tampil adalah aplikasi di Ruang Virtual; geserannya diteruskan utuh dari tengah layar. */
         fun carDragRuang(): Boolean = false
         /** true = aplikasi itu game: geseran tepat setelah ketukan dimulai dari titik yang diketuk (penggeser, benda). */
-        fun carGame(): Boolean = false }
+        fun carGame(): Boolean = false
+        /** Ketukan panjang (kemudi game): true = ketukan atau geserannya sudah ditangani. */
+        fun carKetukPanjang(x: Float, y: Float): Boolean = false
+        fun carGeserPanjang(dx: Float, dy: Float): Boolean = false }
     private var hooked = false
     private val handler = Handler(Looper.getMainLooper())
     private var downTime = 0L
@@ -36,6 +39,7 @@ class TouchInjector(private val target: () -> View?) {
     fun click(cx: Float, cy: Float) {
         finishDrag()
         val v = target() ?: return
+        if ((v as? DragHook)?.carKetukPanjang(cx, cy) == true) return
         val t = SystemClock.uptimeMillis()
         send(v, t, t, MotionEvent.ACTION_DOWN, cx, cy)
         x = cx; y = cy
@@ -58,6 +62,7 @@ class TouchInjector(private val target: () -> View?) {
         val v = target() ?: return
         val now = SystemClock.uptimeMillis()
         val hook = v as? DragHook
+        if (!dragging && hook?.carGeserPanjang(-distanceX, -distanceY) == true) return
         if (if (dragging) ruang else hook?.carDragRuang() == true) { geserRuang(v, -distanceX, -distanceY, now); return }
         if (!dragging) hooked = hook?.carDrag(-distanceX, -distanceY, true) == true
         if (hooked) {

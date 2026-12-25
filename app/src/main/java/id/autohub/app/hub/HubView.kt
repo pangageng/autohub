@@ -145,6 +145,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun seekSeconds(): Int = (seekDx / width.coerceAtLeast(1) * 120f / 10f).toInt() * 10
 
     override fun carDragRuang() = panels.lastOrNull() is RuangPanel
+    override fun carKetukPanjang(x: Float, y: Float) = (panels.lastOrNull() as? RuangPanel)?.ketukPanjang(this, x, y) == true
+    override fun carGeserPanjang(dx: Float, dy: Float) = (panels.lastOrNull() as? RuangPanel)?.geserPanjang(dx, dy) == true
     override fun carGame() = (panels.lastOrNull() as? RuangPanel)?.game == true
 
     override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
@@ -684,6 +686,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** Uji: buka aplikasi di Ruang Virtual seolah ikonnya diketuk. */
     fun testUcapan(t: String) { (panels.lastOrNull() as? RuangPanel)?.tulisUcapan(t) }
     fun testJoystick() = joystickDiHp()
+    fun testPanjang(nyala: Boolean) { (panels.lastOrNull() as? RuangPanel)?.panjangUji(nyala) }
     fun testTambah(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.tambahUji(pkg) }
     fun testRuang(pkg: String) {
         val p = panels.lastOrNull() as? RuangPanel ?: return

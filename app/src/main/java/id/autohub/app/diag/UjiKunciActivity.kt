@@ -35,6 +35,7 @@ open class UjiKunciActivity : Activity() {
                 }
             }
             override fun onTouchEvent(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) Log.i("AutoHubDiag", "RUANG JARI ${e.pointerCount}")
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) Log.i("AutoHubDiag", "RUANG TITIK ${e.rawX.toInt()} ${e.rawY.toInt()}")
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) { turun = android.os.SystemClock.uptimeMillis(); awalX = e.rawX; awalY = e.rawY }
                 if (e.actionMasked == MotionEvent.ACTION_UP) Log.i("AutoHubDiag", "RUANG LEPAS ${android.os.SystemClock.uptimeMillis() - turun} ms ${(e.rawX - awalX).toInt()} ${(e.rawY - awalY).toInt()}")

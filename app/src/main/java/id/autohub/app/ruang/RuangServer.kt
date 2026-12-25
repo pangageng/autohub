@@ -60,6 +60,7 @@ object RuangServer {
     const val LANJUTKAN = 11
     const val DENYUT = 12
     const val UKURAN = 13
+    const val PULIHKAN = 14
     const val TERLALU_LAMA = "perintah terlalu lama"
 
     private lateinit var context: Context
@@ -184,6 +185,7 @@ object RuangServer {
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
         DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
         LANJUTKAN -> lanjutkan(data.readInt())
+        PULIHKAN -> { pulihRingan("ketukan berulang"); "" }
         UKURAN -> ukuran(data.readInt(), data.readInt(), data.readInt(), data.readString().orEmpty(),
             data.readInt(), intArrayOf(data.readInt(), data.readInt(), data.readInt()))
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
@@ -364,26 +366,35 @@ object RuangServer {
         Thread { pulihkan(paket) }.start()
     }
 
-    private fun pulihkan(paket: String) {
-        fun coba(nama: String, b: () -> Unit) = try { b() } catch (t: Throwable) { println("pulih $nama: ${generateSequence(t) { it.cause }.last()}") }
-        val d = display ?: return
-        // Jari yang mungkin masih dianggap menempel
-        coba("jari") {
+    /** Tidak berpengaruh pada aplikasi yang sehat: jari yang mungkin masih dianggap menempel dilepas, fokus dikembalikan. */
+    private fun pulihRingan(sebab: String) {
+        val id = display?.display?.displayId ?: return
+        val hasil = StringBuilder(sebab)
+        try {
             val t = SystemClock.uptimeMillis()
             val e = MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
             e.source = InputDevice.SOURCE_TOUCHSCREEN
-            kirim(e)
-        }
+            hasil.append(" lepas=").append(kirim(e))
+        } catch (t: Throwable) { hasil.append(" lepas: ").append(generateSequence(t) { it.cause }.last()) }
+        try {
+            val t = tugasDiLayar(id).first { it.javaClass.getField("visible").getBoolean(it) }
+            hasil.append(" fokus-awal=").append(t.javaClass.getField("isFocused").getBoolean(t))
+            atm().let { it.javaClass.getMethod("setFocusedRootTask", Int::class.java).invoke(it, t.javaClass.getField("taskId").getInt(t)) }
+        } catch (t: Throwable) { hasil.append(" fokus: ").append(generateSequence(t) { it.cause }.last()) }
+        println("pulih ringan: $hasil")
+        synchronized(denyut) { denyut += "${java.time.LocalTime.now().withNano(0)} pulih ringan: $hasil" }
+    }
+
+    private fun pulihkan(paket: String) {
+        fun coba(nama: String, b: () -> Unit) = try { b() } catch (t: Throwable) { println("pulih $nama: ${generateSequence(t) { it.cause }.last()}") }
+        val d = display ?: return
+        pulihRingan("tidak merespons")
         // Jendela keyboard yang tersangkut bisa menahan semua ketukan
         coba("keyboard") {
             if (perintah("dumpsys input_method | grep -m1 -o mInputShown=true").isNotEmpty()) { println("pulih: keyboard ditutup"); tombol(KeyEvent.KEYCODE_BACK) }
             keyboard(d.display.displayId, false); Thread.sleep(200); keyboard(d.display.displayId, true)
         }
         coba("beku") { println("pulih: " + perintah("am unfreeze '$paket'").take(120)) }
-        coba("fokus") {
-            val t = tugasDiLayar(d.display.displayId).first { it.javaClass.getField("visible").getBoolean(it) }
-            atm().let { it.javaClass.getMethod("setFocusedRootTask", Int::class.java).invoke(it, t.javaClass.getField("taskId").getInt(t)) }
-        }
         coba("gambar") { permukaan?.let { if (it.isValid && terpasang) { d.surface = null; d.surface = it } } }
     }
 

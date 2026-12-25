@@ -108,6 +108,13 @@ class DiagnosticActivity : Activity() {
             }
             "buka" -> v.testRuang(a)
             "tambah" -> v.testTambah(a)
+            // Kiri diketuk berulang (tetap ditahan) sambil kanan diketuk sekali
+            "kemudi" -> {
+                v.testPanjang(true)
+                for (k in 0..3) main.postDelayed({ inj.click(120f, 400f) }, 300 + k * 400L)
+                main.postDelayed({ inj.click(1160f, 400f) }, 900)
+                main.postDelayed({ v.testPanjang(false) }, 3500)
+            }
             // Mengetik cepat: banyak ketukan di area keyboard, sebagian dengan jari sedikit bergeser
             "ketikcepat" -> for (k in 0 until 60) main.postDelayed({
                 inj.click(150f + (k * 173) % 980, 440f + (k * 61) % 150)

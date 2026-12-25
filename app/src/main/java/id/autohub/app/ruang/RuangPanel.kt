@@ -49,6 +49,7 @@ import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import kotlin.math.abs
 
 /**
  * Ruang Virtual di dalam AutoHub: daftar aplikasi di ruang itu, dan aplikasinya terbuka di dalam panel ini.
@@ -358,8 +359,10 @@ class RuangPanel(
         if (layar.width > 0 && layar.height > 0 && (layar.width != lebarGambar || layar.height != tinggiGambar))
             salin.transform(Matrix().apply { setScale(lebarGambar.toFloat() / layar.width, tinggiGambar.toFloat() / layar.height) })
         val e0 = e.eventTime
+        val menekanTerus = salin.actionMasked == MotionEvent.ACTION_DOWN && ketukanSiaSia(salin.x, salin.y)
         jalankan(cepat) {
             val turun = salin.actionMasked == MotionEvent.ACTION_DOWN
+            if (menekanTerus) Log.i("AutoHub", "RUANG ketukan berulang, dipulihkan: " + RuangLink.pulihkan())
             val r = RuangLink.sentuh(salin, turun)
             if (turun) Log.i("AutoHub", "RUANG sentuhan diteruskan: $r (${SystemClock.uptimeMillis() - e0} ms)")
             salin.recycle()
@@ -372,6 +375,49 @@ class RuangPanel(
         }
     }
 
+    /** Tombol yang sama diketuk 3 kali dalam 4 detik: mungkin aplikasinya tidak merespons. Paling sering sekali per 5 detik. */
+    private val ketukan = ArrayDeque<Triple<Float, Float, Long>>()
+    private var pulihTerakhir = 0L
+    private fun ketukanSiaSia(x: Float, y: Float): Boolean {
+        val kini = SystemClock.uptimeMillis()
+        ketukan.removeAll { kini - it.third > 4000 || abs(it.first - x) > lebarGambar * 0.06f || abs(it.second - y) > lebarGambar * 0.06f }
+        ketukan += Triple(x, y, kini)
+        if (ketukan.size < 3 || kini - pulihTerakhir < 5000) return false
+        pulihTerakhir = kini
+        return true
+    }
+
+    // ---------------- ketukan panjang untuk kemudi game ----------------
+
+    private val pilihanGame = context.getSharedPreferences("ruang_game", Context.MODE_PRIVATE)
+    /** Diingat per game. */
+    private var panjang: Boolean
+        get() = pilihanGame.getBoolean(paketDibuka, false)
+        set(v) { pilihanGame.edit().putBoolean(paketDibuka, v).apply(); if (!v) jariTahan.lepasSemua() }
+    private val jariTahan = JariTahan { e -> jalankan(cepat) { RuangLink.sentuh(e, false); e.recycle() } }
+
+    /** Titik dalam koordinat [induk]. false = bukan di gambar game, ditangani seperti ketukan biasa. */
+    fun ketukPanjang(induk: View, x: Float, y: Float): Boolean {
+        if (!inCar || !terbuka || pemilik !== this || (mengemudi() && !aman) || !panjang) return false
+        if (menu.visibility == VISIBLE || pilihan.visibility == VISIBLE || memuat.visibility == VISIBLE || layar.width <= 0) return false
+        val a = IntArray(2).also { layar.getLocationInWindow(it) }; val b = IntArray(2).also { induk.getLocationInWindow(it) }
+        val lx = x - (a[0] - b[0]); val ly = y - (a[1] - b[1])
+        if (lx < 0 || ly < 0 || lx >= layar.width || ly >= layar.height) return false
+        if (tombolIzin.visibility == VISIBLE) return false
+        val skala = lebarGambar.toFloat() / layar.width
+        jariTahan.ketuk(lx * skala, ly * skala, dp(60) * skala)
+        return true
+    }
+
+    fun geserPanjang(dx: Float, dy: Float): Boolean {
+        if (!terbuka || !panjang || layar.width <= 0) return false
+        val skala = lebarGambar.toFloat() / layar.width
+        return jariTahan.geser(dx * skala, dy * skala)
+    }
+
+    /** Uji otomatis. */
+    fun panjangUji(nyala: Boolean) { panjang = nyala }
+
     // ---------------- daftar aplikasi ----------------
 
     private fun tampilBeranda() {
@@ -379,6 +425,7 @@ class RuangPanel(
         potret()
         terbuka = false
         izinTampil = false; tombolIzin.visibility = GONE
+        jariTahan.lepasSemua()
         pilihan.visibility = GONE
         // Seperti menekan Beranda di HP: video berhenti, musik di latar tetap jalan, aplikasinya tidak ditutup
         jalankan(cepat) { lepasPermukaan() }
@@ -626,6 +673,10 @@ class RuangPanel(
         val paket = paketDibuka
         val a = aplikasi.firstOrNull { it.componentName.packageName == paket }
         if (a != null && !izinTampil && (terbuka || dariAplikasi)) baris("🔐   Izin ${a.label} (di layar HP)") { bukaIzin(a.label, paket) }
+        if (terbuka && inCar) baris(if (panjang) "🏎   Ketukan panjang: nyala" else "🏎   Ketukan panjang (kemudi, gas)") {
+            panjang = !panjang
+            pesan(if (panjang) "Ketuk = tombol game ditahan sebentar. Ketuk berulang di tempat yang sama untuk terus menahan" else "Ketukan kembali biasa")
+        }
         if (terbuka) baris("🎤   Ketik dengan suara") { dengarkan() }
         baris("⚙️   Setelan") { onSetelan() }
         baris("⌂   Keluar ke AutoHub") { onExit() }
@@ -828,6 +879,7 @@ class RuangPanel(
         if (dilepas) return
         dilepas = true
         dengar?.batal()
+        jariTahan.lepasSemua()
         aturSuara()
         removeCallbacks(detak)
         fokusHp(true)

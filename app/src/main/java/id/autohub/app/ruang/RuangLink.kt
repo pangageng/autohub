@@ -193,6 +193,8 @@ object RuangLink {
         val u = if (r.startsWith("OK ")) r.removePrefix("OK ").split(' ').mapNotNull { it.toIntOrNull() } else emptyList()
         if (u.size == 3 && u.all { it > 0 }) u else listOf(w, h, dpi)
     }
+    /** Melepas jari yang tersangkut dan mengembalikan fokus aplikasi di ruang. */
+    fun pulihkan() = panggil(RuangServer.PULIHKAN) {}
     /** Sentuhan dalam koordinat layar virtual. Boleh banyak jari (satu MotionEvent), juga gerakan stik SOURCE_JOYSTICK. */
     fun sentuh(e: MotionEvent, tunggu: Boolean) = panggil(RuangServer.SENTUH, !tunggu) { e.writeToParcel(it, 0) }
     /** Tekan atau lepas satu tombol, mis. KEYCODE_BUTTON_A dengan SOURCE_GAMEPAD. */

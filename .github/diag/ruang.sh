@@ -117,6 +117,8 @@ aksi buka com.android.vending 8; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" 
 adb shell am force-stop --user "$U" $P; sleep 3
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-mobil; adb logcat -d | grep -q "MIRROR-SUARA minta fokus hasil=1" && adb shell dumpsys audio | grep -A 6 "Audio Focus stack" | grep -q "$P" && R=ya || R=tidak; cek "jalur suara mobil dibuka untuk game" $R "$(adb logcat -d | grep MIRROR-SUARA | tail -3)"; NAMA="game dibuka baru dari mobil utuh"; sudut
 T0=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "$T0"; echo "$T0" | awk '{exit !($3>=60)}' && R=ya || R=tidak; cek "ketukan cukup lama untuk dibaca game" $R "$T0"
+J0=$(log | grep -c "RUANG TITIK"); aksi kemudi "" 6; J1=$(log | grep -c "RUANG TITIK"); T3=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "kemudi: $((J1-J0)) jari pertama, $T3, $(log | grep -oE 'RUANG JARI .*' | tail -1)"
+[ $((J1-J0)) = 1 ] && [ "$(ada 'RUANG JARI 2')" = ya ] && echo "$T3" | awk '{exit !($3>=1500 && $3<=2600)}' && R=ya || R=tidak; cek "ketukan panjang: kemudi tetap ditahan, jari kedua ikut" $R "$T3"
 aksi gesermobil "-200,0,400,300" 4; T1=$(log | grep -oE "RUANG TITIK .*" | tail -2 | tr '\n' ' '); T2=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "geser dari ketukan: $T1 $T2"
 echo "$T1 $T2" | awk '{exit !(($3-$7)^2<=64 && ($4-$8)^2<=64 && $13>300)}' && R=ya || R=tidak; cek "geseran di game mulai dari titik yang diketuk" $R "$T1 $T2"
 aksi buka $P/.diag.UjiLayarHpActivity 7; fotomobil game-ukuran-hp; NAMA="game yang memakai ukuran layar HP utuh"; sudut
