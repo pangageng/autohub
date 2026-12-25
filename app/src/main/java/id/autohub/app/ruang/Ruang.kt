@@ -48,7 +48,9 @@ object Ruang {
     /** Perintah yang aman diulang. Bila izin shell mati di tengah jalan, dinyalakan lagi lalu perintahnya diulang. */
     private fun jalankan(c: Context, judul: String, cmd: String): String {
         var r = ""
+        val mulai = android.os.SystemClock.uptimeMillis()
         for (coba in 1..3) {
+            if (android.os.SystemClock.uptimeMillis() - mulai > 40_000) break // layar sudah berhenti menunggu
             Log.i("AutoHub", "RUANG langkah $judul")
             RuangLink.langkah = judul.replaceFirstChar { it.uppercase() }
             r = RuangLink.perintah(cmd)

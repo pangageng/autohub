@@ -235,6 +235,10 @@ adb shell pkill -f ruang.RuangServer; sleep 1; adb shell "$CMD"
 tunggu "RUANG beranda [1-9]" 15; cek "pulih sendiri setelah izin shell berhenti" "$([ "$(ada 'proses shell berhenti')" = ya ] && ada 'RUANG beranda [1-9]')" "$(log | tail -5)"
 aksi buka com.android.vending 1; tunggu "RUANG terlihat .*vending" 15; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac
 cek "aplikasi bisa dibuka lagi di layar virtual baru" $R "$(log | tail -5)"; sleep 3; fotomobil pulih
+tulis "== proses shell membeku sebentar saat aplikasi tampil: ketukan harus jalan lagi tanpa keluar dari ruang"
+aksi buka com.android.settings 8; adb logcat -c; BEKU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1); adb shell kill -STOP "$BEKU"
+aksi ketuk 640,300 12; cek "beku terdeteksi" "$(ada 'RUANG proses shell tidak menjawab')" "$(log | tail -6)"
+adb shell kill -CONT "$BEKU"; sleep 6; adb logcat -c; aksi ketuk 640,300 3; cek "ketukan jalan lagi setelah beku sebentar" "$(ada 'RUANG sentuhan diteruskan: OK true')" "$(log | tail -8)"; fotomobil beku-pulih
 tulis "== proses shell dibekukan HP: harus ada penjelasan dan tombol, bukan menunggu selamanya"
 aksi beranda "" 2; adb logcat -c; BEKU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1); adb shell kill -STOP "$BEKU"
 aksi panel ruang 5; fotomobil beku-menunggu; tunggu "RUANG gagal" 110; cek "macet berakhir dengan penjelasan" "$(ada 'RUANG gagal')" "$(log | tail -6)"; sleep 2; fotomobil beku-pesan

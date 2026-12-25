@@ -74,6 +74,12 @@ object RuangLink {
     /** Proses shell masih ada tetapi tidak menjawab (mis. dibekukan HP). Panggilan berikutnya langsung gagal, tidak ikut macet. */
     @Volatile private var macet = false
 
+    /**
+     * Dipanggil berkala dari benang belakang selama panel tampil: proses shell yang sempat membeku dipakai lagi begitu
+     * menjawab. Sentuhan yang tertahan selama membeku bisa kehilangan pasangannya, jadi semua jari dilepas dulu.
+     */
+    fun cobaLagi() { if (macet && menjawab()) Log.i("AutoHub", "RUANG dipulihkan setelah macet: " + pulihkan()) }
+
     private fun menjawab(): Boolean {
         val s = server ?: return false
         val ok = try { Batas.tunggu(4, "Proses shell") { s.pingBinder() } } catch (_: java.io.IOException) { false }

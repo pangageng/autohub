@@ -352,8 +352,22 @@ class RuangPanel(
         if (RuangLink.idLayar >= 0) RuangLink.permukaan(null, 0, 0, 0)
     }
 
+    private var jariTurun = false
     private fun sentuh(e: MotionEvent) {
-        if (!terbuka || pemilik !== this || (inCar && mengemudi() && !aman)) return
+        if (!terbuka || pemilik !== this || (inCar && mengemudi() && !aman)) {
+            // Jari yang sudah terlanjur turun dibatalkan, supaya tidak tersangkut di aplikasinya
+            if (jariTurun) {
+                jariTurun = false
+                val batal = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+                jalankan(cepat) { RuangLink.sentuh(batal, false); batal.recycle() }
+            }
+            return
+        }
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> jariTurun = true
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (!jariTurun) return; jariTurun = false }
+            else -> if (!jariTurun) return
+        }
         val salin = MotionEvent.obtain(e)
         // Gambar yang dikecilkan: titik di layar dihitung balik ke titik di gambar
         if (layar.width > 0 && layar.height > 0 && (layar.width != lebarGambar || layar.height != tinggiGambar))
@@ -367,6 +381,7 @@ class RuangPanel(
             if (turun) Log.i("AutoHub", "RUANG sentuhan diteruskan: $r (${SystemClock.uptimeMillis() - e0} ms)")
             salin.recycle()
             if (turun && r.contains(RuangServer.TANPA_LAYAR)) post { tampilBeranda() }
+            else if (turun && r.contains(RuangLink.TIDAK_MENJAWAB)) post { pesan("Ruang Virtual belum menjawab, sedang disambungkan lagi…") }
             else if (turun && !r.startsWith("OK true") && !sentuhGagal) {
                 sentuhGagal = true
                 Log.w("AutoHub", "RUANG sentuh: $r")
@@ -739,6 +754,7 @@ class RuangPanel(
         val sedangMeluncur = meluncurkan
         jalankan(cepat) {
             val putus = RuangLink.server == null
+            RuangLink.cobaLagi()
             val mulaiCek = SystemClock.uptimeMillis()
             val daftar = RuangLink.tugas()?.filter { it.terlihat }?.map { it.paket }
             val lamaCek = SystemClock.uptimeMillis() - mulaiCek
