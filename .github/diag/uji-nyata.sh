@@ -44,7 +44,8 @@ nilai() { # nilai NAMA: kumpulkan hasil, crash, dan ANR
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
-adb shell settings put global window_animation_scale 0
+# Ukuran layar seperti HP sungguhan (bawaan emulator 320x640)
+adb shell wm size 1080x2400; adb shell wm density 420
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell appops set $P PROJECT_MEDIA allow
 adb shell settings put secure enabled_accessibility_services $P/$P.mirror.TouchService

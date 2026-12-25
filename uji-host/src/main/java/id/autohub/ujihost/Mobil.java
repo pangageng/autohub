@@ -99,17 +99,17 @@ final class Mobil implements ServiceConnection {
         if (panggil(cb -> app.onAppCreate(host, i, ctx.getResources().getConfiguration(), cb), 10000) == null) return false;
         if (panggil(cb -> app.onAppStart(cb), 5000) == null) return false;
         if (panggil(cb -> app.onAppResume(cb), 5000) == null) return false;
-        AtomicReference<IBinder> b = new AtomicReference<>();
+        AtomicReference<IAppManager> b = new AtomicReference<>();
         CountDownLatch l = new CountDownLatch(1);
         app.getManager("app", new IOnDoneCallback.Stub() {
             @Override public void onSuccess(Bundleable r) {
-                try { b.set((IBinder) r.get()); } catch (Exception e) { Log.w(TAG, "manager", e); }
+                try { b.set((IAppManager) r.get()); } catch (Exception e) { Log.w(TAG, "manager", e); }
                 l.countDown();
             }
             @Override public void onFailure(Bundleable r) { l.countDown(); }
         });
         if (!l.await(5, TimeUnit.SECONDS) || b.get() == null) return false;
-        manager = IAppManager.Stub.asInterface(b.get());
+        manager = b.get();
         if (!adaSurface.await(5, TimeUnit.SECONDS)) return false;
         beriLayar(w, h, d);
         mulaiJaga();
