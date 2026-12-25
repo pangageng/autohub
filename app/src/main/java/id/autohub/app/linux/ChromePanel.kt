@@ -28,7 +28,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                   private val inCar: Boolean = true,
                   private val onFieldFocus: (Boolean) -> Unit = {},
                   private val onOpenInPhoneChrome: (String) -> Unit = {},
-                  private val onGamepad: () -> Unit = {}) : LinearLayout(context) {
+                  private val onGamepad: () -> Unit = {},
+                  /** Situs game web (WebGL): dibuka di browser AutoHub yang memakai grafis HP. */
+                  private val onGameSite: (String) -> Unit = {}) : LinearLayout(context) {
     // Di HP: keyboard HP asli. Di layar mobil: keyboard AutoHub (lewat onKeyboard/onFieldFocus).
     private val ime = ImeBridge(context, object : ImeBridge.Out {
         override fun text(s: String) { frame?.poke(); LinuxSession.type(s) }
@@ -199,17 +201,49 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             try { LinuxSession.open(context, startUrl, ww, hh) }
             catch (t: Throwable) { main.post { status.text = "Chrome gagal dibuka: ${t.message}" } }
         }.start()
-        // Sembunyikan tulisan status begitu gambar pertama muncul
+        // Tulisan status (dengan hitungan detik) baru hilang saat halaman Chrome benar-benar ada, bukan hanya layar kosong
         val t0 = android.os.SystemClock.uptimeMillis()
         val warm = LinuxSession.running
+        status.visibility = View.VISIBLE; status.setOnClickListener(null)
         main.postDelayed(object : Runnable {
             override fun run() {
-                if (f.frameWidth > 0) {
+                if (frame !== f) return
+                val dtk = (android.os.SystemClock.uptimeMillis() - t0) / 1000
+                if (f.frameWidth > 0 && LinuxSession.running && LinuxSession.halamanSiap) {
                     status.visibility = View.GONE
                     android.util.Log.i("AutoHub", "UKUR Chrome tampil dalam ${android.os.SystemClock.uptimeMillis() - t0} ms (${if (warm) "sudah menyala" else "menyala dari awal"})")
-                } else main.postDelayed(this, 200)
+                    main.postDelayed(jagaChrome, 3000)
+                } else if (dtk >= 90) {
+                    android.util.Log.w("AutoHub", "CHROME belum tampil setelah 90 dtk")
+                    tawarkanUlang("Chrome belum tampil setelah $dtk detik.\nKetuk di sini untuk mencoba lagi.")
+                } else {
+                    status.text = "Membuka Chrome… $dtk dtk"
+                    main.postDelayed(this, 500)
+                }
             }
         }, 200)
+    }
+
+    /** Proses Chrome mati saat dipakai: jangan membeku pada gambar terakhir, beri tahu dan tawarkan buka lagi. */
+    private val jagaChrome = object : Runnable {
+        override fun run() {
+            if (frame == null || !attached) return
+            if (!LinuxSession.running) {
+                android.util.Log.w("AutoHub", "CHROME berhenti saat dipakai")
+                tawarkanUlang("Chrome berhenti.\nKetuk di sini untuk membukanya lagi.")
+                return
+            }
+            main.postDelayed(this, 3000)
+        }
+    }
+
+    private fun tawarkanUlang(pesan: String) {
+        status.text = pesan; status.visibility = View.VISIBLE; status.bringToFront()
+        status.setOnClickListener {
+            status.setOnClickListener(null)
+            frame?.let { it.stop(); holder.removeView(it) }; frame = null
+            launch()
+        }
     }
 
     /** Mode sentuh (bawaan): yang diklik = titik di ujung jari, geser = gulir halus seperti HP.
@@ -352,12 +386,16 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 
     // Kolom teks di halaman disentuh -> keyboard muncul sendiri; pindah dari kolom -> keyboard turun
     private var fieldFocused = false
+    private var gameDialihkan: String? = null
     private val focusPoll = object : Runnable {
         override fun run() {
             if (!attached) return
             if (covered && LinuxSession.running) LinuxSession.evaluate(DriveMask.js(true)) {}
             if (LinuxSession.running) {
                 LinuxSession.refreshHistory()
+                LinuxSession.currentUrl?.let { u ->
+                    if (u != gameDialihkan && GameWeb.cocok(u)) { gameDialihkan = u; android.util.Log.i("AutoHub", "GAME-WEB dialihkan $u"); main.post { onGameSite(u) } }
+                }
                 if (++tick % 4 == 0) LinuxSession.evaluate(GOOGLE_REJECT_JS) { u ->
                     if (u != null && u.startsWith("http")) main.post { showGoogleHint(u) }
                 }
@@ -439,6 +477,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 
     fun release() {
         Ucapkan.berhenti()
+        main.removeCallbacks(jagaChrome)
         // Penutup video jangan tertinggal di Chrome setelah panel ditutup (supaya tidak hitam saat parkir nanti)
         if (covered) { covered = false; applyMask() }
         if (!inCar) ime.hide()
