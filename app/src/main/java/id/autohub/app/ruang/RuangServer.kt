@@ -228,7 +228,7 @@ object RuangServer {
 
     /**
      * Game umumnya menetapkan ukuran gambarnya sekali saja, dari layar tempat ia pertama jalan atau dari layar HP. Di layar
-     * virtual yang ukurannya berbeda gambarnya terpotong. Jadi game selalu diberi layar seukuran layar HP di mana pun
+     * virtual yang ukurannya berbeda gambarnya terpotong. Jadi game selalu diberi layar yang sedikitnya seukuran layar HP di mana pun
      * ditampilkan, dan panel yang mengecilkan gambarnya. Aplikasi biasa tetap mengikuti ukuran panel [w]x[h].
      * [tujuan] = komponen yang akan dibuka di pengguna [u], kosong = yang sedang tampil. Jawaban: lebar tinggi dpi.
      */
@@ -239,9 +239,15 @@ object RuangServer {
         if (komponen != null && komponen.packageName !in ukuranGame) try {
             arahGame(komponen, u, w > h)?.let { mendatar ->
                 val pendek = minOf(hp[0], hp[1]); val panjang = maxOf(hp[0], hp[1])
-                ukuranGame[komponen.packageName] = if (mendatar) intArrayOf(panjang, pendek, hp[2]) else intArrayOf(pendek, panjang, hp[2])
+                var lebar = if (mendatar) panjang else pendek; var tinggi = if (mendatar) pendek else panjang
+                // Panel searah: dilebarkan sampai sebanding dengan panel, supaya game mengisi layar tanpa pita hitam
+                if (w > h == mendatar) {
+                    if (lebar.toLong() * h < tinggi.toLong() * w) lebar = (tinggi.toLong() * w / h).toInt()
+                    else tinggi = (lebar.toLong() * h / w).toInt()
+                }
+                ukuranGame[komponen.packageName] = intArrayOf(lebar, tinggi, hp[2])
                 baruDibuka = komponen.packageName; baruDibukaPada = SystemClock.uptimeMillis()
-                println("ukuran $baruDibuka seperti layar HP, mendatar=$mendatar")
+                println("ukuran $baruDibuka ${lebar}x$tinggi untuk panel ${w}x$h, mendatar=$mendatar")
             }
         } catch (t: Throwable) { println("ukuran $tujuan: $t") }
         return ukuranGame[paket]?.joinToString(" ") ?: "$w $h $dpi"

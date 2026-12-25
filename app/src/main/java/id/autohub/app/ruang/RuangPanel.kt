@@ -161,7 +161,7 @@ class RuangPanel(
             addView(TombolNav(context, TombolNav.Jenis.BERANDA) { menu.visibility = GONE; tampilBeranda() }, LayoutParams(0, -1, 1f))
             addView(TombolNav(context, TombolNav.Jenis.KEMBALI) { if (!back() && info.visibility == VISIBLE) onExit() }, LayoutParams(0, -1, 1f))
             addView(TombolNav(context, TombolNav.Jenis.MENU) { tampilMenu() }, LayoutParams(dp(44), -1))
-        }, LayoutParams(-1, dp(46)))
+        }, LayoutParams(-1, dp(if (inCar) 36 else 46)))
         mulai()
     }
 

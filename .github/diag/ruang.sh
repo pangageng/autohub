@@ -15,6 +15,8 @@ sistem() { adb logcat -d -b main,system,events | grep -E "$1" | grep -E "Killing
 foto() { adb exec-out screencap -p > "$H/ruang-$1.png"; }
 aksi() { adb shell am start --activity-single-top -n $D --es aksi "$1" --es nilai "'$2'" >/dev/null 2>&1; sleep "${3:-2}"; }
 fotomobil() { aksi foto "$1" 1; adb pull "/sdcard/Android/data/$P/files/diag_ruang_$1.png" "$H/ruang-mobil-$1.png" >/dev/null; }
+# Tinggi area aplikasi di layar mobil tiruan 1280x720 (tanpa baris bawah)
+tinggipanel() { local T; T=$(log | grep -oE "panel=1280x[0-9]+" | tail -1); echo "${T:-panel=1280x684}" | grep -oE "[0-9]+$"; }
 layar() { log | grep -oE "RUANG layar .* id=[0-9]+" | tail -1 | grep -oE "[0-9]+$"; }
 atas() { adb shell dumpsys activity activities | awk -v d="Display #$(layar) " 'index($0,d){a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'; }
 
@@ -94,10 +96,11 @@ fi
 
 tulis "== game yang mengunci ukuran gambarnya: utuh di HP dan mobil, ketukan tepat"
 # Ketuk dekat empat sudut gambar yang terlihat di area mobil 1280x674, bandingkan dengan titik yang diterima game
-sudut() { local UK R=ya t DAPAT HARUS; UK=$(log | grep -oE "RUANG KUNCI [0-9]+x[0-9]+" | tail -1); UK=${UK#RUANG KUNCI }; case "$UK" in *x*) ;; *) R=tidak;; esac
+sudut() { local UK D R=ya t DAPAT HARUS; UK=$(log | grep -oE "RUANG KUNCI [0-9]+x[0-9]+" | tail -1); UK=${UK#RUANG KUNCI }; case "$UK" in *x*) ;; *) R=tidak;; esac
+  D=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); D=${D#RUANG layar }; TP=$(tinggipanel)
   for t in 0.02,0.03 0.98,0.03 0.02,0.97 0.98,0.97; do
-    set -- $(echo "$t ${UK:-1x1}" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; x=int((1280-u[1]*s)/2+t[1]*u[1]*s); y=int((674-u[2]*s)/2+t[2]*u[2]*s); printf "%d,%d %d %d",x,y,t[1]*u[1],t[2]*u[2]}')
-    aksi ketuk "$1" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1); tulis "$NAMA $UK ketuk $1 seharusnya $2 $3 dapat $DAPAT"
+    set -- $(echo "$t ${UK:-1x1} ${D:-1x1} $TP" | awk '{split($1,t,",");split($2,u,"x");split($3,d,"x"); s=1280/d[1]; if($4/d[2]<s)s=$4/d[2]; x=int((1280-d[1]*s)/2+t[1]*u[1]*s); y=int(($4-d[2]*s)/2+t[2]*u[2]*s); printf "%d,%d %d %d",x,y,t[1]*u[1],t[2]*u[2]}')
+    aksi ketuk "$1" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1); tulis "$NAMA gambar=$UK layar=$D ketuk $1 seharusnya $2 $3 dapat $DAPAT"
     echo "$2 $3 ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=64 && ($2-$4)^2<=64)}' || R=tidak; done
   cek "$NAMA" $R "$UK $(log | grep 'RUANG layar' | tail -3)"; }
 adb shell pm install-existing --user "$U" $P >/dev/null
@@ -110,7 +113,7 @@ aksi tomboljoystick "" 9; foto hp-joystick; adb shell dumpsys activity activitie
 adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi keadaanvideo >/dev/null 2>&1; sleep 4
 aksi hp "" 6; tap "Play Store"; sleep 6; foto hp-rebut; adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi beranda >/dev/null 2>&1; sleep 4; aksi beranda "" 3; aksi panel ruang 6
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-kembali; NAMA="game utuh lagi setelah dipakai HP"; sudut
-aksi buka com.android.vending 8; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); [ "$A" = "RUANG layar 1280x674" ] && R=ya || R=tidak; cek "aplikasi biasa tetap memakai seluruh panel" $R "$A"; fotomobil sesudah-game
+aksi buka com.android.vending 8; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); [ "$A" = "RUANG layar 1280x$(tinggipanel)" ] && R=ya || R=tidak; cek "aplikasi biasa tetap memakai seluruh panel" $R "$A"; fotomobil sesudah-game
 adb shell am force-stop --user "$U" $P; sleep 3
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-mobil; adb logcat -d | grep -q "MIRROR-SUARA minta fokus hasil=1" && adb shell dumpsys audio | grep -A 6 "Audio Focus stack" | grep -q "$P" && R=ya || R=tidak; cek "jalur suara mobil dibuka untuk game" $R "$(adb logcat -d | grep MIRROR-SUARA | tail -3)"; NAMA="game dibuka baru dari mobil utuh"; sudut
 T0=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "$T0"; echo "$T0" | awk '{exit !($3>=60)}' && R=ya || R=tidak; cek "ketukan cukup lama untuk dibaca game" $R "$T0"
@@ -157,12 +160,12 @@ if true; then
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiTegakActivity >> "$L" 2>&1; sleep 5; fotomobil tegak
   UK=$(log | grep -oE "RUANG TEGAK [0-9]+x[0-9]+" | tail -1); tulis "$UK $(adb shell wm size -d "$(layar)" | tr '\n' ' ')"
   R=ya; for t in 640,337 520,150 740,600; do aksi ketuk "$t" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1)
-    HARUS=$(echo "$t" "${UK#RUANG TEGAK }" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",(t[1]-(1280-u[1]*s)/2)/s,(t[2]-(674-u[2]*s)/2)/s}')
+    HARUS=$(echo "$t" "${UK#RUANG TEGAK } $(tinggipanel)" | awk '{split($1,t,",");split($2,u,"x"); s=1280/u[1]; if($3/u[2]<s)s=$3/u[2]; printf "%d %d",(t[1]-(1280-u[1]*s)/2)/s,(t[2]-($3-u[2]*s)/2)/s}')
     tulis "ketuk $t seharusnya $HARUS dapat $DAPAT"; echo "$HARUS ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=16 && ($2-$4)^2<=16)}' || R=tidak; done
   case "$UK" in *x*) ;; *) R=tidak;; esac
   cek "ketukan tepat di aplikasi tegak" $R "$UK"
   N0=$(log | grep -c "RUANG TITIK"); aksi gesermobil "-150,-100,740,600" 3; N1=$(log | grep -c "RUANG TITIK"); G=$(log | grep -oE "RUANG GESER .*" | tail -1); M=$(log | grep -oE "RUANG TITIK .*" | tail -1)
-  W=$(echo "${UK#RUANG TEGAK }" | awk '{split($1,u,"x"); s=1280/u[1]; if(674/u[2]<s)s=674/u[2]; printf "%d %d",150/s,100/s}'); tulis "geser: $((N1-N0)) sentuhan, mulai $M, $G, seharusnya $W"
+  W=$(echo "${UK#RUANG TEGAK } $(tinggipanel)" | awk '{split($1,u,"x"); s=1280/u[1]; if($2/u[2]<s)s=$2/u[2]; printf "%d %d",150/s,100/s}'); tulis "geser: $((N1-N0)) sentuhan, mulai $M, $G, seharusnya $W"
   echo "$W ${G#RUANG GESER }" | awk '{exit !(NF==4 && ($1-$3)^2<=36 && ($2-$4)^2<=36)}' && [ $((N1-N0)) = 2 ] && R=ya || R=tidak; cek "geseran tersendat tetap satu geseran utuh" $R "$G / $W"
   aksi gulir "4,3" 2; N2=$(log | grep -c "RUANG TITIK"); [ "$N2" = "$N1" ] && R=ya || R=tidak; cek "jari sedikit goyang tidak jadi ketukan lain" $R "$N1 $N2"
   adb shell input -d "$(layar)" keyevent 4; sleep 2
