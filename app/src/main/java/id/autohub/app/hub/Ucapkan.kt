@@ -38,7 +38,7 @@ object Ucapkan {
 
     // Layanan suara yang tidak menjawab, atau mikrofon yang hening terus, tidak boleh ditunggu selamanya
     private val pewaktu = android.os.Handler(android.os.Looper.getMainLooper())
-    private const val BATAS_SIAP = 8_000L
+    private const val BATAS_SIAP = 5_000L
     private const val BATAS_BICARA = 15_000L
 
     fun berhenti() { pewaktu.removeCallbacksAndMessages(null); rekaman?.set(false); rekaman = null; try { aktif?.destroy() } catch (_: Throwable) {}; aktif = null }
@@ -57,10 +57,10 @@ object Ucapkan {
             lewatiMobil = dariMobil != null
             h.gagal(if (dariMobil != null) "Suara dari mikrofon mobil tidak terbaca. Coba lagi, sekarang memakai mikrofon HP" else pesan)
         }
-        fun batas(ms: Long) {
+        fun batas(ms: Long, pesan: String = "Suara tidak terdengar, coba lagi") {
             pewaktu.removeCallbacksAndMessages(null)
             pewaktu.postDelayed({
-                if (aktif === r) { Log.i("AutoHub", "UCAPKAN batas waktu"); berhenti(); gagal("Suara tidak terdengar, coba lagi") }
+                if (aktif === r) { Log.i("AutoHub", "UCAPKAN batas waktu"); berhenti(); gagal(pesan) }
             }, ms)
         }
         r.setRecognitionListener(object : RecognitionListener {
@@ -94,7 +94,7 @@ object Ucapkan {
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, CarAudioRecord.AUDIO_CONTENT_SAMPLING_RATE)
-        batas(BATAS_SIAP)
+        batas(BATAS_SIAP, "Mikrofon tidak merespons, coba lagi")
         r.startListening(niat)
     }
 
