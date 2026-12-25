@@ -46,7 +46,7 @@ class GamepadPanel(
     }
 
     private val site = if (ruang) "ruang:" + (RuangLink.paketTerakhir ?: "umum")
-        else LinuxSession.currentUrl?.let { AppWeb.host(it) }?.takeIf { it.isNotEmpty() } ?: "umum"
+        else (if (WebKunci.aktif()) WebKunci.web?.url else LinuxSession.currentUrl)?.let { AppWeb.host(it) }?.takeIf { it.isNotEmpty() } ?: "umum"
     private val siteLabel = if (ruang) RuangLink.paketTerakhir?.let { PhoneApps.label(context, it) } ?: "Ruang Virtual" else site
     /** Game di Ruang Virtual: "sentuh" = tiap kontrol menyentuh layar game di titik yang sama (untuk game sentuh),
      *  "gamepad" = tombol gamepad asli (untuk game yang mendukung stik). */
@@ -198,7 +198,7 @@ class GamepadPanel(
     }
 
     private fun sendKey(k: String, isDown: Boolean) {
-        if (!ruang) { LinuxSession.keyEvent(k, isDown); return }
+        if (!ruang) { WebKunci.kirim(k, isDown); return }
         val code = padKey(k)
         val t = android.os.SystemClock.uptimeMillis()
         val src = if (code in 19..22) android.view.InputDevice.SOURCE_DPAD or android.view.InputDevice.SOURCE_GAMEPAD else android.view.InputDevice.SOURCE_GAMEPAD
