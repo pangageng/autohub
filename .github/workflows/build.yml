@@ -196,6 +196,7 @@ jobs:
             sleep 38
             adb logcat -d | grep -E "SENTUH-TAHAN|TAHAN |PUTAR-LAYAR|LANDSCAPE|SENTUH-KETUK|PETA-SENTUH|SENTUH-HP|SENTUH-JARI|SENTUH jari|jari [0-9]|layanan sentuh|ketuk .* terkirim|geser gagal" > diag/mirror-sentuh-log.txt || true
             bash .github/diag/ikon.sh
+            bash .github/diag/webgame.sh
             # Uji keyboard HP: login Netflix di HP tegak lalu mendatar, kolom email aktif, keyboard HP muncul, ketik
             adb shell settings put secure show_ime_with_hard_keyboard 1
             adb shell wm size 1080x2400
