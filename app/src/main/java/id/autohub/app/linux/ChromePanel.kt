@@ -118,6 +118,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         fun add(full: String, short: String, click: () -> Unit) = btn(if (compact) short else full, compact, click).also { barRow.addView(it) }
         add("⌂ AutoHub", "⌂") { onExit() }
         add("⌨ Ketik", "⌨") { keyboardButton() }
+        micBtn = add("🎤 Ucapkan", "🎤") { ucapkan() }
         add(if (inCar) "🎮 Setir" else "🎮 Joystick", "🎮") { onGamepad() }
         add("←", "←") { LinuxSession.pageBack() }
         add("→", "→") { LinuxSession.key("alt+Right") }
@@ -302,6 +303,47 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         v.visibility = View.VISIBLE; v.bringToFront()
     }
 
+    /**
+     * 🎤 Ucapkan: AutoHub mendengarkan (Chrome komputer tidak punya mikrofon), lalu teksnya diisikan ke kolom
+     * yang aktif di halaman. Tanpa kolom aktif: dicari di YouTube (bila sedang di YouTube) atau Google.
+     */
+    private var micBtn: TextView? = null
+    private fun micLabel(t: String?) { micBtn?.text = t ?: if (compactBar) "🎤" else "🎤 Ucapkan" }
+    private fun ucapkan() {
+        frame?.poke()
+        micLabel(if (compactBar) "⏺" else "⏺ Bicara…")
+        id.autohub.app.hub.Ucapkan.dengar(context, object : id.autohub.app.hub.Ucapkan.Hasil {
+            override fun sebagian(teks: String) { if (!compactBar) micLabel("⏺ " + teks.takeLast(24)) }
+            override fun selesai(teks: String) { micLabel(null); isiSuara(teks) }
+            override fun gagal(pesan: String) {
+                micLabel(if (compactBar) "⚠" else "⚠ " + pesan.take(30))
+                main.postDelayed({ micLabel(null) }, 3500)
+            }
+        })
+    }
+    private fun isiSuara(teks: String) {
+        val js = "(()=>{const e=document.activeElement;if(!e)return 'none';" +
+            "if(e.isContentEditable)return 'area';const t=e.tagName;" +
+            "if(t==='INPUT'&&!/^(button|submit|checkbox|radio|range|color|file|image|reset)${'$'}/i.test(e.type||''))return 'line';" +
+            "if(t==='TEXTAREA')return (e.name==='q'||e.getAttribute('role')==='combobox'||e.closest('form[role=search],[role=search]'))?'line':'area';" +
+            "return 'none'})()"
+        LinuxSession.evaluate(js) { r ->
+            main.post {
+                android.util.Log.i("AutoHub", "UCAPKAN chrome kolom=$r")
+                frame?.poke()
+                when (r) {
+                    "line" -> { LinuxSession.type(teks); LinuxSession.key("Return") }
+                    "area" -> LinuxSession.type(teks)
+                    else -> {
+                        val q = java.net.URLEncoder.encode(teks, "UTF-8")
+                        val yt = LinuxSession.currentUrl?.contains("youtube.com") == true
+                        LinuxSession.navigate(if (yt) "https://www.youtube.com/results?search_query=$q" else "https://www.google.com/search?q=$q")
+                    }
+                }
+            }
+        }
+    }
+
     private fun keyboardButton() {
         if (inCar) onKeyboard() else if (imeHeight > 0) ime.hide() else ime.show()
     }
@@ -394,6 +436,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     fun enter() { frame?.poke(); LinuxSession.key("Return") }
 
     fun release() {
+        id.autohub.app.hub.Ucapkan.berhenti()
         // Penutup video jangan tertinggal di Chrome setelah panel ditutup (supaya tidak hitam saat parkir nanti)
         if (covered) { covered = false; applyMask() }
         if (!inCar) ime.hide()

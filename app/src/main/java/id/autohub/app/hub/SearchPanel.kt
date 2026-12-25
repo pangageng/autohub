@@ -56,7 +56,6 @@ class SearchPanel(
     val input = EditText(context)
     private val list = LinearLayout(context)
     private val mic = TextView(context)
-    private var recognizer: SpeechRecognizer? = null
     private var results: List<Result> = emptyList()
     private val launcherApps by lazy { loadLauncherApps() }
 
@@ -182,38 +181,17 @@ class SearchPanel(
 
     private fun listen() {
         hideKeys()
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) { actions.notice("Pengenal suara tidak tersedia di HP ini"); return }
-        if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            actions.notice("Izinkan mikrofon untuk AutoHub di HP (Setelan → Aplikasi → AutoHub → Izin)"); return
-        }
-        recognizer?.destroy()
-        val r = SpeechRecognizer.createSpeechRecognizer(context)
-        recognizer = r
         mic.text = "⏺"
         input.hint = "Silakan bicara…"
-        r.setRecognitionListener(object : RecognitionListener {
-            override fun onResults(b: Bundle?) {
-                val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+        Ucapkan.dengar(context, object : Ucapkan.Hasil {
+            override fun sebagian(teks: String) { input.hint = teks }
+            override fun selesai(teks: String) {
                 done()
-                if (t.isNullOrBlank()) return
-                if (command(t)) return
-                input.setText(t); input.setSelection(t.length)
+                if (command(teks)) return
+                input.setText(teks); input.setSelection(teks.length)
             }
-            override fun onPartialResults(b: Bundle?) {
-                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { input.hint = it }
-            }
-            override fun onError(e: Int) { done(); actions.notice(if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "Suara tidak terdengar, coba lagi" else "Pengenal suara gagal ($e)") }
-            override fun onReadyForSpeech(p: Bundle?) {}
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(v: Float) {}
-            override fun onBufferReceived(b: ByteArray?) {}
-            override fun onEndOfSpeech() {}
-            override fun onEvent(t: Int, p: Bundle?) {}
+            override fun gagal(pesan: String) { done(); actions.notice(pesan) }
         })
-        r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
-            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
     }
 
 
@@ -316,7 +294,7 @@ class SearchPanel(
     private fun done() { mic.text = "🎤"; input.hint = "Cari aplikasi, lagu, video, situs…" }
 
     fun release() {
-        recognizer?.destroy(); recognizer = null
+        Ucapkan.berhenti()
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
     }
 
