@@ -3,8 +3,6 @@ name: Uji pemakaian nyata
 # Menguji APK yang sudah terbit (bukan membangun ulang AutoHub), jadi yang diuji persis yang akan dipasang.
 # Dari workflow lain: uses: ./.github/workflows/uji-nyata.yml, with: { versi: "v0.1.N" }
 on:
-  push:
-    branches: [claude/project-thread-f1rx66]
   workflow_dispatch:
     inputs:
       versi: { description: "Tag rilis, misal v0.1.139 (kosong = terbaru)", type: string, default: "" }
