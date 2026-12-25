@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import id.autohub.app.hub.DriveCover
 import id.autohub.app.hub.HubView
+import id.autohub.app.hub.Ucapkan
 import kotlin.math.abs
 
 /**
@@ -312,7 +313,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private fun ucapkan() {
         frame?.poke()
         micLabel(if (compactBar) "⏺" else "⏺ Bicara…")
-        id.autohub.app.hub.Ucapkan.dengar(context, object : id.autohub.app.hub.Ucapkan.Hasil {
+        Ucapkan.dengar(context, object : Ucapkan.Hasil {
             override fun sebagian(teks: String) { if (!compactBar) micLabel("⏺ " + teks.takeLast(24)) }
             override fun selesai(teks: String) { micLabel(null); isiSuara(teks) }
             override fun gagal(pesan: String) {
@@ -436,7 +437,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     fun enter() { frame?.poke(); LinuxSession.key("Return") }
 
     fun release() {
-        id.autohub.app.hub.Ucapkan.berhenti()
+        Ucapkan.berhenti()
         // Penutup video jangan tertinggal di Chrome setelah panel ditutup (supaya tidak hitam saat parkir nanti)
         if (covered) { covered = false; applyMask() }
         if (!inCar) ime.hide()
