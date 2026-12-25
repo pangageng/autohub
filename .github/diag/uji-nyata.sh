@@ -39,7 +39,7 @@ nilai() { # nilai NAMA: kumpulkan hasil, crash, dan ANR
   adb logcat -d -s UjiMobil:V | grep -oE '(LULUS|GAGAL|BEKU|PUTUS |pesan di mobil).*' | sed "s/^\(LULUS\|GAGAL\)/\1 [$n]/" | tee -a "$R"
   adb logcat -d > "$H/log-$n.txt"
   adb logcat -d -b events | grep -E "am_crash|am_anr" | grep "$P" | sed "s/^/GAGAL [$n] AutoHub berhenti: /" | cut -c1-400 | tee -a "$R"
-  adb shell screencap -p /sdcard/hp.png && adb pull /sdcard/hp.png "$H/hp-$n.png" >/dev/null 2>&1
+  adb shell screencap -p /data/local/tmp/hp.png && adb pull /data/local/tmp/hp.png "$H/hp-$n.png" >/dev/null 2>&1
 }
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 

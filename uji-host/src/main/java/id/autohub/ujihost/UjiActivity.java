@@ -257,6 +257,20 @@ public final class UjiActivity extends Activity {
             mobil.simpan("cari-" + x + "-20dtk");
             pulang(apa);
         }
+        // Mengetik cepat "netflix" di keyboard layar mobil lalu Enter
+        mobil.ketuk(230, 315);
+        Thread.sleep(1500);
+        mobil.langkah = "mengetik netflix";
+        int[][] huruf = {{892, 650}, {320, 561}, {574, 561}, {495, 605}, {1203, 605}, {955, 561}, {382, 650}};
+        for (int[] h : huruf) { mobil.ketuk(h[0], h[1]); Thread.sleep(70); }
+        Thread.sleep(1500);
+        mobil.simpan("cari-ketik");
+        int[] ketik = mobil.contoh();
+        mobil.ketuk(1056, 693);
+        hasil(tungguBeda(ketik, 0.3, BATAS) >= 0, "Enter membuka hasil pencarian netflix");
+        Thread.sleep(1500);
+        mobil.simpan("cari-enter");
+        pulang("hasil pencarian");
     }
 
     private void lama(int n) throws Exception {
