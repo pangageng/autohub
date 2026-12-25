@@ -94,6 +94,16 @@ if [ -f apk-uji/baru.apk ] && [ -f apk-uji/lama.apk ]; then
   adb shell pm uninstall id.autohub.ruang >/dev/null
 fi
 
+# Uji pendek (pesan commit berisi [ketik]): seberapa sering keyboard muncul dari satu ketukan setelah layar HP dipakai
+if [ "$HANYA" = ketik ]; then
+  adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.settings 8
+  adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity; sleep 5
+  for J in -1 120 350 1000; do adb shell setprop debug.autohub.jeda "$J"; N=0
+    for k in 1 2 3 4 5 6 7 8; do sleep 3; adb logcat -c; aksi ketuk 640,50 5
+      if adb shell dumpsys input_method | grep -q "mInputShown=true"; then N=$((N+1)); else tulis "-- jeda $J putaran $k tidak muncul"; adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused" | cut -c1-230 | tail -40 | tee -a "$L"; fi; done
+    tulis "jeda $J: keyboard muncul $N dari 8"; done
+  adb shell cat /data/local/tmp/ruang.log | tail -20 | tee -a "$L"; exit 0
+fi
 tulis "== game yang mengunci ukuran gambarnya: utuh di HP dan mobil, ketukan tepat"
 # Ketuk dekat empat sudut gambar yang terlihat di area mobil 1280x674, bandingkan dengan titik yang diterima game
 sudut() { local UK DL R=ya t DAPAT HARUS; UK=$(log | grep -oE "RUANG KUNCI [0-9]+x[0-9]+" | tail -1); UK=${UK#RUANG KUNCI }; case "$UK" in *x*) ;; *) R=tidak;; esac

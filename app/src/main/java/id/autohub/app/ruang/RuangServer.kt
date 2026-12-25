@@ -369,6 +369,8 @@ object RuangServer {
         val id = display?.display?.displayId ?: return
         val kini = SystemClock.uptimeMillis()
         if (kini - utamaPada < 3000) return
+        val jeda = Class.forName("android.os.SystemProperties").getMethod("getInt", String::class.java, Int::class.java).invoke(null, "debug.autohub.jeda", 350) as Int
+        if (jeda < 0) return
         utamaPada = kini
         try {
             val a = atm()
@@ -377,7 +379,7 @@ object RuangServer {
             val t = tugasDiLayar(id).firstOrNull { it.javaClass.getField("visible").getBoolean(it) } ?: return
             if ((t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName in ukuranGame) return
             a.javaClass.getMethod("setFocusedRootTask", Int::class.java).invoke(a, t.javaClass.getField("taskId").getInt(t))
-            Thread.sleep(120) // jendelanya menerima fokus sesudah panggilan ini selesai
+            Thread.sleep(jeda.toLong()) // jendelanya menerima fokus sesudah panggilan ini selesai
             println("${java.time.LocalTime.now()} layar ruang diutamakan")
         } catch (t: Throwable) { println("utamakan: ${generateSequence(t) { it.cause }.last()}") }
     }

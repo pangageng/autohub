@@ -39,6 +39,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Uji di emulator Android 14
         timeout-minutes: 28
+        env:
+          HANYA: ${{ contains(github.event.head_commit.message, '[ketik]') && 'ketik' || '' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
