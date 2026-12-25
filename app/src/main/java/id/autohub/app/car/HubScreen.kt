@@ -60,8 +60,10 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     private var lastX = -1f
     private var lastY = -1f
 
+    private val onDepan: (String) -> Unit = { pkg -> checkMirrorWhileDriving(pkg) }
+
     init {
-        TouchService.onForeground = { pkg -> checkMirrorWhileDriving(pkg) }
+        TouchService.onForeground = onDepan
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         MirrorController.canvas = this
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -180,6 +182,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         if (!mirroring || MirrorController.paused) { touch.click(x, y); return }
         val ts = TouchService.instance
         if (ts == null) { touchMissing(); return }
+        MirrorController.mintaSuaraLagi()
         val p = MirrorController.mapToPhone(carContext, x, y)
         Log.i("AutoHub", "ketuk mobil $x,$y -> HP ${p?.first},${p?.second} (layar HP ${MirrorController.phoneSize(carContext)})")
         if (modeGame) { p?.let { (px, py) -> ts.tahan(px, py) }; return }
@@ -225,6 +228,10 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     }
 
     private fun requestMirror() {
+        // Layar ini yang meminta Mirroring: gambar dan pengawas aplikasi depan harus ke layar ini,
+        // walau ikon AutoHub Mirroring sempat dibuka di antaranya
+        MirrorController.canvas = this
+        TouchService.onForeground = onDepan
         if (TouchService.instance == null) touchMissing()
         try {
             carContext.startActivity(Intent(carContext, MirrorPermissionActivity::class.java)
@@ -329,7 +336,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     }
 
     private fun release() {
-        if (TouchService.onForeground != null) TouchService.onForeground = null
+        if (TouchService.onForeground === onDepan) TouchService.onForeground = null
         if (MirrorController.canvas === this) {
             MirrorController.stop()
             MirrorController.canvas = null

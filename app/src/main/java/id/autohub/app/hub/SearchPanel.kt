@@ -132,40 +132,53 @@ class SearchPanel(
         val q = query.trim()
         if (q.isEmpty()) return
         if (command(q)) return
-        if (hasilUntuk != q) { removeCallbacks(jalankanCari); refresh(); postDelayed({ if (hasilUntuk == q) results.firstOrNull()?.go?.invoke() }, 400); return }
-        results.firstOrNull()?.go?.invoke()
+        hasilSekarang(q).firstOrNull()?.go?.invoke()
     }
 
     private fun refresh() {
         val q = query.trim()
         val gen = ++putaran
         if (q.isEmpty()) { tampilkan(q, ArrayList()); return }
-        val lq = q.lowercase()
-        val tiles = homeApps().filter { it.id != "add" && it.label.lowercase().contains(lq) }
-        val depan = ArrayList<Result>()
-        tiles.take(6).forEach { a -> depan += Result(a.image, a.glyph, a.label, "Buka di AutoHub", a.action) }
-        val tileLabels = tiles.map { it.label.lowercase() }.toSet()
         diLatar {
-            if (gen != putaran) return@diLatar
-            val out = ArrayList<Result>(depan)
-            val apps = launcherApps ?: loadLauncherApps().also { launcherApps = it }
-            apps.filter { it.second.lowercase().contains(lq) && it.second.lowercase() !in tileLabels }.take(6).forEach { (pkg, label) ->
-                if (gen != putaran) return@diLatar
-                val web = AppWeb.url(pkg)
-                val ikon = ikonApp[pkg] ?: PhoneApps.icon(context, pkg)?.also { ikonApp[pkg] = it }
-                out += Result(ikon, "📱", label,
-                    if (web != null) "Buka di AutoHub" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
-            }
-            try {
-                MusicLibrary.songs(context).filter { it.title.lowercase().contains(lq) || it.artist.lowercase().contains(lq) }.take(5).forEach { s ->
-                    out += Result(null, "🎵", s.title, "Putar lagu · ${s.artist}") { actions.playSong("${MusicLibrary.ALL}|${s.id}") }
-                }
-            } catch (_: Throwable) {}
-            out += Result(null, "▶", "Cari \"$q\" di YouTube", "Video", { actions.searchYouTube(q) })
-            out += Result(null, "🌐", "Cari \"$q\" di web", "Google", { actions.searchWeb(q) })
-            out += Result(null, "⬇", "Cari aplikasi \"$q\" untuk diunduh", "Play Store", { actions.searchPlayStore(q) })
+            val out = hitung(q) { gen != putaran } ?: return@diLatar
             post { if (gen == putaran) tampilkan(q, out) }
         }
+    }
+
+    /** Hasil pencarian untuk q. Bisa di latar (batal() = pencarian sudah usang) atau langsung (perintah suara, Enter). */
+    private fun hitung(q: String, batal: () -> Boolean = { false }): ArrayList<Result>? {
+        val lq = q.lowercase()
+        val out = ArrayList<Result>()
+        val tiles = try { homeApps().filter { it.id != "add" && it.label.lowercase().contains(lq) } } catch (_: Throwable) { emptyList() }
+        tiles.take(6).forEach { a -> out += Result(a.image, a.glyph, a.label, "Buka di AutoHub", a.action) }
+        val tileLabels = tiles.map { it.label.lowercase() }.toSet()
+        if (batal()) return null
+        val apps = launcherApps ?: loadLauncherApps().also { launcherApps = it }
+        apps.filter { it.second.lowercase().contains(lq) && it.second.lowercase() !in tileLabels }.take(6).forEach { (pkg, label) ->
+            if (batal()) return null
+            val web = AppWeb.url(pkg)
+            val ikon = ikonApp[pkg] ?: PhoneApps.icon(context, pkg)?.also { ikonApp[pkg] = it }
+            out += Result(ikon, "📱", label,
+                if (web != null) "Buka di AutoHub" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
+        }
+        try {
+            MusicLibrary.songs(context).filter { it.title.lowercase().contains(lq) || it.artist.lowercase().contains(lq) }.take(5).forEach { s ->
+                out += Result(null, "🎵", s.title, "Putar lagu · ${s.artist}") { actions.playSong("${MusicLibrary.ALL}|${s.id}") }
+            }
+        } catch (_: Throwable) {}
+        out += Result(null, "▶", "Cari \"$q\" di YouTube", "Video", { actions.searchYouTube(q) })
+        out += Result(null, "🌐", "Cari \"$q\" di web", "Google", { actions.searchWeb(q) })
+        out += Result(null, "⬇", "Cari aplikasi \"$q\" untuk diunduh", "Play Store", { actions.searchPlayStore(q) })
+        return out
+    }
+
+    /** Hasil yang pasti milik q saat ini (dihitung langsung bila hasil di latar belum selesai). */
+    private fun hasilSekarang(q: String): List<Result> {
+        if (hasilUntuk == q) return results
+        removeCallbacks(jalankanCari); putaran++
+        val out = hitung(q) ?: ArrayList()
+        tampilkan(q, out)
+        return out
     }
 
     private fun tampilkan(q: String, out: ArrayList<Result>) {
@@ -281,7 +294,7 @@ class SearchPanel(
         after("unduh", "download", "pasang aplikasi", "install")?.let { actions.searchPlayStore(it); return true }
         after("buka", "jalankan", "open")?.let { q ->
             input.setText(q)
-            val r = results.firstOrNull()
+            val r = hasilSekarang(q.trim()).firstOrNull()
             if (r != null && !r.title.startsWith("Cari")) { r.go(); return true }
             return false
         }
