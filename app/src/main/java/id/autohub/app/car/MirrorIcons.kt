@@ -14,7 +14,8 @@ import android.content.pm.PackageManager
 object MirrorIcons {
     private fun prefs(c: Context) = c.getSharedPreferences("aa", Context.MODE_PRIVATE)
 
-    fun mode(c: Context): String = prefs(c).getString("mirrorIcon", null) ?: "multi"
+    /** Bawaan "standar": ikon multi-sentuh (jalur SDK lama) belum terbukti tampil di Android Auto mobil pengguna. */
+    fun mode(c: Context): String = prefs(c).getString("mirrorIcon", null) ?: "standar"
 
     fun setMode(c: Context, m: String) { prefs(c).edit().putString("mirrorIcon", m).apply(); apply(c) }
 

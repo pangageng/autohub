@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "service" + "projection": wajib agar ikon "AutoHub Mirroring" (jalur SDK lama, CATEGORY_PROJECTION)
-     tampil di daftar aplikasi Android Auto, sama seperti Fermata. JANGAN tambah "media" (0.1.48-0.1.51:
-     Android Auto putus-sambung di mobil pengguna). -->
-<automotiveApp xmlns:tools="http://schemas.android.com/tools">
+<!-- Hanya "template". 0.1.122/0.1.124 menambah "service" + "projection" (seperti Fermata) agar ikon AutoHub Mirroring
+     multi-sentuh tampil, tetapi di Geely pengguna (25 Des) SEMUA ikon AutoHub hilang dari Android Auto -> dikembalikan.
+     JANGAN tambah "media" (0.1.48-0.1.51: Android Auto putus-sambung). -->
+<automotiveApp>
     <uses name="template" />
-    <uses
-        name="service"
-        tools:ignore="InvalidUsesTagAttribute" />
-    <uses
-        name="projection"
-        tools:ignore="InvalidUsesTagAttribute" />
 </automotiveApp>
