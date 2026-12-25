@@ -18,6 +18,8 @@ object Ucapkan {
     private var aktif: SpeechRecognizer? = null
 
     interface Hasil {
+        /** Mikrofon benar-benar siap mendengar. */
+        fun siap() {}
         fun sebagian(teks: String) {}
         fun selesai(teks: String)
         fun gagal(pesan: String)
@@ -49,7 +51,7 @@ object Ucapkan {
                 Log.i("AutoHub", "UCAPKAN galat=$e")
                 h.gagal(if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "Suara tidak terdengar, coba lagi" else "Pengenal suara gagal ($e)")
             }
-            override fun onReadyForSpeech(p: Bundle?) {}
+            override fun onReadyForSpeech(p: Bundle?) { Log.i("AutoHub", "UCAPKAN siap"); h.siap() }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(v: Float) {}
             override fun onBufferReceived(b: ByteArray?) {}

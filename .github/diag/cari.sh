@@ -11,10 +11,12 @@ tap_text() {
   adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 ))
 }
 adb shell am force-stop id.autohub.app
+adb logcat -c
 adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es panel search >/dev/null
 sleep 6
 for c in n e t; do adb shell input text $c; sleep 0.7; done
 sleep 3
+adb logcat -d | grep -E "CARI " >> $L
 adb exec-out screencap -p > diag/cari-ketik.png
 adb shell dumpsys input_method | grep -E "mInputShown" >> $L
 tap_text "Netflix" && sleep 6 && adb exec-out screencap -p > diag/cari-buka.png

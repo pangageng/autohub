@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.Log
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -57,7 +58,15 @@ class SearchPanel(
     private val list = LinearLayout(context)
     private val mic = TextView(context)
     private var results: List<Result> = emptyList()
-    private val launcherApps by lazy { loadLauncherApps() }
+    // Daftar aplikasi, ikon, dan lagu dimuat di latar sekali, lalu disimpan: mengetik harus seketika
+    @Volatile private var launcherApps: List<Pair<String, String>>? = null
+    private val ikonApp = java.util.concurrent.ConcurrentHashMap<String, android.graphics.drawable.Drawable>()
+    private val latar = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var putaran = 0
+    private var hasilUntuk = ""
+    private var ketikPada = 0L
+    private val jalankanCari = Runnable { refresh() }
+    private fun diLatar(f: () -> Unit) { try { latar.execute(f) } catch (_: java.util.concurrent.RejectedExecutionException) {} }
 
     init {
         orientation = VERTICAL
@@ -80,7 +89,11 @@ class SearchPanel(
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: Editable?) { refresh() }
+                override fun afterTextChanged(s: Editable?) {
+                    // Huruf tampil seketika; hasil dihitung sesudah jeda singkat, di latar, pencarian lama dibatalkan
+                    ketikPada = android.os.SystemClock.uptimeMillis()
+                    removeCallbacks(jalankanCari); postDelayed(jalankanCari, 120)
+                }
             })
             setOnEditorActionListener { _, id, ev ->
                 if (id == EditorInfo.IME_ACTION_GO || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { enter(); true } else false
@@ -97,6 +110,11 @@ class SearchPanel(
         list.orientation = VERTICAL
         addView(ScrollView(context).apply { addView(list, LayoutParams(-1, -2)) }, LayoutParams(-1, 0, 1f))
         refresh()
+        diLatar {
+            val a = loadLauncherApps(); launcherApps = a
+            try { MusicLibrary.songs(context) } catch (_: Throwable) {}
+            Log.i("AutoHub", "CARI siap: ${a.size} aplikasi")
+        }
         if (!inCar) post {
             if (noAutoKeys) return@post   // dibuka lewat mikrofon atau perintah sudah dijalankan: keyboard tidak perlu muncul
             input.requestFocus()
@@ -114,20 +132,28 @@ class SearchPanel(
         val q = query.trim()
         if (q.isEmpty()) return
         if (command(q)) return
+        if (hasilUntuk != q) { removeCallbacks(jalankanCari); refresh(); postDelayed({ if (hasilUntuk == q) results.firstOrNull()?.go?.invoke() }, 400); return }
         results.firstOrNull()?.go?.invoke()
     }
 
     private fun refresh() {
         val q = query.trim()
-        val out = ArrayList<Result>()
-        if (q.isNotEmpty()) {
-            val lq = q.lowercase()
-            val tiles = homeApps().filter { it.id != "add" && it.label.lowercase().contains(lq) }
-            tiles.take(6).forEach { a -> out += Result(a.image, a.glyph, a.label, "Buka di AutoHub", a.action) }
-            val tileLabels = tiles.map { it.label.lowercase() }.toSet()
-            launcherApps.filter { it.second.lowercase().contains(lq) && it.second.lowercase() !in tileLabels }.take(6).forEach { (pkg, label) ->
+        val gen = ++putaran
+        if (q.isEmpty()) { tampilkan(q, ArrayList()); return }
+        val lq = q.lowercase()
+        val tiles = homeApps().filter { it.id != "add" && it.label.lowercase().contains(lq) }
+        val depan = ArrayList<Result>()
+        tiles.take(6).forEach { a -> depan += Result(a.image, a.glyph, a.label, "Buka di AutoHub", a.action) }
+        val tileLabels = tiles.map { it.label.lowercase() }.toSet()
+        diLatar {
+            if (gen != putaran) return@diLatar
+            val out = ArrayList<Result>(depan)
+            val apps = launcherApps ?: loadLauncherApps().also { launcherApps = it }
+            apps.filter { it.second.lowercase().contains(lq) && it.second.lowercase() !in tileLabels }.take(6).forEach { (pkg, label) ->
+                if (gen != putaran) return@diLatar
                 val web = AppWeb.url(pkg)
-                out += Result(PhoneApps.icon(context, pkg), "📱", label,
+                val ikon = ikonApp[pkg] ?: PhoneApps.icon(context, pkg)?.also { ikonApp[pkg] = it }
+                out += Result(ikon, "📱", label,
                     if (web != null) "Buka di AutoHub" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
             }
             try {
@@ -138,9 +164,13 @@ class SearchPanel(
             out += Result(null, "▶", "Cari \"$q\" di YouTube", "Video", { actions.searchYouTube(q) })
             out += Result(null, "🌐", "Cari \"$q\" di web", "Google", { actions.searchWeb(q) })
             out += Result(null, "⬇", "Cari aplikasi \"$q\" untuk diunduh", "Play Store", { actions.searchPlayStore(q) })
+            post { if (gen == putaran) tampilkan(q, out) }
         }
+    }
+
+    private fun tampilkan(q: String, out: ArrayList<Result>) {
         if (q.lowercase().startsWith("buat perintah")) out.clear()
-        results = out
+        results = out; hasilUntuk = q
         list.removeAllViews()
         if (out.isEmpty()) list.addView(TextView(context).apply {
             text = if (inCar && actions.driving()) "Mengetik tersedia saat mobil berhenti. Ketuk 🎤 untuk mencari dengan suara."
@@ -153,6 +183,7 @@ class SearchPanel(
             text = "Lanjutkan: buat perintah <ucapan> untuk <perintah>, lalu Enter.\nContoh: buat perintah santai untuk putar lagu jazz"
             textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(24), dp(16), dp(24), dp(16))
         })
+        if (ketikPada > 0) { Log.i("AutoHub", "CARI hasil tampil ${android.os.SystemClock.uptimeMillis() - ketikPada} ms sesudah huruf terakhir"); ketikPada = 0 }
     }
 
     private fun row(r: Result): View = LinearLayout(context).apply {
@@ -181,9 +212,10 @@ class SearchPanel(
 
     private fun listen() {
         hideKeys()
-        mic.text = "⏺"
-        input.hint = "Silakan bicara…"
+        mic.text = "⏳"
+        input.hint = "Menyiapkan mikrofon…"
         Ucapkan.dengar(context, object : Ucapkan.Hasil {
+            override fun siap() { mic.text = "🔴"; input.hint = "Mendengarkan… silakan bicara" }
             override fun sebagian(teks: String) { input.hint = teks }
             override fun selesai(teks: String) {
                 done()
@@ -295,6 +327,7 @@ class SearchPanel(
 
     fun release() {
         Ucapkan.berhenti()
+        latar.shutdownNow()
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
     }
 
