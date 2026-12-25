@@ -1,5 +1,1 @@
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-e: file:///home/runner/work/autohub/autohub/app/src/main/java/id/autohub/app/linux/ChromePanel.kt:315:12 Unresolved reference 'autohub'.
-e: file:///home/runner/work/autohub/autohub/app/src/main/java/id/autohub/app/linux/ChromePanel.kt:439:12 Unresolved reference 'autohub'.
-* What went wrong:
-BUILD FAILED in 37s
+BUILD SUCCESSFUL in 1m 41s
