@@ -18,9 +18,14 @@ object WebKunci {
 
     fun aktif(): Boolean = web?.let { it.isAttachedToWindow && it.isShown } == true
 
+    /** Tujuan tiap tombol yang sedang ditekan: lepasnya dikirim ke tempat yang sama walau tampilan berganti. */
+    private val tujuan = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    private val CHROME = Any()
+
     fun kirim(key: String, down: Boolean) {
-        val w = web
-        if (w == null || !aktif()) { LinuxSession.keyEvent(key, down); return }
+        val pilih: Any = if (down) (web?.takeIf { aktif() } ?: CHROME).also { tujuan[key] = it } else (tujuan.remove(key) ?: web?.takeIf { aktif() } ?: CHROME)
+        if (pilih === CHROME) { LinuxSession.keyEvent(key, down); return }
+        val w = pilih as WebView
         val code = kode(key) ?: return
         main.post {
             val t = SystemClock.uptimeMillis()

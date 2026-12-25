@@ -813,7 +813,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             if (top is ViewerPanel) top.release()
             if (top is MusicPanel) top.release()
             if (top is RuangPanel) top.release()
-        if (top is PdfPanel) top.release()
+            if (top is PdfPanel) top.release()
+            if (top is GamepadPanel) top.release()
+            if (top is SearchPanel) { top.release(); keyboard.visibility = GONE; if (searchPanel === top) searchPanel = null }
             if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
             content.removeView(top)
         }
@@ -987,6 +989,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         addressText.text = url
     }
 
+    private var rendererMati = 0
+    private var rendererMatiPada = 0L
+
     private fun ensureWeb(): WebView {
         web?.let { return it }
         val w = WebView(context)
@@ -1070,10 +1075,19 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 // Anti-crash: mesin browser mati -> buat ulang, aplikasi tetap hidup
                 Log.w("AutoHub", "Renderer mati, crash=${detail.didCrash()}")
                 val last = view.url
+                val tampil = view.visibility == VISIBLE && panels.isEmpty() && home == null
                 content.removeView(view)
                 view.destroy()
                 web = null
-                if (last != null) open(last, desktop = null) else showHome()
+                if (WebKunci.web === view) WebKunci.web = null
+                // Hanya muat ulang bila browser memang sedang dilihat (jangan melempar pengguna keluar dari Chrome/Ruang),
+                // dan jangan berulang tanpa henti untuk halaman yang selalu membuat mesin browser mati
+                val now = android.os.SystemClock.uptimeMillis()
+                rendererMati = if (now - rendererMatiPada < 60_000) rendererMati + 1 else 1
+                rendererMatiPada = now
+                if (!tampil) return true
+                if (last != null && rendererMati <= 2) open(last, desktop = null)
+                else { showHome(); notice("Halaman ini membuat browser berhenti berulang kali, jadi tidak dibuka lagi") }
                 return true
             }
         }

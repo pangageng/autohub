@@ -110,10 +110,23 @@ object MirrorController {
                 .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setWillPauseWhenDucked(false)
-            .setOnAudioFocusChangeListener { ch -> Log.i("AutoHub", "MIRROR-SUARA fokus berubah $ch") }.build()
+            .setOnAudioFocusChangeListener { ch ->
+                Log.i("AutoHub", "MIRROR-SUARA fokus berubah $ch")
+                // Hilang permanen (aplikasi lain memutar): lepas, supaya bisa diminta lagi saat layar game disentuh
+                if (ch == android.media.AudioManager.AUDIOFOCUS_LOSS) lepasSuara(c)
+            }.build()
         val r = try { am.requestAudioFocus(req) } catch (t: Throwable) { -1 }
         Log.i("AutoHub", "MIRROR-SUARA minta fokus hasil=$r")
         if (r == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) fokus = req
+    }
+
+    /** Sentuhan di layar Mirroring: bila fokus suara sempat hilang dan tidak ada suara lain yang diputar, ambil lagi. */
+    fun mintaSuaraLagi() {
+        val c = appContext ?: return
+        if (fokus != null || display == null) return
+        val am = c.getSystemService(android.media.AudioManager::class.java) ?: return
+        if (am.isMusicActive) return
+        mintaSuara(c)
     }
 
     internal fun lepasSuara(c: Context) {

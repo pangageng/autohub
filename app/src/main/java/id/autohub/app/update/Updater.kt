@@ -131,12 +131,17 @@ object Updater {
     fun siapPasang(c: Context) {
         if (!onWifi(c)) throw IllegalStateException(NO_WIFI)
         try {
-            id.autohub.app.adb.Batas.tunggu(15, "Debug nirkabel") {
-                try { AdbManager.connect(c) } catch (e: Throwable) {
-                    if (!enableWirelessDebugging(c)) throw IllegalStateException(NO_ADB)
-                    Thread.sleep(3000)
-                    AdbManager.connect(c)
+            id.autohub.app.adb.Batas.tunggu<Unit>(25, "Debug nirkabel") {
+                // Debug nirkabel jelas mati: langsung dinyalakan, tidak menunggu pencarian alamat yang pasti gagal
+                val menyala = Settings.Global.getInt(c.contentResolver, "adb_wifi_enabled", 0) == 1
+                if (!menyala && !nyalakanDebug(c)) throw IllegalStateException(NO_ADB)
+                var akhir: Throwable? = null
+                for (coba in 1..3) {
+                    try { AdbManager.connect(c); return@tunggu } catch (e: Throwable) { akhir = e }
+                    if (coba == 1 && menyala && !enableWirelessDebugging(c)) throw IllegalStateException(NO_ADB)
+                    Thread.sleep(1500)
                 }
+                throw akhir ?: IllegalStateException(NO_ADB)
             }
         } catch (e: Throwable) {
             android.util.Log.w("AutoHub", "pembaruan: cek awal gagal: $e")
@@ -184,8 +189,15 @@ object Updater {
 
     fun enableWirelessDebugging(c: Context): Boolean = try {
         Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 0)
-        Thread.sleep(1500)
-        Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1); true
+        try { Thread.sleep(1500) } finally {
+            // Walau tersela (batas waktu), Debug nirkabel jangan tertinggal dalam keadaan MATI
+            Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1)
+        }
+        true
+    } catch (_: Throwable) { false }
+
+    private fun nyalakanDebug(c: Context): Boolean = try {
+        Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1); Thread.sleep(1500); true
     } catch (_: Throwable) { false }
 
     fun onWifi(c: Context): Boolean = try {

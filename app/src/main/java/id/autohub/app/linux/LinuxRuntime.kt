@@ -50,10 +50,13 @@ class LinuxRuntime(private val context: Context) {
 
     private fun installInner(progress: (String) -> Unit) {
         if (!hasProot) throw IllegalStateException("proot tidak ada di APK ($proot)")
-        if (!File(rootfs, "bin/sh").exists() && !File(rootfs, "usr/bin/sh").exists()) {
+        // Penanda selesai: ekstraksi yang terputus di tengah (bin/sh sudah ada) tidak boleh dianggap jadi
+        val tanda = File(rootfs.parentFile, ".rootfs-lengkap")
+        if (!tanda.exists() || (!File(rootfs, "bin/sh").exists() && !File(rootfs, "usr/bin/sh").exists())) {
             progress("Mengunduh sistem Linux…")
             rootfs.deleteRecursively(); rootfs.mkdirs()
             extractTarGz(rootfsUrl, rootfs)
+            tanda.writeText("ok")
             log("rootfs selesai diekstrak")
         }
         prepareFiles()
