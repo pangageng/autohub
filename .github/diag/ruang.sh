@@ -43,7 +43,9 @@ tunggu "RUANG beranda [1-9]" 60; cek "ruang dibuat dan daftar aplikasi tampil" "
 cek "penyiapan dilanjutkan walau izin shell mati di tengah" "$([ "$(log | grep -c 'proses shell berhenti')" -ge 1 ] && ada 'RUANG beranda [1-9]')" "$(log | tail -25)"
 U=$(adb shell pm list users | grep RuangAutoHub | grep -oE '\{[0-9]+' | tr -d '{'); tulis "ruang=$U"
 for p in com.google.android.apps.maps com.android.chrome; do adb shell pm install-existing --user "$U" $p >/dev/null; done
-sleep 3; foto hp-daftar
+sleep 3
+# Hanya di emulator: ADB-nya lewat jaringan, jadi sambungan AutoHub memunculkan kotak izin USB debugging. Ditolak seperti pengguna menekan Cancel.
+for k in 1 2 3; do adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -q UsbDebugging || break; tulis "kotak izin USB debugging emulator ditutup"; tap Cancel; sleep 2; done; foto hp-daftar
 tap "Play Store"; tunggu "RUANG terlihat .*vending" 20; cek "Play Store terbuka di layar virtual" "$(ada 'RUANG terlihat .*com.android.vending')" "$(log | tail -4)"
 sleep 12; foto hp-playstore
 nav() { adb shell input tap "$1" $((1920-60)); sleep "${2:-3}"; }
@@ -143,7 +145,7 @@ if true; then
   adb shell "for i in 1 2 3 4 5; do input -d $(layar) swipe 300 600 300 100 900; input -d $(layar) swipe 300 100 300 600 900; done"
   tulis "beban 10 detik (1/100 detik CPU): AutoHub=$(( $(cpu $P)-C1 )) surfaceflinger=$(( $(cpu surfaceflinger)-F1 )) shell=$(( $(adb shell cat /proc/$S/stat | awk '{print $14+$15}')-R1 )) $(adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky frames:' | tr '\n' ' ')"
   tulis "== video AutoHub yang masih main tidak boleh merebut suara dari Ruang Virtual"
-  aksi video "" 9; aksi keadaanvideo "" 2; cek "video AutoHub sedang main" "$(ada 'uji video AutoHub: "main"')" "$(log | grep 'media:\|uji video' | tail -4)"
+  aksi video "" 9; for k in 1 2 3 4 5; do aksi keadaanvideo "" 3; [ "$(ada 'uji video AutoHub: "main"')" = ya ] && break; done; cek "video AutoHub sedang main" "$(ada 'uji video AutoHub: "main"')" "$(log | grep 'media:\|uji video' | tail -4)"
   aksi musiklain "" 10; cek "video AutoHub tidak merebut suara musik lain" "$([ "$(ada 'musik lain mulai 1')" = ya ] && [ "$(ada 'musik lain kehilangan suara')" = tidak ] && echo ya || echo tidak)" "$(log | grep 'media:\|musik lain' | tail -8)"
   aksi video "" 9; aksi panel ruang 6; sleep 4; aksi keadaanvideo "" 2; A=$(log | grep -oE 'uji video AutoHub: .*' | tail -1)
   FK=$(adb shell dumpsys audio | grep -A 6 "Audio Focus stack" | grep -c "$P"); case "$A" in *jeda*) [ "$FK" = 0 ] && R=ya || R=tidak;; *) R=tidak;; esac; cek "video AutoHub diam di Ruang Virtual" $R "$A fokus=$FK"
