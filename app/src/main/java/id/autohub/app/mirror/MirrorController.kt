@@ -56,18 +56,23 @@ object MirrorController {
                 // Hanya bila izin rekam INI yang berhenti: izin lama yang dihentikan saat mulai ulang tidak boleh mematikan yang baru
                 override fun onStop() { main.post { if (projection === mp) stop() else Log.i("AutoHub", "MIRROR izin lama berhenti, diabaikan") } }
             }, main)
-            try {
-                display = mp.createVirtualDisplay("AutoHubMirror", target.width, target.height, target.dpi,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, target.surface, null, main)
-                appContext = context.applicationContext
-                LandscapeLock.on(context.applicationContext)
-                mintaSuara(context.applicationContext)
-                c.onMirrorChanged(true, null)
-            } catch (t: Throwable) {
-                Log.e("AutoHub", "Mirroring gagal", t)
-                stop()
-                c.onMirrorChanged(false, "Mirroring gagal: ${t.message}")
-            }
+            // Surface baru saja dilepas dari layar AutoHub: beri jeda agar benar-benar lepas sebelum ditempel ke
+            // layar Mirroring ("BufferQueueProducer connect: already connected" membuat layar mobil membeku)
+            main.postDelayed({
+                if (projection !== mp) return@postDelayed
+                try {
+                    display = mp.createVirtualDisplay("AutoHubMirror", target.width, target.height, target.dpi,
+                        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, target.surface, null, main)
+                    appContext = context.applicationContext
+                    LandscapeLock.on(context.applicationContext)
+                    mintaSuara(context.applicationContext)
+                    c.onMirrorChanged(true, null)
+                } catch (t: Throwable) {
+                    Log.e("AutoHub", "Mirroring gagal", t)
+                    stop()
+                    c.onMirrorChanged(false, "Mirroring gagal: ${t.message}")
+                }
+            }, JEDA_SURFACE)
         }
     }
 
@@ -76,13 +81,32 @@ object MirrorController {
      * (layar mobil kembali ke AutoHub dengan pilihan navigasi/musik), mirroring tetap siap dilanjutkan.
      */
     @Volatile var paused = false; private set
+
+    private const val JEDA_SURFACE = 100L
+
+    /**
+     * Surface mobil kembali ke layar AutoHub sesudah jeda singkat (supaya layar Mirroring benar-benar lepas), lalu
+     * dipasang sekali lagi 500 ms kemudian sebagai pengaman bila pemasangan pertama ditolak. Hanya selama
+     * Mirroring tidak tampil lagi. (Uji-nyata: 1 dari 10 berhenti, layar mobil membeku pada gambar HP terakhir.)
+     */
+    private fun kembalikanSurface() {
+        val tampil = { (display == null && projection == null) || paused }
+        main.postDelayed({ if (tampil()) canvas?.giveSurfaceBack() }, JEDA_SURFACE)
+        main.postDelayed({ if (tampil()) { Log.i("AutoHub", "MIRROR surface dipasang ulang (pengaman)"); canvas?.giveSurfaceBack() } }, 600)
+    }
     fun setPaused(on: Boolean) {
         val d = display ?: run { paused = false; return }
         if (on == paused) return
         paused = on
         try {
-            if (on) { d.surface = null; canvas?.giveSurfaceBack() }
-            else { val t = canvas?.takeSurface() ?: info; if (t != null) { info = t; d.surface = t.surface } }
+            if (on) { d.surface = null; kembalikanSurface() }
+            else {
+                val t = canvas?.takeSurface() ?: info
+                if (t != null) {
+                    info = t
+                    main.postDelayed({ if (display === d && !paused) try { d.surface = t.surface } catch (_: Throwable) {} }, JEDA_SURFACE)
+                }
+            }
         } catch (t: Throwable) { Log.w("AutoHub", "jeda mirroring: $t") }
         Log.i("AutoHub", "mirroring ${if (on) "dijeda (mobil berjalan)" else "dilanjutkan"}")
         canvas?.onMirrorPaused(on)
@@ -145,6 +169,8 @@ object MirrorController {
     private fun stop(hentikanLayanan: Boolean) {
         paused = false
         val wasActive = display != null || projection != null
+        // Lepas surface dari layar Mirroring dulu, baru layarnya dihapus
+        try { display?.surface = null } catch (_: Throwable) {}
         try { display?.release() } catch (_: Throwable) {}
         display = null
         try { projection?.stop() } catch (_: Throwable) {}
@@ -152,7 +178,7 @@ object MirrorController {
         info = null
         appContext?.let { LandscapeLock.off(it); lepasSuara(it) }
         if (wasActive) {
-            canvas?.giveSurfaceBack()
+            kembalikanSurface()
             canvas?.onMirrorChanged(false, null)
         }
         if (hentikanLayanan) MirrorService.instance?.let { MirrorService.stop(it) }

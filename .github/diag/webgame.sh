@@ -9,7 +9,7 @@ uji() {
   adb shell am start -W -n id.autohub.app/.diag.DiagnosticActivity --es mode panel --es chrome "$url" >/dev/null
   sleep 50; adb exec-out screencap -p > diag/game-$nama-50.png || true
   sleep 40; adb exec-out screencap -p > diag/game-$nama-90.png || true
-  adb logcat -d | grep -E "CONSOLE|WebGL|webgl|GPU|gpu|swiftshader|SwiftShader|Uncaught|AndroidRuntime" | grep -v "DIAG SENTUH" | tail -200 > diag/game-$nama-konsol.txt || true
+  adb logcat -d | grep -E "GAME-WEB|CONSOLE|WebGL|webgl|GPU|gpu|swiftshader|SwiftShader|Uncaught|AndroidRuntime" | grep -v "DIAG SENTUH" | tail -200 > diag/game-$nama-konsol.txt || true
 }
 uji hillclimb "https://poki.com/id/g/hill-climb-racing-lite"
 uji dontdrop "https://poki.com/id/g/dont-drop-em"

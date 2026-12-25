@@ -33,6 +33,7 @@ import androidx.webkit.WebSettingsCompat
 import id.autohub.app.gecko.GeckoBrowser
 import id.autohub.app.mirror.ChromeLauncher
 import id.autohub.app.linux.ChromePanel
+import id.autohub.app.linux.GameWeb
 import id.autohub.app.music.MusicControl
 import id.autohub.app.music.MusicLibrary
 import id.autohub.app.music.MusicPanel
@@ -221,7 +222,15 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private val chromePanel get() = panels.lastOrNull() as? ChromePanel
 
+    /** Game web dibuka di browser AutoHub (grafis HP), bukan Chrome komputer (grafis perangkat lunak, game crash). */
+    private fun bukaGameWeb(url: String) {
+        if (panels.lastOrNull() is ChromePanel) LinuxSession.pageBack()
+        open(url, desktop = null)
+        notice("🎮 Game dibuka di browser AutoHub supaya lancar. Ketuk 🎮 di bilah atas untuk kendali.")
+    }
+
     fun showChrome(url: String) {
+        if (GameWeb.cocok(url)) { bukaGameWeb(url); return }
         val existing = panels.firstOrNull { it is ChromePanel }
         if (existing != null && LinuxSession.running) {
             // Bawa panel yang sudah ada ke depan
@@ -236,7 +245,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 onOpenInPhoneChrome = { site ->
                     if (inCar) onChromeRequest?.invoke(site) else ChromeLauncher.open(context, site)
                 },
-                onGamepad = { if (inCar) toggleCarSteer() else openGamepad() })
+                onGamepad = { if (inCar) toggleCarSteer() else openGamepad() },
+                onGameSite = { u -> bukaGameWeb(u) })
         showPanel(panel)
         setChromeMode(true)
     }

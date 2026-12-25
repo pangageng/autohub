@@ -251,7 +251,8 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
 
     override fun giveSurfaceBack() {
         val info = canvasInfo ?: return
-        try { virtualDisplay?.surface = info.surface } catch (_: Throwable) {}
+        // Lepas lalu pasang: pemasangan yang sempat ditolak tidak terulang diam-diam
+        try { virtualDisplay?.surface = null; virtualDisplay?.surface = info.surface } catch (_: Throwable) {}
     }
 
     override fun onMirrorChanged(active: Boolean, message: String?) {

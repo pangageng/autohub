@@ -28,7 +28,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                   private val inCar: Boolean = true,
                   private val onFieldFocus: (Boolean) -> Unit = {},
                   private val onOpenInPhoneChrome: (String) -> Unit = {},
-                  private val onGamepad: () -> Unit = {}) : LinearLayout(context) {
+                  private val onGamepad: () -> Unit = {},
+                  /** Situs game web (WebGL): dibuka di browser AutoHub yang memakai grafis HP. */
+                  private val onGameSite: (String) -> Unit = {}) : LinearLayout(context) {
     // Di HP: keyboard HP asli. Di layar mobil: keyboard AutoHub (lewat onKeyboard/onFieldFocus).
     private val ime = ImeBridge(context, object : ImeBridge.Out {
         override fun text(s: String) { frame?.poke(); LinuxSession.type(s) }
@@ -384,12 +386,16 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 
     // Kolom teks di halaman disentuh -> keyboard muncul sendiri; pindah dari kolom -> keyboard turun
     private var fieldFocused = false
+    private var gameDialihkan: String? = null
     private val focusPoll = object : Runnable {
         override fun run() {
             if (!attached) return
             if (covered && LinuxSession.running) LinuxSession.evaluate(DriveMask.js(true)) {}
             if (LinuxSession.running) {
                 LinuxSession.refreshHistory()
+                LinuxSession.currentUrl?.let { u ->
+                    if (u != gameDialihkan && GameWeb.cocok(u)) { gameDialihkan = u; android.util.Log.i("AutoHub", "GAME-WEB dialihkan $u"); main.post { onGameSite(u) } }
+                }
                 if (++tick % 4 == 0) LinuxSession.evaluate(GOOGLE_REJECT_JS) { u ->
                     if (u != null && u.startsWith("http")) main.post { showGoogleHint(u) }
                 }
