@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 object FokusRuang {
     private val utama = Handler(Looper.getMainLooper())
 
-    /** Dipanggil di benang belakang; selesai dalam kira-kira 0,1-0,5 detik. */
+    /** Dipanggil di benang belakang; selesai dalam kira-kira 0,5 detik. */
     fun segarkan(c: Context, idLayar: Int) {
         val mulai = SystemClock.uptimeMillis()
         val app = c.applicationContext
@@ -49,7 +49,7 @@ object FokusRuang {
         val ok = dapat.await(400, TimeUnit.MILLISECONDS)
         utama.post { try { pelepas?.invoke() } catch (t: Throwable) { Log.w("AutoHub", "RUANG fokus: $t") }; lepas.countDown() }
         lepas.await(400, TimeUnit.MILLISECONDS)
-        Thread.sleep(80) // aplikasinya menerima fokus kembali dan melapor ke layanan keyboard
+        Thread.sleep(400) // aplikasinya melapor lagi, lalu keyboardnya pindah ke layar ruang; terlalu cepat = permintaannya hilang
         Log.i("AutoHub", "RUANG fokus disegarkan: $ok (${SystemClock.uptimeMillis() - mulai} ms)")
     }
 }
