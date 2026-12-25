@@ -678,6 +678,7 @@ class RuangPanel(
     private fun tutup(k: PilihanAplikasi.Kartu) {
         gambar.remove(k.paket)
         if (k.paket == terakhirTerlihat.firstOrNull()) dariAplikasi = false
+        if (k.paket == paketDibuka) paketDibuka = "" // sengaja ditutup: tidak dibuka lagi sendiri
         jalankan(cepat) { RuangLink.tutupTugas(k.tugas) }
         isiPilihan()
     }
