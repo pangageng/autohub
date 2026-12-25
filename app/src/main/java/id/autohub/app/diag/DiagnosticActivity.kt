@@ -117,15 +117,16 @@ class DiagnosticActivity : Activity() {
             }
             // Mengetik cepat: banyak ketukan di area keyboard, sebagian dengan jari sedikit bergeser
             "ketikcepat" -> {
-                inj.click(640f, 50f)
+                // Perintah ujinya sendiri memindahkan fokus ke layar HP; ditunggu selesai supaya tidak berebut dengan ketukan
+                main.postDelayed({ inj.click(640f, 50f) }, 1500)
                 for (k in 0 until 60) main.postDelayed({
                     inj.click(150f + (k * 173) % 940, 440f + (k * 61) % 150)
                     if (k % 5 == 0) inj.scroll(4f, 2f)
-                }, 3000 + k * 160L)
-                main.postDelayed({ Log.i(TAG, "RUANG uji selesai mengetik"); inj.click(640f, 160f) }, 13_500)
-                main.postDelayed({ v.goBack() }, 14_500)
-                main.postDelayed({ inj.click(640f, 300f) }, 16_000)
-                main.postDelayed({ inj.click(640f, 600f) }, 17_000)
+                }, 4500 + k * 160L)
+                main.postDelayed({ Log.i(TAG, "RUANG uji selesai mengetik"); inj.click(640f, 160f) }, 15_000)
+                main.postDelayed({ v.goBack() }, 16_000)
+                main.postDelayed({ inj.click(640f, 300f) }, 17_500)
+                main.postDelayed({ inj.click(640f, 600f) }, 18_500)
             }
             "ucapan" -> v.testUcapan(a)
             "tomboljoystick" -> v.testJoystick()

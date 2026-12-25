@@ -164,7 +164,11 @@ if true; then
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
   # Mengetik lama lalu mengetuk aplikasi lagi, tiga putaran (Play Store di mobil macet setelah mengetik)
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >> "$L" 2>&1; sleep 5; R=ya; bidang() { log | grep -c "RUANG BIDANG"; }
-  for k in 1 2 3; do N0=$(bidang); aksi ketikcepat "" 8; sleep 12; N1=$(bidang); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$')
+  pidketik() { adb shell pidof com.google.android.inputmethod.latin | tr -d "\r"; }; ULANG=0
+  for k in 1 2 3; do N0=$(bidang); K0=$(pidketik); aksi ketikcepat "" 8; sleep 14; K1=$(pidketik)
+    # Proses keyboard dimatikan sistem di tengah putaran (memori emulator habis): diulang sekali, dan dicatat
+    [ "$K0" != "$K1" ] && [ $ULANG = 0 ] && { tulis "putaran $k diulang: proses keyboard berganti $K0 -> $K1"; sistem inputmethod 8; ULANG=1; adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 4; N0=$(bidang); aksi ketikcepat "" 8; sleep 14; }
+    N1=$(bidang); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$')
     tulis "putaran $k: huruf=$HU, ketukan sampai $((N1-N0)) dari 3"; [ $((N1-N0)) = 3 ] && [ "${HU:-0}" -ge $((k*25)) ] || { R=tidak; log | grep -E 'KETIK|BIDANG' | awk '/fokus/||++n<4' | tail -12 >> "$L"; adb shell "date; tail -5 /data/local/tmp/ruang.log; dumpsys input_method | grep -E 'mCurTokenDisplayId|mInputShown|mCurFocusedWindow|mShowRequested' | head; dumpsys activity activities | grep -E 'mFocusedApp|ResumedActivity' | head" >> "$L"; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
   cek "sentuhan tetap sampai setelah mengetik" $R "$(log | grep 'KETIK\|BIDANG' | tail -4)"; adb shell am start --display "$(layar)" --user "$U" -f 0x10008000 -a android.settings.SETTINGS >/dev/null 2>&1; sleep 5
   tulis "catatan pulih: $(adb shell grep pulih /data/local/tmp/ruang.log | tail -6)"
