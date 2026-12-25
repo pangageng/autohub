@@ -1,1 +1,6 @@
-BUILD SUCCESSFUL in 1m 51s
+e: file:///home/runner/work/autohub/autohub/app/src/main/java/id/autohub/app/car/HubScreen.kt:80:109 Unresolved reference 'ic_aa_stop'.
+e: file:///home/runner/work/autohub/autohub/app/src/main/java/id/autohub/app/car/HubScreen.kt:80:136 Unresolved reference 'ic_aa_home'.
+e: file:///home/runner/work/autohub/autohub/app/src/main/java/id/autohub/app/car/HubScreen.kt:84:65 Unresolved reference 'ic_aa_back'.
+e: file:///home/runner/work/autohub/autohub/app/src/main/java/id/autohub/app/car/HubScreen.kt:89:89 Unresolved reference 'ic_aa_game'.
+* What went wrong:
+BUILD FAILED in 47s
