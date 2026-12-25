@@ -173,7 +173,6 @@ object RuangServer {
         SENTUH -> {
             val e = MotionEvent.CREATOR.createFromParcel(data)
             sentuhPada = SystemClock.uptimeMillis()
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) utamakan()
             kirim(sesuaikan(e)).toString()
         }
         KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
@@ -356,32 +355,6 @@ object RuangServer {
         println("pulih: $paket dibekukan HP, dicairkan")
         val nomor = denyutProses.joinToString(" ") { it.name }
         Thread { try { println("pulih: " + perintah("for p in $nomor; do am unfreeze \$p; done").take(200)) } catch (t: Throwable) { println("pulih: $t") } }.start()
-    }
-
-    private var utamaPada = 0L
-
-    /**
-     * Keyboard mengikuti layar yang terakhir dipakai. Bila layar HP yang terakhir dipakai, aplikasi di ruang belum memegang
-     * fokus saat kolomnya diketuk, dan permintaan keyboardnya diabaikan Android. Jadi layar ruang diutamakan dulu sebelum
-     * ketukannya dikirim. Game dilewati: tidak mengetik, dan jedanya terasa.
-     */
-    private fun utamakan() {
-        val id = display?.display?.displayId ?: return
-        val kini = SystemClock.uptimeMillis()
-        if (kini - utamaPada < 3000) return
-        val jeda = Class.forName("android.os.SystemProperties").getMethod("getInt", String::class.java, Int::class.java).invoke(null, "debug.autohub.jeda", 350) as Int
-        if (jeda < 0) return
-        utamaPada = kini
-        try {
-            val a = atm()
-            val teratas = a.javaClass.getMethod("getFocusedRootTaskInfo").invoke(a)
-            if (teratas != null && teratas.javaClass.getField("displayId").getInt(teratas) == id) return
-            val t = tugasDiLayar(id).firstOrNull { it.javaClass.getField("visible").getBoolean(it) } ?: return
-            if ((t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName in ukuranGame) return
-            a.javaClass.getMethod("setFocusedRootTask", Int::class.java).invoke(a, t.javaClass.getField("taskId").getInt(t))
-            Thread.sleep(jeda.toLong()) // jendelanya menerima fokus sesudah panggilan ini selesai
-            println("${java.time.LocalTime.now()} layar ruang diutamakan")
-        } catch (t: Throwable) { println("utamakan: ${generateSequence(t) { it.cause }.last()}") }
     }
 
     /** Tidak berpengaruh pada aplikasi yang sehat: jari yang mungkin masih dianggap menempel dilepas, fokus dikembalikan. */

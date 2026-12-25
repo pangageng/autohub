@@ -100,10 +100,11 @@ if [ "$HANYA" = ketik ]; then
   adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.vending 12; fotomobil ketik-awal
   [ -z "$(layar)" ] && { tulis "layar virtual tidak ada"; log | tail -40 | tee -a "$L"; exit 1; }
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity; sleep 5
-  for J in -1 120 350 1000; do adb shell setprop debug.autohub.jeda "$J"; N=0
-    for k in 1 2 3 4 5 6 7 8; do sleep 3; adb logcat -c; aksi ketuk 640,50 5
-      if adb shell dumpsys input_method | grep -q "mInputShown=true"; then N=$((N+1)); else tulis "-- jeda $J putaran $k tidak muncul"; [ $k = 1 ] && fotomobil "ketik-$J"; adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused" | cut -c1-230 | tail -40 | tee -a "$L"; fi; done
-    tulis "jeda $J: keyboard muncul $N dari 8"; done
+  N=0; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb logcat -c; aksi ketikcepat "" 6; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tr '\n' ' '; sleep 14
+    B=$(log | grep -c "RUANG BIDANG"); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$'); tulis "putaran $k: huruf=$HU, ketukan sampai $B dari 3"
+    if [ "$B" = 3 ]; then N=$((N+1)); else adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused|wm_finish|am_proc|LatinIME|InputMethodService" | grep -v "RUANG BIDANG" | cut -c1-230 | awk '/uji ketikcepat/{a=1} {b[NR%12]=$0} a&&!m{for(i=NR+1;i<=NR+12;i++)if(b[i%12]!="")print b[i%12];m=1;next} m&&++n<45' | tee -a "$L"; fi
+    adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 3; done
+  tulis "keyboard muncul dan sentuhan tetap sampai: $N dari 12"
   adb shell cat /data/local/tmp/ruang.log | tail -20 | tee -a "$L"; exit 0
 fi
 tulis "== game yang mengunci ukuran gambarnya: utuh di HP dan mobil, ketukan tepat"
