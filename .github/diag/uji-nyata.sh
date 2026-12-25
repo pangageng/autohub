@@ -13,7 +13,7 @@ layarVirtual() { adb shell dumpsys display | grep -cE 'mBaseDisplayInfo=DisplayI
 
 mulai() { # mulai NAMA [argumen am]
   local n=$1; shift
-  adb logcat -c
+  adb logcat -c; adb logcat -b events -c   # tanpa ini satu crash dihitung lagi di setiap uji berikutnya
   adb shell am start -S -W -n $U/.UjiActivity --es uji "$n" "$@" >/dev/null
 }
 tunggu() { # tunggu NAMA DETIK: menunggu selesai sambil menjalankan permintaan dari mobil tiruan
