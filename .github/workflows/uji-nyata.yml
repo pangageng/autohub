@@ -1,6 +1,7 @@
 name: Uji pemakaian nyata
 
 # Menguji APK yang sudah terbit (bukan membangun ulang AutoHub), jadi yang diuji persis yang akan dipasang.
+# Menguji perbaikan sebelum digabung: jalankan dari Actions dengan "cabang" diisi.
 # Dari workflow lain: uses: ./.github/workflows/uji-nyata.yml, with: { versi: "v0.1.N" }
 on:
   pull_request:
@@ -9,6 +10,7 @@ on:
     inputs:
       versi: { description: "Tag rilis, misal v0.1.139 (kosong = terbaru)", type: string, default: "" }
       uji: { description: "Nama uji dipisah spasi (kosong = semua)", type: string, default: "" }
+      cabang: { description: "Bangun dan uji AutoHub dari cabang ini, bukan APK terbit", type: string, default: "" }
   workflow_call:
     inputs:
       versi: { type: string, required: true }
@@ -24,10 +26,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Uji Ruang butuh UjiKunciActivity di dalam APK. Di PR, APK-nya dibangun dari cabang Ruang;
-        # hapus "cabang" setelah cabang itu masuk main dan terbit.
-        include: ${{ fromJSON(github.event_name == 'pull_request'
-          && '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang","target":"google_apis_playstore","cabang":"claude/project-thread-mlio7g"}]'
+        # Uji satu cabang atau uji pilihan cukup satu emulator; selain itu Ruang diuji terpisah karena butuh Play Store
+        include: ${{ fromJSON(inputs.cabang != ''
+          && '[{"nama":"uji-cabang","uji":"","target":"google_apis"}]'
           || '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang","target":"google_apis_playstore"}]') }}
     env:
       GH_TOKEN: ${{ github.token }}
@@ -43,13 +44,13 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon -p uji-host assembleDebug
       - name: Ambil kode cabang yang belum terbit
-        if: matrix.cabang
+        if: inputs.cabang
         uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.cabang }}
+          ref: ${{ inputs.cabang }}
           path: cabang
       - name: Bangun AutoHub dari cabang itu
-        if: matrix.cabang
+        if: inputs.cabang
         run: |
           (cd cabang && git log --oneline -1 && chmod +x gradlew && ./gradlew --no-daemon -q :app:assembleRelease)
           mkdir -p apk; cp cabang/app/build/outputs/apk/release/*x86_64*.apk apk/AutoHub-emulator-x86_64.apk
