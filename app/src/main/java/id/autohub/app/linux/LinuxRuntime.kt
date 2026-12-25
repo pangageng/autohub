@@ -214,7 +214,8 @@ class LinuxRuntime(private val context: Context) {
         // Bendera Chrome yang terbukti berjalan di dalam proot (tanpa GPU, tanpa sandbox)
         val CHROME_FLAGS = listOf(
             "--no-sandbox", "--test-type", "--no-first-run", "--no-default-browser-check",
-            "--disable-gpu", "--disable-gpu-compositing", "--disable-dev-shm-usage",
+            // WebGL lewat SwiftShader (perangkat lunak): Chrome baru tidak lagi beralih sendiri, game web (Poki) gelap tanpa ini
+            "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-compositing", "--disable-dev-shm-usage",
             "--disable-breakpad", "--disable-crash-reporter", "--disable-crashpad",
             "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
             "--disable-backgrounding-occluded-windows", "--disable-hang-monitor",
