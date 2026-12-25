@@ -1,3 +1,1 @@
-e: file:///home/runner/work/autohub/autohub/app/src/main/java/id/autohub/app/hub/HubView.kt:661:24 Unresolved reference 'autohub'.
-* What went wrong:
-BUILD FAILED in 52s
+BUILD SUCCESSFUL in 1m 23s
