@@ -53,7 +53,6 @@ jobs:
           (cd cabang && git log --oneline -1 && chmod +x gradlew && ./gradlew --no-daemon -q :app:assembleRelease)
           mkdir -p apk; cp cabang/app/build/outputs/apk/release/*x86_64*.apk apk/AutoHub-emulator-x86_64.apk
       - name: Ambil APK AutoHub
-        if: ${{ !matrix.cabang }}
         env:
           VERSI: ${{ inputs.versi }}
         run: |
@@ -62,7 +61,7 @@ jobs:
             V=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[]|select(.tag_name|startswith("v0.1."))|select(any(.assets[]; .name=="AutoHub-emulator-x86_64.apk"))]|max_by(.tag_name|ltrimstr("v0.1.")|tonumber).tag_name')
           fi
           echo "Menguji $V"; echo "V=$V" >> "$GITHUB_ENV"
-          gh release download "$V" -R "$GITHUB_REPOSITORY" -p AutoHub-emulator-x86_64.apk -D apk
+          [ -f apk/AutoHub-emulator-x86_64.apk ] || gh release download "$V" -R "$GITHUB_REPOSITORY" -p AutoHub-emulator-x86_64.apk -D apk
       - name: Aktifkan KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -89,12 +88,4 @@ jobs:
           { echo "### Uji pemakaian nyata $V"; echo '```'; cat hasil/uji-nyata.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cp hasil/uji-nyata.txt $HASIL.txt
           (cd hasil && zip -qr ../$HASIL.zip .)
-          if [ -n "$V" ]; then gh release upload "$V" -R "$GITHUB_REPOSITORY" $HASIL.txt $HASIL.zip --clobber; fi
-      - name: Simpan hasil uji cabang
-        if: always() && matrix.cabang
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.HASIL }}
-          path: hasil
-          retention-days: 3
+          gh release upload "$V" -R "$GITHUB_REPOSITORY" $HASIL.txt $HASIL.zip --clobber

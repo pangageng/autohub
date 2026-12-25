@@ -283,6 +283,12 @@ public final class UjiActivity extends Activity {
         while (now() - t0 < BATAS && !kuning()) Thread.sleep(50);
         if (!kuning()) {
             hasil(mobil.contoh() != null && !kosong(), "Ruang tidak kosong, " + saat);
+            // Layar virtual baru ada setelah satu aplikasi dibuka, jadi Play Store dulu seperti pengguna
+            int[] daftar = mobil.contoh();
+            mobil.ketuk(523, 614);
+            hasil(tungguBeda(daftar, 0.05, BATAS) >= 0, "Play Store di Ruang bereaksi, " + saat);
+            Thread.sleep(4000);
+            mobil.simpan("ruang-playstore-" + saat.replace(' ', '-'));
             Log.i(Mobil.TAG, "BUKA-GAME " + saat);
             t0 = now();
             while (now() - t0 < 12000 && !kuning()) Thread.sleep(50);

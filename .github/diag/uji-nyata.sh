@@ -56,7 +56,7 @@ siapkanRuang() {
   set -- $(tr -c '0-9' ' ' <<<"$B"); [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2))
   for i in $(seq 1 60); do logRuang | grep -qE 'RUANG beranda [1-9]' && break; sleep 2; done
   N=$(adb shell pm list users | grep RuangAutoHub | grep -oE '\{[0-9]+' | tr -d '{')
-  adb shell pm install-existing --user "$N" $P >/dev/null
+  for i in $P com.google.android.apps.maps com.android.chrome; do adb shell pm install-existing --user "$N" $i >/dev/null; done
   if [ -n "$N" ] && logRuang | grep -qE 'RUANG beranda [1-9]'; then catat "LULUS [ruang] Ruang Virtual dibuat"; else catat "GAGAL [ruang] Ruang Virtual tidak bisa dibuat"; logRuang | tail -20 | cut -c1-250 | tee -a "$R"; fi
   adb exec-out screencap -p > "$H/hp-ruang-siap.png"
   adb shell input keyevent KEYCODE_HOME; sleep 2
@@ -99,7 +99,7 @@ for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang g
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
-    ruang) siapkanRuang; jalankan ruang 240; nilaiKetuk; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
+    ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
     cari) jalankan cari 120 ;;
     jalan) jalankan jalan 120 ;;
     renderer) jalankan renderer 120 ;;
