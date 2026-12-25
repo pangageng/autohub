@@ -4,12 +4,13 @@ dibunuh saat: RUANG langkah menyalakan
 LULUS  ruang dibuat dan daftar aplikasi tampil
 LULUS  penyiapan dilanjutkan walau izin shell mati di tengah
 ruang=10
+kotak izin USB debugging emulator ditutup
 LULUS  Play Store terbuka di layar virtual
 LULUS  kotak pindah aplikasi menampilkan Play Store
 == keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada
 LULUS  ruang yang sama dipakai lagi
 LULUS  tidak minta membuat ruang lagi
-waktu buka (ms): 790 861 869 
+waktu buka (ms): 555 796 862 
 LULUS  terbuka lagi paling lama 5 detik
 == ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saat dibuka
 Success
@@ -18,11 +19,12 @@ LULUS  ruang setengah jadi dilengkapi, nomornya tetap
 == ruang dalam keadaan mati: dinyalakan lagi saat dibuka
  User is not started: 10
 LULUS  ruang yang mati dinyalakan lagi, isinya tetap
-12-25 19:01:33.966  9849  9890 I AutoHub : RUANG langkah keadaan 10
-12-25 19:01:34.078  9849  9890 I AutoHub : RUANG keadaan 10: OK User is not started: 10
-12-25 19:01:34.119  9849  9890 I AutoHub : RUANG jeda 10: OK tidak dijeda
-12-25 19:01:35.948  9849  9890 I AutoHub : RUANG langkah keadaan 10
-12-25 19:01:36.154  9849  9890 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-25 19:50:46.253 10286 10344 I AutoHub : RUANG langkah keadaan 10
+12-25 19:50:46.484 10286 10344 I AutoHub : RUANG keadaan 10: OK User is not started: 10
+12-25 19:50:46.492 10286 10344 I AutoHub : RUANG jeda 10: OK tidak dijeda
+12-25 19:50:48.225 10286 10344 I AutoHub : RUANG langkah keadaan 10
+12-25 19:50:48.333 10286 10344 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKING
+12-25 19:50:49.335 10286 10344 I AutoHub : RUANG langkah keadaan 10
 == apakah ruang kedua bisa dibuat
 max-users: Maximum supported users: 4
 profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
@@ -41,178 +43,242 @@ HP utama versi baru: Success
 ruang versi lama, HP utama versi baru: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 4 is older than current 5] 
 ruang versi sama: Success 
 putaran 1: huruf=61, ketukan sampai 3 dari 3
-putaran 2: huruf=, ketukan sampai 61 dari 3
-12-25 19:03:14.344   499   525 I wm_finish_activity: [10,72999764,19,com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity,proc died without state saved]
-12-25 19:03:20.420   499   526 I am_proc_start: [10,14717,1010131,com.android.vending,service,{com.android.vending/com.google.android.finsky.scheduler.process.mainimpl.PhoneskyJobServiceMain}]
-12-25 19:03:20.492   499   526 I am_proc_start: [0,14730,10131,com.android.vending,broadcast,{com.android.vending/com.google.android.finsky.packagemonitor.impl.PackageMonitorReceiverImpl$RegisteredReceiver}]
-12-25 19:03:20.503   499   932 I am_proc_bound: [10,14717,com.android.vending]
-12-25 19:03:20.601   499  1747 I am_proc_bound: [0,14730,com.android.vending]
-12-25 19:03:20.624   499   526 I am_proc_start: [0,14747,10131,com.android.vending:background,broadcast,{com.android.vending/com.google.android.finsky.packagemonitor.backgroundimpl.BackgroundPackageMonitorReceiverImpl$RegisteredRe
-12-25 19:03:20.654   499   932 I am_proc_bound: [0,14747,com.android.vending:background]
-12-25 19:03:20.709   499   526 I am_proc_start: [10,14771,1010131,com.android.vending:background,broadcast,{com.android.vending/com.google.android.finsky.packagemonitor.backgroundimpl.BackgroundPackageMonitorReceiverImpl$Registere
-12-25 19:03:20.715   499  1747 I am_proc_bound: [10,14771,com.android.vending:background]
-12-25 19:03:25.013   499   526 I am_proc_start: [10,15144,1010131,com.android.vending:quick_launch,service,{com.android.vending/com.google.frameworks.client.data.android.server.play.QuickLaunchProcessEndpointService}]
-12-25 19:03:25.040   499   513 I am_proc_bound: [10,15144,com.android.vending:quick_launch]
-12-25 19:03:25.509  9849  9849 I AutoHubDiag: RUANG uji ketikcepat 
-12-25 19:03:25.515   499  2366 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
-12-25 19:03:25.521   499   519 I input_focus: [Focus request 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
-12-25 19:03:25.540   499   592 I input_focus: [Focus entering 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
-12-25 19:03:25.543   499  2366 I ImeTracker: id.autohub.app:ab59a48a: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
-12-25 19:03:25.543   499  2366 I ImeTracker: id.autohub.app:ab59a48a: onCancelled at PHASE_SERVER_SHOULD_HIDE
-12-25 19:03:25.544  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
-12-25 19:03:25.544  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
-12-25 19:03:25.607  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:03:25.615  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:03:25.691  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:03:25.696  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 1080
-12-25 19:03:25.696  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
-12-25 19:03:25.704  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null acti
-12-25 19:03:25.704  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
-12-25 19:03:25.709  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
-12-25 19:03:26.834   499   526 I am_proc_start: [0,15218,10131,com.android.vending:quick_launch,service,{com.android.vending/com.google.frameworks.client.data.android.server.play.QuickLaunchProcessEndpointService}]
-12-25 19:03:26.884   499  1746 I am_proc_bound: [0,15218,com.android.vending:quick_launch]
-12-25 19:03:27.011  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:03:27.012   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
-12-25 19:03:27.012   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
-12-25 19:03:27.012   499   519 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
-12-25 19:03:27.035   499   592 I input_focus: [Focus leaving 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=NOT_FOCUSABLE]
-12-25 19:03:27.313  9849  9849 I ImeTracker: id.autohub.app:6bec2c7: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
-12-25 19:03:27.313  9849  9849 D InputMethodManager: showSoftInput() view=android.widget.EditText{ef9a428 VFED..CL. .F.P.... 0,0-1280,100 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
-12-25 19:03:27.313   499  2109 W InputMethodManagerService: Ignoring showSoftInput of uid 10190 : com.android.internal.inputmethod.IInputMethodClient$Stub$Proxy@ba16424
-12-25 19:03:27.313   499  2109 I ImeTracker: id.autohub.app:6bec2c7: onFailed at PHASE_SERVER_CLIENT_FOCUSED
-12-25 19:03:30.013  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:03:30.173  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (4 ms)
-12-25 19:03:30.332  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:03:30.491  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (0 ms)
-12-25 19:03:30.654  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (4 ms)
-12-25 19:03:30.818  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (8 ms)
-12-25 19:03:30.975  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (5 ms)
-12-25 19:03:31.131  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:03:31.307  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:03:31.451  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:03:31.611  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:03:31.770  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:03:31.935  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (5 ms)
-12-25 19:03:32.092  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:03:32.253  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:03:32.411  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:03:32.573  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:03:32.730  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-putaran 3: huruf=82, ketukan sampai 3 dari 3
-putaran 4: huruf=, ketukan sampai 61 dari 3
-12-25 19:03:53.726   499  1948 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
-12-25 19:03:53.727   499   519 I input_focus: [Focus request 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
-12-25 19:03:53.756   499   592 I input_focus: [Focus entering 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
-12-25 19:03:55.230   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
-12-25 19:03:55.230   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
-12-25 19:03:55.230   499   519 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
-12-25 19:03:55.258   499   592 I input_focus: [Focus leaving 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=NOT_FOCUSABLE]
-12-25 19:03:55.616   499   525 I wm_finish_activity: [10,78433436,22,com.google.android.apps.maps/com.google.android.maps.MapsActivity,proc died without state saved]
-12-25 19:04:05.590   499   526 I am_proc_start: [0,15965,10132,com.google.android.googlequicksearchbox:search,service,{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.publicsearch.PublicSearchService}]
-12-25 19:04:05.651   499  1698 I am_proc_bound: [0,15965,com.google.android.googlequicksearchbox:search]
-12-25 19:04:19.382   499  1698 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
-12-25 19:04:19.382  9849  9849 I AutoHubDiag: RUANG uji ketikcepat 
-12-25 19:04:19.383   499   519 I input_focus: [Focus request 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
-12-25 19:04:19.402   499   592 I input_focus: [Focus entering 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
-12-25 19:04:19.402   499  1789 I ImeTracker: id.autohub.app:2ffe660d: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
-12-25 19:04:19.402   499  1789 I ImeTracker: id.autohub.app:2ffe660d: onCancelled at PHASE_SERVER_SHOULD_HIDE
-12-25 19:04:19.406  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
-12-25 19:04:19.407  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
-12-25 19:04:19.441  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:04:19.444  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:04:19.483  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:04:19.484  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 1080
-12-25 19:04:19.485  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
-12-25 19:04:19.517  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null acti
-12-25 19:04:19.518  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
-12-25 19:04:19.522  1433  1433 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
-12-25 19:04:20.884  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:04:20.885   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
-12-25 19:04:20.885   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
-12-25 19:04:20.885   499   519 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
-12-25 19:04:20.921   499   592 I input_focus: [Focus leaving 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=NOT_FOCUSABLE]
-12-25 19:04:21.185  9849  9849 I ImeTracker: id.autohub.app:af314ea6: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
-12-25 19:04:21.186  9849  9849 D InputMethodManager: showSoftInput() view=android.widget.EditText{d3a47fa VFED..CL. .F.P.... 0,0-1280,100 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
-12-25 19:04:21.186   499  1553 W InputMethodManagerService: Ignoring showSoftInput of uid 10190 : com.android.internal.inputmethod.IInputMethodClient$Stub$Proxy@a4342ff
-12-25 19:04:21.186   499  1553 I ImeTracker: id.autohub.app:af314ea6: onFailed at PHASE_SERVER_CLIENT_FOCUSED
-12-25 19:04:23.884  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:04:24.044  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:04:24.204  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:04:24.343   499   526 I am_proc_start: [0,16093,10130,com.google.android.gms,service,{com.google.android.gms/com.google.android.location.network.NetworkLocationService}]
-12-25 19:04:24.366  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:04:24.405   499   526 I am_proc_start: [0,16095,10130,com.google.android.gms,service,{com.google.android.gms/com.google.android.gms.location.geocode.GeocodeService}]
-12-25 19:04:24.517   499  1698 I am_proc_bound: [0,16095,com.google.android.gms]
-12-25 19:04:24.525  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:04:24.659   499   526 I am_proc_start: [10,16127,1010130,com.google.android.gms,broadcast,{com.google.android.gms/com.google.android.gms.chimera.GmsIntentOperationService$PersistentTrustedReceiver}]
-12-25 19:04:24.687  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (5 ms)
-12-25 19:04:24.703   499  1789 I am_proc_bound: [10,16127,com.google.android.gms]
-12-25 19:04:24.844  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:04:25.000   499  2388 I am_proc_died: [0,2866,com.android.chrome,905,19]
-12-25 19:04:25.006  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (4 ms)
-12-25 19:04:25.132   499   526 I am_proc_start: [0,16173,10132,com.google.android.googlequicksearchbox:search,service,{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.search.core.service.SearchService}]
-12-25 19:04:25.175  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (13 ms)
-12-25 19:04:25.200   499  2577 I am_proc_died: [0,14730,com.android.vending,100,8]
-12-25 19:04:25.224   499   562 I am_proc_bound: [0,16173,com.google.android.googlequicksearchbox:search]
-12-25 19:04:25.329  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (7 ms)
-12-25 19:04:25.366   499  2577 I am_proc_died: [0,1433,com.google.android.inputmethod.latin,100,7]
-12-25 19:04:25.379   499  2577 W ActivityManager: Scheduling restart of crashed service com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME in 10836ms for connection
-putaran 5: huruf=55, ketukan sampai 3 dari 3
-putaran 6: huruf=, ketukan sampai 61 dari 3
-12-25 19:05:03.213   499  2388 I am_proc_bound: [10,18603,com.android.emergency]
-12-25 19:05:03.263   499   526 I am_proc_start: [10,18725,1010129,com.google.android.apps.messaging,content provider,{com.google.android.apps.messaging/com.google.android.apps.messaging.settings.search.MessagesSearchIndexablesProv
-12-25 19:05:03.271   499  2601 I am_proc_bound: [10,18653,com.android.traceur]
-12-25 19:05:03.307   499   512 I am_proc_bound: [10,18635,com.google.android.apps.nexuslauncher]
-12-25 19:05:03.310   499  2577 I am_proc_bound: [10,18685,com.google.android.healthconnect.controller]
-12-25 19:05:03.313   499  1948 I am_proc_bound: [10,18699,com.google.android.gms.ui]
-12-25 19:05:03.480   499  1948 I am_proc_bound: [10,18725,com.google.android.apps.messaging]
-12-25 19:05:03.584   499   526 I am_proc_start: [10,18802,1010160,com.google.android.apps.nexuslauncher,restart,com.google.android.apps.nexuslauncher]
-12-25 19:05:03.733   499  1992 I am_proc_bound: [10,18802,com.google.android.apps.nexuslauncher]
-12-25 19:05:07.802   499   526 I am_proc_start: [10,19075,1010129,com.google.android.apps.messaging:rcs,service,{com.google.android.apps.messaging/com.google.android.ims.service.JibeService}]
-12-25 19:05:07.858   499   861 I am_proc_bound: [10,19075,com.google.android.apps.messaging:rcs]
-12-25 19:05:12.881  9849  9849 I AutoHubDiag: RUANG uji ketikcepat 
-12-25 19:05:12.882   499  2577 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
-12-25 19:05:12.883   499   519 I input_focus: [Focus request 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
-12-25 19:05:12.914   499   592 I input_focus: [Focus entering 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
-12-25 19:05:12.919   499  2577 I ImeTracker: id.autohub.app:843d8357: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
-12-25 19:05:12.919   499  2577 I ImeTracker: id.autohub.app:843d8357: onCancelled at PHASE_SERVER_SHOULD_HIDE
-12-25 19:05:12.921 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
-12-25 19:05:12.921 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
-12-25 19:05:12.998 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:05:13.003 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:05:13.065 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 1080
-12-25 19:05:13.066 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
-12-25 19:05:13.084 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null acti
-12-25 19:05:13.087 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
-12-25 19:05:13.091 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
-12-25 19:05:13.097 17173 17173 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
-12-25 19:05:14.384  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:05:14.385   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
-12-25 19:05:14.385   499   518 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
-12-25 19:05:14.385   499   519 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
-12-25 19:05:14.422   499   592 I input_focus: [Focus leaving 32ea645 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Waiting for window because NO_WINDOW]
-12-25 19:05:14.690  9849  9849 I ImeTracker: id.autohub.app:223b6dc7: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
-12-25 19:05:14.690  9849  9849 D InputMethodManager: showSoftInput() view=android.widget.EditText{cbc5d35 VFED..CL. .F.P.... 0,0-1280,100 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
-12-25 19:05:14.690   499  2109 W InputMethodManagerService: Ignoring showSoftInput of uid 10190 : com.android.internal.inputmethod.IInputMethodClient$Stub$Proxy@1ded377
-12-25 19:05:14.690   499  2109 I ImeTracker: id.autohub.app:223b6dc7: onFailed at PHASE_SERVER_CLIENT_FOCUSED
-12-25 19:05:17.383  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:17.543  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:17.706  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (5 ms)
-12-25 19:05:17.864  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:18.023  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:18.187  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (6 ms)
-12-25 19:05:18.343  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:18.504  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:05:18.663  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:18.823  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:05:18.987  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:19.147  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (6 ms)
-12-25 19:05:19.304  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:05:19.463  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:19.623  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:19.783  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-25 19:05:19.944  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-25 19:05:20.102  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-25 19:05:20.266  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (4 ms)
-12-25 19:05:20.423  9849 14047 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-putaran 7: huruf=, ketukan sampai 0 dari 3
-putaran 8: huruf=, ketukan sampai 0 dari 3
+putaran 2: huruf=130, ketukan sampai 3 dari 3
+putaran 3: huruf=135, ketukan sampai 1 dari 3
+12-25 19:52:39.901   498   528 I am_proc_start: [0,15435,10130,com.android.vending:quick_launch,service,{com.android.vending/com.google.frameworks.client.data.android.server.play.QuickLaunchProcessEndpointService}]
+12-25 19:52:39.952   498  2270 I am_proc_bound: [0,15435,com.android.vending:quick_launch]
+12-25 19:52:41.224   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
+12-25 19:52:41.224   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
+12-25 19:52:41.224   498   520 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-25 19:52:41.253   498   590 I input_focus: [Focus leaving 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=NOT_FOCUSABLE]
+12-25 19:52:41.256   498   520 I input_focus: [Focus request 9eca5a7 id.autohub.app,reason=UpdateInputWindows]
+12-25 19:52:41.286   498   590 I input_focus: [Focus leaving e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:52:41.286   498   590 I input_focus: [Focus entering 9eca5a7 id.autohub.app (server),reason=setFocusedWindow]
+12-25 19:52:41.390   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:52:41.442   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:53:07.121 10286 10286 I AutoHubDiag: RUANG uji ketikcepat 
+12-25 19:53:07.128   498   865 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
+12-25 19:53:07.130   498   520 I input_focus: [Focus request 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
+12-25 19:53:07.152   498   590 I input_focus: [Focus entering 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
+12-25 19:53:07.164   498  1030 I ImeTracker: id.autohub.app:a9d9829: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:53:07.164   498  1030 I ImeTracker: id.autohub.app:a9d9829: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:53:07.174  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:53:07.177  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:53:07.267  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:53:07.274  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:53:07.313  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 1080
+12-25 19:53:07.313  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:53:07.326  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null acti
+12-25 19:53:07.326  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:53:07.328  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-25 19:53:07.356  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:53:08.624   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
+12-25 19:53:08.624   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
+12-25 19:53:08.624   498   520 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-25 19:53:08.652   498   520 I input_focus: [Focus request 142faa6 id.autohub.app,reason=UpdateInputWindows]
+12-25 19:53:08.653   498   590 I input_focus: [Focus leaving 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Waiting for window because NO_WINDOW]
+12-25 19:53:08.669   498   590 I input_focus: [Focus leaving e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=Waiting for window because NO_WINDOW]
+12-25 19:53:08.684   498   590 I input_focus: [Focus entering 142faa6 id.autohub.app (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+12-25 19:53:08.689   498   865 I ImeTracker: id.autohub.app:b8470a0d: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:53:08.689   498   865 I ImeTracker: id.autohub.app:b8470a0d: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:53:08.694  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:53:08.694  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:53:08.754   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:53:08.769  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:53:08.772  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:53:08.785   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:53:08.789   498  2085 I ImeTracker: id.autohub.app:534d22dd: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:53:08.789   498  2085 I ImeTracker: id.autohub.app:534d22dd: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:53:08.824  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:53:08.839 10286 14400 I AutoHub : RUANG fokus disegarkan: true (213 ms)
+12-25 19:53:08.840 10286 14400 I AutoHub : RUANG sentuhan diteruskan: OK true (219 ms)
+12-25 19:53:08.842 10286 10286 I ImeTracker: id.autohub.app:355bf9de: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-25 19:53:08.842 10286 10286 D InputMethodManager: showSoftInput() view=android.widget.EditText{423cb12 VFED..CL. .F.P..ID 0,0-1280,100 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+12-25 19:53:08.860   498  2085 I ImeTracker: id.autohub.app:f9c2b0d3: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-25 19:53:08.884  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 684
+12-25 19:53:08.884  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:53:08.896  1449  1449 I ImeTracker: id.autohub.app:355bf9de: onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE
+12-25 19:53:08.897  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x20001(Normal) imeOptions=0x40000006 privateImeOptions=null actionName=DONE actionLabel=nul
+12-25 19:53:08.898  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:53:08.898  1449  1449 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+putaran 4: huruf=191, ketukan sampai 3 dari 3
+putaran 5: huruf=282, ketukan sampai 3 dari 3
+putaran 6: huruf=287, ketukan sampai 1 dari 3
+12-25 19:54:01.916   498   590 I input_focus: [Focus entering 1da81ca id.autohub.app (server),reason=setFocusedWindow]
+12-25 19:54:01.992   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:54:02.018   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:54:02.696   498   528 I am_proc_start: [0,16933,10131,com.google.android.gms.unstable,service,{com.google.android.gms/com.google.android.gms.droidguard.DroidGuardService}]
+12-25 19:54:02.780   498   513 I am_proc_bound: [0,16933,com.google.android.gms.unstable]
+12-25 19:54:02.856   498   528 I am_proc_start: [0,16951,10121,com.google.android.apps.wellbeing,content provider,{com.google.android.apps.wellbeing/com.google.android.apps.wellbeing.api.impl.WellbeingSettingsProvider}]
+12-25 19:54:02.934   498  2270 I am_proc_bound: [0,16951,com.google.android.apps.wellbeing]
+12-25 19:54:14.632   498   528 I am_proc_start: [10,17237,1010130,com.android.vending,broadcast,{com.android.vending/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}]
+12-25 19:54:14.691   498  2328 I am_proc_bound: [10,17237,com.android.vending]
+12-25 19:54:18.650   498   528 I am_proc_start: [10,17431,1010131,com.google.android.gms.unstable,service,{com.google.android.gms/com.google.android.gms.droidguard.DroidGuardService}]
+12-25 19:54:18.686   498  1030 I am_proc_bound: [10,17431,com.google.android.gms.unstable]
+12-25 19:54:26.523 10286 10286 I AutoHubDiag: RUANG uji ketikcepat 
+12-25 19:54:26.525   498  1610 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
+12-25 19:54:26.527   498   520 I input_focus: [Focus request 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
+12-25 19:54:26.565   498   590 I input_focus: [Focus entering 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
+12-25 19:54:26.566   498   880 I ImeTracker: id.autohub.app:ccb9764d: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:54:26.566   498   880 I ImeTracker: id.autohub.app:ccb9764d: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:54:26.567 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:54:26.567 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:54:26.675 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:54:26.678 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:54:26.787 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:54:26.792 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null acti
+12-25 19:54:26.793 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:54:26.794 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-25 19:54:26.797 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 1080
+12-25 19:54:26.799 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:54:28.019   498   528 I am_proc_start: [0,17759,10129,com.google.android.apps.messaging,broadcast,{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.experiments.receiver.BuglePhenotypeBroadcastRec
+12-25 19:54:28.043   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
+12-25 19:54:28.044   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
+12-25 19:54:28.044   498   520 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-25 19:54:28.067   498   520 I input_focus: [Focus request 253e5c2 id.autohub.app,reason=UpdateInputWindows]
+12-25 19:54:28.093   498   590 I input_focus: [Focus leaving 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Waiting for window because NO_WINDOW]
+12-25 19:54:28.107   498  1667 I am_proc_bound: [0,17759,com.google.android.apps.messaging]
+12-25 19:54:28.112   498   590 I input_focus: [Focus leaving e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=Waiting for window because NO_WINDOW]
+12-25 19:54:28.112   498   590 I input_focus: [Focus entering 253e5c2 id.autohub.app (server),reason=Window became focusable. Previous reason: NO_WINDOW]
+12-25 19:54:28.113   498  2298 I ImeTracker: id.autohub.app:7784a9f0: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:54:28.113   498  2298 I ImeTracker: id.autohub.app:7784a9f0: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:54:28.130 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:54:28.130 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:54:28.219   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:54:28.259   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:54:28.271   498  2019 I ImeTracker: id.autohub.app:6a3258ee: onRequestShow at ORIGIN_SERVER_START_INPUT reason SHOW_RESTORE_IME_VISIBILITY
+12-25 19:54:28.278 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:54:28.289 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:54:28.301 10286 14400 I AutoHub : RUANG fokus disegarkan: true (257 ms)
+12-25 19:54:28.312 10286 14400 I AutoHub : RUANG sentuhan diteruskan: OK true (289 ms)
+12-25 19:54:28.353 10286 10286 I ImeTracker: id.autohub.app:461b6cfb: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-25 19:54:28.353 10286 10286 D InputMethodManager: showSoftInput() view=android.widget.EditText{423cb12 VFED..CL. .F.P.... 0,0-1280,100 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+12-25 19:54:28.357   498  2023 I ImeTracker: id.autohub.app:6a3258ee: onCancelled at PHASE_SERVER_WAIT_IME
+12-25 19:54:28.388 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:54:28.567 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 684
+12-25 19:54:28.568 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:54:28.571 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x20001(Normal) imeOptions=0x40000006 privateImeOptions=null actionName=DONE actionLabel=nul
+12-25 19:54:28.571 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:54:28.572 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+putaran 7: huruf=359, ketukan sampai 3 dari 3
+putaran 8: huruf=364, ketukan sampai 1 dari 3
+12-25 19:54:56.492   498   520 I input_focus: [Focus request 94e8a5f id.autohub.app,reason=UpdateInputWindows]
+12-25 19:54:56.506   498   590 I input_focus: [Focus leaving e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=Waiting for window because NO_WINDOW]
+12-25 19:54:56.535   498   590 I input_focus: [Focus entering 94e8a5f id.autohub.app (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+12-25 19:54:56.576   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:54:56.616   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:54:57.666   498   528 I am_proc_start: [10,18973,1010129,com.google.android.apps.messaging:rcs,broadcast,{com.google.android.apps.messaging/com.google.android.ims.receiver.ProvisioningEventReceiver}]
+12-25 19:54:57.696   498  1916 I am_proc_bound: [10,18973,com.google.android.apps.messaging:rcs]
+12-25 19:54:57.973   498   528 I am_proc_start: [10,19036,1010134,com.google.android.webview:webview_service,service,{com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}]
+12-25 19:54:58.023   498  1916 I am_proc_bound: [10,19036,com.google.android.webview:webview_service]
+12-25 19:54:58.745   498   528 I am_proc_start: [10,19085,1010132,com.google.android.googlequicksearchbox,broadcast,{com.google.android.googlequicksearchbox/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackg
+12-25 19:54:58.818   498   718 I am_proc_bound: [10,19085,com.google.android.googlequicksearchbox]
+12-25 19:55:22.878 10286 10286 I AutoHubDiag: RUANG uji ketikcepat 
+12-25 19:55:22.879   498  2084 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
+12-25 19:55:22.886   498   520 I input_focus: [Focus request 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
+12-25 19:55:22.918   498   590 I input_focus: [Focus entering 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=setFocusedWindow]
+12-25 19:55:22.919   498   514 I ImeTracker: id.autohub.app:a382dbac: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:55:22.922   498   514 I ImeTracker: id.autohub.app:a382dbac: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:55:22.923 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:55:22.923 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:55:23.016 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:55:23.021 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:55:23.108 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:55:23.129 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 1080
+12-25 19:55:23.130 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:55:23.151 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null acti
+12-25 19:55:23.151 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:55:23.153 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-25 19:55:24.381   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
+12-25 19:55:24.381   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
+12-25 19:55:24.381   498   520 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-25 19:55:24.420   498   590 I input_focus: [Focus leaving 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=NOT_FOCUSABLE]
+12-25 19:55:24.475   498   520 I input_focus: [Focus request 3254101 id.autohub.app,reason=UpdateInputWindows]
+12-25 19:55:24.503   498   590 I input_focus: [Focus leaving e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=Waiting for window because NOT_VISIBLE]
+12-25 19:55:24.523   498   590 I input_focus: [Focus entering 3254101 id.autohub.app (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+12-25 19:55:24.523   498  2298 I ImeTracker: id.autohub.app:258f40a1: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:55:24.528   498  2298 I ImeTracker: id.autohub.app:258f40a1: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:55:24.568   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:55:24.569 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:55:24.571 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:55:24.597   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:55:24.602 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:55:24.605   498  2298 I ImeTracker: id.autohub.app:72cdfe17: onRequestShow at ORIGIN_SERVER_START_INPUT reason SHOW_RESTORE_IME_VISIBILITY
+12-25 19:55:24.632 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:55:24.655 10286 14400 I AutoHub : RUANG fokus disegarkan: true (269 ms)
+12-25 19:55:24.658 10286 14400 I AutoHub : RUANG sentuhan diteruskan: OK true (281 ms)
+12-25 19:55:24.714 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:55:24.750 10286 10286 I ImeTracker: id.autohub.app:17208105: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-25 19:55:24.750 10286 10286 D InputMethodManager: showSoftInput() view=android.widget.EditText{423cb12 VFED..CL. .F.P.... 0,0-1280,100 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+12-25 19:55:24.764   498  2084 I ImeTracker: id.autohub.app:72cdfe17: onCancelled at PHASE_SERVER_WAIT_IME
+12-25 19:55:24.806 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 684
+12-25 19:55:24.806 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:55:24.897 16531 16531 I ImeTracker: id.autohub.app:17208105: onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE
+12-25 19:55:24.953   498  2084 I ImeTracker: id.autohub.app:5955238f: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-25 19:55:24.954 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x20001(Normal) imeOptions=0x40000006 privateImeOptions=null actionName=DONE actionLabel=nul
+12-25 19:55:24.954 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:55:24.960 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+putaran 9: huruf=436, ketukan sampai 3 dari 3
+putaran 10: huruf=527, ketukan sampai 3 dari 3
+putaran 11: huruf=532, ketukan sampai 1 dari 3
+12-25 19:56:15.711   498   520 I input_focus: [Focus request 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
+12-25 19:56:15.740   498   590 I input_focus: [Focus entering 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
+12-25 19:56:17.219   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
+12-25 19:56:17.219   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
+12-25 19:56:17.219   498   520 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-25 19:56:17.253   498   590 I input_focus: [Focus leaving 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Waiting for window because NO_WINDOW]
+12-25 19:56:17.254   498   520 I input_focus: [Focus request f3497fe id.autohub.app,reason=UpdateInputWindows]
+12-25 19:56:17.280   498   590 I input_focus: [Focus leaving e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:56:17.280   498   590 I input_focus: [Focus entering f3497fe id.autohub.app (server),reason=setFocusedWindow]
+12-25 19:56:17.323   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:56:17.337   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:56:41.296 10286 10286 I AutoHubDiag: RUANG uji ketikcepat 
+12-25 19:56:41.296   498  1883 I wm_set_resumed_activity: [0,id.autohub.app/.diag.DiagnosticActivity,onChildPositionChanged]
+12-25 19:56:41.297   498   520 I input_focus: [Focus request 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity,reason=UpdateInputWindows]
+12-25 19:56:41.335   498   590 I input_focus: [Focus entering 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=Window became focusable. Previous reason: NOT_FOCUSABLE]
+12-25 19:56:41.351   498  1883 I ImeTracker: id.autohub.app:375fbbe5: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:56:41.351   498  1883 I ImeTracker: id.autohub.app:375fbbe5: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:56:41.355 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:56:41.356 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:56:41.423 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:56:41.431 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:56:41.456 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null acti
+12-25 19:56:41.456 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:56:41.456 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-25 19:56:41.468 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 1080
+12-25 19:56:41.469 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:56:41.475 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_b
+12-25 19:56:42.801   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,onChildPositionChanged]
+12-25 19:56:42.801   498   519 I wm_set_resumed_activity: [0,id.autohub.app/.diag.UjiKetikActivity,setFocusedTask-alreadyTop]
+12-25 19:56:42.802   498   520 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-25 19:56:42.830   498   590 I input_focus: [Focus leaving 763b1c3 id.autohub.app/id.autohub.app.diag.DiagnosticActivity (server),reason=NOT_FOCUSABLE]
+12-25 19:56:42.838   498   520 I input_focus: [Focus request 7c1852b id.autohub.app,reason=UpdateInputWindows]
+12-25 19:56:42.871   498   590 I input_focus: [Focus leaving e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=Waiting for window because NO_WINDOW]
+12-25 19:56:42.871   498   590 I input_focus: [Focus entering 7c1852b id.autohub.app (server),reason=Window became focusable. Previous reason: NO_WINDOW]
+12-25 19:56:42.881   498  2270 I ImeTracker: id.autohub.app:f52b2dfb: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 19:56:42.882   498  2270 I ImeTracker: id.autohub.app:f52b2dfb: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 19:56:42.883 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 19:56:42.884 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 19:56:42.925   498   520 I input_focus: [Focus request e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity,reason=UpdateInputWindows]
+12-25 19:56:42.947   498   590 I input_focus: [Focus entering e486bdb id.autohub.app/id.autohub.app.diag.UjiKetikActivity (server),reason=setFocusedWindow]
+12-25 19:56:42.950   498   880 I ImeTracker: id.autohub.app:8dd8b2: onRequestShow at ORIGIN_SERVER_START_INPUT reason SHOW_RESTORE_IME_VISIBILITY
+12-25 19:56:42.984 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:56:42.988 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:56:43.011 10286 14400 I AutoHub : RUANG fokus disegarkan: true (208 ms)
+12-25 19:56:43.013 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_600_overlay_bui
+12-25 19:56:43.016 10286 14400 I AutoHub : RUANG sentuhan diteruskan: OK true (221 ms)
+12-25 19:56:43.018 10286 10286 I ImeTracker: id.autohub.app:3c7eca68: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-25 19:56:43.019 10286 10286 D InputMethodManager: showSoftInput() view=android.widget.EditText{423cb12 VFED..CL. .F.P..ID 0,0-1280,100 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+12-25 19:56:43.023   498   880 I ImeTracker: id.autohub.app:8dd8b2: onCancelled at PHASE_SERVER_WAIT_IME
+12-25 19:56:43.037   498   880 I ImeTracker: id.autohub.app:1313617: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-25 19:56:43.038 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1155 update screenHeightWithoutNaviBar to: 684
+12-25 19:56:43.039 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.lambda$setDecorViewApplyWindowInsetsListener$10():1161 update max height when insets changes
+12-25 19:56:43.043 16531 16531 I ImeTracker: id.autohub.app:3c7eca68: onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE
+12-25 19:56:43.044 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x20001(Normal) imeOptions=0x40000006 privateImeOptions=null actionName=DONE actionLabel=nul
+12-25 19:56:43.045 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 19:56:43.045 16531 16531 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+putaran 12: huruf=623, ketukan sampai 3 dari 3
+keyboard muncul dan sentuhan tetap sampai: 8 dari 12
+tersambung
+aplikasi ditutup, menunggu dibuka lagi
+tersambung
