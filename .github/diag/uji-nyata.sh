@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Pemakaian nyata di "mobil tiruan" (uji-host): menyambung ke AutoHub lewat jalur Android Auto yang sama.
+# Berbeda dari uji lain, skrip ini GAGAL (keluar 1) bila ada yang tidak beres.
+# Pakai: uji-nyata.sh [nama uji ...]   Butuh emulator google_apis (bisa adb root).
+H=${H:-hasil}; mkdir -p "$H"
+R="$H/uji-nyata.txt"; : > "$R"
+P=id.autohub.app; U=id.autohub.ujihost
+catat() { echo "$*" | tee -a "$R"; }
+pid() { adb shell pidof $P | tr -d '\r' | awk '{print $1}'; }
+memori() { adb shell dumpsys meminfo $P | awk '/TOTAL PSS:/{print int($3/1024); exit}'; }
+utas() { adb shell "ls /proc/$(pid)/task 2>/dev/null | wc -l" | tr -d '\r'; }
+layarVirtual() { adb shell dumpsys display | grep -cE 'mBaseDisplayInfo=DisplayInfo\{"AutoHub"'; }
+
+mulai() { # mulai NAMA [argumen am]
+  local n=$1; shift
+  adb logcat -c
+  adb shell am start -S -W -n $U/.UjiActivity --es uji "$n" "$@" >/dev/null
+}
+tunggu() { # tunggu NAMA DETIK: menunggu selesai sambil menjalankan permintaan dari mobil tiruan
+  local n=$1 akhir=$(( $(date +%s) + $2 )) L bunuh=0 b setelan=0 ukur=""
+  while [ "$(date +%s)" -lt "$akhir" ]; do
+    L=$(adb logcat -d -s UjiMobil:V)
+    b=$(grep -c BUNUH-RENDERER <<<"$L")
+    if [ "$b" -gt "$bunuh" ]; then
+      bunuh=$b
+      adb shell "ps -A -o PID,NAME | grep 'webview.*sandboxed' | awk '{print \$1}' | xargs -r kill -9"
+      catat "  mesin browser dimatikan ($b)"
+    fi
+    if [ $setelan = 0 ] && grep -q BUKA-SETELAN-HP <<<"$L"; then setelan=1; adb shell am start -W -a android.settings.SETTINGS >/dev/null; fi
+    b=$(grep -oE 'UKUR-MEMORI [0-9]+' <<<"$L" | tail -1)
+    if [ -n "$b" ] && [ "$b" != "$ukur" ]; then ukur=$b; catat "  $b putaran: $(memori) MB, $(utas) utas"; memori >> "$H/memori-$n.txt"; fi
+    grep -q "SELESAI $n" <<<"$L" && return 0
+    sleep 1
+  done
+  catat "GAGAL [$n] tidak selesai dalam $2 detik"
+}
+nilai() { # nilai NAMA: kumpulkan hasil, crash, dan ANR
+  local n=$1
+  adb logcat -d -s UjiMobil:V | grep -oE '(LULUS|GAGAL|BEKU|PUTUS |pesan di mobil).*' | sed "s/^\(LULUS\|GAGAL\)/\1 [$n]/" | tee -a "$R"
+  adb logcat -d > "$H/log-$n.txt"
+  adb logcat -d -b events | grep -E "am_crash|am_anr" | grep "$P" | sed "s/^/GAGAL [$n] AutoHub berhenti: /" | cut -c1-400 | tee -a "$R"
+  adb shell screencap -p /sdcard/hp.png && adb pull /sdcard/hp.png "$H/hp-$n.png" >/dev/null 2>&1
+}
+jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
+
+adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell settings put global window_animation_scale 0
+adb shell appops set $P SYSTEM_ALERT_WINDOW allow
+adb shell appops set $P PROJECT_MEDIA allow
+adb shell settings put secure enabled_accessibility_services $P/$P.mirror.TouchService
+adb shell settings put secure accessibility_enabled 1
+# Dibuka sekali seperti pengguna baru, supaya ikon Mirroring aktif
+adb shell am start -W -n $P/.setup.MainActivity >/dev/null; sleep 6
+adb shell input keyevent KEYCODE_HOME
+
+for u in ${*:-ikon layar jalan putus mendadak renderer mirror gantiikon lama acak1 acak2}; do
+  case $u in
+    ikon) jalankan ikon 200 ;;
+    layar) jalankan layar 150 ;;
+    jalan) jalankan jalan 120 ;;
+    renderer) jalankan renderer 120 ;;
+    mirror) jalankan mirror 120 ;;
+    gantiikon) jalankan gantiikon 90 ;;
+    putus)
+      jalankan putus 200; sleep 3
+      v=$(layarVirtual); if [ "$v" = 0 ]; then catat "LULUS [putus] layar mobil dilepas setelah putus"; else catat "GAGAL [putus] $v layar mobil tertinggal setelah putus"; fi ;;
+    mendadak) # Mobil dimatikan: Android Auto hilang tanpa pamit, AutoHub harus tetap hidup dan bisa disambung lagi
+      catat "== mendadak"; mulai sambung; tunggu sambung 60; nilai sambung; a=$(pid)
+      adb shell am force-stop $U; sleep 4
+      if [ "$(pid)" = "$a" ]; then catat "LULUS [mendadak] AutoHub tetap hidup"; else catat "GAGAL [mendadak] AutoHub ikut mati saat mobil hilang"; fi
+      v=$(layarVirtual); if [ "$v" = 0 ]; then catat "LULUS [mendadak] layar mobil dilepas"; else catat "GAGAL [mendadak] $v layar mobil tertinggal"; fi
+      mulai sambung; tunggu sambung 60; nilai sambung; adb shell am force-stop $U; sleep 2 ;;
+    lama)
+      jalankan lama 330 --ei n 40
+      a=$(head -1 "$H/memori-lama.txt" 2>/dev/null); b=$(tail -1 "$H/memori-lama.txt" 2>/dev/null)
+      if [ -n "$a" ] && [ $((b - a)) -lt 200 ]; then catat "LULUS [lama] memori ${a} -> ${b} MB"; else catat "GAGAL [lama] memori ${a:-?} -> ${b:-?} MB"; fi ;;
+    acak*) jalankan acak 360 --el benih "${u#acak}" --ei n 250 ;;
+  esac
+done
+
+adb pull /sdcard/Android/data/$U/files "$H/gambar" >/dev/null 2>&1
+adb shell cat /sdcard/Android/data/$P/files/crash.txt > "$H/crash.txt" 2>/dev/null
+G=$(grep -c '^GAGAL' "$R"); L=$(grep -c '^LULUS' "$R")
+catat "RINGKAS lulus=$L gagal=$G"
+[ "$G" = 0 ] && [ "$L" -gt 0 ]

@@ -1,0 +1,380 @@
+package id.autohub.ujihost;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.WindowManager;
+import android.widget.TextView;
+
+import java.util.Random;
+
+/**
+ * Menjalankan satu perjalanan pemakaian di mobil tiruan: am start ... --es uji NAMA.
+ * Hasil di logcat (tag UjiMobil): "LULUS ...", "GAGAL ...", lalu "SELESAI NAMA".
+ */
+public final class UjiActivity extends Activity {
+    /** Patokan pengguna: menunggu paling lama 5 detik. */
+    private static final long BATAS = 5000;
+    /** AutoHub membeku selama ini terasa macet di mobil. */
+    private static final long BATAS_BEKU = 3000;
+    private static final String[] IKON = {"YouTube", "Netflix", "TV", "Musik", "Karaoke", "Galeri", "Chrome", "Mirroring", "File"};
+    private static final int MIRRORING = 7, FILE = 8;
+
+    private Mobil mobil;
+    private int[] beranda;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        TextView t = new TextView(this);
+        String uji = String.valueOf(getIntent().getStringExtra("uji"));
+        t.setText("Mobil uji: " + uji);
+        setContentView(t);
+        long benih = getIntent().getLongExtra("benih", 1);
+        int n = getIntent().getIntExtra("n", 0);
+        new Thread(() -> {
+            try {
+                switch (uji) {
+                    case "ikon": ikon(); break;
+                    case "layar": layar(); break;
+                    case "putus": putus(n > 0 ? n : 6); break;
+                    case "sambung": sambungSaja(); break;
+                    case "jalan": jalan(); break;
+                    case "renderer": renderer(); break;
+                    case "mirror": mirror(); break;
+                    case "gantiikon": gantiIkon(); break;
+                    case "lama": lama(n > 0 ? n : 40); break;
+                    case "acak": acak(benih, n > 0 ? n : 300); break;
+                    default: gagal("uji tidak dikenal: " + uji);
+                }
+                if (mobil != null) {
+                    hasil(mobil.macetTerlama < BATAS_BEKU, "AutoHub tidak membeku (terlama " + mobil.macetTerlama + " ms saat: " + mobil.macetSaat + ")");
+                    hasil(!mobil.putusSendiri, "proses AutoHub tetap hidup");
+                }
+            } catch (Throwable e) {
+                Log.e(Mobil.TAG, "GAGAL " + uji + " berhenti saat " + (mobil == null ? "" : mobil.langkah), e);
+            }
+            // "sambung" sengaja dibiarkan tersambung: skrip mematikan proses ini, seperti mobil dimatikan mendadak
+            if (mobil != null && !uji.equals("sambung")) mobil.putus();
+            Log.i(Mobil.TAG, "SELESAI " + uji);
+        }, "uji").start();
+    }
+
+    // ---------------- perjalanan ----------------
+
+    private void ikon() throws Exception {
+        sambung();
+        for (int i = 0; i < IKON.length; i++) {
+            if (i == MIRRORING) continue;
+            buka(i);
+            Thread.sleep(6000);
+            mobil.simpan("ikon-" + IKON[i]);
+            hasil(!kosong(), "isi " + IKON[i] + " tampil (tidak kosong) setelah 6 detik");
+            pulang(IKON[i]);
+        }
+        // Pindah cepat: tidak menunggu halaman selesai
+        mobil.langkah = "pindah cepat";
+        for (int k = 0; k < 12; k++) {
+            int i = new int[]{0, 5, 1, 8, 3, 2}[k % 6];
+            ketukIkon(i);
+            Thread.sleep(350);
+            mobil.tombol(0);
+            Thread.sleep(150);
+        }
+        hasil(tungguBeranda(BATAS) >= 0, "kembali ke Beranda setelah pindah cepat 12 kali");
+        mobil.simpan("pindah-cepat");
+    }
+
+    /** Android Auto mengambil dan memberi layar lagi (Maps dibuka, layar dibagi dua), termasuk ukuran berbeda. */
+    private void layar() throws Exception {
+        sambung();
+        int[][] ukuran = {{1280, 720, 160}, {800, 480, 160}, {1920, 1080, 213}, {720, 1280, 160}, {1280, 720, 160}};
+        for (String tempat : new String[]{"Beranda", "YouTube"}) {
+            if (tempat.equals("YouTube")) { buka(0); Thread.sleep(4000); }
+            for (int[] u : ukuran) {
+                String s = tempat + " " + u[0] + "x" + u[1];
+                mobil.langkah = "layar " + s;
+                mobil.ambilLayar();
+                Thread.sleep(700);
+                mobil.beriLayar(u[0], u[1], u[2]);
+                long t0 = now(), ms = -1;
+                while (now() - t0 < BATAS) { if (mobil.contoh() != null && !kosong()) { ms = now() - t0; break; } Thread.sleep(50); }
+                hasil(ms >= 0, "gambar kembali setelah layar diambil: " + s + " (" + ms + " ms)");
+                Thread.sleep(1200);
+                mobil.simpan("layar-" + tempat + "-" + u[0] + "x" + u[1]);
+            }
+        }
+        pulang("ganti ukuran layar");
+    }
+
+    private void putus(int n) throws Exception {
+        for (int i = 1; i <= n; i++) {
+            sambung();
+            if (i % 2 == 0) { buka(0); Thread.sleep(2500); }
+            Log.i(Mobil.TAG, "PUTUS-SAMBUNG " + i + "/" + n);
+            long beku = mobil.macetTerlama;
+            hasil(beku < BATAS_BEKU, "sambungan ke-" + i + " tidak membeku (" + beku + " ms saat: " + mobil.macetSaat + ")");
+            if (i == n) return;
+            if (i % 3 == 0) mobil.cabut(); else mobil.putus();
+            Thread.sleep(i % 2 == 0 ? 300 : 2000);
+        }
+    }
+
+    private void sambungSaja() throws Exception { sambung(); buka(0); Thread.sleep(3000); }
+
+    /** Kunci saat jalan lewat kecepatan mobil: menyala setelah 3 bacaan, mati saat berhenti. */
+    private void jalan() throws Exception {
+        sambung();
+        hasil(mobil.kecepatanDidengar(), "AutoHub mendengarkan kecepatan mobil");
+        buka(0);
+        Thread.sleep(6000);
+        mobil.simpan("jalan-parkir");
+        mobil.langkah = "mobil jalan";
+        for (int i = 0; i < 12; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        mobil.simpan("jalan-40kmj");
+        hasil(mobil.tombol(1), "tombol kembali menjawab saat jalan");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        pulang("saat jalan");
+        // Macet di jalan: berhenti dan jalan berkali-kali
+        for (int k = 0; k < 6; k++) { for (int i = 0; i < 4; i++) { mobil.kecepatan(k % 2 == 0 ? 0 : 20); Thread.sleep(150); } }
+        for (int i = 0; i < 3; i++) { mobil.kecepatan(0); Thread.sleep(300); }
+        mobil.langkah = "mobil berhenti";
+        buka(0);
+        Thread.sleep(4000);
+        mobil.simpan("jalan-berhenti");
+    }
+
+    /** HP mematikan mesin browser saat pengguna sedang di tempat lain: ia tidak boleh terlempar dari sana. */
+    private void renderer() throws Exception {
+        sambung();
+        buka(0);
+        Thread.sleep(5000);
+        mobil.langkah = "Kembali ke Beranda";
+        mobil.tombol(0);
+        Thread.sleep(1500);
+        buka(FILE);
+        Thread.sleep(3000);
+        int[] file = mobil.contoh();
+        mobil.simpan("renderer-sebelum");
+        mobil.langkah = "mesin browser dimatikan";
+        Log.i(Mobil.TAG, "BUNUH-RENDERER");
+        Thread.sleep(9000);
+        mobil.simpan("renderer-sesudah");
+        hasil(beda(file, mobil.contoh(), 0, GRY) < 0.2, "tetap di File setelah mesin browser dimatikan HP");
+        pulang("mesin browser mati");
+        buka(0);
+        Thread.sleep(6000);
+        mobil.simpan("renderer-youtube-lagi");
+        hasil(!kosong(), "YouTube tampil lagi setelah mesin browser mati");
+        Log.i(Mobil.TAG, "BUNUH-RENDERER");
+        Thread.sleep(9000);
+        mobil.simpan("renderer-di-youtube");
+        hasil(!kosong(), "YouTube pulih sendiri bila mesinnya mati saat ditonton");
+    }
+
+    private void mirror() throws Exception {
+        sambung();
+        mirrorDari("Dashboard");
+        // Skrip membuka Setelan HP: mobil harus mengikuti
+        int[] sebelum = mobil.contoh();
+        Log.i(Mobil.TAG, "BUKA-SETELAN-HP");
+        hasil(tungguBeda(sebelum, 0.15, 8000) >= 0, "layar mobil mengikuti HP saat Mirroring");
+        Thread.sleep(2500);
+        mobil.simpan("mirror-setelan");
+        int[] setelan = mobil.contoh();
+        mobil.langkah = "ketuk saat Mirroring";
+        mobil.ketuk(640, 400);
+        hasil(tungguBeda(setelan, 0.05, BATAS) >= 0, "ketukan dari mobil sampai ke HP saat Mirroring");
+        Thread.sleep(1500);
+        mobil.simpan("mirror-ketuk");
+        mobil.langkah = "layar diambil saat Mirroring";
+        mobil.ambilLayar();
+        Thread.sleep(800);
+        mobil.beriLayar(1280, 720, 160);
+        long t0 = now(), ms = -1;
+        // HP diam tidak mengirim gambar baru; pengguna akan mengetuk
+        while (now() - t0 < BATAS) { if (mobil.contoh() != null && !kosong()) { ms = now() - t0; break; } Thread.sleep(50); }
+        hasil(ms >= 0, "Mirroring kembali setelah layar diambil (" + ms + " ms)");
+        mobil.simpan("mirror-layar-kembali");
+        pulang("Mirroring dihentikan");
+        mirrorDari("Dashboard kedua kali");
+        pulang("Mirroring kedua dihentikan");
+    }
+
+    /** Dashboard, lalu ikon AutoHub Mirroring, lalu kembali ke Dashboard dan mulai Mirroring dari sana. */
+    private void gantiIkon() throws Exception {
+        sambung();
+        Mobil dash = mobil;
+        dash.ambilLayar();
+        Mobil m = new Mobil(this, "MirrorCarAppService");
+        m.langkah = "ikon AutoHub Mirroring";
+        long t0 = now();
+        if (!m.sambung(1280, 720, 160)) { gagal("ikon AutoHub Mirroring tidak menyambung"); m.cabut(); return; }
+        mobil = m;
+        long ms = -1;
+        while (now() - t0 < BATAS) { if (mobil.contoh() != null && !kosong()) { ms = now() - t0; break; } Thread.sleep(50); }
+        hasil(ms >= 0, "ikon AutoHub Mirroring menampilkan gambar (" + ms + " ms)");
+        Thread.sleep(4000);
+        m.simpan("ikon-mirroring");
+        m.putus();
+        mobil = dash;
+        dash.beriLayar(1280, 720, 160);
+        hasil(tungguBeranda(BATAS) >= 0, "Dashboard tampil lagi setelah ikon Mirroring ditutup");
+        Thread.sleep(1000);
+        mirrorDari("Dashboard sesudah ganti ikon");
+        pulang("Mirroring sesudah ganti ikon");
+    }
+
+    private void lama(int n) throws Exception {
+        sambung();
+        int[] urut = {0, 8, 3, 5, 1, 2};
+        for (int i = 0; i < n; i++) {
+            int k = urut[i % urut.length];
+            mobil.langkah = "pemakaian lama ke-" + i + " " + IKON[k];
+            ketukIkon(k);
+            Thread.sleep(2500);
+            if (i % 3 == 0) mobil.geser(0, 300);
+            Thread.sleep(500);
+            mobil.tombol(0);
+            if (tungguBeranda(BATAS) < 0) { mobil.simpan("lama-gagal-" + i); gagal("tidak kembali ke Beranda, putaran " + i + " " + IKON[k]); return; }
+            if (i % 10 == 9) { Log.i(Mobil.TAG, "UKUR-MEMORI " + (i + 1)); Thread.sleep(1500); }
+        }
+        hasil(true, "pemakaian lama " + n + " putaran");
+    }
+
+    private void acak(long benih, int n) throws Exception {
+        sambung();
+        Random r = new Random(benih);
+        Log.i(Mobil.TAG, "ACAK benih=" + benih + " n=" + n);
+        for (int i = 0; i < n && !mobil.putusSendiri; i++) {
+            int p = r.nextInt(100);
+            String apa;
+            if (p < 62) {
+                float x = r.nextInt(mobil.lebar), y = r.nextInt(mobil.tinggi);
+                apa = "ketuk " + x + "," + y; mobil.langkah = "acak " + i + " " + apa; mobil.ketuk(x, y);
+            } else if (p < 82) {
+                float dx = r.nextInt(601) - 300, dy = r.nextInt(601) - 300;
+                apa = "geser " + dx + "," + dy; mobil.langkah = "acak " + i + " " + apa; mobil.geser(dx, dy);
+            } else if (p < 90) { apa = "kembali"; mobil.langkah = "acak " + i + " " + apa; mobil.tombol(1);
+            } else if (p < 96) { apa = "beranda"; mobil.langkah = "acak " + i + " " + apa; mobil.tombol(0);
+            } else if (p < 98) { apa = "kecepatan"; mobil.langkah = "acak " + i + " " + apa; float v = r.nextInt(3) * 20; for (int k = 0; k < 3; k++) mobil.kecepatan(v);
+            } else { apa = "layar"; mobil.langkah = "acak " + i + " " + apa; mobil.ambilLayar(); Thread.sleep(200); mobil.beriLayar(1280, 720, 160); }
+            Log.i(Mobil.TAG, "acak " + i + " " + apa);
+            Thread.sleep(80 + r.nextInt(500));
+            if (i % 50 == 49) mobil.simpan("acak-" + benih + "-" + (i + 1));
+        }
+        for (int k = 0; k < 3; k++) mobil.kecepatan(0);
+        mobil.langkah = "sesudah acak";
+        hasil(mobil.tombol(0), "tombol beranda menjawab setelah " + n + " gerakan acak");
+        Thread.sleep(2000);
+        mobil.simpan("acak-" + benih + "-akhir");
+        hasil(mobil.contoh() != null && !kosong(), "layar tidak kosong setelah gerakan acak");
+        // Setelan bisa berubah oleh ketukan acak, jadi yang diperiksa hanya bahwa ikon pertama masih bereaksi
+        int[] a = mobil.contoh();
+        ketukIkon(0);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "layar masih bereaksi terhadap ketukan setelah gerakan acak");
+    }
+
+    // ---------------- langkah bersama ----------------
+
+    private void sambung() throws Exception {
+        mobil = new Mobil(this, "HubCarAppService");
+        mobil.langkah = "menyambung";
+        long t0 = now();
+        if (!mobil.sambung(1280, 720, 160)) { gagal("menyambung ke AutoHub"); throw new IllegalStateException("tidak tersambung"); }
+        long ms = -1;
+        while (now() - t0 < 15000) { if (mobil.contoh() != null && !kosong()) { ms = now() - t0; break; } Thread.sleep(50); }
+        hasil(ms >= 0 && ms <= BATAS, "Beranda tampil setelah menyambung (" + ms + " ms)");
+        // Tunggu ikon selesai dimuat dan gambar tenang
+        tenang(700, 6000);
+        beranda = mobil.contoh();
+        mobil.simpan("beranda");
+    }
+
+    private void mirrorDari(String dari) throws Exception {
+        int[] a = mobil.contoh();
+        mobil.langkah = "mulai Mirroring dari " + dari;
+        ketukIkon(MIRRORING);
+        long ms = tungguBeda(a, 0.4, BATAS);
+        mobil.simpan("mirror-" + dari.replace(' ', '-'));
+        hasil(ms >= 0, "Mirroring dari " + dari + " tampil di mobil (" + ms + " ms)");
+        Thread.sleep(1500);
+    }
+
+    private void buka(int i) throws Exception {
+        int[] a = mobil.contoh();
+        mobil.langkah = "buka " + IKON[i];
+        ketukIkon(i);
+        long ms = tungguBeda(a, 0.05, BATAS);
+        if (ms < 0) mobil.simpan("gagal-buka-" + IKON[i]);
+        hasil(ms >= 0, "ikon " + IKON[i] + " bereaksi (" + ms + " ms)");
+    }
+
+    private void pulang(String dari) throws Exception {
+        mobil.langkah = "Beranda dari " + dari;
+        boolean jawab = mobil.tombol(0);
+        long ms = tungguBeranda(BATAS);
+        if (ms < 0) mobil.simpan("gagal-pulang-" + dari.replace(' ', '-'));
+        hasil(jawab && ms >= 0, "tombol Beranda dari " + dari + " (" + ms + " ms)");
+        Thread.sleep(600);
+    }
+
+    /** Titik tengah ikon gaya Tablet di layar 1280x720 kepadatan 160: 4 kolom di 60% kanan. */
+    private void ketukIkon(int i) throws Exception { mobil.ketuk(517.6f + 183.6f * (i % 4 + 0.5f), 98 + 117 * (i / 4)); }
+
+    // ---------------- membandingkan gambar ----------------
+
+    /** Bagian atas saja: dok aplikasi terakhir di bawah memang berubah. */
+    private static final int GRY = 36;
+
+    private long tungguBeda(int[] a, double batas, long ms) throws Exception {
+        long t0 = now();
+        while (now() - t0 < ms) { if (beda(a, mobil.contoh(), 0, Mobil.GY) >= batas) return now() - t0; Thread.sleep(40); }
+        return -1;
+    }
+
+    private long tungguBeranda(long ms) throws Exception {
+        long t0 = now();
+        while (now() - t0 < ms) {
+            // Hanya daerah ikon (kanan atas); jam dan widget musik di kiri boleh berubah
+            if (beda(beranda, mobil.contoh(), 66, GRY) < 0.12) return now() - t0;
+            Thread.sleep(40);
+        }
+        return -1;
+    }
+
+    private void tenang(long diam, long batas) throws Exception {
+        long t0 = now(), sejak = now(), n = mobil.jumlahGambar;
+        while (now() - t0 < batas) {
+            if (mobil.jumlahGambar != n) { n = mobil.jumlahGambar; sejak = now(); }
+            if (now() - sejak >= diam) return;
+            Thread.sleep(50);
+        }
+    }
+
+    private static double beda(int[] a, int[] b, int x0, int y1) {
+        if (a == null || b == null) return a == b ? 0 : 1;
+        int n = 0, s = 0;
+        for (int y = 6; y < y1; y++) for (int x = x0; x < Mobil.GX; x++) {
+            int p = a[y * Mobil.GX + x], q = b[y * Mobil.GX + x];
+            n++;
+            if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > 20 || Math.abs((p >> 8 & 255) - (q >> 8 & 255)) > 20 || Math.abs((p & 255) - (q & 255)) > 20) s++;
+        }
+        return (double) s / n;
+    }
+
+    /** Hampir semua titik berwarna sama: layar hitam atau putih polos. */
+    private boolean kosong() {
+        int[] a = mobil.contoh();
+        if (a == null) return true;
+        int acuan = a[(Mobil.GY / 2) * Mobil.GX + Mobil.GX / 2], beda = 0;
+        for (int p : a)
+            if (Math.abs((p >> 16 & 255) - (acuan >> 16 & 255)) + Math.abs((p >> 8 & 255) - (acuan >> 8 & 255)) + Math.abs((p & 255) - (acuan & 255)) > 24) beda++;
+        return beda < a.length / 150;
+    }
+
+    private static long now() { return SystemClock.elapsedRealtime(); }
+    private static void hasil(boolean ok, String s) { if (ok) Log.i(Mobil.TAG, "LULUS " + s); else gagal(s); }
+    private static void gagal(String s) { Log.e(Mobil.TAG, "GAGAL " + s); }
+}
