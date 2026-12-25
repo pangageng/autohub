@@ -9,7 +9,7 @@ LULUS  kotak pindah aplikasi menampilkan Play Store
 == keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada
 LULUS  ruang yang sama dipakai lagi
 LULUS  tidak minta membuat ruang lagi
-waktu buka (ms): 488 562 974 
+waktu buka (ms): 433 523 645 
 LULUS  terbuka lagi paling lama 5 detik
 == ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saat dibuka
 Success
@@ -18,11 +18,11 @@ LULUS  ruang setengah jadi dilengkapi, nomornya tetap
 == ruang dalam keadaan mati: dinyalakan lagi saat dibuka
  User is not started: 10
 LULUS  ruang yang mati dinyalakan lagi, isinya tetap
-12-25 05:09:04.160 12473 12528 I AutoHub : RUANG langkah keadaan 10
-12-25 05:09:04.428 12473 12528 I AutoHub : RUANG keadaan 10: OK User is not started: 10
-12-25 05:09:04.429 12473 12528 I AutoHub : RUANG jeda 10: OK tidak dijeda
-12-25 05:09:05.740 12473 12528 I AutoHub : RUANG langkah keadaan 10
-12-25 05:09:05.958 12473 12528 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-25 05:24:04.589 10468 10527 I AutoHub : RUANG langkah keadaan 10
+12-25 05:24:04.704 10468 10527 I AutoHub : RUANG keadaan 10: OK User is not started: 10
+12-25 05:24:04.718 10468 10527 I AutoHub : RUANG jeda 10: OK tidak dijeda
+12-25 05:24:06.240 10468 10527 I AutoHub : RUANG langkah keadaan 10
+12-25 05:24:06.475 10468 10527 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
 == apakah ruang kedua bisa dibuat
 max-users: Maximum supported users: 4
 profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
@@ -59,134 +59,134 @@ geser: 2 sentuhan, mulai RUANG TITIK 337 683, RUANG GESER 284 189, seharusnya 28
 LULUS  geseran tersendat tetap satu geseran utuh
 LULUS  jari sedikit goyang tidak jadi ketukan lain
 Starting: Intent { act=android.media.action.STILL_IMAGE_CAMERA flg=0x10008000 pkg=com.android.camera2 }
-kotak izin:     topResumedActivity=ActivityRecord{b8c71a9 u10 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t28}
+kotak izin:     topResumedActivity=ActivityRecord{ccbd17c u10 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t25}
 tombol izinkan: [328,295][952,351]
 LULUS  kotak izin menerima ketukan layar mobil
 halaman izin di HP: Starting: Intent { act=android.settings.APPLICATION_DETAILS_SETTINGS dat=package: flg=0x10008000 } 
 LULUS  halaman izin terbuka di layar HP
-beban 10 detik (1/100 detik CPU): AutoHub=28 surfaceflinger=233 shell=0 
+beban 10 detik (1/100 detik CPU): AutoHub=28 surfaceflinger=317 shell=6 Total frames rendered: 0 Janky frames: 0 (0.00%) 
 == video AutoHub yang masih main tidak boleh merebut suara dari Ruang Virtual
-GAGAL  video AutoHub sedang main ()
+LULUS  video AutoHub sedang main
 LULUS  video AutoHub tidak merebut suara musik lain
 LULUS  video AutoHub diam di Ruang Virtual
 Denyut aplikasi di ruang:
-OK 05:10:17 com.android.vending proses=5 beku=0 cpu=0 sentuhan=277 dtk lalu
-05:10:18 com.android.vending proses=5 beku=0 cpu=0 sentuhan=277 dtk lalu
-05:10:18 com.android.vending proses=5 beku=0 cpu=0 sentuhan=277 dtk lalu
-05:10:18 com.android.vending proses=5 beku=0 cpu=0 sentuhan=277 dtk lalu
-05:10:19 com.android.vending proses=5 beku=0 cpu=0 sentuhan=278 dtk lalu
-05:10:19 com.android.vending proses=5 beku=0 cpu=0 sentuhan=278 dtk lalu
-05:10:19 com.android.vending proses=5 beku=0 cpu=0 sentuhan=278 dtk lalu
-05:10:20 com.android.vending proses=5 beku=0 cpu=0 sentuhan=279 dtk lalu
-05:10:20 com.android.vending proses=5 beku=0 cpu=0 sentuhan=279 dtk lalu
-05:10:20 com.android.vending proses=5 beku=0 cpu=0 sentuhan=279 dtk lalu
-05:10:20 com.android.vending proses=5 beku=0 cpu=0 sentuhan=280 dtk lalu
-05:10:21 com.android.vending proses=5 beku=0 cpu=0 sentuhan=280 dtk lalu
-05:10:21 com.android.vending proses=5 beku=0 cpu=0 sentuhan=280 dtk lalu
-05:10:21 com.android.vending proses=5 beku=0 cpu=0 sentuhan=280 dtk lalu
-05:10:22 com.android.vending proses=5 beku=0 cpu=0 sentuhan=281 dtk lalu
-05:10:22 com.android.vending proses=5 beku=0 cpu=0 sentuhan=281 dtk lalu
-05:10:22 com.android.vending proses=5 beku=0 cpu=0 sentuhan=281 dtk lalu
-05:10:23 com.android.vending proses=5 beku=0 cpu=0 sentuhan=282 dtk lalu
-05:10:23 com.android.vending proses=5 beku=0 cpu=0 sentuhan=282 dtk lalu
-05:10:23 com.android.vending proses=5 beku=0 cpu=0 sentuhan=282 dtk lalu
-05:10:23 com.android.vending proses=5 beku=0 cpu=0 sentuhan=283 dtk lalu
-05:10:24 com.android.vending proses=5 beku=0 cpu=0 sentuhan=283 dtk lalu
-05:10:24 com.android.vending proses=5 beku=0 cpu=0 sentuhan=283 dtk lalu
-05:10:24 com.android.vending proses=5 beku=0 cpu=0 sentuhan=283 dtk lalu
-05:10:25 com.android.vending proses=5 beku=0 cpu=0 sentuhan=284 dtk lalu
-05:10:26 com.android.vending proses=5 beku=0 cpu=1 sentuhan=285 dtk lalu
-05:10:27 com.android.vending proses=5 beku=0 cpu=0 sentuhan=286 dtk lalu
-05:10:29 com.android.settings proses=2 beku=0 cpu=? sentuhan=288 dtk lalu
-05:10:29 com.android.settings proses=2 beku=0 cpu=48 sentuhan=288 dtk lalu
-05:10:30 com.android.settings proses=2 beku=0 cpu=31 sentuhan=289 dtk lalu
-05:10:31 com.android.settings proses=2 beku=0 cpu=13 sentuhan=290 dtk lalu
-05:10:32 com.android.settings proses=2 beku=0 cpu=14 sentuhan=291 dtk lalu
-05:10:33 com.android.settings proses=2 beku=0 cpu=0 sentuhan=292 dtk lalu
-05:10:34 com.android.settings proses=2 beku=0 cpu=0 sentuhan=293 dtk lalu
-05:10:35 com.android.settings proses=2 beku=0 cpu=0 sentuhan=294 dtk lalu
-05:10:36 com.android.settings proses=2 beku=0 cpu=10 sentuhan=0 dtk lalu
-05:10:37 com.android.settings proses=2 beku=0 cpu=3 sentuhan=1 dtk lalu
-05:10:38 com.android.settings proses=2 beku=0 cpu=5 sentuhan=2 dtk lalu
-05:10:39 com.android.settings proses=2 beku=0 cpu=0 sentuhan=3 dtk lalu
-05:10:40 com.android.settings proses=2 beku=0 cpu=1 sentuhan=4 dtk lalu
-05:10:41 com.android.settings proses=2 beku=0 cpu=0 sentuhan=5 dtk lalu
-05:10:42 com.android.settings proses=2 beku=0 cpu=0 sentuhan=6 dtk lalu
-05:10:43 com.android.settings proses=2 beku=0 cpu=0 sentuhan=7 dtk lalu
-05:10:44 id.autohub.app proses=1 beku=0 cpu=? sentuhan=8 dtk lalu
-05:10:45 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=9 dtk lalu
-05:10:46 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=10 dtk lalu
-05:10:47 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=11 dtk lalu
-05:10:48 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=12 dtk lalu
-05:10:49 id.autohub.app proses=1 beku=0 cpu=2 sentuhan=13 dtk lalu
-05:10:50 id.autohub.app proses=1 beku=0 cpu=2 sentuhan=0 dtk lalu
-05:10:51 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu
-05:10:52 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu
-05:10:53 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu
-05:10:54 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu
-05:10:55 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu
-05:10:56 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=2 dtk lalu
-05:10:57 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu
-05:10:58 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu
-05:10:59 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu
-05:11 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=2 dtk lalu
-05:11:01 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=3 dtk lalu
-05:11:02 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=4 dtk lalu
-05:11:03 com.android.settings proses=2 beku=0 cpu=? sentuhan=5 dtk lalu
-05:11:04 com.android.settings proses=2 beku=0 cpu=4 sentuhan=6 dtk lalu
-05:11:06 com.google.android.permissioncontroller proses=2 beku=0 cpu=? sentuhan=7 dtk lalu
-05:11:07 com.google.android.permissioncontroller proses=2 beku=0 cpu=15 sentuhan=8 dtk lalu
-05:11:07 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=9 dtk lalu
-05:11:08 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=10 dtk lalu
-05:11:09 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=11 dtk lalu
-05:11:10 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=12 dtk lalu
-05:11:11 com.google.android.permissioncontroller proses=2 beku=0 cpu=1 sentuhan=13 dtk lalu
-05:11:12 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=14 dtk lalu
-05:11:14 com.google.android.permissioncontroller proses=2 beku=0 cpu=2 sentuhan=15 dtk lalu
-05:11:15 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=16 dtk lalu
-05:11:16 com.android.camera2 proses=2 beku=1 cpu=? sentuhan=0 dtk lalu
-05:11:17 com.android.camera2 proses=2 beku=1 cpu=38 sentuhan=1 dtk lalu
-05:11:18 com.android.camera2 proses=2 beku=1 cpu=6 sentuhan=2 dtk lalu
-05:11:19 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=3 dtk lalu
-05:11:20 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=4 dtk lalu
-05:11:21 com.android.camera2 proses=2 beku=1 cpu=1 sentuhan=5 dtk lalu
-05:11:22 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=6 dtk lalu
-05:11:23 com.android.settings proses=2 beku=0 cpu=? sentuhan=7 dtk lalu
-05:11:24 com.android.settings proses=2 beku=0 cpu=63 sentuhan=8 dtk lalu
-05:11:25 com.android.settings proses=2 beku=0 cpu=16 sentuhan=9 dtk lalu
-05:11:26 com.android.settings proses=2 beku=0 cpu=13 sentuhan=10 dtk lalu
-05:11:27 com.android.settings proses=2 beku=0 cpu=15 sentuhan=11 dtk lalu
-05:11:28 com.android.settings proses=2 beku=0 cpu=17 sentuhan=12 dtk lalu
-05:11:29 com.android.settings proses=2 beku=0 cpu=14 sentuhan=13 dtk lalu
-05:11:30 com.android.settings proses=2 beku=0 cpu=20 sentuhan=14 dtk lalu
-05:11:31 com.android.settings proses=2 beku=0 cpu=21 sentuhan=15 dtk lalu
+OK 05:25:34 com.android.settings proses=2 beku=0 cpu=0 sentuhan=276 dtk lalu
+05:25:35 com.android.settings proses=2 beku=0 cpu=22 sentuhan=0 dtk lalu
+05:25:36 com.android.settings proses=2 beku=0 cpu=0 sentuhan=1 dtk lalu
+05:25:37 com.android.settings proses=2 beku=0 cpu=8 sentuhan=2 dtk lalu
+05:25:38 com.android.settings proses=2 beku=0 cpu=0 sentuhan=3 dtk lalu
+05:25:39 com.android.settings proses=2 beku=0 cpu=0 sentuhan=4 dtk lalu
+05:25:40 com.android.settings proses=2 beku=0 cpu=0 sentuhan=5 dtk lalu
+05:25:41 com.android.settings proses=2 beku=0 cpu=0 sentuhan=6 dtk lalu
+05:25:42 id.autohub.app proses=1 beku=0 cpu=? sentuhan=7 dtk lalu
+05:25:43 id.autohub.app proses=1 beku=0 cpu=3 sentuhan=8 dtk lalu
+05:25:44 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=9 dtk lalu
+05:25:45 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=10 dtk lalu
+05:25:46 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=11 dtk lalu
+05:25:47 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=12 dtk lalu
+05:25:48 id.autohub.app proses=1 beku=0 cpu=4 sentuhan=13 dtk lalu
+05:25:49 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=14 dtk lalu
+05:25:50 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu
+05:25:51 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu
+05:25:52 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu
+05:25:53 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu
+05:25:54 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu
+05:25:55 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=1 dtk lalu
+05:25:56 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=2 dtk lalu
+05:25:57 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu
+05:25:58 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu
+05:25:59 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu
+05:26 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu
+05:26:01 id.autohub.app proses=1 beku=0 cpu=2 sentuhan=2 dtk lalu
+05:26:02 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=3 dtk lalu
+05:26:03 id.autohub.app proses=1 beku=0 cpu=2 sentuhan=4 dtk lalu
+05:26:04 com.android.settings proses=2 beku=0 cpu=? sentuhan=5 dtk lalu
+05:26:05 com.android.settings proses=2 beku=0 cpu=13 sentuhan=6 dtk lalu
+05:26:06 com.android.settings proses=2 beku=0 cpu=7 sentuhan=7 dtk lalu
+05:26:07 com.android.settings proses=2 beku=0 cpu=11 sentuhan=8 dtk lalu
+05:26:08 com.android.camera2 proses=2 beku=1 cpu=? sentuhan=9 dtk lalu
+05:26:09 com.google.android.permissioncontroller proses=2 beku=0 cpu=? sentuhan=10 dtk lalu
+05:26:10 com.google.android.permissioncontroller proses=2 beku=0 cpu=7 sentuhan=11 dtk lalu
+05:26:11 com.google.android.permissioncontroller proses=2 beku=0 cpu=2 sentuhan=12 dtk lalu
+05:26:12 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=13 dtk lalu
+05:26:13 com.google.android.permissioncontroller proses=2 beku=0 cpu=0 sentuhan=14 dtk lalu
+05:26:14 com.google.android.permissioncontroller proses=2 beku=0 cpu=6 sentuhan=15 dtk lalu
+05:26:15 com.google.android.permissioncontroller proses=2 beku=0 cpu=4 sentuhan=16 dtk lalu
+05:26:16 com.google.android.permissioncontroller proses=2 beku=0 cpu=7 sentuhan=17 dtk lalu
+05:26:17 com.google.android.permissioncontroller proses=2 beku=0 cpu=9 sentuhan=18 dtk lalu
+05:26:18 com.google.android.permissioncontroller proses=2 beku=0 cpu=4 sentuhan=19 dtk lalu
+05:26:19 com.android.camera2 proses=2 beku=1 cpu=? sentuhan=0 dtk lalu
+05:26:20 com.android.camera2 proses=2 beku=1 cpu=40 sentuhan=1 dtk lalu
+05:26:21 com.android.camera2 proses=2 beku=1 cpu=1 sentuhan=2 dtk lalu
+05:26:22 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=3 dtk lalu
+05:26:23 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=4 dtk lalu
+05:26:24 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=5 dtk lalu
+05:26:25 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=6 dtk lalu
+05:26:26 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=7 dtk lalu
+05:26:27 com.android.camera2 proses=2 beku=1 cpu=0 sentuhan=8 dtk lalu
+05:26:28 com.android.settings proses=2 beku=0 cpu=? sentuhan=9 dtk lalu
+05:26:29 com.android.settings proses=2 beku=0 cpu=13 sentuhan=10 dtk lalu
+05:26:30 com.android.settings proses=2 beku=0 cpu=4 sentuhan=11 dtk lalu
+05:26:31 com.android.settings proses=2 beku=0 cpu=14 sentuhan=12 dtk lalu
+05:26:32 com.android.settings proses=2 beku=0 cpu=5 sentuhan=13 dtk lalu
+05:26:33 com.android.settings proses=2 beku=0 cpu=11 sentuhan=14 dtk lalu
+05:26:34 com.android.settings proses=2 beku=0 cpu=19 sentuhan=15 dtk lalu
+05:26:35 com.android.settings proses=2 beku=0 cpu=17 sentuhan=16 dtk lalu
+05:26:36 com.android.settings proses=2 beku=0 cpu=20 sentuhan=17 dtk lalu
+05:26:37 com.android.settings proses=2 beku=0 cpu=21 sentuhan=18 dtk lalu
+05:26:38 com.android.settings proses=2 beku=0 cpu=20 sentuhan=19 dtk lalu
+05:26:39 com.android.settings proses=2 beku=0 cpu=17 sentuhan=20 dtk lalu
+05:26:40 com.android.settings proses=2 beku=0 cpu=16 sentuhan=21 dtk lalu
+05:26:41 com.android.settings proses=2 beku=0 cpu=19 sentuhan=22 dtk lalu
+05:26:42 com.android.settings proses=2 beku=0 cpu=19 sentuhan=23 dtk lalu
+05:27:15 com.android.settings proses=2 beku=0 cpu=6 sentuhan=56 dtk lalu
+05:27:16 com.android.settings proses=2 beku=0 cpu=0 sentuhan=57 dtk lalu
+05:27:17 com.android.settings proses=2 beku=0 cpu=0 sentuhan=58 dtk lalu
+05:27:18 com.android.settings proses=2 beku=0 cpu=0 sentuhan=59 dtk lalu
+05:27:19 com.android.settings proses=2 beku=0 cpu=0 sentuhan=60 dtk lalu
+05:27:20 com.android.settings proses=2 beku=0 cpu=0 sentuhan=61 dtk lalu
+05:27:21 com.android.settings proses=2 beku=0 cpu=0 sentuhan=62 dtk lalu
+05:27:22 com.android.settings proses=2 beku=0 cpu=0 sentuhan=63 dtk lalu
+05:27:23 com.android.settings proses=2 beku=0 cpu=0 sentuhan=64 dtk lalu
+05:27:24 com.android.settings proses=2 beku=0 cpu=0 sentuhan=65 dtk lalu
+05:27:25 com.android.settings proses=2 beku=0 cpu=0 sentuhan=66 dtk lalu
+05:27:26 com.android.settings proses=2 beku=0 cpu=0 sentuhan=67 dtk lalu
+05:27:27 com.android.settings proses=2 beku=0 cpu=0 sentuhan=68 dtk lalu
+05:27:28 com.android.settings proses=2 beku=0 cpu=0 sentuhan=69 dtk lalu
+05:27:29 com.android.settings proses=2 beku=0 cpu=0 sentuhan=70 dtk lalu
+05:27:30 com.android.settings proses=2 beku=0 cpu=0 sentuhan=71 dtk lalu
+05:27:31 com.android.settings proses=2 beku=0 cpu=0 sentuhan=72 dtk lalu
+05:27:32 com.android.settings proses=2 beku=0 cpu=0 sentuhan=73 dtk lalu
+05:27:33 com.android.settings proses=2 beku=0 cpu=0 sentuhan=74 dtk lalu
+05:27:34 com.android.settings proses=2 beku=0 cpu=0 sentuhan=75 dtk lalu
+05:27:35 com.android.settings proses=2 beku=0 cpu=0 sentuhan=76 dtk lalu
 $ am get-started-user-state 10
 OK RUNNING_UNLOCKED
 $ ps -A -o PID,ETIME,ARGS | grep [R]uangServer
-OK 10630       03:46 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
+OK 9608       03:59 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
 $ top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
 OK PID USER         PCY %CPU  RES[CMDLINE]
-  334 root          ta  0.0 127M zygote64
-12290 webview_zygote fg 0.0  65M webview_zygote
-19806 shell         fg  1.0 5.6M top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE
-19807 shell         fg  0.0 3.5M tail -19
-  499 system        fg  4.5 404M system_server
-16624 u10_system    bg  0.0 100M system
-19804 shell         fg  0.0 3.3M sh -c top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
-  462 mediacodec    fg  0.0  18M media.swcodec oid.media.swcodec/bin/mediaswcodec
-  450 media         fg  0.0 5.2M media.metrics diametrics
-  449 mediaex       fg  0.0  12M media.extractor aextractor
-19482 u0_a190       ta  0.0 230M id.autohub.app
-12977 u10_a130      bg  0.0  75M com.google.process.gservices
-13182 u10_a130      bg  0.0  76M com.google.process.gapps
- 1704 u0_a130       bg  0.0  75M com.google.process.gapps
-11484 u0_a138       bg  0.0 160M com.google.android.youtube
-18193 u10_a133      bg  0.0  82M com.google.android.webview:webview_service
- 2920 u0_a133       bg  0.0  81M com.google.android.webview:webview_service
-19635 u0_a133       bg  0.0 112M com.google.android.webview:webview_apk
+  335 root          ta  0.0 127M zygote64
+10280 webview_zygote fg 0.0  66M webview_zygote
+20603 shell         fg  1.0 5.3M top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE
+20604 shell         fg  0.0 4.7M tail -19
+  501 system        fg  1.0 364M system_server
+15021 u10_system    bg  0.0 112M system
+20601 shell         fg  0.0 3.3M sh -c top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
+  461 mediacodec    fg  0.0  18M media.swcodec oid.media.swcodec/bin/mediaswcodec
+  452 media         fg  0.0 5.6M media.metrics diametrics
+  449 mediaex       fg  0.0  13M media.extractor aextractor
+15439 u0_a190       ta  0.0 347M id.autohub.app
+10896 u10_a130      bg  0.0  78M com.google.process.gservices
+ 1570 u0_a130       bg  0.0  77M com.google.process.gservices
+11393 u10_a130      bg  0.0  77M com.google.process.gapps
+ 1914 u0_a130       bg  0.0  78M com.google.process.gapps
+16894 u10_a133      bg  0.0  81M com.google.android.webview:webview_service
+ 2904 u0_a133       bg  0.0  84M com.google.android.webview:webview_service
+20282 u0_a133       bg  0.0 105M com.google.android.webview:webview_apk
 $ dumpsys power | grep -m 6 -E 'mWakefulness=|Display Power|mLowPowerMode|mBatterySaver'
 OK mWakefulness=Awake
-Display Power: com.android.server.power.PowerManagerService$1@6993ef2
+Display Power: com.android.server.power.PowerManagerService$1@b7412d9
   mBatterySaverStickyBehaviourDisabled=false
 $ dumpsys audio | grep -A 8 'Audio Focus stack' | cut -c1-220
 OK Audio Focus stack entries (last is top of stack):
@@ -198,43 +198,43 @@ No external focus policy
 
  Notify on duck:  true
 $ logcat -d -t 6000 | grep -iE 'greez|millet|freez|froze' | tail -25 | cut -c1-220
-OK 12-25 05:10:59.033   499  2906 D ActivityManager: sync unfroze 3715 com.google.android.rkpdapp for 6
-12-25 05:10:59.189   499  1551 D ActivityManager: sync unfroze 10757 com.google.android.gms.unstable for 6
-12-25 05:10:59.341   499  2897 D ActivityManager: sync unfroze 13182 com.google.process.gapps for 7
-12-25 05:10:59.641   499   576 D ActivityManager: sync unfroze 13248 com.google.android.contacts for 6
-12-25 05:10:59.653   499   525 D ActivityManager: sync unfroze 1708 android.process.acore for 7
-12-25 05:10:59.829   499  2906 D ActivityManager: sync unfroze 13319 android.process.media for 7
-12-25 05:10:59.891   499  1551 D ActivityManager: sync unfroze 18069 com.google.android.apps.messaging:rcs for 6
-12-25 05:11:01.303   499 18705 E ActivityManager: Frozen: false
-12-25 05:11:05.181   499   547 E ActivityManager: Unable to freeze binder for 13387: -11
-12-25 05:11:06.440   499  2903 D ActivityManager: sync unfroze 13800 com.google.android.inputmethod.latin for 6
-12-25 05:11:06.468   499   526 D ActivityManager: sync unfroze 18249 com.google.android.googlequicksearchbox for 3
-Segmentation fault
-$ dumpsys battery | grep -E 'powered|level|temperature|current|voltage'
-OK AC powered: true
-  USB powered: false
-  Wireless powered: false
-  Dock powered: false
-  Max charging current: 5000000
-  Max charging voltage: 5000000
-  level: 100
-  voltage: 5000
+OK 12-25 05:26:40.714   501   582 D ActivityManager: freezing 12118 com.android.externalstorage
+12-25 05:26:40.714   501   582 D ActivityManager: freezing 15264 com.android.externalstorage
+12-25 05:26:40.715   501   582 D ActivityManager: freezing 1905 android.process.media
+12-25 05:26:40.715   501   582 D ActivityManager: freezing 15760 com.android.traceur
+12-25 05:26:40.715   501   582 D ActivityManager: freezing 15751 com.android.emergency
+12-25 05:26:40.715   501   582 D ActivityManager: freezing 11894 com.google.android.partnersetup
+12-25 05:26:40.716   501   582 D ActivityManager: freezing 15870 com.google.android.healthconnect.controller
+12-25 05:26:40.716   501   582 D ActivityManager: freezing 10840 com.google.android.configupdater
+12-25 05:26:40.716   501   582 D ActivityManager: freezing 16954 com.google.android.webview
+12-25 05:26:40.716   501   582 D ActivityManager: freezing 16894 com.google.android.webview:webview_service
+12-25 05:26:40.716   501   582 D ActivityManager: freezing 1894 com.google.android.partnersetup
+12-25 05:26:40.716   501   582 D ActivityManager: freezing 3864 com.google.android.rkpdapp
+12-25 05:26:40.727   501   582 D ActivityManager: freezing 10965 com.google.android.as.oss
+12-25 05:26:40.728   501   582 D ActivityManager: freezing 3708 com.google.android.configupdater
+12-25 05:26:40.728   501   582 D ActivityManager: freezing 2357 com.google.android.tts
+12-25 05:26:40.728   501   582 D ActivityManager: freezing 3797 com.google.android.projection.gearhead:shared
+12-25 05:26:40.728   501   582 D ActivityManager: freezing 3798 com.google.android.gm
+12-25 05:26:40.728   501   582 D ActivityManager: freezing 18213 com.google.android.googlequicksearchbox
+12-25 05:26:40.729   501   582 D ActivityManager: freezing 10985 com.google.android.dialer
+12-25 05:26:40.729   501   582 D ActivityManager: freezing 12184 com.google.android.gm
+12-25 05:26:40.729   501   582 D ActivityManager: freezing 11949 com.google.android.projection.gearhead:shared
 == Play Store ditutup sistem (pembaruan sendiri): dibuka lagi
 LULUS  Play Store dibuka lagi sendiri
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='ca4c0c3 com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
+        0 : name='82163eb com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
   RecentQueue: length=10
-    FocusEvent(hasFocus=true), age=34340ms
-    FocusEvent(hasFocus=false), age=26554ms
-    FocusEvent(hasFocus=true), age=16180ms
-    MotionEvent, age=7070ms
-    MotionEvent, age=7070ms
-    KeyEvent, age=3068ms
-    MotionEvent, age=3069ms
-    MotionEvent, age=3068ms
-    KeyEvent, age=3068ms
-    TouchModeEvent(inTouchMode=false), age=3064ms
+    FocusEvent(hasFocus=true), age=34330ms
+    FocusEvent(hasFocus=false), age=26867ms
+    FocusEvent(hasFocus=true), age=18718ms
+    MotionEvent, age=7078ms
+    MotionEvent, age=7078ms
+    MotionEvent, age=3078ms
+    KeyEvent, age=3078ms
+    KeyEvent, age=3078ms
+    MotionEvent, age=3078ms
+    TouchModeEvent(inTouchMode=false), age=3073ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
@@ -249,57 +249,58 @@ sebelum Chrome: RUANG penutup=false
 Starting: Intent { act=android.intent.action.VIEW dat=https://example.com/... flg=0x10200000 cmp=com.android.chrome/com.google.android.apps.chrome.Main }
 LULUS  Chrome di atas Maps ditutup
 == layar HP mati 60 detik, layar virtual harus tetap hidup
-AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 674, modeId 6, renderFrameRate 60.0, defaultModeId 6, supportedModes [{id=6, width=1280, height=674, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities nul
-AutoHubRuang", displayId 6, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 674, largest app 1280 x 674, smallest app 1280 x 674, appVsyncOff 0, presDeadline 16666666, mode 660.0, defaultMode 6, modes [{id=6, 
+AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 674, modeId 4, renderFrameRate 60.0, defaultModeId 4, supportedModes [{id=4, width=1280, height=674, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities nul
+AutoHubRuang", displayId 4, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1280 x 674, largest app 1280 x 674, smallest app 1280 x 674, appVsyncOff 0, presDeadline 16666666, mode 460.0, defaultMode 4, modes [{id=4, 
 LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
 == izin shell berhenti saat aplikasi tampil: harus pulih sendiri
-12-25 05:13:55.584 19482 19482 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-25 05:13:55.584 19482 19482 I AutoHub : RUANG penutup=true
-12-25 05:13:59.375 19482 19482 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-25 05:14:00.478 19482 19482 I AutoHubDiag: RUANG uji jalan tidak
-12-25 05:14:00.479 19482 19482 I AutoHub : RUANG penutup=false
-12-25 05:14:04.509 19482 19482 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-25 05:15:08.841 19482 19482 I AutoHubDiag: RUANG uji foto setelah-mati
-12-25 05:15:09.876 19482 19482 I AutoHubDiag: RUANG uji beranda 
-12-25 05:15:12.925 19482 19482 I AutoHubDiag: RUANG uji foto beranda
-12-25 05:15:13.960 19482 19482 I AutoHubDiag: RUANG uji panel ruang
-12-25 05:15:13.979 19482 19482 I AutoHub : RUANG video AutoHub dijeda: 0
-12-25 05:15:14.065 19482 21661 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-25 05:15:14.065 19482 21661 I AutoHub : RUANG langkah keadaan 10
-12-25 05:15:14.166 19482 21661 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-25 05:15:14.166 19482 21661 I AutoHub : RUANG langkah memeriksa isi 10
-12-25 05:15:14.267 19482 21661 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-25 05:15:14.267 19482 21661 I AutoHub : RUANG siap dalam 305 ms
-12-25 05:15:14.282 19482 19482 I AutoHub : RUANG beranda 16 aplikasi
-12-25 05:15:19.989 19482 19482 I AutoHubDiag: RUANG uji foto daftar-lagi
-12-25 05:15:21.076 19482 19482 I AutoHubDiag: RUANG uji buka com.android.vending
-12-25 05:15:21.080 19482 21682 I AutoHub : RUANG layar 1280x674 dpi=160 id=6: OK 
-12-25 05:15:21.207 19482 21661 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-25 05:15:21.400 19482 19482 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-25 05:29:06.119 15439 15439 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-25 05:29:06.119 15439 15439 I AutoHub : RUANG penutup=true
+12-25 05:29:09.977 15439 15439 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-25 05:29:11.086 15439 15439 I AutoHubDiag: RUANG uji jalan tidak
+12-25 05:29:11.086 15439 15439 I AutoHub : RUANG penutup=false
+12-25 05:29:15.117 15439 15439 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-25 05:30:19.429 15439 15439 I AutoHubDiag: RUANG uji foto setelah-mati
+12-25 05:30:20.468 15439 15439 I AutoHubDiag: RUANG uji beranda 
+12-25 05:30:23.507 15439 15439 I AutoHubDiag: RUANG uji foto beranda
+12-25 05:30:24.543 15439 15439 I AutoHubDiag: RUANG uji panel ruang
+12-25 05:30:24.566 15439 15439 I AutoHub : RUANG video AutoHub dijeda: 0
+12-25 05:30:24.648 15439 22772 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-25 05:30:24.648 15439 22772 I AutoHub : RUANG langkah keadaan 10
+12-25 05:30:24.749 15439 22772 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-25 05:30:24.749 15439 22772 I AutoHub : RUANG langkah memeriksa isi 10
+12-25 05:30:24.851 15439 22772 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-25 05:30:24.851 15439 22772 I AutoHub : RUANG siap dalam 306 ms
+12-25 05:30:24.867 15439 15439 I AutoHub : RUANG beranda 16 aplikasi
+12-25 05:30:30.575 15439 15439 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-25 05:30:31.670 15439 15439 I AutoHubDiag: RUANG uji buka com.android.vending
+12-25 05:30:31.674 15439 22793 I AutoHub : RUANG layar 1280x674 dpi=160 id=4: OK 
+12-25 05:30:31.822 15439 22772 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-25 05:30:32.028 15439 15439 I AutoHub : RUANG terlihat [com.android.vending] aman=false
 LULUS  pulih sendiri setelah izin shell berhenti
 LULUS  aplikasi bisa dibuka lagi di layar virtual baru
 == proses shell dibekukan HP: harus ada penjelasan dan tombol, bukan menunggu selamanya
 LULUS  macet berakhir dengan penjelasan
 LULUS  menyala lagi setelah HP menjawab
-12-25 05:16:09.770 19482 19482 I AutoHubDiag: RUANG uji panel ruang
-12-25 05:16:09.779 19482 19482 I AutoHub : RUANG video AutoHub dijeda: 0
-12-25 05:16:14.805 19482 19482 I AutoHubDiag: RUANG uji foto beku-menunggu
-12-25 05:16:28.870 19482 21914 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
-12-25 05:16:32.870 19482 21914 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
-12-25 05:16:36.080 19482 19482 I AutoHubDiag: RUANG uji foto beku-pesan
-12-25 05:16:37.123 19482 19482 I AutoHubDiag: RUANG uji beranda 
-12-25 05:16:39.159 19482 19482 I AutoHubDiag: RUANG uji panel ruang
-12-25 05:16:39.162 19482 21994 I AutoHub : RUANG proses shell menjawab lagi
-12-25 05:16:39.179 19482 19482 I AutoHub : RUANG video AutoHub dijeda: 0
-12-25 05:16:39.264 19482 21994 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-25 05:16:39.264 19482 21994 I AutoHub : RUANG langkah keadaan 10
-12-25 05:16:39.365 19482 21994 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-25 05:16:39.365 19482 21994 I AutoHub : RUANG langkah memeriksa isi 10
-12-25 05:16:39.466 19482 21994 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-25 05:16:39.466 19482 21994 I AutoHub : RUANG siap dalam 303 ms
-12-25 05:16:39.478 19482 19482 I AutoHub : RUANG beranda 16 aplikasi
+12-25 05:31:20.446 15439 15439 I AutoHubDiag: RUANG uji panel ruang
+12-25 05:31:20.463 15439 15439 I AutoHub : RUANG video AutoHub dijeda: 0
+12-25 05:31:25.486 15439 15439 I AutoHubDiag: RUANG uji foto beku-menunggu
+12-25 05:31:39.504 15439 23163 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-25 05:31:43.504 15439 23163 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
+12-25 05:31:46.783 15439 15439 I AutoHubDiag: RUANG uji foto beku-pesan
+12-25 05:31:47.835 15439 15439 I AutoHubDiag: RUANG uji beranda 
+12-25 05:31:49.865 15439 15439 I AutoHubDiag: RUANG uji panel ruang
+12-25 05:31:49.868 15439 23244 I AutoHub : RUANG proses shell menjawab lagi
+12-25 05:31:49.883 15439 15439 I AutoHub : RUANG video AutoHub dijeda: 0
+12-25 05:31:49.970 15439 23244 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-25 05:31:49.970 15439 23244 I AutoHub : RUANG langkah keadaan 10
+12-25 05:31:50.071 15439 23244 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-25 05:31:50.071 15439 23244 I AutoHub : RUANG langkah memeriksa isi 10
+12-25 05:31:50.172 15439 23244 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-25 05:31:50.172 15439 23244 I AutoHub : RUANG siap dalam 305 ms
+12-25 05:31:50.186 15439 15439 I AutoHub : RUANG beranda 16 aplikasi
 tersambung
 LULUS  tidak ada crash
-UJI RUANG ADA YANG GAGAL
+ANR: tidak ada
+UJI RUANG LULUS
