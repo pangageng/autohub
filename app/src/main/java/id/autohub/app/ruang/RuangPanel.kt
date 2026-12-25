@@ -352,6 +352,21 @@ class RuangPanel(
         if (RuangLink.idLayar >= 0) RuangLink.permukaan(null, 0, 0, 0)
     }
 
+    /** Panel di HP baru tampil lagi setelah aplikasi lain dipakai: fokus keyboard disegarkan pada ketukan berikutnya. */
+    @Volatile private var fokusUlang = false
+
+    /** Jari turun lalu dibatalkan supaya layar ruang menjadi layar utama, baru fokusnya disegarkan. */
+    private fun siapkanKeyboard(turun: MotionEvent) {
+        val perlu = if (inCar) RuangLink.perluFokus() else fokusUlang
+        fokusUlang = false
+        if (!perlu) return
+        for (aksi in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL)) {
+            val e = MotionEvent.obtain(turun).apply { action = aksi }
+            RuangLink.sentuh(e, true); e.recycle()
+        }
+        FokusRuang.segarkan(context, RuangLink.idLayar)
+    }
+
     private var jariTurun = false
     private fun sentuh(e: MotionEvent) {
         if (!terbuka || pemilik !== this || (inCar && mengemudi() && !aman)) {
@@ -373,10 +388,12 @@ class RuangPanel(
         if (layar.width > 0 && layar.height > 0 && (layar.width != lebarGambar || layar.height != tinggiGambar))
             salin.transform(Matrix().apply { setScale(lebarGambar.toFloat() / layar.width, tinggiGambar.toFloat() / layar.height) })
         val e0 = e.eventTime
+        val permainan = game
         val menekanTerus = salin.actionMasked == MotionEvent.ACTION_DOWN && ketukanSiaSia(salin.x, salin.y)
         jalankan(cepat) {
             val turun = salin.actionMasked == MotionEvent.ACTION_DOWN
             if (menekanTerus) Log.i("AutoHub", "RUANG ketukan berulang, dipulihkan: " + RuangLink.pulihkan())
+            if (turun && !permainan) siapkanKeyboard(salin)
             val r = RuangLink.sentuh(salin, turun)
             if (turun) Log.i("AutoHub", "RUANG sentuhan diteruskan: $r (${SystemClock.uptimeMillis() - e0} ms)")
             salin.recycle()
@@ -887,7 +904,7 @@ class RuangPanel(
         super.onWindowVisibilityChanged(visibility)
         if (dilepas) return
         if (visibility == VISIBLE && dariSetelan) { dariSetelan = false; if (info.visibility == VISIBLE) postDelayed({ if (!dilepas) mulai() }, 1500) }
-        if (visibility == VISIBLE) pasang(rebut = inCar) else jalankan(cepat) { lepasPermukaan() }
+        if (visibility == VISIBLE) { fokusUlang = true; pasang(rebut = inCar) } else jalankan(cepat) { lepasPermukaan() }
     }
 
     fun release() {

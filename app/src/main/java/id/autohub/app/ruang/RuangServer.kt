@@ -61,6 +61,7 @@ object RuangServer {
     const val DENYUT = 12
     const val UKURAN = 13
     const val PULIHKAN = 14
+    const val FOKUS = 15
     const val TERLALU_LAMA = "perintah terlalu lama"
 
     private lateinit var context: Context
@@ -173,7 +174,6 @@ object RuangServer {
         SENTUH -> {
             val e = MotionEvent.CREATOR.createFromParcel(data)
             sentuhPada = SystemClock.uptimeMillis()
-            tahanUntukFokus(e)
             kirim(sesuaikan(e)).toString()
         }
         KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
@@ -185,6 +185,7 @@ object RuangServer {
         DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
         LANJUTKAN -> lanjutkan(data.readInt())
         PULIHKAN -> { pulihRingan("ketukan berulang"); "" }
+        FOKUS -> layarLainTeratas()
         UKURAN -> ukuran(data.readInt(), data.readInt(), data.readInt(), data.readString().orEmpty(),
             data.readInt(), intArrayOf(data.readInt(), data.readInt(), data.readInt()))
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
@@ -358,34 +359,12 @@ object RuangServer {
         Thread { try { println("pulih: " + perintah("for p in $nomor; do am unfreeze \$p; done").take(200)) } catch (t: Throwable) { println("pulih: $t") } }.start()
     }
 
-    private var fokusPindahPada = 0L
-
-    /**
-     * Setelah layar HP dipakai, jari yang turun memindahkan fokus ke layar ruang, dan itu butuh waktu. Bila jarinya diangkat
-     * sebelum selesai, permintaan keyboard dari kolom yang diketuk ditolak Android (PHASE_SERVER_CLIENT_FOCUSED). Jadi hanya
-     * pada ketukan pertama itu jarinya diangkat paling cepat 300 ms kemudian (masih di bawah batas tekan lama). Game dilewati.
-     */
-    private fun tahanUntukFokus(e: MotionEvent) {
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                fokusPindahPada = 0
-                val id = display?.display?.displayId ?: return
-                try {
-                    val a = atm()
-                    val teratas = a.javaClass.getMethod("getFocusedRootTaskInfo").invoke(a) ?: return
-                    if (teratas.javaClass.getField("displayId").getInt(teratas) == id) return
-                    val t = tugasDiLayar(id).firstOrNull { it.javaClass.getField("visible").getBoolean(it) } ?: return
-                    if ((t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName in ukuranGame) return
-                    fokusPindahPada = SystemClock.uptimeMillis()
-                } catch (t: Throwable) { println("fokus: ${generateSequence(t) { it.cause }.last()}") }
-            }
-            MotionEvent.ACTION_UP -> if (fokusPindahPada > 0) {
-                val sisa = 300 - (SystemClock.uptimeMillis() - fokusPindahPada)
-                fokusPindahPada = 0
-                if (sisa > 0) Thread.sleep(sisa)
-                println("${java.time.LocalTime.now().withNano(0)} jari ditahan sampai fokus pindah: $sisa ms")
-            }
-        }
+    /** "1" bila yang terakhir dipakai adalah layar lain (mis. layar HP), jadi keyboard belum mengikuti layar ruang. */
+    private fun layarLainTeratas(): String {
+        val id = display?.display?.displayId ?: return "0"
+        val a = atm()
+        val teratas = a.javaClass.getMethod("getFocusedRootTaskInfo").invoke(a) ?: return "0"
+        return if (teratas.javaClass.getField("displayId").getInt(teratas) == id) "0" else "1"
     }
 
     /** Tidak berpengaruh pada aplikasi yang sehat: jari yang mungkin masih dianggap menempel dilepas, fokus dikembalikan. */

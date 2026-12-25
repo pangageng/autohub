@@ -201,6 +201,8 @@ object RuangLink {
     }
     /** Melepas jari yang tersangkut dan mengembalikan fokus aplikasi di ruang. */
     fun pulihkan() = panggil(RuangServer.PULIHKAN) {}
+    /** Layar HP baru saja dipakai, jadi keyboard belum mengikuti layar ruang. */
+    fun perluFokus() = panggil(RuangServer.FOKUS, detik = 2) == "1"
     /** Sentuhan dalam koordinat layar virtual. Boleh banyak jari (satu MotionEvent), juga gerakan stik SOURCE_JOYSTICK. */
     fun sentuh(e: MotionEvent, tunggu: Boolean) = panggil(RuangServer.SENTUH, !tunggu) { e.writeToParcel(it, 0) }
     /** Tekan atau lepas satu tombol, mis. KEYCODE_BUTTON_A dengan SOURCE_GAMEPAD. */
