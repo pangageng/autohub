@@ -24,6 +24,7 @@ open class UjiKunciActivity : Activity() {
             private var awalX = 0f
             private var awalY = 0f
             override fun onDraw(c: Canvas) {
+                if (width < height) return // belum selesai berputar ke mendatar
                 val (w, h) = ukuran(this)
                 if (!dicatat) { dicatat = true; Log.i("AutoHubDiag", "RUANG KUNCI ${w}x$h") }
                 c.drawColor(0xFFFFC23C.toInt())

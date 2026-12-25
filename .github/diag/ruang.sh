@@ -104,7 +104,7 @@ adb shell pm install-existing --user "$U" $P >/dev/null
 tap "Play Store"; sleep 8
 adb shell am start --user "$U" --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKunciActivity >> "$L" 2>&1; sleep 6; foto hp-game
 tulis "di HP: $(log | grep 'RUANG KUNCI\|RUANG layar' | tail -3)"
-adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12
+adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-hp; NAMA="game dari HP utuh di mobil"; sudut
 aksi tomboljoystick "" 9; foto hp-joystick; adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}' | grep -q PhoneHubActivity && R=ya || R=tidak; cek "tombol joystick di mobil membuka joystick di HP" $R "$(log | grep joystick | tail -2)"
 adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi keadaanvideo >/dev/null 2>&1; sleep 4
@@ -142,6 +142,11 @@ if true; then
   adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
   B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
+  # Aplikasi yang berhenti merespons (dibekukan HP): harus ketahuan dan dipulihkan tanpa keluar dari ruang
+  BK=$(adb shell "ps -A -o PID,USER,ARGS" | grep "u${U}_" | grep "com.android.settings" | awk '{print $1}' | tr '\n' ' '); tulis "dibekukan: $BK"; [ -n "$BK" ] && adb shell "kill -STOP $BK" 2>&1 | tee -a "$L"
+  if adb shell "ps -o S -p ${BK%% *}" | grep -q T; then for k in 1 2 3 4; do aksi ketuk "640,300" 3; done
+    cek "aplikasi yang tidak merespons dipulihkan" "$(adb shell cat /data/local/tmp/ruang.log | grep -q 'pulih: com.android.settings' && echo ya || echo tidak)" "$(adb shell tail -5 /data/local/tmp/ruang.log)"; adb shell "kill -CONT $BK"; else tulis "aplikasi tidak bisa dibekukan di emulator ini, uji pulih dilewati"; fi
+  tulis "catatan pulih: $(adb shell grep pulih /data/local/tmp/ruang.log | tail -6)"
   # Aplikasi tegak di layar mendatar: gambarnya dikecilkan ke tengah, ketukan harus tetap tepat (terjadi di mobil)
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiTegakActivity >> "$L" 2>&1; sleep 5; fotomobil tegak
   UK=$(log | grep -oE "RUANG TEGAK [0-9]+x[0-9]+" | tail -1); tulis "$UK $(adb shell wm size -d "$(layar)" | tr '\n' ' ')"

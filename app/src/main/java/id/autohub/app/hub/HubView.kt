@@ -658,7 +658,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (!RuangPanel.tampilDiMobil()) { notice("Buka gamenya dulu, lalu ketuk Joystick"); return }
         notice("Joystick dibuka di layar HP. Buka kunci HP bila terkunci")
         Thread {
-            val r = id.autohub.app.ruang.RuangLink.perintah("input keyevent 224; am start --user 0 --display 0 -f 0x10000000 -n ${context.packageName}/.setup.MainActivity --ez joystick true")
+            val r = RuangLink.perintah("input keyevent 224; am start --user 0 --display 0 -f 0x10000000 -n ${context.packageName}/.setup.MainActivity --ez joystick true")
             Log.i("AutoHub", "RUANG joystick di HP: $r")
         }.start()
     }
