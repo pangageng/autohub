@@ -82,7 +82,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun openGamepad() {
         // Game di Ruang Virtual yang sedang tampil di layar mobil didahulukan; selain itu game web di Chrome
         val keRuang = RuangPanel.tampilDiMobil()
-        if (!keRuang && !LinuxSession.running) {
+        if (!keRuang && !LinuxSession.running && !WebKunci.aktif()) {
             notice("Buka game di layar mobil dulu (Ruang Virtual atau Chrome), lalu buka Joystick di HP")
             return
         }
@@ -104,8 +104,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun steerTo(keys: Set<String>) {
-        (steerKeys - keys).forEach { LinuxSession.keyEvent(it, false) }
-        (keys - steerKeys).forEach { LinuxSession.keyEvent(it, true) }
+        (steerKeys - keys).forEach { WebKunci.kirim(it, false) }
+        (keys - steerKeys).forEach { WebKunci.kirim(it, true) }
         steerKeys = keys
     }
 
@@ -150,7 +150,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     override fun carGame() = (panels.lastOrNull() as? RuangPanel)?.game == true
 
     override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
-        if (carSteer && !driving && panels.lastOrNull() is ChromePanel) { steerDrag(dx, dy, first); seekDx = Float.NaN; return true }
+        if (carSteer && !driving && (panels.lastOrNull() is ChromePanel || (panels.isEmpty() && WebKunci.aktif()))) { steerDrag(dx, dy, first); seekDx = Float.NaN; return true }
         if (first) {
             if (!inCar || abs(dx) <= abs(dy) || watchUrl() == null) return false
             seekDx = 0f
@@ -357,6 +357,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         topBar.addView(barButton("−") { web?.zoomOut() })
         topBar.addView(barButton("+") { web?.zoomIn() })
         topBar.addView(barButton("⌨") { toggleKeyboard() })
+        // Game web di browser ini: di mobil 🎮 = setir satu jari, di HP = joystick
+        topBar.addView(barButton("🎮") { if (inCar) toggleCarSteer() else openGamepad() })
         topBar.addView(barButton("🖥") { toggleDesktop() })
     }
 
@@ -991,6 +993,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         configure(w)
         content.addView(w, 0, LayoutParams(-1, -1))
         web = w
+        if (inCar) WebKunci.web = w
         return w
     }
 

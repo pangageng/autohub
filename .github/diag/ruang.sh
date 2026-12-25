@@ -96,11 +96,11 @@ fi
 
 tulis "== game yang mengunci ukuran gambarnya: utuh di HP dan mobil, ketukan tepat"
 # Ketuk dekat empat sudut gambar yang terlihat di area mobil 1280x674, bandingkan dengan titik yang diterima game
-sudut() { local UK D R=ya t DAPAT HARUS; UK=$(log | grep -oE "RUANG KUNCI [0-9]+x[0-9]+" | tail -1); UK=${UK#RUANG KUNCI }; case "$UK" in *x*) ;; *) R=tidak;; esac
-  D=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); D=${D#RUANG layar }; TP=$(tinggipanel)
+sudut() { local UK DL R=ya t DAPAT HARUS; UK=$(log | grep -oE "RUANG KUNCI [0-9]+x[0-9]+" | tail -1); UK=${UK#RUANG KUNCI }; case "$UK" in *x*) ;; *) R=tidak;; esac
+  DL=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); DL=${DL#RUANG layar }; TP=$(tinggipanel)
   for t in 0.02,0.03 0.98,0.03 0.02,0.97 0.98,0.97; do
-    set -- $(echo "$t ${UK:-1x1} ${D:-1x1} $TP" | awk '{split($1,t,",");split($2,u,"x");split($3,d,"x"); s=1280/d[1]; if($4/d[2]<s)s=$4/d[2]; x=int((1280-d[1]*s)/2+t[1]*u[1]*s); y=int(($4-d[2]*s)/2+t[2]*u[2]*s); printf "%d,%d %d %d",x,y,t[1]*u[1],t[2]*u[2]}')
-    aksi ketuk "$1" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1); tulis "$NAMA gambar=$UK layar=$D ketuk $1 seharusnya $2 $3 dapat $DAPAT"
+    set -- $(echo "$t ${UK:-1x1} ${DL:-1x1} $TP" | awk '{split($1,t,",");split($2,u,"x");split($3,d,"x"); s=1280/d[1]; if($4/d[2]<s)s=$4/d[2]; x=int((1280-d[1]*s)/2+t[1]*u[1]*s); y=int(($4-d[2]*s)/2+t[2]*u[2]*s); printf "%d,%d %d %d",x,y,t[1]*u[1],t[2]*u[2]}')
+    aksi ketuk "$1" 2; DAPAT=$(log | grep -oE "RUANG TITIK .*" | tail -1); tulis "$NAMA gambar=$UK layar=$DL ketuk $1 seharusnya $2 $3 dapat $DAPAT"
     echo "$2 $3 ${DAPAT#RUANG TITIK }" | awk '{exit !(NF==4 && ($1-$3)^2<=64 && ($2-$4)^2<=64)}' || R=tidak; done
   cek "$NAMA" $R "$UK $(log | grep 'RUANG layar' | tail -3)"; }
 adb shell pm install-existing --user "$U" $P >/dev/null

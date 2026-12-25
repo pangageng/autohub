@@ -14,8 +14,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import id.autohub.app.hub.DriveCover
 import id.autohub.app.hub.HubView
-import kotlin.math.abs
 import id.autohub.app.hub.Ucapkan
+import kotlin.math.abs
 
 /**
  * Panel "Chrome komputer": Chrome Linux yang berjalan di dalam AutoHub.
@@ -312,9 +312,10 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private fun micLabel(t: String?) { micBtn?.text = t ?: if (compactBar) "🎤" else "🎤 Ucapkan" }
     private fun ucapkan() {
         frame?.poke()
-        micLabel(if (compactBar) "⏺" else "⏺ Bicara…")
-        Ucapkan.dengar(context, object : id.autohub.app.hub.Ucapkan.Hasil {
-            override fun sebagian(teks: String) { if (!compactBar) micLabel("⏺ " + teks.takeLast(24)) }
+        micLabel(if (compactBar) "⏳" else "⏳ Menyiapkan…")
+        Ucapkan.dengar(context, object : Ucapkan.Hasil {
+            override fun siap() { micLabel(if (compactBar) "🔴" else "🔴 Bicara…") }
+            override fun sebagian(teks: String) { if (!compactBar) micLabel("🔴 " + teks.takeLast(24)) }
             override fun selesai(teks: String) { micLabel(null); isiSuara(teks) }
             override fun gagal(pesan: String) {
                 micLabel(if (compactBar) "⚠" else "⚠ " + pesan.take(30))
