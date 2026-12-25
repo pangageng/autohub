@@ -108,6 +108,11 @@ class DiagnosticActivity : Activity() {
             }
             "buka" -> v.testRuang(a)
             "tambah" -> v.testTambah(a)
+            // Mengetik cepat: banyak ketukan di area keyboard, sebagian dengan jari sedikit bergeser
+            "ketikcepat" -> for (k in 0 until 60) main.postDelayed({
+                inj.click(150f + (k * 173) % 980, 440f + (k * 61) % 150)
+                if (k % 5 == 0) inj.scroll(14f, 3f)
+            }, k * 160L)
             "ucapan" -> v.testUcapan(a)
             "tomboljoystick" -> v.testJoystick()
             "hp" -> startActivity(android.content.Intent(this, id.autohub.app.hub.PhoneHubActivity::class.java).putExtra("panel", "ruang"))

@@ -368,6 +368,11 @@ object RuangServer {
             e.source = InputDevice.SOURCE_TOUCHSCREEN
             kirim(e)
         }
+        // Jendela keyboard yang tersangkut bisa menahan semua ketukan
+        coba("keyboard") {
+            if (perintah("dumpsys input_method | grep -m1 -o mInputShown=true").isNotEmpty()) { println("pulih: keyboard ditutup"); tombol(KeyEvent.KEYCODE_BACK) }
+            keyboard(d.display.displayId, false); Thread.sleep(200); keyboard(d.display.displayId, true)
+        }
         coba("beku") { println("pulih: " + perintah("am unfreeze '$paket'").take(120)) }
         coba("fokus") {
             val t = tugasDiLayar(d.display.displayId).first { it.javaClass.getField("visible").getBoolean(it) }

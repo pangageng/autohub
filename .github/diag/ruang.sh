@@ -142,6 +142,12 @@ if true; then
   adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
   B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
+  # Mengetik lama lalu mengetuk aplikasi lagi, tiga putaran (Play Store di mobil macet setelah mengetik)
+  adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >> "$L" 2>&1; sleep 5; R=ya; bidang() { log | grep -c "RUANG BIDANG"; }
+  for k in 1 2 3; do aksi ketuk "640,50" 4; [ $k = 1 ] && fotomobil keyboard; aksi ketikcepat "" 12; tulis "putaran $k: $(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE 'panjang=.*')"
+    N0=$(bidang); aksi ketuk "640,160" 2; N1=$(bidang); adb shell input -d "$(layar)" keyevent 4; sleep 2; aksi ketuk "640,300" 2; N2=$(bidang); aksi ketuk "640,600" 2; N3=$(bidang)
+    tulis "ketukan sampai: $N0 $N1 $N2 $N3"; [ $((N3-N0)) = 3 ] || { R=tidak; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
+  cek "sentuhan tetap sampai setelah mengetik" $R "$(log | grep 'KETIK\|BIDANG' | tail -4)"; adb shell am start --display "$(layar)" --user "$U" -f 0x10008000 -a android.settings.SETTINGS >/dev/null 2>&1; sleep 5
   # Aplikasi yang berhenti merespons (dibekukan HP): harus ketahuan dan dipulihkan tanpa keluar dari ruang
   BK=$(adb shell "ps -A -o PID,USER,ARGS" | grep "u${U}_" | grep "com.android.settings" | awk '{print $1}' | tr '\n' ' '); tulis "dibekukan: $BK"; [ -n "$BK" ] && adb shell "kill -STOP $BK" 2>&1 | tee -a "$L"
   if adb shell "ps -o S -p ${BK%% *}" | grep -q T; then for k in 1 2 3 4; do aksi ketuk "640,300" 3; done

@@ -94,6 +94,13 @@
             android:taskAffinity=".uji"
             android:theme="@style/Theme.AutoHub.Fullscreen" />
         <activity
+            android:name=".diag.UjiKetikActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:taskAffinity=".ujiketik"
+            android:theme="@style/Theme.AutoHub.Fullscreen" />
+        <activity
             android:name=".diag.UjiKunciActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density"
             android:excludeFromRecents="true"
