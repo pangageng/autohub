@@ -86,6 +86,16 @@ class RuangPanel(
         setBackgroundColor(0xF2181A2C.toInt()); setOnClickListener { pasang(rebut = true) }
     }
     private val wadah = FrameLayout(context)
+    /** Tampil hanya bersama kotak izin: sebagian HP menolak ketukan yang diteruskan di sana, jadi izinnya ditekan di HP. */
+    private val tombolIzin = TextView(context).apply {
+        visibility = GONE; text = "Izin tidak bisa ditekan?\nKetuk di sini, lalu atur di layar HP"
+        textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(16), dp(10), dp(16), dp(10))
+        background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0xFF2F80ED.toInt()) }
+        setOnClickListener {
+            val nama = aplikasi.firstOrNull { it.componentName.packageName == paketDibuka }?.label ?: "aplikasi"
+            bukaIzin(nama, paketDibuka)
+        }
+    }
     @Volatile private var ruang = -1
     private var aplikasi: List<LauncherActivityInfo> = emptyList()
     private var terbuka = false       // aplikasi sedang ditampilkan (bukan kisi)
@@ -134,6 +144,7 @@ class RuangPanel(
         addView(wadah.apply {
             // Urutan = lapisan: penutup selalu di atas aplikasi, menu paling atas
             for (v in listOf(layar, memuat, pindah, penutup, beranda, kisi, pilihan, info, menu)) addView(v, FrameLayout.LayoutParams(-1, -1))
+            addView(tombolIzin, indexOfChild(penutup), FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })
             // HP diputar atau layar mobil berganti ukuran
             addOnLayoutChangeListener { _, l, t, r, b, l0, t0, r0, b0 -> if (r - l != r0 - l0 || b - t != b0 - t0) post { if (!dilepas) pasang() } }
         }, LayoutParams(-1, 0, 1f))
@@ -362,6 +373,7 @@ class RuangPanel(
         if (ruang < 0) return
         potret()
         terbuka = false
+        izinTampil = false; tombolIzin.visibility = GONE
         pilihan.visibility = GONE
         // Seperti menekan Beranda di HP: video berhenti, musik di latar tetap jalan, aplikasinya tidak ditutup
         jalankan(cepat) { lepasPermukaan() }
@@ -569,7 +581,7 @@ class RuangPanel(
         }, LayoutParams(-1, dp(52)))
         val paket = paketDibuka
         val a = aplikasi.firstOrNull { it.componentName.packageName == paket }
-        if (a != null && (terbuka || dariAplikasi)) baris("🔐   Izin ${a.label} (di layar HP)") { bukaIzin(a.label, paket) }
+        if (a != null && !izinTampil && (terbuka || dariAplikasi)) baris("🔐   Izin ${a.label} (di layar HP)") { bukaIzin(a.label, paket) }
         baris("⚙️   Setelan") { onSetelan() }
         baris("⌂   Keluar ke AutoHub") { onExit() }
         menu.addView(isi, FrameLayout.LayoutParams(dp(250), -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
@@ -640,8 +652,7 @@ class RuangPanel(
                 if (kosong == 1) kosongSejak = SystemClock.uptimeMillis()
                 if (!daftar.isNullOrEmpty()) pernahTampil = true
                 val kotakIzin = daftar?.firstOrNull() in KOTAK_IZIN
-                if (kotakIzin && !izinTampil) pesan("Kalau tombol izin tidak bisa ditekan: ketuk ⋮ lalu Izin aplikasi")
-                izinTampil = kotakIzin
+                if (kotakIzin != izinTampil) { izinTampil = kotakIzin; tombolIzin.visibility = if (kotakIzin) VISIBLE else GONE }
                 val lamaBuka = SystemClock.uptimeMillis() - dibukaPada
                 if ((daftar != null && paketDibuka in daftar && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
                 // Kosong setelah Kembali = aplikasinya ditutup. Sudah pernah tampil lalu hilang = ditutup

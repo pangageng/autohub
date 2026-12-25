@@ -64,7 +64,7 @@ class LinuxRuntime(private val context: Context) {
             # Jam HP/emulator yang meleset atau cermin Debian yang terlambat membuat "Release file ... expired"
             # menggagalkan pemasangan; tanda tangan paket tetap diperiksa.
             # Cermin Debian yang sedang sinkron ("unexpected size") gagal sesaat: ulangi, lalu lanjut dengan indeks yang ada
-            for n in 1 2 3; do apt-get -o Acquire::Check-Valid-Until=false update && break; echo "apt update gagal ($n), ulangi"; sleep 15; done
+            for n in 1 2 3; do apt-get -o Acquire::Check-Valid-Until=false update && break; echo "apt update gagal, ulangi"; sleep 15; done
             apt-get install -y --no-install-recommends ca-certificates curl xvfb xdotool x11-utils \
                 pulseaudio pulseaudio-utils python3 fonts-noto-core fonts-liberation
             if [ ! -x /opt/google/chrome/chrome ]; then

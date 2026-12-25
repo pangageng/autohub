@@ -22,7 +22,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleRelease 2>&1 | tee rakit.txt | grep -E "^e:|BUILD|went wrong" || true
-          mkdir -p uji-hp-virtual/hasil; grep -E "^e:|BUILD|went wrong|^>|Could not" rakit.txt | head -40 > uji-hp-virtual/hasil/rakit.txt
+          mkdir -p uji-hp-virtual/hasil; grep -E "^e:|BUILD|went wrong|Could not" rakit.txt | head -40 > uji-hp-virtual/hasil/rakit.txt
           rm -f uji-hp-virtual/hasil/*.png; cp app/build/outputs/apk/release/*x86_64*.apk autohub.apk
       - name: Ambil dua versi APK kecil untuk uji pemasangan
         env:
