@@ -43,6 +43,7 @@ public final class UjiActivity extends Activity {
                     case "jalan": jalan(); break;
                     case "renderer": renderer(); break;
                     case "mirror": mirror(); break;
+                    case "mirrorulang": mirrorUlang(n > 0 ? n : 40); break;
                     case "gantiikon": gantiIkon(); break;
                     case "lama": lama(n > 0 ? n : 40); break;
                     case "cari": cari(); break;
@@ -218,6 +219,31 @@ public final class UjiActivity extends Activity {
         hasil(ms >= 0, "Mirroring kembali setelah layar diambil (" + ms + " ms)");
         mobil.simpan("mirror-layar-kembali");
         pulang("Mirroring dihentikan");
+    }
+
+    /** Mulai dan berhenti berkali-kali: layar mobil tidak boleh sekali pun membeku pada gambar lama. */
+    private void mirrorUlang(int n) throws Exception {
+        sambung();
+        int mulai = 0, beku = 0;
+        for (int i = 1; i <= n; i++) {
+            int[] a = mobil.contoh();
+            mobil.langkah = "Mirroring ulang " + i;
+            ketukIkon(MIRRORING);
+            if (tungguBeda(a, 0.4, BATAS) < 0) { mulai++; mobil.simpan("ulang-gagal-mulai-" + i); continue; }
+            Thread.sleep(200 + 150 * (i % 5));
+            mobil.tombol(0);
+            if (tungguBeranda(BATAS) < 0) {
+                beku++;
+                mobil.simpan("ulang-beku-" + i);
+                Log.w(Mobil.TAG, "layar membeku setelah berhenti ke-" + i);
+                mobil.ambilLayar();
+                mobil.beriLayar(1280, 720, 160);
+                Thread.sleep(1500);
+            }
+            Thread.sleep(300);
+        }
+        hasil(mulai == 0, "Mirroring selalu mulai (" + mulai + " gagal dari " + n + ")");
+        hasil(beku == 0, "layar mobil tidak membeku setelah Mirroring berhenti (" + beku + " dari " + n + ")");
     }
 
     /** Dashboard, lalu ikon AutoHub Mirroring, lalu kembali ke Dashboard dan mulai Mirroring dari sana. */
