@@ -53,14 +53,19 @@ adb shell settings put secure accessibility_enabled 1
 # Dibuka sekali seperti pengguna baru, supaya ikon Mirroring aktif
 adb shell am start -W -n $P/.setup.MainActivity >/dev/null; sleep 6
 adb shell input keyevent KEYCODE_HOME
+# Satu video di Galeri HP untuk uji kunci saat jalan
+adb shell mkdir -p /sdcard/DCIM/Camera
+(sleep 1; adb shell input swipe 540 1500 540 500 300) & adb shell screenrecord --time-limit 6 /sdcard/DCIM/Camera/VID_uji.mp4; wait
+adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
-for u in ${*:-ikon layar jalan putus mendadak renderer mirror gantiikon lama acak1 acak2}; do
+for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror gantiikon lama acak1 acak2}; do
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
+    cari) jalankan cari 120 ;;
     jalan) jalankan jalan 120 ;;
     renderer) jalankan renderer 120 ;;
-    mirror) jalankan mirror 120 ;;
+    mirror) jalankan mirror 200 ;;
     gantiikon) jalankan gantiikon 90 ;;
     putus)
       jalankan putus 200; sleep 3

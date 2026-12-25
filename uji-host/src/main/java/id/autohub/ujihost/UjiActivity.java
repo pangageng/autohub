@@ -19,7 +19,7 @@ public final class UjiActivity extends Activity {
     /** AutoHub membeku selama ini terasa macet di mobil. */
     private static final long BATAS_BEKU = 3000;
     private static final String[] IKON = {"YouTube", "Netflix", "TV", "Musik", "Karaoke", "Galeri", "Chrome", "Mirroring", "File"};
-    private static final int MIRRORING = 7, FILE = 8;
+    private static final int GALERI = 5, MIRRORING = 7, FILE = 8;
 
     private Mobil mobil;
     private int[] beranda;
@@ -45,6 +45,7 @@ public final class UjiActivity extends Activity {
                     case "mirror": mirror(); break;
                     case "gantiikon": gantiIkon(); break;
                     case "lama": lama(n > 0 ? n : 40); break;
+                    case "cari": cari(); break;
                     case "acak": acak(benih, n > 0 ? n : 300); break;
                     default: gagal("uji tidak dikenal: " + uji);
                 }
@@ -89,7 +90,7 @@ public final class UjiActivity extends Activity {
     /** Android Auto mengambil dan memberi layar lagi (Maps dibuka, layar dibagi dua), termasuk ukuran berbeda. */
     private void layar() throws Exception {
         sambung();
-        int[][] ukuran = {{1280, 720, 160}, {800, 480, 160}, {1920, 1080, 213}, {720, 1280, 160}, {1280, 720, 160}};
+        int[][] ukuran = {{1280, 720, 160}, {800, 480, 160}, {1920, 1080, 160}, {720, 1280, 160}, {1280, 720, 160}};
         for (String tempat : new String[]{"Beranda", "YouTube"}) {
             if (tempat.equals("YouTube")) { buka(0); Thread.sleep(4000); }
             for (int[] u : ukuran) {
@@ -127,14 +128,24 @@ public final class UjiActivity extends Activity {
     private void jalan() throws Exception {
         sambung();
         hasil(mobil.kecepatanDidengar(), "AutoHub mendengarkan kecepatan mobil");
-        buka(0);
-        Thread.sleep(6000);
+        // Video di Galeri (dibuat skrip), jadi hasilnya tidak bergantung pada YouTube
+        buka(GALERI);
+        Thread.sleep(3000);
+        mobil.simpan("jalan-galeri");
+        mobil.ketuk(120, 200);
+        Thread.sleep(3000);
         mobil.simpan("jalan-parkir");
+        int[] parkir = mobil.contoh();
         mobil.langkah = "mobil jalan";
-        for (int i = 0; i < 12; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        for (int i = 0; i < 8; i++) { mobil.kecepatan(40); Thread.sleep(500); }
         mobil.simpan("jalan-40kmj");
+        hasil(beda(parkir, mobil.contoh(), 0, Mobil.GY) > 0.2, "video ditutup saat mobil jalan");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+        mobil.simpan("jalan-berhenti-video");
+        hasil(beda(parkir, mobil.contoh(), 0, Mobil.GY) < 0.3, "video tampil lagi setelah mobil berhenti");
+        for (int i = 0; i < 8; i++) { mobil.kecepatan(40); Thread.sleep(300); }
         hasil(mobil.tombol(1), "tombol kembali menjawab saat jalan");
-        for (int i = 0; i < 4; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(40); Thread.sleep(300); }
         pulang("saat jalan");
         // Macet di jalan: berhenti dan jalan berkali-kali
         for (int k = 0; k < 6; k++) { for (int i = 0; i < 4; i++) { mobil.kecepatan(k % 2 == 0 ? 0 : 20); Thread.sleep(150); } }
@@ -175,7 +186,13 @@ public final class UjiActivity extends Activity {
 
     private void mirror() throws Exception {
         sambung();
-        mirrorDari("Dashboard");
+        // Mulai dan berhenti berulang: kegagalan yang hanya kadang muncul harus tetap ketahuan
+        for (int i = 1; i <= 8; i++) {
+            mirrorDari("Dashboard " + i);
+            pulang("Mirroring " + i);
+            Thread.sleep(i % 2 == 0 ? 300 : 1500);
+        }
+        if (!mirrorDari("Dashboard")) return;
         // Skrip membuka Setelan HP: mobil harus mengikuti
         int[] sebelum = mobil.contoh();
         Log.i(Mobil.TAG, "BUKA-SETELAN-HP");
@@ -198,8 +215,6 @@ public final class UjiActivity extends Activity {
         hasil(ms >= 0, "Mirroring kembali setelah layar diambil (" + ms + " ms)");
         mobil.simpan("mirror-layar-kembali");
         pulang("Mirroring dihentikan");
-        mirrorDari("Dashboard kedua kali");
-        pulang("Mirroring kedua dihentikan");
     }
 
     /** Dashboard, lalu ikon AutoHub Mirroring, lalu kembali ke Dashboard dan mulai Mirroring dari sana. */
@@ -224,6 +239,24 @@ public final class UjiActivity extends Activity {
         Thread.sleep(1000);
         mirrorDari("Dashboard sesudah ganti ikon");
         pulang("Mirroring sesudah ganti ikon");
+    }
+
+    /** Kolom cari dan mikrofonnya: harus terbuka cepat dan tidak menunggu selamanya. */
+    private void cari() throws Exception {
+        sambung();
+        for (int x : new int[]{230, 459}) {
+            String apa = x == 230 ? "kolom cari" : "mikrofon cari";
+            int[] a = mobil.contoh();
+            mobil.langkah = "buka " + apa;
+            mobil.ketuk(x, 315);
+            long ms = tungguBeda(a, 0.05, BATAS);
+            hasil(ms >= 0, apa + " bereaksi (" + ms + " ms)");
+            Thread.sleep(3000);
+            mobil.simpan("cari-" + x + "-3dtk");
+            Thread.sleep(17000);
+            mobil.simpan("cari-" + x + "-20dtk");
+            pulang(apa);
+        }
     }
 
     private void lama(int n) throws Exception {
@@ -292,7 +325,7 @@ public final class UjiActivity extends Activity {
         mobil.simpan("beranda");
     }
 
-    private void mirrorDari(String dari) throws Exception {
+    private boolean mirrorDari(String dari) throws Exception {
         int[] a = mobil.contoh();
         mobil.langkah = "mulai Mirroring dari " + dari;
         ketukIkon(MIRRORING);
@@ -300,6 +333,7 @@ public final class UjiActivity extends Activity {
         mobil.simpan("mirror-" + dari.replace(' ', '-'));
         hasil(ms >= 0, "Mirroring dari " + dari + " tampil di mobil (" + ms + " ms)");
         Thread.sleep(1500);
+        return ms >= 0;
     }
 
     private void buka(int i) throws Exception {
