@@ -131,6 +131,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
                 if (!autoStarted && !moving) { autoStarted = true; requestMirror() }
                 return
             }
+            Dengar.konteksMobil = carContext
             val view = HubView(p.context, inCar = true)
             p.setContentView(view, ViewGroup.LayoutParams(-1, -1))
             p.setCancelable(false)

@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
         val perms = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (android.os.Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
         requestPermissions(perms.toTypedArray(), 1)
+        bukaJoystick(intent)
     }
 
     override fun onResume() {
@@ -75,6 +76,14 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        bukaJoystick(intent)
+    }
+
+    /** Tombol joystick di Ruang Virtual pada layar mobil membuka joystick di HP lewat sini. */
+    private fun bukaJoystick(i: Intent?) {
+        if (i?.getBooleanExtra("joystick", false) != true) return
+        i.removeExtra("joystick")
+        startActivity(Intent(this, PhoneHubActivity::class.java).putExtra("panel", "gamepad"))
     }
 
     private var lengkap = false

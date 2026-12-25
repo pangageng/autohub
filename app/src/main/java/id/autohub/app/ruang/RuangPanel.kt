@@ -40,6 +40,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
+import id.autohub.app.car.Dengar
 import id.autohub.app.hub.DriveCover
 import id.autohub.app.hub.HomeTheme
 import id.autohub.app.mirror.DriveSafeApps
@@ -62,6 +63,7 @@ class RuangPanel(
     private val onNetflix: () -> Unit,
     private val onSetelan: () -> Unit,
     private val pesan: (String) -> Unit,
+    private val onJoystick: () -> Unit,
 ) : LinearLayout(context), SurfaceHolder.Callback {
     /** Sentuhan, permukaan, dan pemeriksaan: harus cepat. Perintah lama (am, pm, ADB) punya benang sendiri. */
     private val cepat = Executors.newSingleThreadExecutor()
@@ -154,7 +156,7 @@ class RuangPanel(
         // Baris bawah seperti HP: kotak, beranda, kembali; titik tiga kecil di sudut
         addView(LinearLayout(context).apply {
             setBackgroundColor(Color.BLACK)
-            addView(View(context), LayoutParams(dp(44), -1))
+            addView(TombolNav(context, TombolNav.Jenis.JOYSTICK) { menu.visibility = GONE; onJoystick() }, LayoutParams(dp(44), -1))
             addView(TombolNav(context, TombolNav.Jenis.KOTAK) { tampilPilihan() }, LayoutParams(0, -1, 1f))
             addView(TombolNav(context, TombolNav.Jenis.BERANDA) { menu.visibility = GONE; tampilBeranda() }, LayoutParams(0, -1, 1f))
             addView(TombolNav(context, TombolNav.Jenis.KEMBALI) { if (!back() && info.visibility == VISIBLE) onExit() }, LayoutParams(0, -1, 1f))
@@ -624,10 +626,30 @@ class RuangPanel(
         val paket = paketDibuka
         val a = aplikasi.firstOrNull { it.componentName.packageName == paket }
         if (a != null && !izinTampil && (terbuka || dariAplikasi)) baris("🔐   Izin ${a.label} (di layar HP)") { bukaIzin(a.label, paket) }
+        if (terbuka) baris("🎤   Ketik dengan suara") { dengarkan() }
         baris("⚙️   Setelan") { onSetelan() }
         baris("⌂   Keluar ke AutoHub") { onExit() }
         menu.addView(isi, FrameLayout.LayoutParams(dp(250), -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         menu.visibility = VISIBLE
+    }
+
+    /**
+     * Aplikasi di layar virtual bisa tidak mendapat suara mikrofon, jadi AutoHub yang mendengarkan dengan izinnya sendiri,
+     * lalu teksnya diberikan ke aplikasi.
+     */
+    private var dengar: Dengar? = null
+    private fun dengarkan() {
+        if (inCar && mengemudi()) { pesan("Ketik dengan suara tersedia saat mobil berhenti"); return }
+        dengar?.batal()
+        pesan("Silakan bicara…")
+        dengar = Dengar(context) { teks, salah ->
+            if (!dilepas) { pesan(if (teks != null) "\"$teks\"" else salah ?: "Coba lagi"); if (teks != null) tulisUcapan(teks) }
+        }.also { it.mulai() }
+    }
+
+    fun tulisUcapan(teks: String) {
+        val u = ruang; val toko = terakhirTerlihat.firstOrNull() == TOKO
+        jalankan(lama) { Log.i("AutoHub", "RUANG ucapan toko=$toko: " + Ruang.tulis(u, RuangLink.idLayar, teks, toko)) }
     }
 
     /** Sebagian HP menolak ketukan yang diteruskan di kotak izin. Perlindungan itu dibiarkan; izinnya diatur langsung di HP. */
@@ -805,6 +827,7 @@ class RuangPanel(
     fun release() {
         if (dilepas) return
         dilepas = true
+        dengar?.batal()
         aturSuara()
         removeCallbacks(detak)
         fokusHp(true)

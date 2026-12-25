@@ -106,6 +106,8 @@ adb shell am start --user "$U" --display "$(layar)" -f 0x10000000 -n $P/.diag.Uj
 tulis "di HP: $(log | grep 'RUANG KUNCI\|RUANG layar' | tail -3)"
 adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-hp; NAMA="game dari HP utuh di mobil"; sudut
+aksi tomboljoystick "" 9; foto hp-joystick; adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}' | grep -q PhoneHubActivity && R=ya || R=tidak; cek "tombol joystick di mobil membuka joystick di HP" $R "$(log | grep joystick | tail -2)"
+adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi keadaanvideo >/dev/null 2>&1; sleep 4
 aksi hp "" 6; tap "Play Store"; sleep 6; foto hp-rebut; adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi beranda >/dev/null 2>&1; sleep 4; aksi beranda "" 3; aksi panel ruang 6
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-kembali; NAMA="game utuh lagi setelah dipakai HP"; sudut
 aksi buka com.android.vending 8; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); [ "$A" = "RUANG layar 1280x674" ] && R=ya || R=tidak; cek "aplikasi biasa tetap memakai seluruh panel" $R "$A"; fotomobil sesudah-game
@@ -127,6 +129,7 @@ sleep 3; fotomobil daftar
 aksi tambah com.google.android.apps.photos 8; fotomobil tambah; adb shell pm list packages -e --user "$U" com.google.android.apps.photos | grep -q photos && R=ya || R=tidak; cek "aplikasi HP ditambahkan ke ruang" $R "$(log | grep 'RUANG tambah\|tidak ada di daftar' | tail -2)"
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore
 A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A $(log | tail -25)"
+aksi ucapan "game balap" 8; fotomobil ucapan; adb logcat -d | grep -q "START u.*market://search" && R=ya || R=tidak; cek "hasil ucapan dicari di Play Store" $R "$(log | grep ucapan | tail -2)"
 T="640,444" # tombol Sign in Play Store di layar 1280x720
 if true; then
   aksi jalan ya 3; fotomobil jalan-ditutup

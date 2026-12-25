@@ -160,6 +160,15 @@ object Ruang {
         return if (r.lineSequence().any { it.trim().endsWith("package:$paket") }) null else r.take(160)
     }
 
+    /** Hasil ucapan: di Play Store langsung dicari, di aplikasi lain ditulis di kolom yang sedang dipilih. */
+    fun tulis(u: Int, layar: Int, teks: String, diToko: Boolean): String {
+        if (diToko) return RuangLink.perintah("am start --user $u --display $layar -f 0x10000000 -a android.intent.action.VIEW " +
+            "-d 'market://search?q=${android.net.Uri.encode(teks)}&c=apps' -p com.android.vending")
+        val aman = java.text.Normalizer.normalize(teks, java.text.Normalizer.Form.NFD).filter { it.isLetterOrDigit() && it.code < 128 || it in " .,?!-" }.trim()
+        if (aman.isEmpty()) return "GAGAL teks kosong"
+        return RuangLink.perintah("input -d $layar text '${aman.replace(" ", "%s")}'")
+    }
+
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 
     fun hapus(c: Context): String {
