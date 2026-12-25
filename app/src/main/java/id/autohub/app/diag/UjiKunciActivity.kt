@@ -20,6 +20,9 @@ open class UjiKunciActivity : Activity() {
         setContentView(object : View(this) {
             private val cat = Paint()
             private var dicatat = false
+            private var turun = 0L
+            private var awalX = 0f
+            private var awalY = 0f
             override fun onDraw(c: Canvas) {
                 val (w, h) = ukuran(this)
                 if (!dicatat) { dicatat = true; Log.i("AutoHubDiag", "RUANG KUNCI ${w}x$h") }
@@ -32,6 +35,8 @@ open class UjiKunciActivity : Activity() {
             }
             override fun onTouchEvent(e: MotionEvent): Boolean {
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) Log.i("AutoHubDiag", "RUANG TITIK ${e.rawX.toInt()} ${e.rawY.toInt()}")
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) { turun = android.os.SystemClock.uptimeMillis(); awalX = e.rawX; awalY = e.rawY }
+                if (e.actionMasked == MotionEvent.ACTION_UP) Log.i("AutoHubDiag", "RUANG LEPAS ${android.os.SystemClock.uptimeMillis() - turun} ms ${(e.rawX - awalX).toInt()} ${(e.rawY - awalY).toInt()}")
                 return true
             }
         })

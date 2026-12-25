@@ -306,6 +306,9 @@ class RuangPanel(
         layar.holder.setFixedSize(w, h)
     }
 
+    /** Yang tampil adalah game atau aplikasi yang ukurannya dipertahankan. */
+    val game get() = terbuka && (lebarGambar != wadah.width || tinggiGambar != wadah.height)
+
     /** Aplikasi sedang tampil di layar lain: dijelaskan di sini, dan satu ketukan memindahkannya. */
     private fun perbaruiPindah() {
         val lain = pemilik

@@ -12,7 +12,9 @@ class TouchInjector(private val target: () -> View?) {
     /** Geseran khusus (mis. maju/mundur video). first = awal geseran; true = geseran diambil alih. */
     interface DragHook { fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean; fun carDragEnd()
         /** true = yang tampil adalah aplikasi di Ruang Virtual; geserannya diteruskan utuh dari tengah layar. */
-        fun carDragRuang(): Boolean = false }
+        fun carDragRuang(): Boolean = false
+        /** true = aplikasi itu game: geseran tepat setelah ketukan dimulai dari titik yang diketuk (penggeser, benda). */
+        fun carGame(): Boolean = false }
     private var hooked = false
     private val handler = Handler(Looper.getMainLooper())
     private var downTime = 0L
@@ -23,14 +25,32 @@ class TouchInjector(private val target: () -> View?) {
     private var ruang = false
     private var sisaX = 0f
     private var sisaY = 0f
+    private var ketukX = 0f
+    private var ketukY = 0f
+    private var ketukPada = 0L
+    private var dariKetukan = false
+    private var turunPada = 0L
+    private var tertahan = false      // ketukan yang jarinya belum diangkat
+    private val angkat = Runnable { angkatKetukan() }
 
     fun click(cx: Float, cy: Float) {
         finishDrag()
         val v = target() ?: return
         val t = SystemClock.uptimeMillis()
         send(v, t, t, MotionEvent.ACTION_DOWN, cx, cy)
-        send(v, t, t + 40, MotionEvent.ACTION_UP, cx, cy)
         x = cx; y = cy
+        if ((v as? DragHook)?.carDragRuang() == true) {
+            // Game membaca sentuhan sekali per bingkai: jari yang turun dan naik bersamaan bisa tidak terbaca
+            ketukX = cx; ketukY = cy; ketukPada = t; turunPada = t; tertahan = true
+            handler.postDelayed(angkat, 90)
+        } else send(v, t, t + 40, MotionEvent.ACTION_UP, cx, cy)
+    }
+
+    private fun angkatKetukan() {
+        handler.removeCallbacks(angkat)
+        if (!tertahan) return
+        tertahan = false
+        target()?.let { send(it, turunPada, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, ketukX, ketukY) }
     }
 
     /** distanceX/Y mengikuti GestureDetector: positif = jari bergerak ke kiri/atas. */
@@ -65,7 +85,7 @@ class TouchInjector(private val target: () -> View?) {
 
     /**
      * Layar mobil hanya memberi jarak geser, tanpa titik awal, dan kirimannya bisa tersendat. Karena itu geseran di Ruang
-     * Virtual selalu mulai dari tengah (bukan dari tombol yang terakhir diketuk), tidak diputus saat kiriman terlambat,
+     * Virtual mulai dari tengah, kecuali di game tepat setelah ketukan (bukan dari tombol yang terakhir diketuk), tidak diputus saat kiriman terlambat,
      * dan jari yang hanya sedikit goyang tidak berubah menjadi ketukan di tempat lain.
      */
     private fun geserRuang(v: View, dx: Float, dy: Float, now: Long) {
@@ -74,8 +94,13 @@ class TouchInjector(private val target: () -> View?) {
         sisaX += dx; sisaY += dy
         if (!dragging) {
             if (kotlin.math.hypot(sisaX, sisaY) < ViewConfiguration.get(v.context).scaledTouchSlop) return
+            angkatKetukan()
             dragging = true; ruang = true
-            mulaiTengah(v, now)
+            dariKetukan = now - ketukPada < 3000 && (v as? DragHook)?.carGame() == true
+            if (dariKetukan) { x = ketukX; y = ketukY; downTime = now; send(v, now, now, MotionEvent.ACTION_DOWN, x, y) }
+            else mulaiTengah(v, now)
+        } else if (dariKetukan) {
+            // Yang dipegang tidak dilepas di tepi
         } else if (x + sisaX !in v.width * 0.04f..v.width * 0.96f || y + sisaY !in v.height * 0.08f..v.height * 0.88f) {
             send(v, downTime, now, MotionEvent.ACTION_UP, x, y) // sampai di tepi: angkat, lalu lanjut lagi dari tengah
             mulaiTengah(v, now)
@@ -91,6 +116,7 @@ class TouchInjector(private val target: () -> View?) {
     }
 
     private fun finishDrag() {
+        angkatKetukan()
         handler.removeCallbacks(endDrag)
         sisaX = 0f; sisaY = 0f; ruang = false
         if (!dragging) return

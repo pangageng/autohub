@@ -111,6 +111,9 @@ aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-kembali; NAMA="game utuh l
 aksi buka com.android.vending 8; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1); [ "$A" = "RUANG layar 1280x674" ] && R=ya || R=tidak; cek "aplikasi biasa tetap memakai seluruh panel" $R "$A"; fotomobil sesudah-game
 adb shell am force-stop --user "$U" $P; sleep 3
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-mobil; NAMA="game dibuka baru dari mobil utuh"; sudut
+T0=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "$T0"; echo "$T0" | awk '{exit !($3>=60)}' && R=ya || R=tidak; cek "ketukan cukup lama untuk dibaca game" $R "$T0"
+aksi gesermobil "-200,0,400,300" 4; T1=$(log | grep -oE "RUANG TITIK .*" | tail -2 | tr '\n' ' '); T2=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "geser dari ketukan: $T1 $T2"
+echo "$T1 $T2" | awk '{exit !(($3-$7)^2<=64 && ($4-$8)^2<=64 && $13>300)}' && R=ya || R=tidak; cek "geseran di game mulai dari titik yang diketuk" $R "$T1 $T2"
 aksi buka $P/.diag.UjiLayarHpActivity 7; fotomobil game-ukuran-hp; NAMA="game yang memakai ukuran layar HP utuh"; sudut
 adb logcat -d | grep -E "RUANG" | cut -c1-300 >> "$L"
 adb shell am force-stop $P; adb shell pm uninstall --user "$U" $P >/dev/null
