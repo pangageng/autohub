@@ -205,6 +205,7 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
                 RuangLink.diMirroring = true
                 RuangPanel.serahkanKeMirroring()
                 attachRuang(kini)
+                MirrorController.mintaSuara(app)
                 lobby.visibility = View.GONE; exitRuang.visibility = View.VISIBLE
                 ui.removeCallbacks(jagaRuang); ui.postDelayed(jagaRuang, 2000)
                 bukaTerakhir(u)
@@ -253,6 +254,7 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
     private fun stopRuang() {
         if (!ruangMode) return
         ruangMode = false
+        MirrorController.lepasSuara(app)
         exitRuang.visibility = View.GONE
         ruangDown = false
         try { ruangQ.execute { if (RuangLink.idLayar >= 0) RuangLink.permukaan(null, 0, 0, 0); RuangLink.diMirroring = false } }

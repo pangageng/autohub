@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
+import android.media.AudioManager
 import android.text.TextUtils
 import android.os.Handler
 import android.os.Looper
@@ -41,6 +42,7 @@ import android.widget.TextView
 import id.autohub.app.hub.DriveCover
 import id.autohub.app.hub.HomeTheme
 import id.autohub.app.mirror.DriveSafeApps
+import id.autohub.app.mirror.MirrorController
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -468,6 +470,7 @@ class RuangPanel(
         pernahTampil = false
         diulang = ulang
         meluncurkan = true
+        if (!suaraDiminta) musikLain = context.applicationContext.getSystemService(AudioManager::class.java).isMusicActive
         dibukaPada = SystemClock.uptimeMillis()
         val nomor = ++peluncuran
         paketDibuka = paket
@@ -612,6 +615,7 @@ class RuangPanel(
                 perbaruiPindah()
                 periksa()
             }
+            aturSuara()
             postDelayed(this, if ((inCar && mengemudi()) || memuat.visibility == VISIBLE) 300 else 1000)
         }
     }
@@ -712,6 +716,27 @@ class RuangPanel(
         jalankan(cepat) { RuangLink.tombol(kode) }
     }
 
+    /**
+     * Speaker mobil baru menerima suara HP bila ada aplikasi yang memegang fokus suara, dan game sering tidak memintanya.
+     * Diminta sekali per pembukaan, dan tidak selama musik lain sedang main (jalur suaranya sudah terbuka).
+     */
+    private fun aturSuara() {
+        if (!inCar) return
+        val perlu = terbuka && game && pemilik === this && !dilepas
+        if (perlu == suaraDiminta) return
+        val am = context.applicationContext.getSystemService(AudioManager::class.java)
+        if (perlu) {
+            if (musikLain && am.isMusicActive) return
+            suaraDiminta = true
+            MirrorController.mintaSuara(context.applicationContext)
+        } else {
+            suaraDiminta = false
+            if (!MirrorController.isActive) MirrorController.lepasSuara(context.applicationContext)
+        }
+    }
+    private var suaraDiminta = false
+    private var musikLain = false
+
     // ---------------- lain-lain ----------------
 
     /**
@@ -741,6 +766,7 @@ class RuangPanel(
     fun release() {
         if (dilepas) return
         dilepas = true
+        aturSuara()
         removeCallbacks(detak)
         fokusHp(true)
         jalankan(cepat) { if (!keyboardBoleh && RuangLink.idLayar >= 0) RuangLink.keyboard(true); lepasPermukaan() }
