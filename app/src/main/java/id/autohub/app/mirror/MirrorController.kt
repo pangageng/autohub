@@ -39,7 +39,10 @@ object MirrorController {
 
     fun start(context: Context, mp: MediaProjection) {
         main.post {
-            stop()
+            // Bersihkan Mirroring lama TANPA menghentikan layanan latar depan: layanan itu baru saja dimulai untuk izin
+            // rekam yang baru, dan Android 14 menghentikan izin rekam bila layanannya berhenti
+            // ("non-current MediaProjection", terbukti di uji-nyata: 2 dari 4 mulai gagal)
+            stop(hentikanLayanan = false)
             val c = canvas
             val target = c?.takeSurface()
             if (c == null || target == null) {
@@ -50,7 +53,8 @@ object MirrorController {
             projection = mp
             info = target
             mp.registerCallback(object : MediaProjection.Callback() {
-                override fun onStop() { main.post { stop() } }
+                // Hanya bila izin rekam INI yang berhenti: izin lama yang dihentikan saat mulai ulang tidak boleh mematikan yang baru
+                override fun onStop() { main.post { if (projection === mp) stop() else Log.i("AutoHub", "MIRROR izin lama berhenti, diabaikan") } }
             }, main)
             try {
                 display = mp.createVirtualDisplay("AutoHubMirror", target.width, target.height, target.dpi,
@@ -136,7 +140,9 @@ object MirrorController {
         Log.i("AutoHub", "MIRROR-SUARA fokus dilepas")
     }
 
-    fun stop() {
+    fun stop() = stop(hentikanLayanan = true)
+
+    private fun stop(hentikanLayanan: Boolean) {
         paused = false
         val wasActive = display != null || projection != null
         try { display?.release() } catch (_: Throwable) {}
@@ -149,7 +155,7 @@ object MirrorController {
             canvas?.giveSurfaceBack()
             canvas?.onMirrorChanged(false, null)
         }
-        MirrorService.instance?.let { MirrorService.stop(it) }
+        if (hentikanLayanan) MirrorService.instance?.let { MirrorService.stop(it) }
     }
 
     /** Ubah titik sentuh di layar mobil menjadi titik di layar ponsel. */
