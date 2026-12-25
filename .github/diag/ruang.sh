@@ -100,7 +100,7 @@ if [ "$HANYA" = ketik ]; then
   adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.vending 12; fotomobil ketik-awal
   [ -z "$(layar)" ] && { tulis "layar virtual tidak ada"; log | tail -40 | tee -a "$L"; exit 1; }
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity; sleep 5
-  N=0; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb logcat -c; aksi ketikcepat "" 6; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tr '\n' ' '; sleep 16
+  N=0; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb logcat -c; aksi ketikcepat "" 6; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tr '\n' ' '; sleep 18
     B=$(log | grep -c "RUANG BIDANG"); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$'); tulis "putaran $k: huruf=$HU, ketukan sampai $B dari 3"
     if [ "$B" = 3 ]; then N=$((N+1)); else adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused|wm_finish|am_proc|LatinIME|InputMethodService" | grep -v "RUANG BIDANG" | cut -c1-230 | awk '/uji ketikcepat/{a=1} {b[NR%12]=$0} a&&!m{for(i=NR+1;i<=NR+12;i++)if(b[i%12]!="")print b[i%12];m=1;next} m&&++n<45' | tee -a "$L"; fi
     case "$(atas)" in *UjiKetik*) ;; *) adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 3;; esac; done
@@ -165,9 +165,9 @@ if true; then
   # Mengetik lama lalu mengetuk aplikasi lagi, tiga putaran (Play Store di mobil macet setelah mengetik)
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >> "$L" 2>&1; sleep 5; R=ya; bidang() { log | grep -c "RUANG BIDANG"; }
   pidketik() { adb shell pidof com.google.android.inputmethod.latin | tr -d "\r"; }; ULANG=0
-  for k in 1 2 3; do N0=$(bidang); K0=$(pidketik); aksi ketikcepat "" 8; sleep 14; K1=$(pidketik)
+  for k in 1 2 3; do N0=$(bidang); K0=$(pidketik); aksi ketikcepat "" 8; sleep 16; K1=$(pidketik)
     # Proses keyboard dimatikan sistem di tengah putaran (memori emulator habis): diulang sekali, dan dicatat
-    [ "$K0" != "$K1" ] && [ $ULANG = 0 ] && { tulis "putaran $k diulang: proses keyboard berganti $K0 -> $K1"; sistem inputmethod 8; ULANG=1; adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 4; N0=$(bidang); aksi ketikcepat "" 8; sleep 14; }
+    [ "$K0" != "$K1" ] && [ $ULANG = 0 ] && { tulis "putaran $k diulang: proses keyboard berganti $K0 -> $K1"; sistem inputmethod 8; ULANG=1; adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 4; N0=$(bidang); aksi ketikcepat "" 8; sleep 16; }
     N1=$(bidang); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$')
     tulis "putaran $k: huruf=$HU, ketukan sampai $((N1-N0)) dari 3"; [ $((N1-N0)) = 3 ] && [ "${HU:-0}" -ge $((k*25)) ] || { R=tidak; adb logcat -d | grep -E "ImeTracker|InputMethodManager|RUANG (uji|fokus)" | cut -c1-200 | tail -40 >> "$L"; log | grep -E 'KETIK|BIDANG' | awk '/fokus/||++n<4' | tail -12 >> "$L"; adb shell "date; tail -5 /data/local/tmp/ruang.log; dumpsys input_method | grep -E 'mCurTokenDisplayId|mInputShown|mCurFocusedWindow|mShowRequested' | head; dumpsys activity activities | grep -E 'mFocusedApp|ResumedActivity' | head" >> "$L"; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
   cek "sentuhan tetap sampai setelah mengetik" $R "$(log | grep 'KETIK\|BIDANG' | tail -4)"; adb shell am start --display "$(layar)" --user "$U" -f 0x10008000 -a android.settings.SETTINGS >/dev/null 2>&1; sleep 5
