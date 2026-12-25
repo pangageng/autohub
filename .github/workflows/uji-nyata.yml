@@ -24,10 +24,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # "ruang" belum terbukti, jadi untuk sekarang hanya jalan di PR dan belum menahan build
+        # Uji Ruang butuh UjiKunciActivity di dalam APK. Di PR, APK-nya dibangun dari cabang Ruang;
+        # hapus "cabang" setelah cabang itu masuk main dan terbit.
         include: ${{ fromJSON(github.event_name == 'pull_request'
           && '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang","target":"google_apis_playstore","cabang":"claude/project-thread-mlio7g"}]'
-          || '[{"nama":"uji-nyata","uji":"","target":"google_apis"}]') }}
+          || '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang","target":"google_apis_playstore"}]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       UJI: ${{ inputs.uji || matrix.uji }}
