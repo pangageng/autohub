@@ -147,12 +147,12 @@ if true; then
   aksi jalan tidak 3; cek "mobil berhenti: penutup dibuka" "$(ada 'RUANG penutup=false')" "$(log | tail -3)"
   # Setelan dipakai karena Play Store dan Maps di emulator sering ditutup sistem yang memperbarui diri
   adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >> "$L" 2>&1; sleep 8
-  B=$(hitung "START u.*SubSettings"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*SubSettings"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
+  B=$(hitung "START u.*(SubSettings|NetworkDashboard)"); aksi ketuk "$T" 6; fotomobil masuk; N=$(hitung "START u.*(SubSettings|NetworkDashboard)"); [ "$N" -gt "$B" ] && [ "$(ada 'RUANG sentuhan diteruskan: OK true')" = ya ] && R=ya || R=tidak
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
   # Mengetik lama lalu mengetuk aplikasi lagi, tiga putaran (Play Store di mobil macet setelah mengetik)
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >> "$L" 2>&1; sleep 5; R=ya; bidang() { log | grep -c "RUANG BIDANG"; }
   for k in 1 2 3; do N0=$(bidang); aksi ketikcepat "" 8; sleep 12; N1=$(bidang); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$')
-    tulis "putaran $k: huruf=$HU, ketukan sampai $((N1-N0)) dari 3"; [ $((N1-N0)) = 3 ] && [ "${HU:-0}" -ge $((k*25)) ] || { R=tidak; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
+    tulis "putaran $k: huruf=$HU, ketukan sampai $((N1-N0)) dari 3"; [ $((N1-N0)) = 3 ] && [ "${HU:-0}" -ge $((k*25)) ] || { R=tidak; log | grep -E 'KETIK|BIDANG' | awk '/fokus/||++n<4' | tail -12 >> "$L"; adb shell "date; tail -5 /data/local/tmp/ruang.log; dumpsys input_method | grep -E 'mCurTokenDisplayId|mInputShown|mCurFocusedWindow|mShowRequested' | head; dumpsys activity activities | grep -E 'mFocusedApp|ResumedActivity' | head" >> "$L"; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
   cek "sentuhan tetap sampai setelah mengetik" $R "$(log | grep 'KETIK\|BIDANG' | tail -4)"; adb shell am start --display "$(layar)" --user "$U" -f 0x10008000 -a android.settings.SETTINGS >/dev/null 2>&1; sleep 5
   tulis "catatan pulih: $(adb shell grep pulih /data/local/tmp/ruang.log | tail -6)"
   # Aplikasi tegak di layar mendatar: gambarnya dikecilkan ke tengah, ketukan harus tetap tepat (terjadi di mobil)
