@@ -136,13 +136,13 @@ public final class UjiActivity extends Activity {
         Thread.sleep(3000);
         mobil.simpan("jalan-galeri");
         mobil.ketuk(120, 200);
-        Thread.sleep(3000);
+        Thread.sleep(8000); // tombol pemutar sudah hilang
         mobil.simpan("jalan-parkir");
         int[] parkir = mobil.contoh();
         mobil.langkah = "mobil jalan";
         for (int i = 0; i < 8; i++) { mobil.kecepatan(40); Thread.sleep(500); }
         mobil.simpan("jalan-40kmj");
-        hasil(beda(parkir, mobil.contoh(), 0, Mobil.GY) > 0.2, "video ditutup saat mobil jalan");
+        hasil(beda(parkir, mobil.contoh(), 0, Mobil.GY) > 0.5, "video ditutup saat mobil jalan");
         for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
         mobil.simpan("jalan-berhenti-video");
         hasil(beda(parkir, mobil.contoh(), 0, Mobil.GY) < 0.3, "video tampil lagi setelah mobil berhenti");

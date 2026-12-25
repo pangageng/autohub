@@ -57,9 +57,10 @@ adb shell settings put secure accessibility_enabled 1
 # Dibuka sekali seperti pengguna baru, supaya ikon Mirroring aktif
 adb shell am start -W -n $P/.setup.MainActivity >/dev/null; sleep 6
 adb shell input keyevent KEYCODE_HOME
-# Satu video di Galeri HP untuk uji kunci saat jalan
-adb shell mkdir -p /sdcard/DCIM/Camera
-(sleep 1; adb shell input swipe 540 1500 540 500 300) & adb shell screenrecord --time-limit 25 /sdcard/DCIM/Camera/VID_uji.mp4; wait
+# Satu video terang di Galeri HP untuk uji kunci saat jalan
+command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1
+ffmpeg -y -loglevel error -f lavfi -i "color=c=orange:size=1280x720:rate=25:duration=40,drawbox=x=100:y=100:w=500:h=300:color=white:t=fill" -c:v libx264 -pix_fmt yuv420p /tmp/VID_uji.mp4
+adb shell mkdir -p /sdcard/DCIM/Camera; adb push /tmp/VID_uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4 >/dev/null
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
 for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror gantiikon lama acak1 acak2}; do
