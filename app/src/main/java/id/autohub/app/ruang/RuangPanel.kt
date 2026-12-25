@@ -40,9 +40,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
-import id.autohub.app.car.Dengar
 import id.autohub.app.hub.DriveCover
 import id.autohub.app.hub.HomeTheme
+import id.autohub.app.hub.Ucapkan
 import id.autohub.app.mirror.DriveSafeApps
 import id.autohub.app.mirror.MirrorController
 import java.util.Locale
@@ -688,14 +688,13 @@ class RuangPanel(
      * Aplikasi di layar virtual bisa tidak mendapat suara mikrofon, jadi AutoHub yang mendengarkan dengan izinnya sendiri,
      * lalu teksnya diberikan ke aplikasi.
      */
-    private var dengar: Dengar? = null
     private fun dengarkan() {
         if (inCar && mengemudi()) { pesan("Ketik dengan suara tersedia saat mobil berhenti"); return }
-        dengar?.batal()
         pesan("Silakan bicara…")
-        dengar = Dengar(context) { teks, salah ->
-            if (!dilepas) { pesan(if (teks != null) "\"$teks\"" else salah ?: "Coba lagi"); if (teks != null) tulisUcapan(teks) }
-        }.also { it.mulai() }
+        Ucapkan.dengar(context, object : Ucapkan.Hasil {
+            override fun selesai(teks: String) { if (!dilepas) { pesan("\"$teks\""); tulisUcapan(teks) } }
+            override fun gagal(pesan: String) { if (!dilepas) this@RuangPanel.pesan(pesan) }
+        })
     }
 
     fun tulisUcapan(teks: String) {
@@ -878,7 +877,7 @@ class RuangPanel(
     fun release() {
         if (dilepas) return
         dilepas = true
-        dengar?.batal()
+        Ucapkan.berhenti()
         jariTahan.lepasSemua()
         aturSuara()
         removeCallbacks(detak)

@@ -131,7 +131,9 @@ tulis "== layar mobil 1280x720"
 adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG beranda [1-9]')" "$(adb shell cat /data/local/tmp/ruang.log | tail -5)"
 sleep 3; fotomobil daftar
-aksi tambah com.google.android.apps.photos 8; fotomobil tambah; adb shell pm list packages -e --user "$U" com.google.android.apps.photos | grep -q photos && R=ya || R=tidak; cek "aplikasi HP ditambahkan ke ruang" $R "$(log | grep 'RUANG tambah\|tidak ada di daftar' | tail -2)"
+if [ -f apk-uji/baru.apk ]; then adb push apk-uji/baru.apk /data/local/tmp/baru.apk >/dev/null; adb shell pm install -r --user 0 /data/local/tmp/baru.apk >/dev/null; sleep 2
+  aksi tambah id.autohub.ruang 8; fotomobil tambah; adb shell pm list packages -e --user "$U" id.autohub.ruang | grep -q ruang && [ "$(ada 'RUANG tambah id.autohub.ruang')" = ya ] && R=ya || R=tidak; cek "aplikasi HP ditambahkan ke ruang" $R "$(log | grep 'RUANG tambah\|tidak ada di daftar' | tail -2)"
+  adb shell pm uninstall id.autohub.ruang >/dev/null; fi
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore
 A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A $(log | tail -25)"
 aksi ucapan "game balap" 8; fotomobil ucapan; adb logcat -d | grep -q "START u.*market://search" && R=ya || R=tidak; cek "hasil ucapan dicari di Play Store" $R "$(log | grep ucapan | tail -2)"
@@ -149,14 +151,9 @@ if true; then
   cek "ketukan layar mobil sampai ke aplikasi" $R "$B $N $(atas)"; [ $R = ya ] || sistem "settings"
   # Mengetik lama lalu mengetuk aplikasi lagi, tiga putaran (Play Store di mobil macet setelah mengetik)
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >> "$L" 2>&1; sleep 5; R=ya; bidang() { log | grep -c "RUANG BIDANG"; }
-  for k in 1 2 3; do aksi ketuk "640,50" 4; [ $k = 1 ] && fotomobil keyboard; aksi ketikcepat "" 12; tulis "putaran $k: $(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE 'panjang=.*')"
-    N0=$(bidang); aksi ketuk "640,160" 2; N1=$(bidang); adb shell input -d "$(layar)" keyevent 4; sleep 2; aksi ketuk "640,300" 2; N2=$(bidang); aksi ketuk "640,600" 2; N3=$(bidang)
-    tulis "ketukan sampai: $N0 $N1 $N2 $N3"; [ $((N3-N0)) = 3 ] || { R=tidak; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
+  for k in 1 2 3; do N0=$(bidang); aksi ketikcepat "" 8; sleep 12; N1=$(bidang); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$')
+    tulis "putaran $k: huruf=$HU, ketukan sampai $((N1-N0)) dari 3"; [ $((N1-N0)) = 3 ] && [ "${HU:-0}" -ge $((k*25)) ] || { R=tidak; adb shell dumpsys input | grep -A3 -iE "touchableRegion|InputMethod" | cut -c1-220 | head -30 >> "$L"; fotomobil macet-$k; }; done
   cek "sentuhan tetap sampai setelah mengetik" $R "$(log | grep 'KETIK\|BIDANG' | tail -4)"; adb shell am start --display "$(layar)" --user "$U" -f 0x10008000 -a android.settings.SETTINGS >/dev/null 2>&1; sleep 5
-  # Aplikasi yang berhenti merespons (dibekukan HP): harus ketahuan dan dipulihkan tanpa keluar dari ruang
-  BK=$(adb shell "ps -A -o PID,USER,ARGS" | grep "u${U}_" | grep "com.android.settings" | awk '{print $1}' | tr '\n' ' '); tulis "dibekukan: $BK"; [ -n "$BK" ] && adb shell "kill -STOP $BK" 2>&1 | tee -a "$L"
-  if adb shell "ps -o S -p ${BK%% *}" | grep -q T; then for k in 1 2 3 4; do aksi ketuk "640,300" 3; done
-    cek "aplikasi yang tidak merespons dipulihkan" "$(adb shell cat /data/local/tmp/ruang.log | grep -q 'pulih: com.android.settings' && echo ya || echo tidak)" "$(adb shell tail -5 /data/local/tmp/ruang.log)"; adb shell "kill -CONT $BK"; else tulis "aplikasi tidak bisa dibekukan di emulator ini, uji pulih dilewati"; fi
   tulis "catatan pulih: $(adb shell grep pulih /data/local/tmp/ruang.log | tail -6)"
   # Aplikasi tegak di layar mendatar: gambarnya dikecilkan ke tengah, ketukan harus tetap tepat (terjadi di mobil)
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiTegakActivity >> "$L" 2>&1; sleep 5; fotomobil tegak

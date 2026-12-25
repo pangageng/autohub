@@ -72,7 +72,6 @@ object RuangServer {
     @Volatile private var lebarGambar = 0
     @Volatile private var tinggiGambar = 0
     @Volatile private var dpiGambar = 0
-    @Volatile private var permukaan: Surface? = null
     private var appUid = -1
 
     @JvmStatic
@@ -133,7 +132,7 @@ object RuangServer {
                 val pm = Class.forName("android.os.IPowerManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, service("power"))!!
                 pm.javaClass.getMethod("userActivity", Int::class.java, Long::class.java, Int::class.java, Int::class.java)
                     .invoke(pm, d.display.displayId, SystemClock.uptimeMillis(), 0, 0)
-            } catch (t: Throwable) { println("jaga menyala: $t"); return }
+            } catch (t: Throwable) { println("jaga menyala: ${generateSequence(t) { it.cause }.last()}") }
         }
     }
 
@@ -167,14 +166,13 @@ object RuangServer {
                 lebarGambar = w; tinggiGambar = h; dpiGambar = dpi
                 d.resize(w, h, dpi)
             }
-            permukaan = surface
             d.surface = surface
             terpasang = surface != null
             ""
         }
         SENTUH -> {
             val e = MotionEvent.CREATOR.createFromParcel(data)
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) { kerjaSebelumSentuh = denyutKerja; sentuhDinilai = false; sentuhPada = SystemClock.uptimeMillis() }
+            sentuhPada = SystemClock.uptimeMillis()
             kirim(sesuaikan(e)).toString()
         }
         KUNCI -> kirim(KeyEvent.CREATOR.createFromParcel(data)).toString()
@@ -216,7 +214,10 @@ object RuangServer {
             val paket = (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?"
             "${if (terlihat) 1 else 0}|$paket|${t.javaClass.getField("taskId").getInt(t)}"
         }
-        try { catatDenyut(hasil.lineSequence().firstOrNull { it.startsWith("1|") }?.split('|')?.get(1)) } catch (_: Throwable) {}
+        try {
+            val atas = tugasDiLayar(id).firstOrNull { it.javaClass.getField("visible").getBoolean(it) }
+            catatDenyut((atas?.javaClass?.getField("topActivity")?.get(atas) as ComponentName?)?.packageName, atas?.let { it.javaClass.getField("userId").getInt(it) } ?: 0)
+        } catch (_: Throwable) {}
         return hasil
     }
 
@@ -320,13 +321,13 @@ object RuangServer {
     private var denyutKerja = 0L
 
     /** Untuk laporan diagnosa: waktu kerja prosesor aplikasi yang terlihat, dan apakah HP sedang membekukannya. */
-    private fun catatDenyut(paket: String?) = synchronized(denyut) {
+    private fun catatDenyut(paket: String?, u: Int) = synchronized(denyut) {
         if (paket == null || paket == "?") return@synchronized
         val kini = SystemClock.uptimeMillis()
         if (paket != denyutPaket || kini - denyutCari > 10_000) {
             denyutProses = File("/proc").listFiles { f -> f.name[0].isDigit() }.orEmpty()
-                .filter { try { File(it, "cmdline").readText().startsWith(paket) } catch (_: Throwable) { false } }
-            if (paket != denyutPaket) { denyutKerja = 0; sentuhMati = 0; sentuhDinilai = true }
+                .filter { try { File(it, "cmdline").readText().startsWith(paket) && android.system.Os.stat(it.path).st_uid / 100_000 == u } catch (_: Throwable) { false } }
+            if (paket != denyutPaket) denyutKerja = 0
             denyutPaket = paket; denyutCari = kini
         }
         var beku = 0
@@ -340,30 +341,20 @@ object RuangServer {
         }
         val nyata = Point().also { display?.display?.getRealSize(it) }
         denyut += "${java.time.LocalTime.now().withNano(0)} $paket proses=${denyutProses.size} beku=$beku cpu=${if (denyutKerja == 0L) "?" else (kerja - denyutKerja)} sentuhan=${(kini - sentuhPada) / 1000} dtk lalu layar=${nyata.x}x${nyata.y} gambar=${lebarGambar}x$tinggiGambar"
-        nilaiSentuhan(paket, kerja, beku, kini)
+        if (beku > 0) cairkan(paket, kini)
         denyutKerja = kerja
         while (denyut.size > 90) denyut.removeFirst()
     }
 
-    @Volatile private var kerjaSebelumSentuh = 0L
-    @Volatile private var sentuhDinilai = true
-    private var sentuhMati = 0
-    private var pulihPada = 0L
+    private var cairPada = 0L
 
-    /**
-     * Aplikasi yang hidup selalu bekerja sedikit setelah disentuh. Bila dua sentuhan berturut-turut tidak membuatnya bekerja
-     * sama sekali (dibekukan HP, atau kehilangan fokus), dipulihkan tanpa pengguna harus keluar lalu masuk Ruang Virtual.
-     */
-    private fun nilaiSentuhan(paket: String, kerja: Long, beku: Int, kini: Long) {
-        if (sentuhDinilai || kini - sentuhPada < 1500) return
-        sentuhDinilai = true
-        val mati = kerjaSebelumSentuh > 0 && denyutProses.isNotEmpty() && (beku > 0 || kerja <= kerjaSebelumSentuh)
-        sentuhMati = if (mati) sentuhMati + 1 else 0
-        if (sentuhMati < 2 || kini - pulihPada < 5000) return
-        sentuhMati = 0; pulihPada = kini
-        denyut += "${java.time.LocalTime.now().withNano(0)} $paket tidak merespons sentuhan, dipulihkan (beku=$beku)"
-        println("pulih: $paket tidak merespons, beku=$beku")
-        Thread { pulihkan(paket) }.start()
+    /** Aplikasi yang sedang tampil tidak boleh dibekukan HP; kalau terjadi, sentuhan tidak dijawab. Dicairkan lagi. */
+    private fun cairkan(paket: String, kini: Long) {
+        if (kini - cairPada < 5000) return
+        cairPada = kini
+        println("pulih: $paket dibekukan HP, dicairkan")
+        val nomor = denyutProses.joinToString(" ") { it.name }
+        Thread { try { println("pulih: " + perintah("for p in $nomor; do am unfreeze \$p; done").take(200)) } catch (t: Throwable) { println("pulih: $t") } }.start()
     }
 
     /** Tidak berpengaruh pada aplikasi yang sehat: jari yang mungkin masih dianggap menempel dilepas, fokus dikembalikan. */
@@ -385,19 +376,6 @@ object RuangServer {
         synchronized(denyut) { denyut += "${java.time.LocalTime.now().withNano(0)} pulih ringan: $hasil" }
     }
 
-    private fun pulihkan(paket: String) {
-        fun coba(nama: String, b: () -> Unit) = try { b() } catch (t: Throwable) { println("pulih $nama: ${generateSequence(t) { it.cause }.last()}") }
-        val d = display ?: return
-        pulihRingan("tidak merespons")
-        // Jendela keyboard yang tersangkut bisa menahan semua ketukan
-        coba("keyboard") {
-            if (perintah("dumpsys input_method | grep -m1 -o mInputShown=true").isNotEmpty()) { println("pulih: keyboard ditutup"); tombol(KeyEvent.KEYCODE_BACK) }
-            keyboard(d.display.displayId, false); Thread.sleep(200); keyboard(d.display.displayId, true)
-        }
-        coba("beku") { println("pulih: " + perintah("am unfreeze '$paket'").take(120)) }
-        coba("gambar") { permukaan?.let { if (it.isValid && terpasang) { d.surface = null; d.surface = it } } }
-    }
-
     /** Keyboard muncul di layar virtual (bukan di layar HP), atau tidak sama sekali. */
     private fun keyboard(id: Int, boleh: Boolean) {
         val wm = Class.forName("android.view.IWindowManager\$Stub").getMethod("asInterface", IBinder::class.java)
@@ -415,7 +393,7 @@ object RuangServer {
         if (Build.VERSION.SDK_INT >= 34) flags = flags or (1 shl 14) /* OWN_FOCUS */
         val dm = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
         val d = dm.createVirtualDisplay("AutoHubRuang", w, h, dpi, surface, flags) ?: throw IllegalStateException("layar ditolak sistem")
-        display = d; permukaan = surface
+        display = d
         lebarGambar = w; tinggiGambar = h; dpiGambar = dpi
         terpasang = true
         val id = d.display.displayId

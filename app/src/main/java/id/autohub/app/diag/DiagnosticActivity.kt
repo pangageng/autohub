@@ -116,6 +116,25 @@ class DiagnosticActivity : Activity() {
                 main.postDelayed({ v.testPanjang(false) }, 3500)
             }
             // Mengetik cepat: banyak ketukan di area keyboard, sebagian dengan jari sedikit bergeser
+            "ketikcepat" -> {
+                inj.click(640f, 50f)
+                for (k in 0 until 60) main.postDelayed({
+                    inj.click(150f + (k * 173) % 940, 440f + (k * 61) % 150)
+                    if (k % 5 == 0) inj.scroll(4f, 2f)
+                }, 3000 + k * 160L)
+                main.postDelayed({ Log.i(TAG, "RUANG uji selesai mengetik"); inj.click(640f, 160f) }, 13_500)
+                main.postDelayed({ v.goBack() }, 14_500)
+                main.postDelayed({ inj.click(640f, 300f) }, 16_000)
+                main.postDelayed({ inj.click(640f, 600f) }, 17_000)
+            }
+            // Kiri diketuk berulang (tetap ditahan) sambil kanan diketuk sekali
+            "kemudi" -> {
+                v.testPanjang(true)
+                for (k in 0..3) main.postDelayed({ inj.click(120f, 400f) }, 300 + k * 400L)
+                main.postDelayed({ inj.click(1160f, 400f) }, 900)
+                main.postDelayed({ v.testPanjang(false) }, 3500)
+            }
+            // Mengetik cepat: banyak ketukan di area keyboard, sebagian dengan jari sedikit bergeser
             "ketikcepat" -> for (k in 0 until 60) main.postDelayed({
                 inj.click(150f + (k * 173) % 980, 440f + (k * 61) % 150)
                 if (k % 5 == 0) inj.scroll(14f, 3f)
