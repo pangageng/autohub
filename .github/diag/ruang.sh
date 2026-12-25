@@ -54,7 +54,7 @@ nav() { adb shell input tap "$1" $((1920-60)); sleep "${2:-3}"; }
 nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending')
 if [ $R = tidak ] && adb logcat -d | grep -q "stop com.android.vending due to"; then tulis "Play Store sedang diperbarui sistem, diulang"
   sleep 20; nav 540; tap "Play Store"; sleep 15; foto hp-playstore; nav 285; foto hp-pilihan; R=$(ada 'RUANG pilihan \[.*vending'); fi
-cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -3)"; [ $R = ya ] || sistem vending
+cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -45)"; [ $R = ya ] || sistem vending
 nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
 U0=$(adb shell pm list users | grep RuangAutoHub); tap "Semua"; sleep 2; foto hp-semua; nav 795; foto hp-beranda2
 tulis "== keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada"
@@ -100,10 +100,10 @@ if [ "$HANYA" = ketik ]; then
   adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12; aksi buka com.android.vending 12; fotomobil ketik-awal
   [ -z "$(layar)" ] && { tulis "layar virtual tidak ada"; log | tail -40 | tee -a "$L"; exit 1; }
   adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity; sleep 5
-  N=0; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb logcat -c; aksi ketikcepat "" 6; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tr '\n' ' '; sleep 14
+  N=0; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb logcat -c; aksi ketikcepat "" 6; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tr '\n' ' '; sleep 16
     B=$(log | grep -c "RUANG BIDANG"); HU=$(log | grep 'RUANG KETIK panjang' | tail -1 | grep -oE '[0-9]+$'); tulis "putaran $k: huruf=$HU, ketukan sampai $B dari 3"
     if [ "$B" = 3 ]; then N=$((N+1)); else adb logcat -d -b main,system,events | grep -E "ImeTracker|InputMethodManager|RUANG|input_focus|imf_|wm_set_resumed|wm_focused|wm_finish|am_proc|LatinIME|InputMethodService" | grep -v "RUANG BIDANG" | cut -c1-230 | awk '/uji ketikcepat/{a=1} {b[NR%12]=$0} a&&!m{for(i=NR+1;i<=NR+12;i++)if(b[i%12]!="")print b[i%12];m=1;next} m&&++n<45' | tee -a "$L"; fi
-    adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 3; done
+    case "$(atas)" in *UjiKetik*) ;; *) adb shell am start --display "$(layar)" -f 0x10000000 -n $P/.diag.UjiKetikActivity >/dev/null 2>&1; sleep 3;; esac; done
   tulis "keyboard muncul dan sentuhan tetap sampai: $N dari 12"
   adb shell cat /data/local/tmp/ruang.log | tail -20 | tee -a "$L"; exit 0
 fi
