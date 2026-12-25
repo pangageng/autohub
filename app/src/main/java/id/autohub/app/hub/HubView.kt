@@ -917,6 +917,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private var mediaItems: List<Entry> = emptyList()
 
     /** Membuka panel tertentu (dipakai uji otomatis dan pintasan). */
+    /** Layar HP akan dibuat ulang oleh Android. */
+    fun ingatRuang() { (panels.lastOrNull() as? RuangPanel)?.ingatUntukLanjut() }
+
     fun openNamed(name: String) = when (name) {
         "apps" -> openApps()
         "music" -> openMusic()

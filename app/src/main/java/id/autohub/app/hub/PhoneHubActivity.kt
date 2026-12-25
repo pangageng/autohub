@@ -38,7 +38,9 @@ class PhoneHubActivity : AppCompatActivity() {
         // Sentuhan layar mobil: nyalakan sendiri, atau tunjukkan langkahnya (tidak saat uji otomatis)
         if (intent.extras == null || intent.extras!!.isEmpty) id.autohub.app.mirror.TouchFix.check(this)
         intent.getStringExtra("chrome")?.let { hub.showChrome(it) }
-        intent.getStringExtra("panel")?.let { hub.openNamed(it) }
+        // Android membuat ulang layar ini (mis. tema HP berganti): kembali ke aplikasi di Ruang Virtual yang tadi terbuka
+        if (savedInstanceState != null && id.autohub.app.ruang.RuangPanel.perluLanjut()) hub.openNamed("ruang")
+        else intent.getStringExtra("panel")?.let { hub.openNamed(it) }
         intent.getStringExtra("cmd")?.let { c -> hub.postDelayed({ hub.testCommand(c) }, 4000) }
         if (intent.getBooleanExtra("focus", false)) focusTest(intent.getLongExtra("focusAt", 35_000L))
         if (intent.getBooleanExtra("play", false)) Thread {
@@ -78,6 +80,7 @@ class PhoneHubActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (isChangingConfigurations) hub.ingatRuang()
         hub.destroy()
         super.onDestroy()
     }
