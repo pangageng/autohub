@@ -61,7 +61,9 @@ class LinuxRuntime(private val context: Context) {
         val script = """
             set -e
             export DEBIAN_FRONTEND=noninteractive
-            apt-get update
+            # Jam HP/emulator yang meleset atau cermin Debian yang terlambat membuat "Release file ... expired"
+            # menggagalkan pemasangan; tanda tangan paket tetap diperiksa.
+            apt-get -o Acquire::Check-Valid-Until=false update
             apt-get install -y --no-install-recommends ca-certificates curl xvfb xdotool x11-utils \
                 pulseaudio pulseaudio-utils python3 fonts-noto-core fonts-liberation
             if [ ! -x /opt/google/chrome/chrome ]; then
