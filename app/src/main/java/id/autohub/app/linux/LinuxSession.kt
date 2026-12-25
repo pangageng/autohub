@@ -265,6 +265,8 @@ object LinuxSession {
     @Volatile var siteBeforeGoogle: String? = null; private set
     /** Alamat halaman yang sedang tampil (diperbarui bersama riwayat). */
     @Volatile var currentUrl: String? = null; private set
+    /** Halaman Chrome sudah tersambung (DevTools), bukan hanya layar X kosong. */
+    val halamanSiap get() = pageSession != null
 
     fun refreshHistory() {
         val sid = pageSession ?: return
