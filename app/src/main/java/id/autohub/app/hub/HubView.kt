@@ -699,6 +699,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         panels += v
         content.addView(v, LayoutParams(-1, -1))
         if (v is RuangPanel) setChromeMode(true) else if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
+        periksaRuangPenuh()
     }
 
     // ---------------- cari dari layar utama ----------------
@@ -778,6 +779,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         content.removeView(top)
         val prev = panels.lastOrNull()
         if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel || prev is RuangPanel) } else showHome()
+        periksaRuangPenuh()
         return true
     }
 
@@ -792,6 +794,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
             content.removeView(top)
         }
+        periksaRuangPenuh()
     }
 
     private fun hasMediaPermission(): Boolean {
@@ -1350,7 +1353,23 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** Batas area aman dari Android Auto (tombol di pinggir). Diabaikan saat layar penuh. */
     fun applyVisibleArea(l: Int, t: Int, r: Int, b: Int) {
         area[0] = l; area[1] = t; area[2] = r; area[3] = b
-        if (!immersive) setPadding(l, t, r, b)
+        terapkanArea()
+    }
+
+    /**
+     * Ruang Virtual (game, aplikasi) di layar mobil memakai SELURUH layar: tanpa pita kosong untuk tombol
+     * Android Auto di atas (tombolnya kecil dan melayang di atas gambar) maupun sisa di bawah/kiri/kanan.
+     */
+    private var ruangPenuh = false
+    private fun periksaRuangPenuh() {
+        val on = inCar && panels.lastOrNull() is RuangPanel
+        if (on == ruangPenuh) return
+        ruangPenuh = on
+        Log.i("AutoHub", "RUANG layar penuh di mobil=$on")
+        terapkanArea()
+    }
+    private fun terapkanArea() {
+        if (immersive || ruangPenuh) setPadding(0, 0, 0, 0) else setPadding(area[0], area[1], area[2], area[3])
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
@@ -1360,7 +1379,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     fun setImmersive(on: Boolean) {
         immersive = on
-        if (on) setPadding(0, 0, 0, 0) else setPadding(area[0], area[1], area[2], area[3])
+        terapkanArea()
     }
 
     // ---------------- Saat mobil berjalan ----------------

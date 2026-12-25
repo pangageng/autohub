@@ -70,16 +70,24 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         })
     }
 
+    private fun ikon(res: Int) = androidx.car.app.model.CarIcon.Builder(
+        androidx.core.graphics.drawable.IconCompat.createWithResource(carContext, res)).build()
+
     override fun onGetTemplate(): Template {
         val strip = ActionStrip.Builder()
-            .addAction(Action.Builder().setTitle(if (mirroring) "Stop mirror" else if (mirrorOnly) "Mulai" else "Beranda").setOnClickListener {
+            // Tombol ikon kecil (bukan teks), supaya tidak memakan sudut layar saat dipakai game
+            .addAction(Action.Builder().apply {
+                if (mirrorOnly && !mirroring) setTitle("Mulai") else setIcon(ikon(if (mirroring) R.drawable.ic_aa_stop else R.drawable.ic_aa_home))
+            }.setOnClickListener {
                 if (mirroring) MirrorController.stop() else if (mirrorOnly) requestMirror() else hub?.showHome()
             }.build())
-            .addAction(Action.Builder().setTitle("Kembali").setOnClickListener {
+            .addAction(Action.Builder().setIcon(ikon(R.drawable.ic_aa_back)).setOnClickListener {
                 if (mirroring) TouchService.instance?.back() else hub?.goBack()
             }.build())
             .apply {
-                if (mirroring) addAction(Action.Builder().setTitle(if (modeGame) "🎮 Tahan: nyala" else "🎮 Tahan").setOnClickListener {
+                if (mirroring) addAction(Action.Builder().apply {
+                    if (modeGame) setTitle("Tahan: nyala") else setIcon(ikon(R.drawable.ic_aa_game))
+                }.setOnClickListener {
                     modeGame = !modeGame
                     if (!modeGame) TouchService.instance?.lepasSemua()
                     say(if (modeGame) "Mode game: ketuk tombol game untuk menahannya (gas, rem, setir), ketuk lagi untuk melepas. Geser untuk menggerakkan jari yang ditahan."

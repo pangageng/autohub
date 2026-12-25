@@ -26,7 +26,7 @@ class MirrorLobbyView(context: Context, private val onStart: () -> Unit,
         addView(TextView(context).apply { text = "Mirroring HP"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
         addView(TextView(context).apply {
             text = if (dariDashboard) "Layar HP tampil di sini dan bisa diketuk, digeser, dan dipakai mengetik.\n" +
-                    "🎮 Game: ketuk \"🎮 Tahan\" di atas, lalu ketuk tombol game untuk menahannya (ketuk lagi untuk melepas). Paling lancar lewat ikon \"AutoHub Mirroring\" di daftar aplikasi Android Auto."
+                    "🎮 Game: ketuk ikon stik game 🎮 di pojok atas, lalu ketuk tombol game untuk menahannya (ketuk lagi untuk melepas). Paling lancar lewat ikon \"AutoHub Mirroring\" di daftar aplikasi Android Auto."
             else "Layar HP tampil di sini dan bisa disentuh, digeser, dan dipakai mengetik."
             textSize = 17f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(dp(40), dp(8), dp(40), dp(24))
         })
