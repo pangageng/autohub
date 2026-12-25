@@ -59,12 +59,20 @@ class UpdateCard(
         if (isDriving()) { say("Pembaruan bisa dipasang saat mobil berhenti."); return }
         busy = true
         buttons.alpha = 0.4f
-        say("Mengunduh… 0%")
         Thread {
             try {
+                // Cek Wi-Fi dan Debug nirkabel dulu (beberapa detik), baru mengunduh: tidak menghabiskan kuota bila pasti gagal
+                langkah("Memeriksa Wi-Fi dan Debug nirkabel…")
+                Updater.siapPasang(context)
+                langkah(null)
+                say("Mengunduh… 0%")
                 val apk = Updater.download(context, info) { say("Mengunduh… $it%") }
-                say("Memasang… AutoHub akan tertutup sebentar lalu terbuka lagi di HP. Setelah itu buka AutoHub lagi di layar mobil.")
+                langkah("Memasang… AutoHub akan tertutup sebentar lalu terbuka lagi di HP. Setelah itu buka AutoHub lagi di layar mobil.")
                 Updater.install(context, apk)
+                // Skrip pemasangan sudah berjalan; bila AutoHub tidak tertutup dalam 30 detik, beri tahu
+                Thread.sleep(30_000)
+                langkah(null)
+                fail("Pemasangan belum selesai. Pastikan HP tetap tersambung Wi-Fi dengan Debug nirkabel menyala, lalu ketuk Perbarui lagi.")
             } catch (e: SecurityException) {
                 fail("Dibatalkan demi keamanan: ${e.message}")
             } catch (e: Throwable) {
@@ -78,7 +86,23 @@ class UpdateCard(
         }.start()
     }
 
-    private fun fail(t: String) = post { busy = false; buttons.alpha = 1f; bodyView.text = t }
+    private fun fail(t: String) = post { langkahTeks = null; busy = false; buttons.alpha = 1f; bodyView.text = t }
+
+    /** Teks langkah dengan hitungan detik, supaya tidak pernah terlihat diam tanpa kabar. */
+    @Volatile private var langkahTeks: String? = null
+    private var langkahMulai = 0L
+    private val detak = object : Runnable {
+        override fun run() {
+            val t = langkahTeks ?: return
+            bodyView.text = "$t (${(android.os.SystemClock.uptimeMillis() - langkahMulai) / 1000} dtk)"
+            postDelayed(this, 1000)
+        }
+    }
+    private fun langkah(t: String?) = post {
+        removeCallbacks(detak)
+        langkahTeks = t
+        if (t != null) { langkahMulai = android.os.SystemClock.uptimeMillis(); detak.run() }
+    }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }

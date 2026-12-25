@@ -124,7 +124,29 @@ object Updater {
      * Pasang lewat ADB bawaan (sumber "Play Store"). AutoHub tertutup sebentar lalu terbuka lagi di HP.
      * Kalau Wireless debugging mati, coba nyalakan sendiri (butuh izin dari pemasangan awal) dan HP harus tersambung Wi-Fi.
      */
-    fun install(c: Context, apk: File) {
+    /**
+     * Cek cepat SEBELUM mengunduh (hemat kuota, tidak menunggu lama): Wi-Fi ada dan Debug nirkabel bisa disambung.
+     * Paling lama sekitar 15 detik; gagal = pesan jelas, tidak ada yang diunduh.
+     */
+    fun siapPasang(c: Context) {
+        if (!onWifi(c)) throw IllegalStateException(NO_WIFI)
+        try {
+            id.autohub.app.adb.Batas.tunggu(15, "Debug nirkabel") {
+                try { AdbManager.connect(c) } catch (e: Throwable) {
+                    if (!enableWirelessDebugging(c)) throw IllegalStateException(NO_ADB)
+                    Thread.sleep(3000)
+                    AdbManager.connect(c)
+                }
+            }
+        } catch (e: Throwable) {
+            android.util.Log.w("AutoHub", "pembaruan: cek awal gagal: $e")
+            throw IllegalStateException(NO_ADB)
+        }
+    }
+
+    fun install(c: Context, apk: File) = id.autohub.app.adb.Batas.tunggu(45, "Pemasangan") { installInner(c, apk) }
+
+    private fun installInner(c: Context, apk: File) {
         if (!onWifi(c)) throw IllegalStateException(NO_WIFI)
         val adb = try { AdbManager.connect(c) } catch (e: Throwable) {
             android.util.Log.w("AutoHub", "pembaruan: sambungan pertama gagal: $e")
