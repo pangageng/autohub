@@ -74,7 +74,7 @@ object AutoSetup {
         } ?: throw IllegalStateException("File tidak bisa dibaca")
         val adb = AdbManager.connect(context)
         val tmp = "/data/local/tmp/autohub_install.apk"
-        val out = adb.shell("cp '${apk.absolutePath}' $tmp && pm install -r -i $PLAY_STORE --user 0 $tmp; rm -f $tmp")
+        val out = adb.shell("cp '${apk.absolutePath}' $tmp && pm install -r -i $PLAY_STORE --user 0 $tmp; rm -f $tmp", 600)
         apk.delete()
         return out
     }
@@ -97,7 +97,7 @@ object AutoSetup {
             // Buka "Setelan terbatas" Android 13+ agar layanan sentuh mobil bisa dinyalakan
             "appops set $p ACCESS_RESTRICTED_SETTINGS allow",
         )
-        for (c in cmds) try { adb.shell("$c 2>&1") } catch (_: Throwable) {}
+        for (c in cmds) try { adb.shell("$c 2>&1", 20) } catch (_: Throwable) {}
         // Izin tampil di atas aplikasi lain: agar mirroring bisa dimulai dari layar mobil
         try { adb.shell("appops set $p SYSTEM_ALERT_WINDOW allow 2>&1") } catch (_: Throwable) {}
         // Aktifkan layanan sentuh untuk mirroring tanpa menghapus layanan aksesibilitas lain

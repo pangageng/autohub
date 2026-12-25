@@ -57,6 +57,7 @@ adb shell "kill -10 \$(ps -A -o PID,ARGS | grep [R]uangServer | awk '{print \$1}
 for k in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $D --es mode ruang >/dev/null; sleep 9; done; foto hp-masuk-lagi
 [ "$(adb shell pm list users | grep RuangAutoHub | cut -d' ' -f1)" = "$(echo "$U0" | cut -d' ' -f1)" ] && [ "$(adb shell pm list users | grep -c RuangAutoHub)" = 1 ] && [ "$(adb shell settings --user "$U" get secure autohub_uji | tr -d '\r')" = tetap ] && R=ya || R=tidak
 cek "ruang yang sama dipakai lagi" $R "$(adb shell pm list users)"; cek "tidak minta membuat ruang lagi" "$([ "$(ada 'tersimpan=[0-9]+ dipakai=null')" = tidak ] && [ "$(log | grep -cE 'tersimpan=[0-9]+ dipakai=[0-9]+')" -ge 3 ] && echo ya || echo tidak)" "$(log | grep dipakai)"
+W=$(log | grep -oE "siap dalam [0-9]+" | grep -oE "[0-9]+$" | tail -3 | sort -n | tr '\n' ' '); tulis "waktu buka (ms): $W"; [ "$(echo $W | awk '{print ($NF>0 && $NF<=5000)?1:0}')" = 1 ] && R=ya || R=tidak; cek "terbuka lagi paling lama 5 detik" $R "$W"
 tulis "== ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saat dibuka"
 adb shell am force-stop $P; adb shell pm uninstall --user "$U" com.android.vending | tee -a "$L"; adb logcat -c
 adb shell am start -W -n $D --es mode ruang >/dev/null; bunuh "RUANG langkah memasang com.android.vending"; tunggu "RUANG beranda [1-9]" 20
@@ -184,6 +185,10 @@ adb shell pkill -f ruang.RuangServer; sleep 1; adb shell "$CMD"
 tunggu "RUANG beranda [1-9]" 15; cek "pulih sendiri setelah izin shell berhenti" "$([ "$(ada 'proses shell berhenti')" = ya ] && ada 'RUANG beranda [1-9]')" "$(log | tail -5)"
 aksi buka com.android.vending 1; tunggu "RUANG terlihat .*vending" 15; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac
 cek "aplikasi bisa dibuka lagi di layar virtual baru" $R "$(log | tail -5)"; sleep 3; fotomobil pulih
+tulis "== proses shell dibekukan HP: harus ada penjelasan dan tombol, bukan menunggu selamanya"
+aksi beranda "" 2; adb logcat -c; BEKU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1); adb shell kill -STOP "$BEKU"
+aksi panel ruang 5; fotomobil beku-menunggu; tunggu "RUANG gagal" 110; cek "macet berakhir dengan penjelasan" "$(ada 'RUANG gagal')" "$(log | tail -6)"; sleep 2; fotomobil beku-pesan
+adb shell kill -CONT "$BEKU"; aksi beranda "" 2; aksi panel ruang 2; tunggu "RUANG beranda [1-9]" 30; cek "menyala lagi setelah HP menjawab" "$(ada 'RUANG beranda [1-9]')" "$(log | tail -6)"
 adb logcat -d | grep -E "RUANG|FATAL|AndroidRuntime" | cut -c1-300 >> "$L"; adb shell cat /data/local/tmp/ruang.log >> "$L"
 [ "$(adb logcat -d | grep -cE 'FATAL EXCEPTION')" = 0 ] && R=ya || R=tidak; cek "tidak ada crash" $R ""
 adb shell cat /sdcard/Android/data/$P/files/crash.txt 2>/dev/null | head -40 >> "$L"

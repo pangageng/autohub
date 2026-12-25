@@ -57,7 +57,7 @@ class RuangPanel(
 ) : LinearLayout(context), SurfaceHolder.Callback {
     /** Sentuhan, permukaan, dan pemeriksaan: harus cepat. Perintah lama (am, pm, ADB) punya benang sendiri. */
     private val cepat = Executors.newSingleThreadExecutor()
-    private val lama = Executors.newSingleThreadExecutor()
+    private var lama = Executors.newSingleThreadExecutor()
 
     /** SurfaceView, bukan TextureView: gambar dari ruang langsung ke layar, tanpa menggambar ulang seluruh AutoHub tiap bingkai. */
     private val layar = SurfaceView(context)
@@ -94,6 +94,10 @@ class RuangPanel(
     private var putusPada = listOf<Long>()
     private var tokoTutup = -60_000L
     private var izinTampil = false
+    // Harus di atas init: mulai() dipanggil dari sana
+    private var percobaan = 0
+    private var sibuk = false
+    private var mulaiPada = 0L
     private var diulang = false       // peluncuran ini sudah percobaan kedua
 
     init {
@@ -132,17 +136,48 @@ class RuangPanel(
 
     private fun mulai() {
         menungguIzin = false
-        tampilInfo("Menyalakan Ruang Virtual…")
+        if (sibuk) { lama.shutdownNow(); lama = Executors.newSingleThreadExecutor() } // yang lama masih macet: ditinggalkan
+        val nomor = ++percobaan
+        awasi("Menyalakan Ruang Virtual…", 45)
         jalankan(lama) {
             try {
                 RuangLink.pastikanJalan(context.applicationContext, nyalakan = true)
                 val u = Ruang.nomor(context)
+                if (nomor != percobaan) return@jalankan
                 if (u == null) post { perkenalan() } else masuk(u)
             } catch (t: Throwable) {
+                if (nomor != percobaan) return@jalankan
                 gagal(t.message ?: t.toString())
                 if (RuangLink.server == null) post { menungguIzin = true; removeCallbacks(detak); post(detak) }
             }
         }
+    }
+
+    /** Selama menunggu: langkah dan lamanya terlihat, dan setelah [batas] detik selalu ada penjelasan serta tombol. */
+    private fun awasi(judul: String, batas: Int) {
+        val nomor = percobaan
+        val mulai = SystemClock.uptimeMillis()
+        mulaiPada = mulai
+        RuangLink.langkah = ""
+        tampilInfo(judul)
+        val teks = info.getChildAt(0) as TextView
+        sibuk = true
+        postDelayed(object : Runnable {
+            override fun run() {
+                if (dilepas || nomor != percobaan || teks.parent !== info || info.visibility != VISIBLE) { if (nomor == percobaan) sibuk = false; return }
+                val detik = (SystemClock.uptimeMillis() - mulai) / 1000
+                if (detik >= batas) {
+                    // Pekerjaannya tetap boleh selesai; bila berhasil, Ruang Virtual terbuka sendiri
+                    gagal("Ruang Virtual belum menyala setelah $detik detik.\nTerhenti di: ${RuangLink.langkah.ifEmpty { "menunggu HP" }}.\n\n" +
+                        "Ketuk Coba lagi. Bila tetap terhenti di sini, mulai ulang HP. Aplikasi dan login di Ruang Virtual tetap tersimpan.")
+                    return
+                }
+                if (detik >= 6 && batas < 60 && info.childCount == 1) // lebih lama dari biasanya: bisa diulang tanpa menunggu
+                    info.addView(tombol("Ulangi sekarang") { mulai() }, LayoutParams(-2, dp(56)).apply { topMargin = dp(20) })
+                teks.text = if (detik < 3) judul else "$judul\n\n${RuangLink.langkah}\n$detik detik"
+                postDelayed(this, 1000)
+            }
+        }, 1000)
     }
 
     private fun perkenalan() {
@@ -152,7 +187,7 @@ class RuangPanel(
             "Aplikasi yang diunduh di sana tersimpan di ruang itu dan terbuka di dalam layar AutoHub.\n\n" +
             "Netflix tetap memakai Netflix AutoHub, karena Android menghitamkan gambar aplikasi Netflix di layar virtual.",
             "Buat Ruang Virtual") {
-            tampilInfo("Membuat Ruang Virtual, sekitar satu menit…")
+            awasi("Membuat Ruang Virtual, sekitar satu menit…", 240)
             jalankan(lama) {
                 try { masuk(Ruang.siapkan(context)) } catch (t: Throwable) { gagal(t.message ?: t.toString()) }
             }
@@ -163,6 +198,7 @@ class RuangPanel(
     private fun masuk(u: Int) {
         Ruang.lengkapi(context, u)
         ruang = u
+        Log.i("AutoHub", "RUANG siap dalam ${SystemClock.uptimeMillis() - mulaiPada} ms")
         post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); removeCallbacks(detak); post(detak) } }
     }
 
@@ -173,8 +209,26 @@ class RuangPanel(
                 tampilInfo("AutoHub belum dipasangkan dengan Wireless debugging. Ketuk tombol di bawah, lalu ikuti langkah 2.", "Buka langkah pemasangan") {
                     bukaLangkahPemasangan(context)
                 }
+            } else if (!inCar && s.contains("butuh Wi-Fi")) {
+                tampilInfo(s, "Buka Wi-Fi", { bukaSetelan(android.provider.Settings.ACTION_WIFI_SETTINGS) }, "Coba lagi") { mulai() }
+            } else if (!inCar && s.contains("Debug nirkabel")) {
+                tampilInfo(s, "Buka Opsi pengembang", { bukaSetelan(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }, "Coba lagi") { mulai() }
             } else tampilInfo(s, "Coba lagi") { mulai() }
         }
+    }
+
+    /** Kembali dari Setelan HP: langsung dicoba lagi, tanpa menekan apa pun. */
+    private var dariSetelan = false
+    private fun bukaSetelan(aksi: String) {
+        try {
+            context.startActivity(android.content.Intent(aksi).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            dariSetelan = true
+        } catch (t: Throwable) { pesan("Setelan HP tidak bisa dibuka") }
+    }
+
+    private fun tampilInfo(teks: String, tombol: String? = null, aksi: () -> Unit = {}, tombol2: String, aksi2: () -> Unit) {
+        tampilInfo(teks, tombol, aksi)
+        info.addView(tombol(tombol2, aksi2), LayoutParams(-2, dp(56)).apply { topMargin = dp(8) })
     }
 
     private fun tampilInfo(teks: String, tombol: String? = null, aksi: () -> Unit = {}) {
@@ -595,6 +649,7 @@ class RuangPanel(
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
         if (dilepas) return
+        if (visibility == VISIBLE && dariSetelan) { dariSetelan = false; if (info.visibility == VISIBLE) postDelayed({ if (!dilepas) mulai() }, 1500) }
         if (visibility == VISIBLE) pasang() else jalankan(cepat) { lepasPermukaan() }
     }
 

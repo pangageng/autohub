@@ -29,7 +29,8 @@ object Ruang {
     fun nomor(c: Context): Int? {
         var jawab = ""
         for (i in 1..3) {
-            jawab = RuangLink.perintah("pm list users")
+            RuangLink.langkah = "Membaca daftar ruang"
+            jawab = RuangLink.perintah("timeout 15 pm list users")
             if (jawab.contains("UserInfo{0:")) break
             if (RuangLink.server == null) try { RuangLink.pastikanJalan(c.applicationContext, nyalakan = false) } catch (t: Throwable) { Log.w("AutoHub", "RUANG $t") }
             Thread.sleep(1000)
@@ -49,9 +50,11 @@ object Ruang {
         var r = ""
         for (coba in 1..3) {
             Log.i("AutoHub", "RUANG langkah $judul")
+            RuangLink.langkah = judul.replaceFirstChar { it.uppercase() }
             r = RuangLink.perintah(cmd)
             Log.i("AutoHub", "RUANG $judul: $r")
             if (r.startsWith("OK")) return r
+            if (r.contains(RuangServer.TERLALU_LAMA)) throw IllegalStateException("HP tidak menjawab saat $judul.")
             RuangLink.pastikanJalan(c.applicationContext, nyalakan = true)
         }
         throw IllegalStateException("Izin shell terus berhenti saat $judul.\n${r.take(200)}")
@@ -99,8 +102,10 @@ object Ruang {
     private fun menyala(u: Int, jalan: (String, String) -> String): String {
         var keadaan = ""
         var catatan = ""
+        val batas = android.os.SystemClock.uptimeMillis() + 40_000
         for (i in 0..20) {
-            val r = jalan("keadaan $u", "am get-started-user-state $u")
+            if (android.os.SystemClock.uptimeMillis() > batas) break
+            val r = jalan("keadaan $u", "timeout 8 am get-started-user-state $u")
             if (r.contains(MENYALA)) return MENYALA
             keadaan = r.removePrefix("OK ").take(120)
             if (r.startsWith("GAGAL")) return keadaan

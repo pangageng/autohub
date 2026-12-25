@@ -93,9 +93,27 @@ class AdbManager private constructor(context: Context) : AbsAdbConnectionManager
     override fun getCertificate(): Certificate = certificate
     override fun getDeviceName(): String = "AutoHub"
 
-    /** Jalankan perintah shell, kembalikan keluarannya. */
-    @Synchronized
-    fun shell(command: String): String {
+    private val giliran = java.util.concurrent.locks.ReentrantLock(true)
+
+    /**
+     * Jalankan perintah shell, kembalikan keluarannya. Selalu selesai: pustaka ADB bisa menunggu selamanya (jawaban HP
+     * datang sebelum ia mulai menunggu, atau sambungannya sudah mati), jadi setelah [detik] sambungannya diputus.
+     */
+    fun shell(command: String, detik: Long = 120): String {
+        if (!giliran.tryLock(detik, TimeUnit.SECONDS)) throw java.io.IOException("ADB masih dipakai perintah lain")
+        try {
+            return Batas.tunggu(detik, "ADB HP") { jalankanShell(command) }
+        } catch (e: java.io.IOException) {
+            android.util.Log.w("AutoHub", "ADB: ${e.message} (${command.take(60)})")
+            putuskan()
+            throw e
+        } finally { giliran.unlock() }
+    }
+
+    /** Buang sambungan yang macet supaya connect() berikutnya membuat yang baru. */
+    private fun putuskan() { try { Batas.tunggu(5, "Memutus ADB") { disconnect() } } catch (_: Throwable) {} }
+
+    private fun jalankanShell(command: String): String {
         openStream("shell:$command").use { stream ->
             val out = StringBuilder()
             val input = stream.openInputStream()
@@ -120,10 +138,12 @@ class AdbManager private constructor(context: Context) : AbsAdbConnectionManager
         /** Sambung ke Wireless debugging (port dicari otomatis lewat mDNS). */
         fun connect(context: Context): AdbManager {
             val m = get(context)
-            if (!m.isConnected) {
-                val ok = m.autoConnect(context.applicationContext, 10_000)
-                if (!ok) throw IllegalStateException("Wireless debugging belum aktif atau belum dipasangkan")
-            }
+            try {
+                Batas.tunggu(30, "ADB HP") {
+                    if (!m.isConnected && !m.autoConnect(context.applicationContext, 10_000))
+                        throw IllegalStateException("Wireless debugging belum aktif atau belum dipasangkan")
+                }
+            } catch (e: java.io.IOException) { m.putuskan(); throw e }
             // Sambungan berhasil berarti kunci AutoHub masih diterima HP: catat sebagai sudah dipasangkan
             if (!PairingStore.isPaired(context)) PairingStore.setPaired(context, true)
             return m

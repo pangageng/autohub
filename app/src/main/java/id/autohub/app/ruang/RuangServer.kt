@@ -55,6 +55,7 @@ object RuangServer {
     const val TUTUP_TUGAS = 10
     const val LANJUTKAN = 11
     const val DENYUT = 12
+    const val TERLALU_LAMA = "perintah terlalu lama"
 
     private lateinit var context: Context
     private lateinit var authority: String
@@ -101,7 +102,7 @@ object RuangServer {
         println("aplikasi ditutup, menunggu dibuka lagi")
         lepas()
         while (true) {
-            Thread.sleep(2000)
+            Thread.sleep(1000)
             if (!File(sumberApk).exists()) { println("AutoHub diganti atau dihapus"); exitProcess(0) }
             if (!aplikasiHidup()) continue
             try { sambung(); return } catch (t: Throwable) { println("sambung ulang: $t") }
@@ -301,7 +302,7 @@ object RuangServer {
         // Dibaca di benang lain supaya batas waktu tetap berlaku bila perintah macet
         var out = ""
         val baca = Thread { out = p.inputStream.bufferedReader().readText() }.apply { start() }
-        if (!p.waitFor(60, TimeUnit.SECONDS)) { p.destroyForcibly(); return "perintah terlalu lama" }
+        if (!p.waitFor(60, TimeUnit.SECONDS)) { p.destroyForcibly(); throw IllegalStateException(TERLALU_LAMA) }
         baca.join(2000)
         return out.trim()
     }
