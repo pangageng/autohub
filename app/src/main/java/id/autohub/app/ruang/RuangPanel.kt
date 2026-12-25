@@ -238,7 +238,9 @@ class RuangPanel(
 
     /** Dipanggil sebelum layar HP dibuat ulang, supaya aplikasi yang sedang dipakai tampil lagi, bukan layar muka ruang. */
     fun ingatUntukLanjut() {
-        lanjut = if (terbuka) terakhirTerlihat.firstOrNull() ?: paketDibuka else ""
+        // Bisa dibuat ulang dua kali berturut-turut, sebelum aplikasinya sempat dibuka lagi: ingatan yang lama dipertahankan
+        if (terbuka) lanjut = terakhirTerlihat.firstOrNull() ?: paketDibuka
+        else if (info.visibility != VISIBLE || !perluLanjut()) lanjut = ""
         lanjutPada = SystemClock.uptimeMillis()
     }
 
