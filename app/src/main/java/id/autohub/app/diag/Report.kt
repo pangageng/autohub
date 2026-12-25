@@ -57,9 +57,9 @@ object Report {
      */
     private fun suara(c: Context): String {
         val adb = id.autohub.app.adb.AdbManager.connect(c)
-        val stack = adb.shell("dumpsys audio | sed -n '/Audio Focus stack/,/^$/p' | head -40")
-        val riwayat = adb.shell("logcat -d -v time -t 6000 | grep -iE 'MediaFocusControl|requestAudioFocus|abandonAudioFocus|AudioFocus' | tail -120")
-        val sesi = adb.shell("dumpsys media_session | grep -iE 'package=|state=PlaybackState' | head -40")
+        val stack = adb.shell("dumpsys audio | sed -n '/Audio Focus stack/,/^$/p' | head -40", 15)
+        val riwayat = adb.shell("logcat -d -v time -t 6000 | grep -iE 'MediaFocusControl|requestAudioFocus|abandonAudioFocus|AudioFocus' | tail -120", 15)
+        val sesi = adb.shell("dumpsys media_session | grep -iE 'package=|state=PlaybackState' | head -40", 15)
         return "$stack\n-- riwayat fokus --\n$riwayat\n-- sesi media --\n$sesi"
     }
 
