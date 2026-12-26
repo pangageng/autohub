@@ -69,10 +69,22 @@ class UpdateCard(
                 val apk = Updater.download(context, info) { say("Mengunduh… $it%") }
                 langkah("Memasang… AutoHub akan tertutup sebentar lalu terbuka lagi di HP. Setelah itu buka AutoHub lagi di layar mobil.")
                 Updater.install(context, apk)
-                // Skrip pemasangan sudah berjalan; bila AutoHub tidak tertutup dalam 30 detik, beri tahu
-                Thread.sleep(30_000)
+                // Skrip pemasangan sudah berjalan. APK besar bisa butuh lebih dari semenit (HP mengoptimalkan aplikasi);
+                // log pm install dibaca supaya alasan gagal yang sebenarnya terlihat. Bila berhasil, AutoHub tertutup sendiri.
+                var log = ""
+                for (i in 1..40) {
+                    Thread.sleep(3_000)
+                    log = Updater.bacaLog(context) ?: log
+                    Updater.alasanGagal(log)?.let { alasan ->
+                        android.util.Log.w("AutoHub", "pembaruan gagal: ${log.takeLast(300)}")
+                        langkah(null); fail(alasan); return@Thread
+                    }
+                    if (log.contains("selesai") && !log.contains("Success")) break
+                }
+                android.util.Log.w("AutoHub", "pembaruan belum selesai: ${log.takeLast(300)}")
                 langkah(null)
-                fail("Pemasangan belum selesai. Pastikan HP tetap tersambung Wi-Fi dengan Debug nirkabel menyala, lalu ketuk Perbarui lagi.")
+                fail(if (log.isBlank()) "Pemasangan tidak berjalan. Pastikan HP tersambung Wi-Fi dengan Debug nirkabel menyala, lalu ketuk Perbarui lagi."
+                    else "Pemasangan belum selesai: ${log.lines().lastOrNull { it.isNotBlank() && it != "selesai" }?.take(120) ?: "tanpa keterangan"}. Ketuk Perbarui lagi, atau pakai tautan APK langsung.")
             } catch (e: SecurityException) {
                 fail("Dibatalkan demi keamanan: ${e.message}")
             } catch (e: Throwable) {

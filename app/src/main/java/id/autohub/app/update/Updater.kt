@@ -217,6 +217,33 @@ object Updater {
         return script
     }
 
+    /** Isi log skrip pemasangan (/data/local/tmp hanya terbaca shell): lewat proses shell Ruang, atau ADB. */
+    fun bacaLog(c: Context): String? {
+        val cmd = "cat /data/local/tmp/autohub_update.log 2>/dev/null"
+        try {
+            val r = id.autohub.app.ruang.RuangLink.perintah(cmd)
+            if (r.startsWith("OK")) return r.removePrefix("OK").trim()
+        } catch (_: Throwable) {}
+        return try { id.autohub.app.adb.Batas.tunggu(8, "Log pemasangan") { AdbManager.connect(c).shell(cmd, 6) } } catch (_: Throwable) { null }
+    }
+
+    /** Alasan gagal yang bisa dipahami dari log pm install; null = belum ada kegagalan. */
+    fun alasanGagal(log: String): String? {
+        val m = Regex("Failure \\[([A-Z_]+)").find(log)?.groupValues?.get(1)
+        if (m == null) {
+            if (Regex("cp: .*(No such file|Permission denied)").containsMatchIn(log)) return "Berkas unduhan tidak bisa dibaca saat memasang. Ketuk Perbarui lagi."
+            return null
+        }
+        return when (m) {
+            "INSTALL_FAILED_USER_RESTRICTED" -> "HP menolak pemasangan lewat Debug. Di HP: Setelan → Setelan tambahan → Opsi pengembang → nyalakan \"Instal via USB\", lalu ketuk Perbarui lagi."
+            "INSTALL_FAILED_INSUFFICIENT_STORAGE" -> "Penyimpanan HP penuh. Kosongkan sekitar 500 MB, lalu ketuk Perbarui lagi."
+            "INSTALL_FAILED_UPDATE_INCOMPATIBLE", "INSTALL_PARSE_FAILED_INCONSISTENT_CERTIFICATES" -> "Versi baru ditandatangani berbeda dari yang terpasang ($m). Pakai tautan APK langsung."
+            "INSTALL_FAILED_VERSION_DOWNGRADE" -> "Versi di HP sudah lebih baru."
+            "INSTALL_FAILED_ABORTED" -> "Pemasangan dibatalkan HP. Ketuk Perbarui lagi; bila HP menampilkan pertanyaan, pilih Izinkan."
+            else -> "Pemasangan ditolak HP ($m)."
+        }
+    }
+
     fun enableWirelessDebugging(c: Context): Boolean = try {
         Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 0)
         try { Thread.sleep(1500) } finally {
