@@ -152,11 +152,13 @@ tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG b
 sleep 3; fotomobil daftar
 if [ -f apk-uji/baru.apk ]; then adb push apk-uji/baru.apk /data/local/tmp/baru.apk >/dev/null; adb shell pm install -r --user 0 /data/local/tmp/baru.apk >/dev/null; sleep 2
   aksi beranda "" 3; fotomobil tawaran-chip; aksi tekan "📲 Aplikasi baru" 2; fotomobil tawaran; aksi tekan Tambahkan 1; tunggu "RUANG tambah id.autohub.ruang" 15; sleep 2; fotomobil tambah; adb shell pm list packages -e --user "$U" id.autohub.ruang | grep -q ruang && [ "$(ada 'RUANG tambah id.autohub.ruang')" = ya ] && R=ya || R=tidak; cek "tawaran aplikasi baru memasukkannya ke ruang" $R "$(adb logcat -d | grep -E 'TAWARAN|RUANG (tambah|tekan|permintaan)' | tail -5)"
+  adb shell pm uninstall --user "$U" id.autohub.ruang >/dev/null; sleep 2; aksi minta "buka:id.autohub.ruang" 1; tunggu "RUANG terlihat .*id.autohub.ruang" 20; case "$(atas)" in *id.autohub.ruang*) R=ya;; *) R=tidak;; esac
+  cek "aplikasi HP ditambahkan lalu langsung terbuka di ruang" $R "$(atas) $(log | tail -8)"; sleep 2; fotomobil langsung-buka
   adb shell pm uninstall id.autohub.ruang >/dev/null; fi
 # Ikon aplikasi HP di layar utama AutoHub: aplikasi yang belum ada di ruang ditambahkan lalu langsung terbuka di sana
 ikonhp() { adb shell cmd package query-activities --brief --user "$1" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r' | grep -oE '[A-Za-z0-9_.]+/' | tr -d / | sort -u; }
 BARU=$(comm -23 <(ikonhp 0) <(ikonhp "$U") | grep -v autohub | grep -E 'calendar|clock|contacts|photos|messaging|dialer|settings' | head -1); tulis "aplikasi HP yang belum ada di ruang: $BARU"
-aksi pintasan "$BARU" 1; tunggu "RUANG terlihat .*$BARU" 20; case "$(atas)" in *"$BARU"*) [ -n "$BARU" ] && R=ya || R=tidak;; *) R=tidak;; esac; cek "ikon di layar utama terbuka di Ruang Virtual" $R "$BARU $(atas) $(log | tail -8)"; sleep 4; fotomobil pintasan
+aksi pintasan "$BARU" 1; tunggu "RUANG tambah $BARU" 20; sleep 3; [ "$(ada "RUANG permintaan buka:$BARU")" = ya ] && { case "$(atas)" in *"$BARU"*) true;; *) log | grep -q "RUANG $BARU tidak bisa dipakai di ruang";; esac; } && R=ya || R=tidak; cek "ikon di layar utama menuju Ruang Virtual, atau dijelaskan bila tidak bisa" $R "$BARU $(atas) $(log | tail -8)"; fotomobil pintasan
 aksi beranda "" 2; aksi panel apps 3; fotomobil tambah-aplikasi; aksi tekan "📱  Aplikasi dari HP ke Ruang Virtual" 6; cek "daftar aplikasi HP terbuka dari Tambah Aplikasi" "$(ada 'RUANG permintaan daftar-hp')" "$(log | tail -5)"; fotomobil daftar-hp
 aksi beranda "" 2; aksi panel ruang 6
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore

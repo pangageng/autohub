@@ -718,6 +718,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun testPanjang(nyala: Boolean) { (panels.lastOrNull() as? RuangPanel)?.panjangUji(nyala) }
     /** Uji: seolah ikon aplikasi HP di layar utama diketuk. */
     fun testPintasan(pkg: String) { showHome(); openPhoneApp(pkg, tambah = true) }
+    fun testMinta(p: String) { showHome(); openRuang(p) }
     /** Uji: menekan tulisan yang persis sama di layar AutoHub. */
     fun testTekan(teks: String) {
         fun cari(v: View): View? = if (v is TextView && v.isShown && v.text.toString() == teks) v

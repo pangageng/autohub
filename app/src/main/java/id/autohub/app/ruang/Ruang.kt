@@ -25,7 +25,7 @@ object Ruang {
     val DI_LUAR = setOf("id.autohub.app", NETFLIX, "id.autohub.ruang")
 
     /** Aplikasi ini sudah terpasang di ruang. */
-    fun ada(c: Context, paket: String): Boolean = aktif(c) && paket !in DI_LUAR && try {
+    fun ada(c: Context, paket: String): Boolean = aktif(c) && try {
         val la = c.getSystemService(android.content.pm.LauncherApps::class.java)
         la.profiles.firstOrNull { it.hashCode() == tersimpan(c) }?.let { la.getActivityList(paket, it).isNotEmpty() } ?: false
     } catch (_: Throwable) { false }

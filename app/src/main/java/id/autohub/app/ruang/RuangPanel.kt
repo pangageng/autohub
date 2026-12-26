@@ -542,9 +542,16 @@ class RuangPanel(
         pesan("Menambahkan ${a.label}…")
         jalankan(lama) {
             val salah = Ruang.tambahDariHp(u, paket)
+            // Sebagian aplikasi bawaan (mis. Setelan) terpasang tetapi tidak boleh dibuka dari profil ini
+            var tampil = false
+            if (salah == null) for (i in 0..4) { tampil = Ruang.ada(context, paket); if (tampil) break; Thread.sleep(400) }
             post {
                 if (dilepas) return@post
                 if (salah != null) { pesan("${a.label} tidak bisa ditambahkan: $salah"); return@post }
+                if (!tampil) {
+                    Log.w("AutoHub", "RUANG $paket tidak bisa dipakai di ruang")
+                    pesan("${a.label} hanya bisa dibuka langsung di HP, tidak di Ruang Virtual"); return@post
+                }
                 pesan("${a.label} sudah ditambahkan ke Ruang Virtual. Bila perlu, login lagi di sana")
                 if (!terbuka) tampilBeranda()
                 if (langsungBuka && !terbuka) bukaPaket(paket)

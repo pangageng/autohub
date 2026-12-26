@@ -109,6 +109,7 @@ class DiagnosticActivity : Activity() {
             "buka" -> v.testRuang(a)
             "tambah" -> v.testTambah(a)
             "pintasan" -> v.testPintasan(a)
+            "minta" -> v.testMinta(a)
             "tekan" -> v.testTekan(a)
             // Kiri diketuk berulang (tetap ditahan) sambil kanan diketuk sekali
             "kemudi" -> {

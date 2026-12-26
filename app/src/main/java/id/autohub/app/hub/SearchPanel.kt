@@ -160,7 +160,7 @@ class SearchPanel(
             val web = AppWeb.url(pkg)
             val ikon = ikonApp[pkg] ?: PhoneApps.icon(context, pkg)?.also { ikonApp[pkg] = it }
             out += Result(ikon, "📱", label,
-                if (web != null) "Buka di AutoHub" else if (Ruang.ada(context, pkg)) "Buka di Ruang Virtual" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
+                if (web != null) "Buka di AutoHub" else if (pkg !in Ruang.DI_LUAR && Ruang.ada(context, pkg)) "Buka di Ruang Virtual" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
         }
         try {
             MusicLibrary.songs(context).filter { it.title.lowercase().contains(lq) || it.artist.lowercase().contains(lq) }.take(5).forEach { s ->
