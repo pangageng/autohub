@@ -7,12 +7,12 @@ ruang=10
 LULUS  Play Store terbuka di layar virtual
 LULUS  kotak pindah aplikasi menampilkan Play Store
 LULUS  mode gelap HP berganti: aplikasi tetap terbuka
-layar dibuat ulang: 0 kali
-tombol Semua tidak ditemukan
+layar dibuat ulang: 2 kali
+LULUS  layar AutoHub dibuat ulang: kembali ke aplikasi
 == keluar lalu masuk lagi 3 kali: ruang harus sama dan data tetap ada
 LULUS  ruang yang sama dipakai lagi
 LULUS  tidak minta membuat ruang lagi
-waktu buka (ms): 535 559 708 
+waktu buka (ms): 550 589 615 
 LULUS  terbuka lagi paling lama 5 detik
 == ruang yang penyiapannya terputus (Play Store belum ada) dilengkapi saat dibuka
 Success
@@ -21,11 +21,11 @@ LULUS  ruang setengah jadi dilengkapi, nomornya tetap
 == ruang dalam keadaan mati: dinyalakan lagi saat dibuka
  User is not started: 10
 LULUS  ruang yang mati dinyalakan lagi, isinya tetap
-12-26 05:41:15.294 11113 11155 I AutoHub : RUANG langkah keadaan 10
-12-26 05:41:15.429 11113 11155 I AutoHub : RUANG keadaan 10: OK User is not started: 10
-12-26 05:41:15.430 11113 11155 I AutoHub : RUANG jeda 10: OK tidak dijeda
-12-26 05:41:16.747 11113 11155 I AutoHub : RUANG langkah keadaan 10
-12-26 05:41:16.915 11113 11155 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:06:50.607 11155 11195 I AutoHub : RUANG langkah keadaan 10
+12-26 06:06:50.905 11155 11195 I AutoHub : RUANG keadaan 10: OK User is not started: 10
+12-26 06:06:50.907 11155 11195 I AutoHub : RUANG jeda 10: OK tidak dijeda
+12-26 06:06:52.626 11155 11195 I AutoHub : RUANG langkah keadaan 10
+12-26 06:06:52.828 11155 11195 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
 == apakah ruang kedua bisa dibuat
 max-users: Maximum supported users: 4
 profil kedua: Error: android.os.ServiceSpecificException: Cannot add more profiles of type android.os.usertype.profile.MANAGED for user 0 (code 6) Error: couldn't create User. 
@@ -45,9 +45,9 @@ ruang versi lama, HP utama versi baru: Failure [INSTALL_FAILED_VERSION_DOWNGRADE
 ruang versi sama: Success 
 == game yang mengunci ukuran gambarnya: utuh di HP dan mobil, ketukan tepat
 Starting: Intent { flg=0x10000000 cmp=id.autohub.app/.diag.UjiKunciActivity }
-di HP: 12-26 05:41:50.104 11113 11638 I AutoHub : RUANG layar 1080x1800 dpi=420 id=3: OK 3 panel=1080x1800
-12-26 05:41:58.469 11113 11638 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1080x1800
-12-26 05:41:58.801 15789 15789 I AutoHubDiag: RUANG KUNCI 1800x1080
+di HP: 12-26 06:07:36.108 11155 11636 I AutoHub : RUANG layar 1080x1800 dpi=420 id=3: OK 3 panel=1080x1800
+12-26 06:07:45.307 11155 11636 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1080x1800
+12-26 06:07:45.927 15627 15627 I AutoHubDiag: RUANG KUNCI 1800x1080
 game dari HP utuh di mobil gambar=1800x1080 layar=1800x1080 ketuk 92,20 seharusnya 36 32 dapat RUANG TITIK 34 31
 game dari HP utuh di mobil gambar=1800x1080 layar=1800x1080 ketuk 1187,20 seharusnya 1764 32 dapat RUANG TITIK 1763 31
 game dari HP utuh di mobil gambar=1800x1080 layar=1800x1080 ketuk 92,663 seharusnya 36 1047 dapat RUANG TITIK 34 1046
@@ -66,9 +66,9 @@ game dibuka baru dari mobil utuh gambar=2021x1080 layar=2021x1080 ketuk 1254,20 
 game dibuka baru dari mobil utuh gambar=2021x1080 layar=2021x1080 ketuk 25,663 seharusnya 40 1047 dapat RUANG TITIK 39 1046
 game dibuka baru dari mobil utuh gambar=2021x1080 layar=2021x1080 ketuk 1254,663 seharusnya 1980 1047 dapat RUANG TITIK 1981 1046
 LULUS  game dibuka baru dari mobil utuh
-RUANG LEPAS 86 ms 0 0
+RUANG LEPAS 88 ms 0 0
 LULUS  ketukan cukup lama untuk dibaca game
-kemudi: 1 jari pertama, RUANG LEPAS 1801 ms 0 0, RUANG JARI 2
+kemudi: 1 jari pertama, RUANG LEPAS 1800 ms 0 0, RUANG JARI 2
 LULUS  ketukan panjang: kemudi tetap ditahan, jari kedua ikut
 geser dari ketukan: RUANG TITIK 632 473 RUANG TITIK 632 473  RUANG LEPAS 900 ms 316 0
 LULUS  geseran di game mulai dari titik yang diketuk
@@ -77,166 +77,170 @@ game yang memakai ukuran layar HP utuh gambar=1920x1080 layar=2021x1080 ketuk 11
 game yang memakai ukuran layar HP utuh gambar=1920x1080 layar=2021x1080 ketuk 24,663 seharusnya 38 1047 dapat RUANG TITIK 37 1046
 game yang memakai ukuran layar HP utuh gambar=1920x1080 layar=2021x1080 ketuk 1191,663 seharusnya 1881 1047 dapat RUANG TITIK 1881 1046
 LULUS  game yang memakai ukuran layar HP utuh
-12-26 05:41:14.879 11113 11113 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~9xTpCuk3eKbir8ukDGxtMw==/id.autohub.app-m1k3kigE5Eq4sJ1NgCBxuw==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
-12-26 05:41:14.881 11113 11136 I AutoHubDiag: RUANG tersambung=true
-12-26 05:41:15.294 11113 11155 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-26 05:41:15.294 11113 11155 I AutoHub : RUANG langkah keadaan 10
-12-26 05:41:15.429 11113 11155 I AutoHub : RUANG keadaan 10: OK User is not started: 10
-12-26 05:41:15.430 11113 11155 I AutoHub : RUANG jeda 10: OK tidak dijeda
-12-26 05:41:15.430 11113 11155 I AutoHub : RUANG langkah menyalakan 10
-12-26 05:41:15.747 11113 11155 I AutoHub : RUANG menyalakan 10: OK Success: user started
-12-26 05:41:16.747 11113 11155 I AutoHub : RUANG langkah keadaan 10
-12-26 05:41:16.915 11113 11155 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-26 05:41:16.915 11113 11155 I AutoHub : RUANG langkah memeriksa isi 10
-12-26 05:41:17.147 11113 11155 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:41:17.147 11113 11155 I AutoHub : RUANG siap dalam 2027 ms
-12-26 05:41:17.225 11113 11113 I AutoHub : RUANG beranda 17 aplikasi
-12-26 05:41:50.104 11113 11638 I AutoHub : RUANG layar 1080x1800 dpi=420 id=3: OK 3 panel=1080x1800
-12-26 05:41:50.275 11113 11155 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-26 05:41:50.441 11113 11113 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-12-26 05:41:58.382 11113 11113 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
-12-26 05:41:58.469 11113 11638 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1080x1800
-12-26 05:41:58.801 15789 15789 I AutoHubDiag: RUANG KUNCI 1800x1080
-12-26 05:42:04.619 11113 11113 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~9xTpCuk3eKbir8ukDGxtMw==/id.autohub.app-m1k3kigE5Eq4sJ1NgCBxuw==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
-12-26 05:42:04.619 11113 15845 I AutoHubDiag: RUANG tersambung=true
-12-26 05:42:04.683 11113 11113 I AutoHub : RUANG layar penuh di mobil=true
-12-26 05:42:04.917 11113 15848 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-26 05:42:04.917 11113 15848 I AutoHub : RUANG langkah keadaan 10
-12-26 05:42:05.033 11113 15848 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-26 05:42:05.033 11113 15848 I AutoHub : RUANG langkah memeriksa isi 10
-12-26 05:42:05.135 11113 15848 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:42:05.135 11113 15848 I AutoHub : RUANG siap dalam 451 ms
-12-26 05:42:05.150 11113 11113 I AutoHub : RUANG beranda 18 aplikasi
-12-26 05:42:16.741 11113 11113 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiKunciActivity
-12-26 05:42:16.783 11113 15880 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1280x684
-12-26 05:42:16.890 11113 15848 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiKunciActivity }
-12-26 05:42:16.896 15789 15789 I AutoHubDiag: RUANG KUNCI 1800x1080
-12-26 05:42:17.174 11113 11113 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
-12-26 05:42:23.768 11113 11113 I AutoHubDiag: RUANG uji foto game-dari-hp
-12-26 05:42:25.092 11113 11113 I AutoHubDiag: RUANG uji ketuk 92,20
-12-26 05:42:25.094 11113 15880 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-26 05:42:25.098 15789 15789 I AutoHubDiag: RUANG TITIK 34 31
-12-26 05:42:25.183 15789 15789 I AutoHubDiag: RUANG LEPAS 85 ms 0 0
-12-26 05:42:27.228 11113 11113 I AutoHubDiag: RUANG uji ketuk 1187,20
-12-26 05:42:27.229 11113 15880 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-26 05:42:27.230 15789 15789 I AutoHubDiag: RUANG TITIK 1763 31
-12-26 05:42:27.319 15789 15789 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
-12-26 05:42:29.372 11113 11113 I AutoHubDiag: RUANG uji ketuk 92,663
-12-26 05:42:29.373 11113 15880 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-26 05:42:29.373 15789 15789 I AutoHubDiag: RUANG TITIK 34 1046
-12-26 05:42:29.462 15789 15789 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
-12-26 05:42:31.496 11113 11113 I AutoHubDiag: RUANG uji ketuk 1187,663
-12-26 05:42:31.498 11113 15880 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-26 05:42:31.498 15789 15789 I AutoHubDiag: RUANG TITIK 1763 1046
-12-26 05:42:31.586 15789 15789 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
-12-26 05:42:33.730 11113 11113 I AutoHubDiag: RUANG uji tomboljoystick 
-12-26 05:42:33.833 11113 16003 I AutoHub : RUANG joystick di HP: OK Starting: Intent { flg=0x10000000 cmp=id.autohub.app/.setup.MainActivity (has extras) }
-12-26 05:42:43.118 11113 11113 I AutoHubDiag: RUANG uji keadaanvideo 
-12-26 05:42:47.124 11113 11113 I AutoHubDiag: RUANG uji hp 
-12-26 05:42:47.279 11113 16050 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-26 05:42:47.279 11113 16050 I AutoHub : RUANG langkah keadaan 10
-12-26 05:42:47.380 11113 16050 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-26 05:42:47.380 11113 16050 I AutoHub : RUANG langkah memeriksa isi 10
-12-26 05:42:47.505 11113 16050 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:42:47.505 11113 16050 I AutoHub : RUANG siap dalam 328 ms
-12-26 05:42:47.538 11113 11113 I AutoHub : RUANG beranda 18 aplikasi
-12-26 05:42:55.148 11113 16070 I AutoHub : RUANG layar 1080x1800 dpi=420 id=3: OK  panel=1080x1800
-12-26 05:42:55.275 11113 16050 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-26 05:42:55.618 11113 11113 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-12-26 05:42:56.142 11113 11113 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-12-26 05:43:01.397 11113 11113 I AutoHubDiag: RUANG uji beranda 
-12-26 05:43:01.399 11113 11113 I AutoHub : RUANG layar penuh di mobil=false
-12-26 05:43:05.418 11113 11113 I AutoHubDiag: RUANG uji beranda 
-12-26 05:43:08.449 11113 11113 I AutoHubDiag: RUANG uji panel ruang
-12-26 05:43:08.453 11113 11113 I AutoHub : RUANG layar penuh di mobil=true
-12-26 05:43:08.554 11113 16143 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-26 05:43:08.554 11113 16143 I AutoHub : RUANG langkah keadaan 10
-12-26 05:43:08.655 11113 16143 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-26 05:43:08.655 11113 16143 I AutoHub : RUANG langkah memeriksa isi 10
-12-26 05:43:08.756 11113 16143 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:43:08.756 11113 16143 I AutoHub : RUANG siap dalam 306 ms
-12-26 05:43:08.767 11113 11113 I AutoHub : RUANG beranda 18 aplikasi
-12-26 05:43:14.474 11113 11113 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiKunciActivity
-12-26 05:43:14.509 11113 16163 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1280x684
-12-26 05:43:14.621 11113 16143 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiKunciActivity }
-12-26 05:43:14.643 15789 15789 I AutoHubDiag: RUANG KUNCI 1800x1080
-12-26 05:43:14.860 11113 11113 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
-12-26 05:43:21.501 11113 11113 I AutoHubDiag: RUANG uji foto game-kembali
-12-26 05:43:22.831 11113 11113 I AutoHubDiag: RUANG uji ketuk 92,20
-12-26 05:43:22.833 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-26 05:43:22.834 15789 15789 I AutoHubDiag: RUANG TITIK 34 31
-12-26 05:43:22.923 15789 15789 I AutoHubDiag: RUANG LEPAS 89 ms 0 0
-12-26 05:43:24.975 11113 11113 I AutoHubDiag: RUANG uji ketuk 1187,20
-12-26 05:43:24.980 15789 15789 I AutoHubDiag: RUANG TITIK 1763 31
-12-26 05:43:24.980 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (5 ms)
-12-26 05:43:25.067 15789 15789 I AutoHubDiag: RUANG LEPAS 87 ms 0 0
-12-26 05:43:27.122 11113 11113 I AutoHubDiag: RUANG uji ketuk 92,663
-12-26 05:43:27.124 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-26 05:43:27.124 15789 15789 I AutoHubDiag: RUANG TITIK 34 1046
-12-26 05:43:27.212 15789 15789 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
-12-26 05:43:29.263 11113 11113 I AutoHubDiag: RUANG uji ketuk 1187,663
-12-26 05:43:29.265 15789 15789 I AutoHubDiag: RUANG TITIK 1763 1046
-12-26 05:43:29.266 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-26 05:43:29.354 15789 15789 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
-12-26 05:43:31.522 11113 11113 I AutoHubDiag: RUANG uji buka com.android.vending
-12-26 05:43:31.578 11113 16163 I AutoHub : RUANG layar 1280x684 dpi=160 id=3: OK  panel=1280x684
-12-26 05:43:31.683 11113 16143 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-26 05:43:32.422 11113 11113 I AutoHub : RUANG terlihat [com.android.vending] aman=false
-12-26 05:43:39.747 11113 11113 I AutoHubDiag: RUANG uji foto sesudah-game
-12-26 05:43:43.822 11113 11113 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiKunciActivity
-12-26 05:43:43.882 11113 16163 I AutoHub : RUANG layar 2021x1080 dpi=420 id=3: OK  panel=1280x684
-12-26 05:43:44.116 11113 16143 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiKunciActivity }
-12-26 05:43:44.292 16323 16323 I AutoHubDiag: RUANG KUNCI 2021x1080
-12-26 05:43:44.728 11113 11113 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
-12-26 05:43:50.853 11113 11113 I AutoHubDiag: RUANG uji foto game-dari-mobil
-12-26 05:43:52.442 11113 11113 I AutoHubDiag: RUANG uji ketuk 25,20
-12-26 05:43:52.444 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-26 05:43:52.449 16323 16323 I AutoHubDiag: RUANG TITIK 39 31
-12-26 05:43:52.532 16323 16323 I AutoHubDiag: RUANG LEPAS 82 ms 0 0
-12-26 05:43:54.598 11113 11113 I AutoHubDiag: RUANG uji ketuk 1254,20
-12-26 05:43:54.599 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-26 05:43:54.600 16323 16323 I AutoHubDiag: RUANG TITIK 1981 31
-12-26 05:43:54.690 16323 16323 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
-12-26 05:43:56.722 11113 11113 I AutoHubDiag: RUANG uji ketuk 25,663
-12-26 05:43:56.723 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
-12-26 05:43:56.726 16323 16323 I AutoHubDiag: RUANG TITIK 39 1046
-12-26 05:43:56.813 16323 16323 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
-12-26 05:43:58.915 11113 11113 I AutoHubDiag: RUANG uji ketuk 1254,663
-12-26 05:43:58.919 16323 16323 I AutoHubDiag: RUANG TITIK 1981 1046
-12-26 05:43:58.920 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (5 ms)
-12-26 05:43:59.005 16323 16323 I AutoHubDiag: RUANG LEPAS 86 ms 0 0
-12-26 05:44:01.462 11113 11113 I AutoHubDiag: RUANG uji kemudi 
-12-26 05:44:01.764 16323 16323 I AutoHubDiag: RUANG TITIK 189 632
-12-26 05:44:02.364 16323 16323 I AutoHubDiag: RUANG JARI 2
-12-26 05:44:03.565 16323 16323 I AutoHubDiag: RUANG LEPAS 1801 ms 0 0
-12-26 05:44:07.884 11113 11113 I AutoHubDiag: RUANG uji gesermobil -200,0,400,300
-12-26 05:44:07.885 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-26 05:44:07.890 16323 16323 I AutoHubDiag: RUANG TITIK 632 473
-12-26 05:44:07.975 16323 16323 I AutoHubDiag: RUANG LEPAS 84 ms 0 0
-12-26 05:44:08.636 16323 16323 I AutoHubDiag: RUANG TITIK 632 473
-12-26 05:44:08.636 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-26 05:44:09.536 16323 16323 I AutoHubDiag: RUANG LEPAS 900 ms 316 0
-12-26 05:44:12.146 11113 11113 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiLayarHpActivity
-12-26 05:44:12.151 11113 16163 I AutoHub : RUANG layar 2021x1080 dpi=420 id=3: OK  panel=1280x684
-12-26 05:44:12.262 11113 16143 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiLayarHpActivity }
-12-26 05:44:12.294 16323 16323 I AutoHubDiag: RUANG KUNCI 1920x1080
-12-26 05:44:19.173 11113 11113 I AutoHubDiag: RUANG uji foto game-ukuran-hp
-12-26 05:44:21.381 11113 11113 I AutoHubDiag: RUANG uji ketuk 24,20
-12-26 05:44:21.381 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-26 05:44:21.382 16323 16323 I AutoHubDiag: RUANG TITIK 37 31
-12-26 05:44:21.471 16323 16323 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
-12-26 05:44:23.572 11113 11113 I AutoHubDiag: RUANG uji ketuk 1191,20
-12-26 05:44:23.573 16323 16323 I AutoHubDiag: RUANG TITIK 1881 31
-12-26 05:44:23.573 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
-12-26 05:44:23.666 16323 16323 I AutoHubDiag: RUANG LEPAS 93 ms 0 0
-12-26 05:44:25.735 11113 11113 I AutoHubDiag: RUANG uji ketuk 24,663
-12-26 05:44:25.736 16323 16323 I AutoHubDiag: RUANG TITIK 37 1046
-12-26 05:44:25.737 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
-12-26 05:44:25.825 16323 16323 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
-12-26 05:44:27.867 11113 11113 I AutoHubDiag: RUANG uji ketuk 1191,663
-12-26 05:44:27.868 11113 16163 I AutoHub : RUANG sentuhan diteruskan: OK true (0 ms)
-12-26 05:44:27.869 16323 16323 I AutoHubDiag: RUANG TITIK 1881 1046
-12-26 05:44:27.959 16323 16323 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
+12-26 06:06:49.590 11155 11155 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~4M_hYgfhXhrIlgs75wh-2A==/id.autohub.app-Vz5wZ63rDZ8sux4If11CFw==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
+12-26 06:06:49.845 11155 11179 I AutoHubDiag: RUANG tersambung=true
+12-26 06:06:50.607 11155 11195 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-26 06:06:50.607 11155 11195 I AutoHub : RUANG langkah keadaan 10
+12-26 06:06:50.905 11155 11195 I AutoHub : RUANG keadaan 10: OK User is not started: 10
+12-26 06:06:50.907 11155 11195 I AutoHub : RUANG jeda 10: OK tidak dijeda
+12-26 06:06:50.907 11155 11195 I AutoHub : RUANG langkah menyalakan 10
+12-26 06:06:51.626 11155 11195 I AutoHub : RUANG menyalakan 10: OK Success: user started
+12-26 06:06:52.626 11155 11195 I AutoHub : RUANG langkah keadaan 10
+12-26 06:06:52.828 11155 11195 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:06:52.828 11155 11195 I AutoHub : RUANG langkah memeriksa isi 10
+12-26 06:06:53.042 11155 11195 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-26 06:06:53.042 11155 11195 I AutoHub : RUANG siap dalam 2813 ms
+12-26 06:06:53.087 11155 11155 I AutoHub : RUANG beranda 17 aplikasi
+12-26 06:07:36.108 11155 11636 I AutoHub : RUANG layar 1080x1800 dpi=420 id=3: OK 3 panel=1080x1800
+12-26 06:07:36.448 11155 11195 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-26 06:07:36.620 11155 11155 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-26 06:07:45.280 11155 11155 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
+12-26 06:07:45.307 11155 11636 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1080x1800
+12-26 06:07:45.927 15627 15627 I AutoHubDiag: RUANG KUNCI 1800x1080
+12-26 06:07:52.025 11155 11155 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~4M_hYgfhXhrIlgs75wh-2A==/id.autohub.app-Vz5wZ63rDZ8sux4If11CFw==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
+12-26 06:07:52.037 11155 15739 I AutoHubDiag: RUANG tersambung=true
+12-26 06:07:52.243 11155 11155 I AutoHub : RUANG layar penuh di mobil=true
+12-26 06:07:52.526 11155 15744 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-26 06:07:52.526 11155 15744 I AutoHub : RUANG langkah keadaan 10
+12-26 06:07:52.643 11155 15744 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:07:52.643 11155 15744 I AutoHub : RUANG langkah memeriksa isi 10
+12-26 06:07:52.847 11155 15744 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-26 06:07:52.847 11155 15744 I AutoHub : RUANG siap dalam 605 ms
+12-26 06:07:52.911 11155 11155 I AutoHub : RUANG beranda 18 aplikasi
+12-26 06:08:04.477 11155 11155 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiKunciActivity
+12-26 06:08:04.559 11155 15780 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1280x684
+12-26 06:08:04.759 15627 15627 I AutoHubDiag: RUANG KUNCI 1800x1080
+12-26 06:08:04.796 11155 15744 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiKunciActivity }
+12-26 06:08:05.033 11155 11155 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
+12-26 06:08:11.641 11155 11155 I AutoHubDiag: RUANG uji foto game-dari-hp
+12-26 06:08:15.665 11155 11155 I AutoHubDiag: RUANG uji ketuk 92,20
+12-26 06:08:15.666 11155 15780 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:08:15.685 15627 15627 I AutoHubDiag: RUANG TITIK 34 31
+12-26 06:08:15.756 15627 15627 I AutoHubDiag: RUANG LEPAS 70 ms 0 0
+12-26 06:08:18.035 11155 11155 I AutoHubDiag: RUANG uji ketuk 1187,20
+12-26 06:08:18.041 15627 15627 I AutoHubDiag: RUANG TITIK 1763 31
+12-26 06:08:18.041 11155 15780 I AutoHub : RUANG sentuhan diteruskan: OK true (6 ms)
+12-26 06:08:18.127 15627 15627 I AutoHubDiag: RUANG LEPAS 85 ms 0 0
+12-26 06:08:20.331 11155 11155 I AutoHubDiag: RUANG uji ketuk 92,663
+12-26 06:08:20.334 11155 15780 I AutoHub : RUANG sentuhan diteruskan: OK true (3 ms)
+12-26 06:08:20.334 15627 15627 I AutoHubDiag: RUANG TITIK 34 1046
+12-26 06:08:20.423 15627 15627 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
+12-26 06:08:22.578 11155 11155 I AutoHubDiag: RUANG uji ketuk 1187,663
+12-26 06:08:22.579 15627 15627 I AutoHubDiag: RUANG TITIK 1763 1046
+12-26 06:08:22.579 11155 15780 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:08:22.668 15627 15627 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
+12-26 06:08:25.120 11155 11155 I AutoHubDiag: RUANG uji tomboljoystick 
+12-26 06:08:25.224 11155 16432 I AutoHub : RUANG joystick di HP: OK Starting: Intent { flg=0x10000000 cmp=id.autohub.app/.setup.MainActivity (has extras) }
+12-26 06:08:34.773 11155 11155 I AutoHubDiag: RUANG uji keadaanvideo 
+12-26 06:08:38.823 11155 11155 I AutoHubDiag: RUANG uji hp 
+12-26 06:08:39.095 11155 16534 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-26 06:08:39.095 11155 16534 I AutoHub : RUANG langkah keadaan 10
+12-26 06:08:39.209 11155 16534 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:08:39.209 11155 16534 I AutoHub : RUANG langkah memeriksa isi 10
+12-26 06:08:39.419 11155 16534 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-26 06:08:39.419 11155 16534 I AutoHub : RUANG siap dalam 529 ms
+12-26 06:08:39.497 11155 11155 I AutoHub : RUANG beranda 18 aplikasi
+12-26 06:08:47.241 11155 16554 I AutoHub : RUANG layar 1080x1800 dpi=420 id=3: OK  panel=1080x1800
+12-26 06:08:47.730 11155 16534 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-26 06:08:47.753 11155 11155 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-26 06:08:47.911 11155 15780 W AutoHub : RUANG pemeriksaan lambat: 223 ms
+12-26 06:08:47.911 11155 11155 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-26 06:08:49.348 11155 11155 I AutoHub : RUANG terlihat [com.android.vending, id.autohub.app] aman=false
+12-26 06:08:49.927 11155 15780 W AutoHub : RUANG pemeriksaan lambat: 197 ms
+12-26 06:08:50.348 11155 11155 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-26 06:08:53.676 11155 11155 I AutoHubDiag: RUANG uji beranda 
+12-26 06:08:53.679 11155 11155 I AutoHub : RUANG layar penuh di mobil=false
+12-26 06:08:57.780 11155 11155 I AutoHubDiag: RUANG uji beranda 
+12-26 06:09:00.819 11155 11155 I AutoHubDiag: RUANG uji panel ruang
+12-26 06:09:00.822 11155 11155 I AutoHub : RUANG layar penuh di mobil=true
+12-26 06:09:00.924 11155 18015 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-26 06:09:00.924 11155 18015 I AutoHub : RUANG langkah keadaan 10
+12-26 06:09:01.027 11155 18015 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:09:01.027 11155 18015 I AutoHub : RUANG langkah memeriksa isi 10
+12-26 06:09:01.129 11155 18015 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-26 06:09:01.129 11155 18015 I AutoHub : RUANG siap dalam 309 ms
+12-26 06:09:01.140 11155 11155 I AutoHub : RUANG beranda 18 aplikasi
+12-26 06:09:06.881 11155 11155 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiKunciActivity
+12-26 06:09:06.954 11155 18037 I AutoHub : RUANG layar 1800x1080 dpi=420 id=3: OK  panel=1280x684
+12-26 06:09:07.161 11155 18015 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiKunciActivity }
+12-26 06:09:07.197 11155 11155 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
+12-26 06:09:07.391 15627 15627 I AutoHubDiag: RUANG KUNCI 1800x1080
+12-26 06:09:13.924 11155 11155 I AutoHubDiag: RUANG uji foto game-kembali
+12-26 06:09:15.776 11155 11155 I AutoHubDiag: RUANG uji ketuk 92,20
+12-26 06:09:15.780 15627 15627 I AutoHubDiag: RUANG TITIK 34 31
+12-26 06:09:15.780 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (4 ms)
+12-26 06:09:15.869 15627 15627 I AutoHubDiag: RUANG LEPAS 89 ms 0 0
+12-26 06:09:18.057 11155 11155 I AutoHubDiag: RUANG uji ketuk 1187,20
+12-26 06:09:18.058 15627 15627 I AutoHubDiag: RUANG TITIK 1763 31
+12-26 06:09:18.059 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:09:18.148 15627 15627 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
+12-26 06:09:20.640 11155 11155 I AutoHubDiag: RUANG uji ketuk 92,663
+12-26 06:09:20.640 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (0 ms)
+12-26 06:09:20.641 15627 15627 I AutoHubDiag: RUANG TITIK 34 1046
+12-26 06:09:20.731 15627 15627 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
+12-26 06:09:23.081 11155 11155 I AutoHubDiag: RUANG uji ketuk 1187,663
+12-26 06:09:23.082 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:09:23.082 15627 15627 I AutoHubDiag: RUANG TITIK 1763 1046
+12-26 06:09:23.173 15627 15627 I AutoHubDiag: RUANG LEPAS 91 ms 0 0
+12-26 06:09:26.167 11155 11155 I AutoHubDiag: RUANG uji buka com.android.vending
+12-26 06:09:26.229 11155 18037 I AutoHub : RUANG layar 1280x684 dpi=160 id=3: OK  panel=1280x684
+12-26 06:09:26.495 11155 18015 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-26 06:09:26.961 11155 11155 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-26 06:09:34.835 11155 11155 I AutoHubDiag: RUANG uji foto sesudah-game
+12-26 06:09:38.941 11155 11155 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiKunciActivity
+12-26 06:09:38.973 11155 18037 I AutoHub : RUANG layar 2021x1080 dpi=420 id=3: OK  panel=1280x684
+12-26 06:09:39.084 11155 18015 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiKunciActivity }
+12-26 06:09:39.298 11155 11155 I AutoHub : RUANG terlihat [id.autohub.app] aman=false
+12-26 06:09:39.439 18615 18615 I AutoHubDiag: RUANG KUNCI 2021x1080
+12-26 06:09:45.974 11155 11155 I AutoHubDiag: RUANG uji foto game-dari-mobil
+12-26 06:09:48.405 11155 11155 I AutoHubDiag: RUANG uji ketuk 25,20
+12-26 06:09:48.406 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:09:48.411 18615 18615 I AutoHubDiag: RUANG TITIK 39 31
+12-26 06:09:48.496 18615 18615 I AutoHubDiag: RUANG LEPAS 86 ms 0 0
+12-26 06:09:50.706 11155 11155 I AutoHubDiag: RUANG uji ketuk 1254,20
+12-26 06:09:50.708 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
+12-26 06:09:50.710 18615 18615 I AutoHubDiag: RUANG TITIK 1981 31
+12-26 06:09:50.797 18615 18615 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
+12-26 06:09:53.061 11155 11155 I AutoHubDiag: RUANG uji ketuk 25,663
+12-26 06:09:53.062 18615 18615 I AutoHubDiag: RUANG TITIK 39 1046
+12-26 06:09:53.063 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
+12-26 06:09:53.152 18615 18615 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
+12-26 06:09:55.378 11155 11155 I AutoHubDiag: RUANG uji ketuk 1254,663
+12-26 06:09:55.379 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (0 ms)
+12-26 06:09:55.380 18615 18615 I AutoHubDiag: RUANG TITIK 1981 1046
+12-26 06:09:55.469 18615 18615 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
+12-26 06:09:58.536 11155 11155 I AutoHubDiag: RUANG uji kemudi 
+12-26 06:09:58.838 18615 18615 I AutoHubDiag: RUANG TITIK 189 632
+12-26 06:09:59.437 18615 18615 I AutoHubDiag: RUANG JARI 2
+12-26 06:10:00.638 18615 18615 I AutoHubDiag: RUANG LEPAS 1800 ms 0 0
+12-26 06:10:05.694 11155 11155 I AutoHubDiag: RUANG uji gesermobil -200,0,400,300
+12-26 06:10:05.695 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (0 ms)
+12-26 06:10:05.695 18615 18615 I AutoHubDiag: RUANG TITIK 632 473
+12-26 06:10:05.785 18615 18615 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
+12-26 06:10:06.446 18615 18615 I AutoHubDiag: RUANG TITIK 632 473
+12-26 06:10:06.446 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:10:07.345 18615 18615 I AutoHubDiag: RUANG LEPAS 900 ms 316 0
+12-26 06:10:10.350 11155 11155 I AutoHubDiag: RUANG uji buka id.autohub.app/.diag.UjiLayarHpActivity
+12-26 06:10:10.356 11155 18037 I AutoHub : RUANG layar 2021x1080 dpi=420 id=3: OK  panel=1280x684
+12-26 06:10:10.462 11155 18015 I AutoHub : RUANG buka id.autohub.app: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=id.autohub.app/.diag.UjiLayarHpActivity }
+12-26 06:10:10.466 18615 18615 I AutoHubDiag: RUANG KUNCI 1920x1080
+12-26 06:10:17.386 11155 11155 I AutoHubDiag: RUANG uji foto game-ukuran-hp
+12-26 06:10:19.236 11155 11155 I AutoHubDiag: RUANG uji ketuk 24,20
+12-26 06:10:19.238 18615 18615 I AutoHubDiag: RUANG TITIK 37 31
+12-26 06:10:19.238 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (2 ms)
+12-26 06:10:19.327 18615 18615 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
+12-26 06:10:21.540 11155 11155 I AutoHubDiag: RUANG uji ketuk 1191,20
+12-26 06:10:21.542 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:10:21.543 18615 18615 I AutoHubDiag: RUANG TITIK 1881 31
+12-26 06:10:21.631 18615 18615 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
+12-26 06:10:23.902 11155 11155 I AutoHubDiag: RUANG uji ketuk 24,663
+12-26 06:10:23.905 18615 18615 I AutoHubDiag: RUANG TITIK 37 1046
+12-26 06:10:23.906 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (5 ms)
+12-26 06:10:23.993 18615 18615 I AutoHubDiag: RUANG LEPAS 88 ms 0 0
+12-26 06:10:26.236 11155 11155 I AutoHubDiag: RUANG uji ketuk 1191,663
+12-26 06:10:26.237 11155 18037 I AutoHub : RUANG sentuhan diteruskan: OK true (1 ms)
+12-26 06:10:26.238 18615 18615 I AutoHubDiag: RUANG TITIK 1881 1046
+12-26 06:10:26.327 18615 18615 I AutoHubDiag: RUANG LEPAS 90 ms 0 0
 == AutoHub ditutup paksa: proses shell harus menyambung lagi sendiri
 == layar mobil 1280x720
 LULUS  menyambung lagi tanpa ADB
@@ -264,111 +268,111 @@ geser: 2 sentuhan, mulai RUANG TITIK 530 1122, RUANG GESER 281 187, seharusnya 2
 LULUS  geseran tersendat tetap satu geseran utuh
 LULUS  jari sedikit goyang tidak jadi ketukan lain
 Starting: Intent { act=android.media.action.STILL_IMAGE_CAMERA flg=0x10008000 pkg=com.android.camera2 }
-kotak izin:     topResumedActivity=ActivityRecord{f61ef59 u10 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t38}
+kotak izin:     topResumedActivity=ActivityRecord{a227c34 u10 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t37}
 tombol izinkan: [328,300][952,356]
 LULUS  kotak izin menerima ketukan layar mobil
 halaman izin di HP: Starting: Intent { act=android.settings.APPLICATION_DETAILS_SETTINGS dat=package: flg=0x10008000 } 
 LULUS  halaman izin terbuka di layar HP
-beban 10 detik (1/100 detik CPU): AutoHub=32 surfaceflinger=329 shell=4 Total frames rendered: 0 Janky frames: 0 (0.00%) 
+beban 10 detik (1/100 detik CPU): AutoHub=41 surfaceflinger=342 shell=6 Total frames rendered: 0 Janky frames: 0 (0.00%) 
 == video AutoHub yang masih main tidak boleh merebut suara dari Ruang Virtual
 LULUS  video AutoHub sedang main
 LULUS  video AutoHub tidak merebut suara musik lain
 LULUS  video AutoHub diam di Ruang Virtual
 Denyut aplikasi di ruang:
- id.autohub.app proses=1 beku=0 cpu=1 sentuhan=11 dtk lalu layar=684x1280 gambar=684x1280
-05:47:09 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=12 dtk lalu layar=684x1280 gambar=684x1280
-05:47:10 id.autohub.app proses=1 beku=0 cpu=4 sentuhan=13 dtk lalu layar=684x1280 gambar=684x1280
-05:47:11 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=14 dtk lalu layar=684x1280 gambar=684x1280
-05:47:12 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
-05:47:13 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
-05:47:14 id.autohub.app proses=1 beku=0 cpu=2 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
-05:47:15 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
-05:47:16 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
-05:47:17 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
-05:47:18 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
-05:47:18 pulih ringan: ketukan berulang lepas=true fokus-awal=true
-05:47:19 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
-05:47:20 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
-05:47:21 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
-05:47:22 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=2 dtk lalu layar=684x1280 gambar=684x1280
-05:47:23 com.android.settings proses=1 beku=0 cpu=? sentuhan=4 dtk lalu layar=684x1280 gambar=684x1280
-05:47:24 com.android.settings proses=1 beku=0 cpu=11 sentuhan=4 dtk lalu layar=1280x684 gambar=1280x684
-05:47:25 com.android.camera2 proses=1 beku=0 cpu=? sentuhan=5 dtk lalu layar=1280x684 gambar=1280x684
-05:47:26 com.google.android.permissioncontroller proses=1 beku=0 cpu=? sentuhan=6 dtk lalu layar=1280x684 gambar=1280x684
-05:47:27 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=7 dtk lalu layar=1280x684 gambar=1280x684
-05:47:28 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=8 dtk lalu layar=1280x684 gambar=1280x684
-05:47:29 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=9 dtk lalu layar=1280x684 gambar=1280x684
-05:47:30 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=10 dtk lalu layar=1280x684 gambar=1280x684
-05:47:31 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=11 dtk lalu layar=1280x684 gambar=1280x684
-05:47:32 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=13 dtk lalu layar=1280x684 gambar=1280x684
-05:47:33 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=13 dtk lalu layar=1280x684 gambar=1280x684
-05:47:34 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=15 dtk lalu layar=1280x684 gambar=1280x684
-05:47:35 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=16 dtk lalu layar=1280x684 gambar=1280x684
-05:47:36 com.android.camera2 proses=1 beku=0 cpu=? sentuhan=0 dtk lalu layar=1280x684 gambar=1280x684
-05:47:37 com.android.camera2 proses=1 beku=0 cpu=51 sentuhan=1 dtk lalu layar=1280x684 gambar=1280x684
-05:47:38 com.android.camera2 proses=1 beku=0 cpu=0 sentuhan=2 dtk lalu layar=1280x684 gambar=1280x684
-05:47:39 com.android.camera2 proses=1 beku=0 cpu=0 sentuhan=3 dtk lalu layar=1280x684 gambar=1280x684
-05:47:40 com.android.camera2 proses=1 beku=0 cpu=1 sentuhan=4 dtk lalu layar=1280x684 gambar=1280x684
-05:47:41 com.android.camera2 proses=1 beku=0 cpu=0 sentuhan=5 dtk lalu layar=1280x684 gambar=1280x684
-05:47:42 com.android.settings proses=1 beku=0 cpu=? sentuhan=6 dtk lalu layar=1280x684 gambar=1280x684
-05:47:43 com.android.settings proses=1 beku=0 cpu=16 sentuhan=7 dtk lalu layar=1280x684 gambar=1280x684
-05:47:44 com.android.settings proses=1 beku=0 cpu=14 sentuhan=8 dtk lalu layar=1280x684 gambar=1280x684
-05:47:45 com.android.settings proses=1 beku=0 cpu=29 sentuhan=9 dtk lalu layar=1280x684 gambar=1280x684
-05:47:46 com.android.settings proses=1 beku=0 cpu=20 sentuhan=10 dtk lalu layar=1280x684 gambar=1280x684
-05:47:47 com.android.settings proses=1 beku=0 cpu=27 sentuhan=11 dtk lalu layar=1280x684 gambar=1280x684
-05:47:48 com.android.settings proses=1 beku=0 cpu=23 sentuhan=12 dtk lalu layar=1280x684 gambar=1280x684
-05:47:49 com.android.settings proses=1 beku=0 cpu=25 sentuhan=13 dtk lalu layar=1280x684 gambar=1280x684
-05:47:50 com.android.settings proses=1 beku=0 cpu=23 sentuhan=14 dtk lalu layar=1280x684 gambar=1280x684
-05:47:51 com.android.settings proses=1 beku=0 cpu=24 sentuhan=15 dtk lalu layar=1280x684 gambar=1280x684
-05:47:52 com.android.settings proses=1 beku=0 cpu=25 sentuhan=16 dtk lalu layar=1280x684 gambar=1280x684
-05:47:53 com.android.settings proses=1 beku=0 cpu=24 sentuhan=17 dtk lalu layar=1280x684 gambar=1280x684
-05:48:25 com.android.settings proses=1 beku=0 cpu=5 sentuhan=49 dtk lalu layar=1280x684 gambar=1280x684
-05:48:26 com.android.settings proses=1 beku=0 cpu=0 sentuhan=50 dtk lalu layar=1280x684 gambar=1280x684
-05:48:27 com.android.settings proses=1 beku=0 cpu=0 sentuhan=51 dtk lalu layar=1280x684 gambar=1280x684
-05:48:28 com.android.settings proses=1 beku=0 cpu=0 sentuhan=52 dtk lalu layar=1280x684 gambar=1280x684
-05:48:29 com.android.settings proses=1 beku=0 cpu=0 sentuhan=53 dtk lalu layar=1280x684 gambar=1280x684
-05:48:30 com.android.settings proses=1 beku=0 cpu=0 sentuhan=54 dtk lalu layar=1280x684 gambar=1280x684
-05:48:31 com.android.settings proses=1 beku=0 cpu=0 sentuhan=55 dtk lalu layar=1280x684 gambar=1280x684
-05:48:32 com.android.settings proses=1 beku=0 cpu=0 sentuhan=56 dtk lalu layar=1280x684 gambar=1280x684
-05:48:33 com.android.settings proses=1 beku=0 cpu=0 sentuhan=57 dtk lalu layar=1280x684 gambar=1280x684
-05:48:34 com.android.settings proses=1 beku=0 cpu=0 sentuhan=58 dtk lalu layar=1280x684 gambar=1280x684
-05:48:35 com.android.settings proses=1 beku=0 cpu=0 sentuhan=59 dtk lalu layar=1280x684 gambar=1280x684
-05:48:36 com.android.settings proses=1 beku=0 cpu=0 sentuhan=60 dtk lalu layar=1280x684 gambar=1280x684
-05:48:37 com.android.settings proses=1 beku=0 cpu=0 sentuhan=61 dtk lalu layar=1280x684 gambar=1280x684
-05:48:38 com.android.settings proses=1 beku=0 cpu=0 sentuhan=62 dtk lalu layar=1280x684 gambar=1280x684
-05:48:39 com.android.settings proses=1 beku=0 cpu=0 sentuhan=63 dtk lalu layar=1280x684 gambar=1280x684
-05:48:40 com.android.settings proses=1 beku=0 cpu=0 sentuhan=64 dtk lalu layar=1280x684 gambar=1280x684
-05:48:41 com.android.settings proses=1 beku=0 cpu=0 sentuhan=65 dtk lalu layar=1280x684 gambar=1280x684
-05:48:42 com.android.settings proses=1 beku=0 cpu=0 sentuhan=66 dtk lalu layar=1280x684 gambar=1280x684
-05:48:43 com.android.settings proses=1 beku=0 cpu=0 sentuhan=67 dtk lalu layar=1280x684 gambar=1280x684
-05:48:44 com.android.settings proses=1 beku=0 cpu=0 sentuhan=68 dtk lalu layar=1280x684 gambar=1280x684
+ku=0 cpu=0 sentuhan=13 dtk lalu layar=684x1280 gambar=684x1280
+06:13:10 id.autohub.app proses=1 beku=0 cpu=6 sentuhan=14 dtk lalu layar=684x1280 gambar=684x1280
+06:13:11 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
+06:13:12 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
+06:13:13 id.autohub.app proses=1 beku=0 cpu=2 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
+06:13:14 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
+06:13:15 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
+06:13:16 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
+06:13:17 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
+06:13:18 pulih ringan: ketukan berulang lepas=true fokus-awal=true
+06:13:18 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
+06:13:19 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu layar=684x1280 gambar=684x1280
+06:13:20 id.autohub.app proses=1 beku=0 cpu=0 sentuhan=1 dtk lalu layar=684x1280 gambar=684x1280
+06:13:21 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=2 dtk lalu layar=684x1280 gambar=684x1280
+06:13:22 id.autohub.app proses=1 beku=0 cpu=1 sentuhan=3 dtk lalu layar=684x1280 gambar=684x1280
+06:13:23 com.android.settings proses=1 beku=0 cpu=? sentuhan=4 dtk lalu layar=684x1280 gambar=684x1280
+06:13:24 com.android.settings proses=1 beku=0 cpu=20 sentuhan=5 dtk lalu layar=1280x684 gambar=1280x684
+06:13:25 com.android.camera2 proses=1 beku=0 cpu=? sentuhan=6 dtk lalu layar=1280x684 gambar=1280x684
+06:13:26 com.google.android.permissioncontroller proses=1 beku=0 cpu=? sentuhan=7 dtk lalu layar=1280x684 gambar=1280x684
+06:13:27 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=8 dtk lalu layar=1280x684 gambar=1280x684
+06:13:28 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=9 dtk lalu layar=1280x684 gambar=1280x684
+06:13:29 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=10 dtk lalu layar=1280x684 gambar=1280x684
+06:13:30 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=11 dtk lalu layar=1280x684 gambar=1280x684
+06:13:31 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=12 dtk lalu layar=1280x684 gambar=1280x684
+06:13:32 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=13 dtk lalu layar=1280x684 gambar=1280x684
+06:13:33 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=14 dtk lalu layar=1280x684 gambar=1280x684
+06:13:34 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=15 dtk lalu layar=1280x684 gambar=1280x684
+06:13:35 com.google.android.permissioncontroller proses=1 beku=0 cpu=1 sentuhan=16 dtk lalu layar=1280x684 gambar=1280x684
+06:13:36 com.google.android.permissioncontroller proses=1 beku=0 cpu=0 sentuhan=0 dtk lalu layar=1280x684 gambar=1280x684
+06:13:37 com.android.camera2 proses=1 beku=0 cpu=? sentuhan=1 dtk lalu layar=1280x684 gambar=1280x684
+06:13:38 com.android.camera2 proses=1 beku=0 cpu=10 sentuhan=2 dtk lalu layar=1280x684 gambar=1280x684
+06:13:39 com.android.camera2 proses=1 beku=0 cpu=0 sentuhan=3 dtk lalu layar=1280x684 gambar=1280x684
+06:13:40 com.android.camera2 proses=1 beku=0 cpu=0 sentuhan=4 dtk lalu layar=1280x684 gambar=1280x684
+06:13:41 com.android.camera2 proses=1 beku=0 cpu=0 sentuhan=5 dtk lalu layar=1280x684 gambar=1280x684
+06:13:42 com.android.settings proses=1 beku=0 cpu=? sentuhan=6 dtk lalu layar=1280x684 gambar=1280x684
+06:13:43 com.android.settings proses=1 beku=0 cpu=10 sentuhan=7 dtk lalu layar=1280x684 gambar=1280x684
+06:13:44 com.android.settings proses=1 beku=0 cpu=16 sentuhan=8 dtk lalu layar=1280x684 gambar=1280x684
+06:13:45 com.android.settings proses=1 beku=0 cpu=17 sentuhan=9 dtk lalu layar=1280x684 gambar=1280x684
+06:13:46 com.android.settings proses=1 beku=0 cpu=21 sentuhan=10 dtk lalu layar=1280x684 gambar=1280x684
+06:13:47 com.android.settings proses=1 beku=0 cpu=24 sentuhan=11 dtk lalu layar=1280x684 gambar=1280x684
+06:13:48 com.android.settings proses=1 beku=0 cpu=26 sentuhan=12 dtk lalu layar=1280x684 gambar=1280x684
+06:13:49 com.android.settings proses=1 beku=0 cpu=27 sentuhan=13 dtk lalu layar=1280x684 gambar=1280x684
+06:13:50 com.android.settings proses=1 beku=0 cpu=21 sentuhan=14 dtk lalu layar=1280x684 gambar=1280x684
+06:13:51 com.android.settings proses=1 beku=0 cpu=24 sentuhan=15 dtk lalu layar=1280x684 gambar=1280x684
+06:13:52 com.android.settings proses=1 beku=0 cpu=22 sentuhan=16 dtk lalu layar=1280x684 gambar=1280x684
+06:13:53 com.android.settings proses=1 beku=0 cpu=21 sentuhan=17 dtk lalu layar=1280x684 gambar=1280x684
+06:13:54 com.android.settings proses=1 beku=0 cpu=18 sentuhan=18 dtk lalu layar=1280x684 gambar=1280x684
+06:14:27 com.android.settings proses=1 beku=0 cpu=1 sentuhan=50 dtk lalu layar=1280x684 gambar=1280x684
+06:14:28 com.android.settings proses=1 beku=0 cpu=0 sentuhan=51 dtk lalu layar=1280x684 gambar=1280x684
+06:14:29 com.android.settings proses=1 beku=0 cpu=0 sentuhan=52 dtk lalu layar=1280x684 gambar=1280x684
+06:14:30 com.android.settings proses=1 beku=0 cpu=0 sentuhan=53 dtk lalu layar=1280x684 gambar=1280x684
+06:14:31 com.android.settings proses=1 beku=0 cpu=0 sentuhan=54 dtk lalu layar=1280x684 gambar=1280x684
+06:14:32 com.android.settings proses=1 beku=0 cpu=0 sentuhan=55 dtk lalu layar=1280x684 gambar=1280x684
+06:14:33 com.android.settings proses=1 beku=0 cpu=0 sentuhan=56 dtk lalu layar=1280x684 gambar=1280x684
+06:14:34 com.android.settings proses=1 beku=0 cpu=0 sentuhan=57 dtk lalu layar=1280x684 gambar=1280x684
+06:14:35 com.android.settings proses=1 beku=0 cpu=0 sentuhan=58 dtk lalu layar=1280x684 gambar=1280x684
+06:14:36 com.android.settings proses=1 beku=0 cpu=0 sentuhan=59 dtk lalu layar=1280x684 gambar=1280x684
+06:14:37 com.android.settings proses=1 beku=0 cpu=0 sentuhan=60 dtk lalu layar=1280x684 gambar=1280x684
+06:14:38 com.android.settings proses=1 beku=0 cpu=0 sentuhan=61 dtk lalu layar=1280x684 gambar=1280x684
+06:14:39 com.android.settings proses=1 beku=0 cpu=0 sentuhan=62 dtk lalu layar=1280x684 gambar=1280x684
+06:14:40 com.android.settings proses=1 beku=0 cpu=0 sentuhan=63 dtk lalu layar=1280x684 gambar=1280x684
+06:14:41 com.android.settings proses=1 beku=0 cpu=0 sentuhan=64 dtk lalu layar=1280x684 gambar=1280x684
+06:14:42 com.android.settings proses=1 beku=0 cpu=0 sentuhan=65 dtk lalu layar=1280x684 gambar=1280x684
+06:14:43 com.android.settings proses=1 beku=0 cpu=0 sentuhan=66 dtk lalu layar=1280x684 gambar=1280x684
+06:14:44 com.android.settings proses=1 beku=0 cpu=0 sentuhan=67 dtk lalu layar=1280x684 gambar=1280x684
+06:14:45 com.android.settings proses=1 beku=0 cpu=0 sentuhan=68 dtk lalu layar=1280x684 gambar=1280x684
+06:14:46 com.android.settings proses=1 beku=0 cpu=0 sentuhan=69 dtk lalu layar=1280x684 gambar=1280x684
 $ am get-started-user-state 10
 OK RUNNING_UNLOCKED
 $ ps -A -o PID,ETIME,ARGS | grep [R]uangServer
-OK 10313       07:53 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
+OK 10116       08:46 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
 $ top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
 OK PID USER         PCY %CPU  RES[CMDLINE]
-  333 root          ta  0.0 142M zygote64
-11040 webview_zygote fg 0.0  65M webview_zygote
-18540 shell         fg  0.5 5.5M top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE
-18541 shell         fg  0.0 3.6M tail -19
-  499 system        fg  1.0 371M system_server
-15357 u10_system    bg  0.0 103M system
-18537 shell         fg  0.0 3.4M sh -c top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
-  452 mediacodec    fg  0.0  18M media.swcodec oid.media.swcodec/bin/mediaswcodec
-  443 media         fg  0.0 7.0M media.metrics diametrics
-  442 mediaex       fg  0.0  21M media.extractor aextractor
-16750 u0_a190       ta  0.0 346M id.autohub.app
-17390 u10_a130      bg  0.0  77M com.google.process.gservices
- 1605 u0_a130       bg  0.0  79M com.google.process.gservices
-11959 u10_a130      bg  0.0  77M com.google.process.gapps
- 1588 u0_a130       bg  0.0  77M com.google.process.gapps
- 1553 u0_a138       bg  0.0 143M com.google.android.youtube
- 2799 u0_a133       bg  0.0  80M com.google.android.webview:webview_service
-18127 u0_a133       bg  0.0 113M com.google.android.webview:webview_apk
+  333 root          ta  0.0 152M zygote64
+10897 webview_zygote fg 0.0  85M webview_zygote
+21388 shell         fg  1.0 5.4M top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE
+21389 shell         fg  0.0 3.5M tail -19
+  499 system        fg  0.5 389M system_server
+14657 u10_system    bg  0.0 121M system
+21386 shell         fg  0.0 3.3M sh -c top -b -n 2 -d 2 -m 18 -o PID,USER,PCY,%CPU,RES,CMDLINE | tail -19
+  452 mediacodec    fg  0.0  23M media.swcodec oid.media.swcodec/bin/mediaswcodec
+  443 media         fg  0.0 8.5M media.metrics diametrics
+  442 mediaex       fg  0.0  22M media.extractor aextractor
+18989 u0_a190       ta  0.5 352M id.autohub.app
+11447 u10_a130      bg  0.0  97M com.google.process.gservices
+ 1819 u0_a130       bg  0.0  97M com.google.process.gservices
+12631 u10_a130      bg  0.0  99M com.google.process.gapps
+ 1757 u0_a130       bg  0.0  96M com.google.process.gapps
+ 2716 u0_a133       bg  0.0 103M com.google.android.webview:webview_service
+21122 u0_a133       bg  0.0 125M com.google.android.webview:webview_apk
+21089 u0_i9000      ta  0.5 156M com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
 $ dumpsys power | grep -m 6 -E 'mWakefulness=|Display Power|mLowPowerMode|mBatterySaver'
 OK mWakefulness=Awake
-Display Power: com.android.server.power.PowerManagerService$1@83b7e2d
+Display Power: com.android.server.power.PowerManagerService$1@eaf5059
   mBatterySaverStickyBehaviourDisabled=false
 $ dumpsys audio | grep -A 8 'Audio Focus stack' | cut -c1-220
 OK Audio Focus stack entries (last is top of stack):
@@ -380,11 +384,7 @@ No external focus policy
 
  Notify on duck:  true
 $ logcat -d -t 6000 | grep -iE 'greez|millet|freez|froze' | tail -25 | cut -c1-220
-OK 12-26 05:47:09.844   499   579 D ActivityManager: freezing 1640 android.process.acore
-12-26 05:47:10.248   499   579 D ActivityManager: freezing 15357 system
-12-26 05:47:20.397   499   579 D ActivityManager: freezing 800 com.google.android.permissioncontroller
-12-26 05:47:20.398   499   579 D ActivityManager: freezing 12087 com.google.android.permissioncontroller
-Segmentation fault
+OK Segmentation fault
 $ dumpsys battery | grep -E 'powered|level|temperature|current|voltage'
 OK AC powered: true
   USB powered: false
@@ -408,38 +408,42 @@ OK mViewports=[DisplayViewport{type=INTERNAL, valid=true, isActive=true, display
   DisplayDeviceInfo{"AutoHubRuang": uniqueId="virtual:com.android.shell,2000,AutoHubRuang,0", 1280 x 684, modeId 13, renderFrameRate 60.0, defaultModeId 13, supportedModes [{id=13, width=1280, height=
     mUniqueId=virtual:com.android.shell,2000,AutoHubRuang,0
 $ for p in $(ps -A -o PID,USER | grep u10_ | awk '{print $1}' | head -40); do echo $p $(cat 
-OK 11199 com.android.phone /background 999
-11215 com.google.android.as /foreground 100
-11242 com.google.android.ext.services /foreground 100
-11263 com.google.android.providers.media.module /foreground -700
-11287 android.process.acore /background 965
-11293 com.google.android.apps.wellbeing /background 985
-11322 com.android.printspooler /background 999
-11335 com.android.vending /background 900
-11376 com.android.vending:background /background 999
-11388 com.android.vending:instant_app_installer /background 999
-11416 com.android.keychain /background 999
-11442 com.google.android.devicelockcontroller /background 999
-11469 com.google.android.gms.persistent /background 500
-11491 com.google.android.as.oss /background 999
-11563 com.google.android.onetimeinitializer /background 999
-11628 com.google.android.gms /background 800
+OK 11295 com.google.android.as /foreground 100
+11302 com.google.android.providers.media.module /foreground -700
+11318 com.google.android.ext.services /foreground 100
+11348 com.android.phone /background 999
+11374 com.android.printspooler /background 999
+11418 com.google.android.apps.wellbeing /background 945
+11431 android.process.acore /background 965
+11447 com.google.process.gservices /background 955
+11534 com.google.android.devicelockcontroller /background 999
+11616 com.android.keychain /foreground 100
+11669 com.google.android.as.oss /background 999
+11693 com.google.android.onetimeinitializer /background 999
+11761 com.google.android.dialer /background 999
+11813 com.google.android.contacts /background 975
+11898 com.android.externalstorage /background 999
+11961 android.process.media /background 999
+12495 com.android.dynsystem /background 999
+12581 com.android.imsserviceentitlement /background 999
+12631 com.google.process.gapps /background 985
+12675 com.android.managedprovisioning /background 999
 == Play Store ditutup sistem (pembaruan sendiri): dibuka lagi
 LULUS  Play Store dibuka lagi sendiri
 == dua jari dan tombol gamepad
   TouchStatesByDisplay:
-        0 : name='57bfa8a com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
+        0 : name='f1af94c com.android.vending/com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity', pointerIds=00000000000000000000000000000011, targetFlags=FOREGROUND | SPLIT | DISPATCH_AS_IS, firstDownTimeInTarg
   RecentQueue: length=10
-    FocusEvent(hasFocus=false), age=7134ms
-    FocusEvent(hasFocus=true), age=7133ms
-    FocusEvent(hasFocus=true), age=7066ms
-    MotionEvent, age=7180ms
-    MotionEvent, age=7180ms
-    KeyEvent, age=3180ms
-    TouchModeEvent(inTouchMode=false), age=3176ms
-    MotionEvent, age=3180ms
-    MotionEvent, age=3180ms
-    KeyEvent, age=3179ms
+    FocusEvent(hasFocus=false), age=7035ms
+    FocusEvent(hasFocus=true), age=7034ms
+    FocusEvent(hasFocus=true), age=6990ms
+    MotionEvent, age=7084ms
+    MotionEvent, age=7084ms
+    MotionEvent, age=3084ms
+    KeyEvent, age=3084ms
+    KeyEvent, age=3084ms
+    MotionEvent, age=3084ms
+    TouchModeEvent(inTouchMode=false), age=3080ms
   PendingEvent: <none>
   InboundQueue: <empty>
 jari: pointerIds=00000000000000000000000000000011 
@@ -460,31 +464,31 @@ LULUS  layar virtual tetap menyala
 == kembali ke daftar, beranda, buka lagi
 LULUS  buka lagi memakai layar yang sama
 == izin shell berhenti saat aplikasi tampil: harus pulih sendiri
-12-26 05:50:16.088 16750 16750 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
-12-26 05:50:16.091 16750 16750 I AutoHub : RUANG penutup=true
-12-26 05:50:20.021 16750 16750 I AutoHubDiag: RUANG uji foto chrome-jalan
-12-26 05:50:21.192 16750 16750 I AutoHubDiag: RUANG uji jalan tidak
-12-26 05:50:21.192 16750 16750 I AutoHub : RUANG penutup=false
-12-26 05:50:25.221 16750 16750 I AutoHubDiag: RUANG uji foto chrome-parkir
-12-26 05:51:29.551 16750 16750 I AutoHubDiag: RUANG uji foto setelah-mati
-12-26 05:51:30.587 16750 16750 I AutoHubDiag: RUANG uji beranda 
-12-26 05:51:30.595 16750 16750 I AutoHub : RUANG layar penuh di mobil=false
-12-26 05:51:33.617 16750 16750 I AutoHubDiag: RUANG uji foto beranda
-12-26 05:51:34.651 16750 16750 I AutoHubDiag: RUANG uji panel ruang
-12-26 05:51:34.656 16750 16750 I AutoHub : RUANG layar penuh di mobil=true
-12-26 05:51:34.673 16750 16750 I AutoHub : RUANG video AutoHub dijeda: 0
-12-26 05:51:34.756 16750 24591 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-26 05:51:34.756 16750 24591 I AutoHub : RUANG langkah keadaan 10
-12-26 05:51:34.858 16750 24591 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-26 05:51:34.858 16750 24591 I AutoHub : RUANG langkah memeriksa isi 10
-12-26 05:51:34.958 16750 24591 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:51:34.959 16750 24591 I AutoHub : RUANG siap dalam 304 ms
-12-26 05:51:34.968 16750 16750 I AutoHub : RUANG beranda 16 aplikasi
-12-26 05:51:40.680 16750 16750 I AutoHubDiag: RUANG uji foto daftar-lagi
-12-26 05:51:41.802 16750 16750 I AutoHubDiag: RUANG uji buka com.android.vending
-12-26 05:51:41.808 16750 24612 I AutoHub : RUANG layar 1280x684 dpi=160 id=6: OK  panel=1280x684
-12-26 05:51:41.926 16750 24591 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
-12-26 05:51:42.073 16750 16750 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-26 06:16:15.811 18989 18989 I AutoHub : RUANG terlihat [com.android.chrome] aman=false
+12-26 06:16:15.811 18989 18989 I AutoHub : RUANG penutup=true
+12-26 06:16:19.534 18989 18989 I AutoHubDiag: RUANG uji foto chrome-jalan
+12-26 06:16:20.652 18989 18989 I AutoHubDiag: RUANG uji jalan tidak
+12-26 06:16:20.652 18989 18989 I AutoHub : RUANG penutup=false
+12-26 06:16:24.682 18989 18989 I AutoHubDiag: RUANG uji foto chrome-parkir
+12-26 06:17:28.960 18989 18989 I AutoHubDiag: RUANG uji foto setelah-mati
+12-26 06:17:30.005 18989 18989 I AutoHubDiag: RUANG uji beranda 
+12-26 06:17:30.011 18989 18989 I AutoHub : RUANG layar penuh di mobil=false
+12-26 06:17:33.038 18989 18989 I AutoHubDiag: RUANG uji foto beranda
+12-26 06:17:34.118 18989 18989 I AutoHubDiag: RUANG uji panel ruang
+12-26 06:17:34.121 18989 18989 I AutoHub : RUANG layar penuh di mobil=true
+12-26 06:17:34.137 18989 18989 I AutoHub : RUANG video AutoHub dijeda: 0
+12-26 06:17:34.222 18989 23650 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-26 06:17:34.222 18989 23650 I AutoHub : RUANG langkah keadaan 10
+12-26 06:17:34.323 18989 23650 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:17:34.323 18989 23650 I AutoHub : RUANG langkah memeriksa isi 10
+12-26 06:17:34.425 18989 23650 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-26 06:17:34.425 18989 23650 I AutoHub : RUANG siap dalam 304 ms
+12-26 06:17:34.437 18989 18989 I AutoHub : RUANG beranda 16 aplikasi
+12-26 06:17:40.148 18989 18989 I AutoHubDiag: RUANG uji foto daftar-lagi
+12-26 06:17:41.248 18989 18989 I AutoHubDiag: RUANG uji buka com.android.vending
+12-26 06:17:41.260 18989 23671 I AutoHub : RUANG layar 1280x684 dpi=160 id=6: OK  panel=1280x684
+12-26 06:17:41.366 18989 23650 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-26 06:17:41.527 18989 18989 I AutoHub : RUANG terlihat [com.android.vending] aman=false
 LULUS  pulih sendiri setelah izin shell berhenti
 LULUS  aplikasi bisa dibuka lagi di layar virtual baru
 == proses shell membeku sebentar saat aplikasi tampil: ketukan harus jalan lagi tanpa keluar dari ruang
@@ -494,63 +498,61 @@ LULUS  ketukan jalan lagi setelah beku sebentar
 LULUS  macet berakhir dengan penjelasan
 LULUS  menyala lagi setelah HP menjawab
 == pembaruan tanpa Wi-Fi dan tanpa ADB: dipasang lewat proses shell, lalu Ruang Virtual versi baru menyala sendiri
-12-26 05:53:00.832 16750 16750 I AutoHubDiag: RUANG uji panel ruang
-12-26 05:53:00.838 16750 16750 I AutoHub : RUANG layar penuh di mobil=true
-12-26 05:53:00.841 16750 16750 I AutoHub : RUANG video AutoHub dijeda: 0
-12-26 05:53:05.904 16750 16750 I AutoHubDiag: RUANG uji foto beku-menunggu
-12-26 05:53:19.988 16750 25023 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
-12-26 05:53:23.989 16750 25023 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
-12-26 05:53:27.348 16750 16750 I AutoHubDiag: RUANG uji foto beku-pesan
-12-26 05:53:28.391 16750 16750 I AutoHubDiag: RUANG uji beranda 
-12-26 05:53:28.394 16750 16750 I AutoHub : RUANG layar penuh di mobil=false
-12-26 05:53:30.423 16750 16750 I AutoHubDiag: RUANG uji panel ruang
-12-26 05:53:30.428 16750 25848 I AutoHub : RUANG proses shell menjawab lagi
-12-26 05:53:30.429 16750 16750 I AutoHub : RUANG layar penuh di mobil=true
-12-26 05:53:30.440 16750 16750 I AutoHub : RUANG video AutoHub dijeda: 0
-12-26 05:53:30.529 16750 25848 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-26 05:53:30.529 16750 25848 I AutoHub : RUANG langkah keadaan 10
-12-26 05:53:30.630 16750 25848 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-26 05:53:30.630 16750 25848 I AutoHub : RUANG langkah memeriksa isi 10
-12-26 05:53:30.731 16750 25848 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:53:30.731 16750 25848 I AutoHub : RUANG siap dalam 304 ms
-12-26 05:53:30.741 16750 16750 I AutoHub : RUANG beranda 16 aplikasi
+12-26 06:19:00.449 18989 18989 I AutoHubDiag: RUANG uji panel ruang
+12-26 06:19:00.454 18989 18989 I AutoHub : RUANG layar penuh di mobil=true
+12-26 06:19:00.466 18989 18989 I AutoHub : RUANG video AutoHub dijeda: 0
+12-26 06:19:05.490 18989 18989 I AutoHubDiag: RUANG uji foto beku-menunggu
+12-26 06:19:19.539 18989 24201 W AutoHub : RUANG sambungan pertama gagal: java.lang.IllegalStateException: Wireless debugging belum aktif atau belum dipasangkan
+12-26 06:19:23.539 18989 24201 W AutoHub : RUANG gagal: AutoHub belum dipasangkan. Di HP, buka AutoHub lalu selesaikan langkah 2 (Wireless debugging).
+12-26 06:19:26.807 18989 18989 I AutoHubDiag: RUANG uji foto beku-pesan
+12-26 06:19:27.856 18989 18989 I AutoHubDiag: RUANG uji beranda 
+12-26 06:19:27.858 18989 18989 I AutoHub : RUANG layar penuh di mobil=false
+12-26 06:19:29.888 18989 18989 I AutoHubDiag: RUANG uji panel ruang
+12-26 06:19:29.892 18989 24285 I AutoHub : RUANG proses shell menjawab lagi
+12-26 06:19:29.893 18989 18989 I AutoHub : RUANG layar penuh di mobil=true
+12-26 06:19:29.900 18989 18989 I AutoHub : RUANG video AutoHub dijeda: 0
+12-26 06:19:29.993 18989 24285 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-26 06:19:29.993 18989 24285 I AutoHub : RUANG langkah keadaan 10
+12-26 06:19:30.094 18989 24285 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:19:30.095 18989 24285 I AutoHub : RUANG langkah memeriksa isi 10
+12-26 06:19:30.196 18989 24285 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-26 06:19:30.196 18989 24285 I AutoHub : RUANG siap dalam 304 ms
+12-26 06:19:30.206 18989 18989 I AutoHub : RUANG beranda 16 aplikasi
 LULUS  tidak ada crash sebelum pembaruan
-mulai Sat Dec 26 05:53:33 UTC 2026
+mulai Sat Dec 26 06:19:32 UTC 2026
 Success
 Starting: Intent { cmp=id.autohub.app/.setup.MainActivity }
 selesai
 LULUS  terpasang tanpa Wi-Fi
-proses shell: 26067 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
+proses shell: 24487 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app
 tersambung
                                                                                                  AutoHub diganti atau dihapus
-GAGAL  proses shell versi baru menyala sendiri (26067 app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app)
+LULUS  proses shell versi baru menyala sendiri
 LULUS  Ruang Virtual siap setelah pembaruan
-GAGAL  aplikasi terbuka setelah pembaruan ( 12-26 05:53:44.690 26131 26361 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:53:44.690 26131 26361 I AutoHub : RUANG siap dalam 650 ms
-12-26 05:53:44.716 26131 26131 I AutoHub : RUANG beranda 16 aplikasi
-12-26 05:53:46.300 26131 26131 I AutoHubDiag: RUANG uji buka com.android.settings
-12-26 05:53:46.300 26131 26131 W AutoHub : RUANG com.android.settings tidak ada di ruang)
-12-26 05:53:32.686 16750 16750 I AutoHubDiag: RUANG uji perbarui 
-12-26 05:53:36.435 26067 26067 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-26 05:53:36.439 26067 26067 I AndroidRuntime: Using default boot image
-12-26 05:53:36.439 26067 26067 I AndroidRuntime: Leaving lock profiling enabled
-12-26 05:53:36.543 26067 26067 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
-12-26 05:53:36.604 24742 26007 I AndroidRuntime: VM exiting with result code 0.
-12-26 05:53:43.994 26131 26131 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~HxPz-1-kSBzdAnYGRlYkXQ==/id.autohub.app-FQ52BzlVSVJrfMO7dWh44Q==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
-12-26 05:53:43.994 26131 26353 I AutoHubDiag: RUANG tersambung=true
-12-26 05:53:44.040 26131 26131 I AutoHub : RUANG layar penuh di mobil=true
-12-26 05:53:44.239 26131 26361 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
-12-26 05:53:44.239 26131 26361 I AutoHub : RUANG langkah keadaan 10
-12-26 05:53:44.481 26131 26361 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
-12-26 05:53:44.481 26131 26361 I AutoHub : RUANG langkah memeriksa isi 10
-12-26 05:53:44.690 26131 26361 I AutoHub : RUANG memeriksa isi 10: OK package:android
-12-26 05:53:44.690 26131 26361 I AutoHub : RUANG siap dalam 650 ms
-12-26 05:53:44.716 26131 26131 I AutoHub : RUANG beranda 16 aplikasi
-12-26 05:53:46.300 26131 26131 I AutoHubDiag: RUANG uji buka com.android.settings
-12-26 05:53:46.300 26131 26131 W AutoHub : RUANG com.android.settings tidak ada di ruang
-12-26 05:53:54.415 26131 26131 I AutoHubDiag: RUANG uji foto setelah-pembaruan
+LULUS  aplikasi terbuka setelah pembaruan
+12-26 06:19:32.140 18989 18989 I AutoHubDiag: RUANG uji perbarui 
+12-26 06:19:36.445 23720 24437 I AndroidRuntime: VM exiting with result code 0.
+12-26 06:19:36.530 24487 24487 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 06:19:36.533 24487 24487 I AndroidRuntime: Using default boot image
+12-26 06:19:36.533 24487 24487 I AndroidRuntime: Leaving lock profiling enabled
+12-26 06:19:36.619 24487 24487 D AndroidRuntime: Calling main entry id.autohub.app.ruang.RuangServer
+12-26 06:19:43.443 24524 24524 I AutoHubDiag: RUANG MULAI CLASSPATH=/data/app/~~UU8ccSi-8dgqC2Meq7wdqg==/id.autohub.app-dymTewO04iqLLWn4N-kpYQ==/base.apk nohup setsid app_process /system/bin id.autohub.app.ruang.RuangServer 10190 id.autohub.app.penghubung id.autohub.app > /data/local/tmp/ruang.log 2
+12-26 06:19:43.443 24524 24721 I AutoHubDiag: RUANG tersambung=true
+12-26 06:19:43.497 24524 24524 I AutoHub : RUANG layar penuh di mobil=true
+12-26 06:19:43.614 24524 24729 I AutoHub : RUANG daftar={0=Owner, 10=RuangAutoHub} tersimpan=10 dipakai=10
+12-26 06:19:43.614 24524 24729 I AutoHub : RUANG langkah keadaan 10
+12-26 06:19:43.955 24524 24729 I AutoHub : RUANG keadaan 10: OK RUNNING_UNLOCKED
+12-26 06:19:43.955 24524 24729 I AutoHub : RUANG langkah memeriksa isi 10
+12-26 06:19:44.080 24524 24729 I AutoHub : RUANG memeriksa isi 10: OK package:android
+12-26 06:19:44.080 24524 24729 I AutoHub : RUANG siap dalam 584 ms
+12-26 06:19:44.310 24524 24524 I AutoHub : RUANG beranda 16 aplikasi
+12-26 06:19:45.826 24524 24524 I AutoHubDiag: RUANG uji buka com.android.vending
+12-26 06:19:45.883 24524 24766 I AutoHub : RUANG layar 1280x684 dpi=160 id=9: OK 9 panel=1280x684
+12-26 06:19:46.020 24524 24729 I AutoHub : RUANG buka com.android.vending: OK Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.vending/.AssetBrowserActivity }
+12-26 06:19:46.614 24524 24524 I AutoHub : RUANG terlihat [com.android.vending] aman=false
+12-26 06:19:46.988 24524 24524 I AutoHubDiag: RUANG uji foto setelah-pembaruan
 tersambung
                                                                                                  AutoHub diganti atau dihapus
 LULUS  tidak ada crash
 ANR: tidak ada
-UJI RUANG ADA YANG GAGAL
+UJI RUANG LULUS
