@@ -48,6 +48,7 @@ public final class UjiActivity extends Activity {
                     case "lama": lama(n > 0 ? n : 40); break;
                     case "ruang": ruang(); break;
                     case "cari": cari(); break;
+                    case "perbarui": perbarui(); break;
                     case "acak": acak(benih, n > 0 ? n : 300); break;
                     default: gagal("uji tidak dikenal: " + uji);
                 }
@@ -393,6 +394,30 @@ public final class UjiActivity extends Activity {
         Thread.sleep(1500);
         mobil.simpan("cari-enter");
         pulang("hasil pencarian");
+    }
+
+    /** Perbarui dari layar mobil: AutoHub tertutup saat dipasang, lalu harus bisa disambung lagi. */
+    private void perbarui() throws Exception {
+        sambung();
+        mobil.simpan("perbarui-beranda");
+        mobil.langkah = "membuka kartu Versi baru";
+        int[] a = mobil.contoh();
+        mobil.ketuk(1172, 20);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "kartu Versi baru terbuka");
+        Thread.sleep(700);
+        mobil.simpan("perbarui-kartu");
+        mobil.langkah = "Perbarui ditekan";
+        mobil.ketuk(1193, 164);
+        long t0 = now();
+        Thread.sleep(1500);
+        mobil.simpan("perbarui-berjalan");
+        while (now() - t0 < 90000 && !mobil.putusSendiri) Thread.sleep(200);
+        hasil(mobil.putusSendiri, "AutoHub ditutup untuk dipasang (" + (now() - t0) + " ms)");
+        if (!mobil.putusSendiri) mobil.simpan("perbarui-macet");
+        mobil.cabut();
+        Thread.sleep(15000);
+        sambung();
+        mobil.simpan("perbarui-sesudah");
     }
 
     private void lama(int n) throws Exception {
