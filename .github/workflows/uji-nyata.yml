@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         # Uji satu cabang atau uji pilihan cukup satu emulator; selain itu Ruang diuji terpisah karena butuh Play Store
-        include: ${{ fromJSON(inputs.cabang != ''
+        include: ${{ fromJSON((inputs.cabang != '' || inputs.uji != '')
           && '[{"nama":"uji-cabang","uji":"","target":"google_apis"}]'
           || '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang","target":"google_apis_playstore"}]') }}
     env:

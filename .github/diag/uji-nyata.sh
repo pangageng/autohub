@@ -5,6 +5,7 @@
 H=${H:-hasil}; mkdir -p "$H"
 R="$H/uji-nyata.txt"; : > "$R"
 P=id.autohub.app; U=id.autohub.ujihost
+APK=${APK:-apk/AutoHub-emulator-x86_64.apk}
 catat() { echo "$*" | tee -a "$R"; }
 pid() { adb shell pidof $P | tr -d '\r' | awk '{print $1}'; }
 memori() { adb shell dumpsys meminfo $P | awk '/TOTAL PSS:/{print int($3/1024); exit}'; }
@@ -73,6 +74,78 @@ nilaiKetuk() { # ketukan yang diharapkan sampai, dibandingkan dengan yang dicata
     /RUANG TITIK/ { if (di) n++ }
     /KETUK-SELESAI/ { di=0; printf "%s [ruang] ketukan sampai ke game, %s: %d dari %d\n", (n==mau ? "LULUS" : "GAGAL"), nama, n, mau }' | tee -a "$R"
 }
+# --- Tombol Perbarui: versi yang diuji memperbarui diri ke salinannya yang bernomor lebih tinggi
+versi() { adb shell dumpsys package $P | grep -oE 'versionCode=[0-9]+' | head -1 | cut -d= -f2; }
+nilaiBila() { if eval "$1"; then catat "LULUS [perbarui] $2"; else catat "GAGAL [perbarui] $2"; fi; } # nilaiBila SYARAT KETERANGAN
+layarHp() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr -d '\r' | tr '>' '\n'; }
+ketukTeks() { # ketuk tombol di layar HP yang teksnya mengandung $1
+  local i b
+  for i in 1 2 3 4 5 6; do
+    b=$(layarHp | grep "text=\"[^\"]*$1\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+    if [ -n "$b" ]; then set -- $(tr -c '0-9' ' ' <<<"$b"); adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); return 0; fi
+    sleep 1
+  done
+  return 1
+}
+siapkanPerbarui() {
+  local BT K=/tmp/uji.jks W=/tmp/perbarui a k=$LAMA info
+  adb shell cat /sdcard/Android/data/$P/files/crash.txt > "$H/crash-sebelum-perbarui.txt" 2>/dev/null
+  BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+  mkdir -p $W
+  # Kunci tanda tangan rilis tidak ada di sini, jadi kedua versi ditandatangani dengan kunci sekali pakai
+  [ -f $K ] || keytool -genkeypair -keystore $K -storepass android -keypass android -alias uji -keyalg RSA -validity 100 -dname CN=uji >/dev/null 2>&1
+  for a in lama baru; do
+    python3 .github/diag/naikkan-versi.py "$APK" $W/$a-mentah.apk $k || return 1
+    "$BT/zipalign" -f -p 4 $W/$a-mentah.apk $W/$a-rata.apk && "$BT/apksigner" sign --ks $K --ks-pass pass:android --out $W/$a.apk $W/$a-rata.apk || return 1
+    k=$((k+1))
+  done
+  (cd $W && exec python3 -m http.server 8099 >/tmp/unduhan.log 2>&1) & SERVER=$!
+  adb uninstall $P >/dev/null; adb install -r -g $W/lama.apk >/dev/null || return 1
+  adb shell appops set $P SYSTEM_ALERT_WINDOW allow
+  adb shell am start -W -n $P/.setup.MainActivity >/dev/null; sleep 4; adb shell am force-stop $P
+  # Hasil pemeriksaan versi baru ditulis langsung, supaya uji tidak bergantung pada rilis yang sebenarnya
+  info="{\"versionCode\":$((LAMA+1)),\"versionName\":\"uji\",\"notes\":\"Uji pembaruan\",\"apk\":\"http://10.0.2.2:8099/baru.apk\",\"sha256\":\"$(sha256sum $W/baru.apk | cut -d' ' -f1)\",\"size\":$(stat -c %s $W/baru.apk)}"
+  printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="info">%s</string><long name="checked" value="%s000" /></map>\n' \
+    "$(sed 's/"/\&quot;/g' <<<"$info")" "$(adb shell date +%s | tr -d '\r')" > $W/update.xml
+  adb push $W/update.xml /data/local/tmp/update.xml >/dev/null
+  adb shell "D=/data/data/$P; mkdir -p \$D/shared_prefs; cp /data/local/tmp/update.xml \$D/shared_prefs/; chown -R \$(stat -c %u:%g \$D) \$D/shared_prefs; restorecon -R \$D/shared_prefs; rm -f /data/local/tmp/update.xml /data/local/tmp/hp.png"
+}
+tanpaWifi() { # hanya data seluler, seperti di jalan
+  adb shell svc data enable; adb shell svc wifi disable
+  local i; for i in $(seq 1 15); do adb shell ping -c1 -W1 10.0.2.2 >/dev/null 2>&1 && return 0; sleep 1; done
+}
+ujiPerbarui() {
+  local C i ms t0 LAMA; LAMA=$(python3 .github/diag/naikkan-versi.py "$APK")
+  catat "== perbarui (versi $LAMA ke $((LAMA+1)))"
+  siapkanPerbarui || { catat "GAGAL [perbarui] persiapan uji"; return; }
+  tanpaWifi
+  # 1. Tanpa Wi-Fi dan tanpa izin shell: pesan jelas dalam 5 detik, tidak mengunduh
+  adb shell am start -W -n $P/.hub.PhoneHubActivity >/dev/null; sleep 3
+  nilaiBila 'ketukTeks "Versi baru" && ketukTeks Perbarui' "tombol Perbarui ada di layar HP"
+  t0=$(date +%s%N); ms=-1
+  while [ $((($(date +%s%N)-t0)/1000000)) -lt 12000 ]; do
+    i=$((($(date +%s%N)-t0)/1000000)); layarHp | grep -q "Sambungkan HP ke Wi-Fi" && { ms=$i; break; }
+  done
+  adb exec-out screencap -p > "$H/hp-perbarui-tanpa-wifi.png"
+  nilaiBila "[ $ms -ge 0 ] && [ $ms -le 5000 ]" "tanpa Wi-Fi dan tanpa izin shell: pesan muncul dalam 5 detik ($ms ms)"
+  nilaiBila '! grep -q baru.apk /tmp/unduhan.log' "tidak mengunduh bila pasti gagal"
+  # 2. Tanpa Wi-Fi, izin shell Ruang menyala: diperbarui dari layar mobil. adb harus shell biasa, bukan root, seperti di HP
+  adb shell am force-stop $P; adb unroot >/dev/null; sleep 4; adb wait-for-device
+  adb logcat -c
+  adb shell am start -W -n $P/.diag.DiagnosticActivity --es mode ruang >/dev/null
+  for i in $(seq 1 15); do C=$(logRuang | grep -o 'RUANG MULAI .*' | head -1 | sed 's/RUANG MULAI //' | tr -d '\r'); [ -n "$C" ] && break; sleep 1; done
+  adb shell "$C"
+  for i in $(seq 1 20); do logRuang | grep -q 'RUANG tersambung=true' && break; sleep 1; done
+  nilaiBila 'logRuang | grep -q "RUANG tersambung=true"' "izin shell Ruang menyala"
+  sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 1
+  mulai perbarui; tunggu perbarui 220; nilai perbarui
+  nilaiBila 'adb logcat -d | grep -q "pembaruan: dipasang lewat proses shell Ruang"' "dipasang lewat izin shell, tanpa Wi-Fi"
+  nilaiBila "[ \"$(versi)\" = $((LAMA+1)) ]" "versi terpasang $(versi)"
+  nilaiBila 'adb logcat -d -b events | grep -E "wm_(create|new_intent|resume|on_resume_called).*setup.MainActivity" | grep -q .' "AutoHub terbuka lagi di HP"
+  nilaiBila 'adb shell ps -A -o ARGS | grep -q "ruang.[R]uangServer"' "izin shell Ruang tetap menyala setelah pembaruan"
+  adb shell cat /data/local/tmp/autohub_update.log /data/local/tmp/ruang.log > "$H/log-pemasangan.txt" 2>&1
+  adb shell svc wifi enable; kill $SERVER
+}
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
@@ -95,7 +168,7 @@ ffmpeg -y -loglevel error -f lavfi -i "color=c=orange:size=1280x720:rate=25:dura
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push /tmp/VID_uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4 >/dev/null
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
-for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang gantiikon lama acak1 acak2}; do
+for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang gantiikon lama acak1 acak2 perbarui}; do
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
@@ -120,6 +193,7 @@ for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang g
       a=$(head -1 "$H/memori-lama.txt" 2>/dev/null); b=$(tail -1 "$H/memori-lama.txt" 2>/dev/null)
       if [ -n "$a" ] && [ $((b - a)) -lt 200 ]; then catat "LULUS [lama] memori ${a} -> ${b} MB"; else catat "GAGAL [lama] memori ${a:-?} -> ${b:-?} MB"; fi ;;
     acak*) jalankan acak 360 --el benih "${u#acak}" --ei n 250 ;;
+    perbarui) ujiPerbarui ;; # terakhir: AutoHub dipasang ulang dan adb tidak lagi root
   esac
 done
 

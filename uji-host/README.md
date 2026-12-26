@@ -19,8 +19,9 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Pemakaian lama (memori), ketukan dan geseran acak | `lama`, `acak1`, `acak2` |
 | Chrome komputer, Netflix, login tersimpan, joystick, multi-sentuh | job `diag` di build.yml |
 | Ruang Virtual | `ruang.sh`; lewat jalur mobil: `ruang` (buka, keluar-masuk, putus, mobil jalan, sesudah Mirroring) |
+| Perbarui dengan data seluler: pesan jelas bila tidak bisa, dan pemasangan dari layar mobil lewat izin shell Ruang | `perbarui` |
 
 Mikrofon mobil: mobil tiruan selalu menolak permintaan mikrofon, jadi rekaman suara yang berhasil belum tercakup.
 
 Tidak bisa diuji di sini: ikon muncul di Android Auto asli, suara dan mikrofon mobil, rasa sentuhan layar mobil,
-sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Pembaruan aplikasi dari dalam AutoHub belum punya uji.
+sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Pembaruan lewat Debug nirkabel (Wi-Fi) juga belum punya uji.
