@@ -152,7 +152,9 @@ tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG b
 sleep 3; fotomobil daftar
 if [ -f apk-uji/baru.apk ]; then adb push apk-uji/baru.apk /data/local/tmp/baru.apk >/dev/null; adb shell pm install -r --user 0 /data/local/tmp/baru.apk >/dev/null; sleep 2
   aksi beranda "" 3; fotomobil tawaran-chip; aksi tekan "📲 Aplikasi baru" 2; fotomobil tawaran; aksi tekan Tambahkan 1; tunggu "RUANG tambah id.autohub.ruang" 15; sleep 2; fotomobil tambah; adb shell pm list packages -e --user "$U" id.autohub.ruang | grep -q ruang && [ "$(ada 'RUANG tambah id.autohub.ruang')" = ya ] && R=ya || R=tidak; cek "tawaran aplikasi baru memasukkannya ke ruang" $R "$(adb logcat -d | grep -E 'TAWARAN|RUANG (tambah|tekan|permintaan)' | tail -5)"
-  adb shell pm uninstall --user "$U" id.autohub.ruang >/dev/null; sleep 2; aksi minta "buka:id.autohub.ruang" 1; tunggu "RUANG terlihat .*id.autohub.ruang" 20 && R=ya || R=tidak # kotak izin aplikasinya bisa langsung menutupinya
+  adb shell pm uninstall --user "$U" id.autohub.ruang >/dev/null; sleep 2; aksi minta "buka:id.autohub.ruang" 1; tunggu "RUANG buka id.autohub.ruang: OK" 20; sleep 3
+  # Kotak izin milik aplikasi itu bisa langsung menutupinya, jadi seluruh tumpukan di layar ruang yang diperiksa
+  adb shell dumpsys activity activities | awk -v d="Display #$(layar) " 'index($0,d){a=1;next} /^Display #/{a=0} a' | grep -qE "ActivityRecord\{[^ ]+ u$U id.autohub.ruang/" && R=ya || R=tidak
   cek "aplikasi HP ditambahkan lalu langsung terbuka di ruang" $R "$(atas) $(log | tail -8)"; sleep 2; fotomobil langsung-buka
   adb shell pm uninstall id.autohub.ruang >/dev/null; fi
 # Ikon aplikasi HP di layar utama AutoHub: aplikasi yang belum ada di ruang ditambahkan lalu langsung terbuka di sana
