@@ -42,6 +42,7 @@ import android.widget.TextClock
 import android.widget.TextView
 import id.autohub.app.hub.DriveCover
 import id.autohub.app.hub.HomeTheme
+import id.autohub.app.hub.PhoneApps
 import id.autohub.app.hub.Ucapkan
 import id.autohub.app.mirror.DriveSafeApps
 import id.autohub.app.mirror.MirrorController
@@ -142,7 +143,7 @@ class RuangPanel(
             verticalSpacing = dp(16)
             setPadding(dp(16), dp(20), dp(16), dp(16))
             setBackgroundColor(0xFF181A2C.toInt())
-            setOnItemClickListener { _, _, i, _ -> if (menambah) dariHp.getOrNull(i)?.let { tambah(it) } else if (i == 0) tampilTambah() else aplikasi.getOrNull(i - 1)?.let { buka(it) } }
+            setOnItemClickListener { _, _, i, _ -> if (menambah) dariHp.getOrNull(i)?.let { tambah(it) } else aplikasi.getOrNull(i)?.let { buka(it) } }
         }
         info.setBackgroundColor(0xFF181A2C.toInt())
         info.setPadding(dp(32), dp(16), dp(32), dp(16))
@@ -233,7 +234,7 @@ class RuangPanel(
         Ruang.lengkapi(context, u)
         ruang = u
         Log.i("AutoHub", "RUANG siap dalam ${SystemClock.uptimeMillis() - mulaiPada} ms")
-        post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); lanjutkanAplikasi(); removeCallbacks(detak); post(detak) } }
+        post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); if (!kerjakanPermintaan()) lanjutkanAplikasi(); removeCallbacks(detak); post(detak) } }
     }
 
     /** Dipanggil sebelum layar HP dibuat ulang, supaya aplikasi yang sedang dipakai tampil lagi, bukan layar muka ruang. */
@@ -242,6 +243,24 @@ class RuangPanel(
         if (terbuka) lanjut = terakhirTerlihat.firstOrNull() ?: paketDibuka
         else if (info.visibility != VISIBLE || !perluLanjut()) lanjut = ""
         lanjutPada = SystemClock.uptimeMillis()
+    }
+
+    /** Dari layar utama AutoHub, dikerjakan setelah ruang siap: "buka:paket", "tambah:paket", atau [DAFTAR_HP]. */
+    var permintaan: String? = null
+
+    private fun kerjakanPermintaan(): Boolean {
+        val p = permintaan ?: return false
+        permintaan = null
+        Log.i("AutoHub", "RUANG permintaan $p")
+        if (p == DAFTAR_HP) { tampilTambah(); return true }
+        val paket = p.substringAfter(':'); val buka = p.startsWith("buka:")
+        if (aplikasi.any { it.componentName.packageName == paket }) {
+            if (buka) bukaPaket(paket) else pesan("${PhoneApps.label(context, paket)} sudah ada di Ruang Virtual")
+            return true
+        }
+        val a = try { context.getSystemService(LauncherApps::class.java).getActivityList(paket, Process.myUserHandle()).firstOrNull() } catch (t: Throwable) { null }
+        if (a == null) pesan("Aplikasi tidak ditemukan di HP") else tambah(a, langsungBuka = buka)
+        return true
     }
 
     private fun lanjutkanAplikasi() {
@@ -485,21 +504,20 @@ class RuangPanel(
         aplikasi = (try { pemilikRuang?.let { la.getActivityList(null, it) } } catch (t: Throwable) { Log.w("AutoHub", "RUANG daftar: $t"); null })
             ?.sortedWith(compareBy({ it.componentName.packageName != "com.android.vending" }, { it.label.toString().lowercase() })) ?: emptyList()
         Log.i("AutoHub", "RUANG beranda ${aplikasi.size} aplikasi")
-        kisi.adapter = isiKisi(aplikasi, tombolTambah = true)
+        kisi.adapter = isiKisi(aplikasi)
         kisi.visibility = GONE
         susunBeranda()
         beranda.visibility = VISIBLE
         perbaruiPenutup()
     }
 
+    /** [tombolTambah]: tombol Tambah setelah aplikasi terakhir. */
     private fun isiKisi(daftar: List<LauncherActivityInfo>, tombolTambah: Boolean = false) = object : BaseAdapter() {
-        private val awal = if (tombolTambah) 1 else 0
-        override fun getCount() = daftar.size + awal
+        override fun getCount() = daftar.size + if (tombolTambah) 1 else 0
         override fun getItem(i: Int) = i
         override fun getItemId(i: Int) = i.toLong()
         override fun getView(i: Int, v: View?, induk: ViewGroup?): View =
-            if (i < awal) ikon(context.getDrawable(android.R.drawable.ic_menu_add), "Tambah dari HP")
-            else daftar[i - awal].let { ikon(it.getIcon(0), it.label) }
+            if (i >= daftar.size) tombolBulat("＋", "Tambah", 60) else daftar[i].let { ikon(it.getIcon(0), it.label) }
     }
 
     // ---------------- menambahkan aplikasi yang sudah ada di HP ----------------
@@ -518,17 +536,25 @@ class RuangPanel(
         pesan("Ketuk aplikasi HP untuk menambahkannya. Login dan datanya tidak ikut")
     }
 
-    private fun tambah(a: LauncherActivityInfo) {
+    private fun tambah(a: LauncherActivityInfo, langsungBuka: Boolean = false) {
         if (inCar && mengemudi()) { pesan("Tambahkan aplikasi saat mobil berhenti"); return }
         val u = ruang; val paket = a.componentName.packageName
         pesan("Menambahkan ${a.label}…")
         jalankan(lama) {
             val salah = Ruang.tambahDariHp(u, paket)
+            // Sebagian aplikasi bawaan (mis. Setelan) terpasang tetapi tidak boleh dibuka dari profil ini
+            var tampil = false
+            if (salah == null) for (i in 0..4) { tampil = Ruang.ada(context, paket); if (tampil) break; Thread.sleep(400) }
             post {
                 if (dilepas) return@post
                 if (salah != null) { pesan("${a.label} tidak bisa ditambahkan: $salah"); return@post }
-                pesan("${a.label} sudah ada di Ruang Virtual")
-                if (!terbuka && menambah) tampilBeranda()
+                if (!tampil) {
+                    Log.w("AutoHub", "RUANG $paket tidak bisa dipakai di ruang")
+                    pesan("${a.label} hanya bisa dibuka langsung di HP, tidak di Ruang Virtual"); return@post
+                }
+                pesan("${a.label} sudah ditambahkan ke Ruang Virtual. Bila perlu, login lagi di sana")
+                if (!terbuka) tampilBeranda()
+                if (langsungBuka && !terbuka) bukaPaket(paket)
             }
         }
     }
@@ -561,30 +587,33 @@ class RuangPanel(
         val dok = DOK.mapNotNull { p -> aplikasi.firstOrNull { it.componentName.packageName == p } }
         val unduhan = aplikasi.filter { it !in dok && it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
         if (unduhan.isEmpty()) beranda.addView(TextView(context).apply {
-            text = "Aplikasi dari Play Store atau yang ditambahkan dari HP (Semua > Tambah dari HP) akan tampil di sini"; textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER
-        }, LayoutParams(-1, 0, 1f))
-        else beranda.addView(GridView(context).apply {
+            text = "Unduh aplikasi dari Play Store, atau ketuk Tambah untuk memakai aplikasi yang sudah ada di HP"
+            textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(dp(24), dp(16), dp(24), 0)
+        }, LayoutParams(-1, -2))
+        beranda.addView(GridView(context).apply {
             numColumns = GridView.AUTO_FIT; columnWidth = dp(84); verticalSpacing = dp(14); stretchMode = GridView.STRETCH_SPACING_UNIFORM
             isVerticalScrollBarEnabled = false; setPadding(dp(16), dp(if (pendek) 12 else 32), dp(16), 0)
-            adapter = isiKisi(unduhan)
-            setOnItemClickListener { _, _, i, _ -> buka(unduhan[i]) }
+            adapter = isiKisi(unduhan, tombolTambah = true)
+            setOnItemClickListener { _, _, i, _ -> if (i >= unduhan.size) tampilTambah() else buka(unduhan[i]) }
         }, LayoutParams(-1, 0, 1f))
         beranda.addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER; setPadding(dp(8), dp(10), dp(8), dp(10))
             background = GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(0x40FFFFFF) }
             for (a in dok) addView(ikon(a.getIcon(0), a.label, 50).apply { setOnClickListener { buka(a) } }, LayoutParams(dp(78), -2))
-            addView(LinearLayout(context).apply {
-                orientation = VERTICAL; gravity = Gravity.CENTER; setOnClickListener { tampilSemua() }
-                addView(TextView(context).apply {
-                    text = "⋯"; textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x55000000) }
-                }, LayoutParams(dp(50), dp(50)))
-                addView(TextView(context).apply { text = "Semua"; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
-            }, LayoutParams(dp(78), -2))
+            addView(tombolBulat("⋯", "Semua", 50).apply { setOnClickListener { tampilSemua() } }, LayoutParams(dp(78), -2))
         }, LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(8), 0, dp(10)) })
     }
 
-    private fun tampilSemua() { menambah = false; kisi.adapter = isiKisi(aplikasi, tombolTambah = true); kisi.visibility = VISIBLE; kisi.setSelection(0) }
+    private fun tombolBulat(tanda: String, nama: String, ukuran: Int) = LinearLayout(context).apply {
+        orientation = VERTICAL; gravity = Gravity.CENTER
+        addView(TextView(context).apply {
+            text = tanda; textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x55000000) }
+        }, LayoutParams(dp(ukuran), dp(ukuran)))
+        addView(TextView(context).apply { text = nama; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
+    }
+
+    private fun tampilSemua() { menambah = false; kisi.adapter = isiKisi(aplikasi); kisi.visibility = VISIBLE; kisi.setSelection(0) }
 
     /** Dipakai uji otomatis. */
     fun bukaPaket(paket: String) = aplikasi.firstOrNull { it.componentName.packageName == paket }?.let { buka(it) }
@@ -955,6 +984,7 @@ class RuangPanel(
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        const val DAFTAR_HP = "daftar-hp"
         private var lanjut: String? = null
         private var lanjutPada = 0L
         fun perluLanjut() = lanjut != null && SystemClock.uptimeMillis() - lanjutPada < 10_000

@@ -117,6 +117,10 @@ class AppsPanel(
         return true
     }
 
+    /** Terisi bila Ruang Virtual dipakai: memilih aplikasi HP untuk ditambahkan ke sana. */
+    var onDariHp: (() -> Unit)? = null
+        set(v) { field = v; render() }
+
     var onRemoved: ((WebApp, () -> Unit) -> Unit)? = null
 
     private fun addApp(a: WebApp) {
@@ -126,6 +130,7 @@ class AppsPanel(
 
     private fun render() {
         rows.removeAllViews()
+        onDariHp?.let { pilih -> rows.addView(row().apply { addView(chip("📱  Aplikasi dari HP ke Ruang Virtual", 0xFF2D6BE0.toInt()) { pilih() }) }) }
         rows.addView(label(if (apps.isEmpty()) "Belum ada pintasan situs. Pilih dari saran di bawah, atau ketik alamat situs." else "Di menu utama (ketuk ✕ untuk hapus, ketuk mesin untuk ganti):"))
         apps.forEach { a ->
             val row = row()
@@ -150,7 +155,7 @@ class AppsPanel(
         }
         val phone = PhoneApps.list(context)
         if (phone.isNotEmpty()) {
-            rows.addView(label("Aplikasi HP (di mobil dibuka lewat Mirroring):"))
+            rows.addView(label(if (onDariHp != null) "Aplikasi HP (dibuka di Ruang Virtual):" else "Aplikasi HP (di mobil dibuka lewat Mirroring):"))
             phone.forEach { pkg ->
                 val row = row()
                 row.addView(android.widget.ImageView(context).apply { setImageDrawable(PhoneApps.icon(context, pkg)) }, LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(10) })

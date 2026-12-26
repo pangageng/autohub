@@ -21,6 +21,15 @@ object Ruang {
     /** Ruang yang pernah dipakai AutoHub, -1 bila belum pernah. */
     fun tersimpan(c: Context) = prefs(c).getInt("nomor", -1)
 
+    /** Tidak pernah dibuka di ruang: AutoHub sendiri, Netflix (gambarnya hitam di sana), dan aplikasi uji Ruang Virtual yang lama. */
+    val DI_LUAR = setOf("id.autohub.app", NETFLIX, "id.autohub.ruang")
+
+    /** Aplikasi ini sudah terpasang di ruang. */
+    fun ada(c: Context, paket: String): Boolean = aktif(c) && try {
+        val la = c.getSystemService(android.content.pm.LauncherApps::class.java)
+        la.profiles.firstOrNull { it.hashCode() == tersimpan(c) }?.let { la.getActivityList(paket, it).isNotEmpty() } ?: false
+    } catch (_: Throwable) { false }
+
     /**
      * Nomor ruang, atau null bila benar-benar tidak ada. Bila daftarnya tidak terbaca, melempar galat: jangan sampai
      * dianggap "belum ada" lalu ruang baru dibuat dan login Google hilang.
