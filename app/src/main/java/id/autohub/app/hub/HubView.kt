@@ -274,11 +274,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             addingApp = true; startAddressEdit(); notice("Ketik alamat situs (mis. vidio.com), lalu Enter")
         }, onChanged = {})
         p.onRemoved = { a, undo -> undoNotice("${a.name} dihapus", undo) }
+        if (Ruang.aktif(context)) p.onDariHp = { openRuang(RuangPanel.DAFTAR_HP) }
         appsPanel = p
         showPanel(p)
     }
 
     private fun openWebApp(a: WebApp) {
+        // Dengan Ruang Virtual: toko di dalam ruang, supaya yang diunduh tersimpan dan terbuka di sana
+        if (AppWeb.host(a.url) == "play.google.com" && !a.url.contains("search?") && pakaiRuang()) { openRuang("buka:com.android.vending"); return }
         // Di HP: Play Store dibuka dengan aplikasi Play Store asli
         if (!inCar && a.url.contains("play.google.com")) try {
             val i = context.packageManager.getLaunchIntentForPackage("com.android.vending")
@@ -441,14 +444,18 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         super.onDetachedFromWindow()
     }
 
-    /** Aplikasi yang baru terpasang di HP ditawarkan sekali: "Tambahkan ke AutoHub?" dengan ikon aslinya. */
+    /**
+     * Aplikasi yang baru terpasang di HP ditawarkan sekali, dengan ikon aslinya: masuk ke Ruang Virtual bila dipakai,
+     * selain itu (atau bila ada versi webnya di AutoHub) ke layar utama.
+     */
     private fun offerNewApp() {
         val shown = home as? HomeScreen ?: return
         val pkg = pendingNewApp?.takeIf { PhoneApps.isFreshInstall(context, it) }
             ?: PhoneApps.newlyInstalled(context).firstOrNull() ?: return
         pendingNewApp = null
         val name = PhoneApps.label(context, pkg)
-        android.util.Log.i("AutoHub", "TAWARAN aplikasi baru $pkg ($name)")
+        val keRuang = pakaiRuang() && AppWeb.url(pkg) == null
+        android.util.Log.i("AutoHub", "TAWARAN aplikasi baru $pkg ($name) ruang=$keRuang")
         // Dua baris agar muat di HP tegak maupun layar mobil: ikon + tulisan, lalu tombol di kanan bawah
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(12), dp(10))
@@ -456,7 +463,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             top.addView(android.widget.ImageView(context).apply { setImageDrawable(PhoneApps.icon(context, pkg)) }, LinearLayout.LayoutParams(dp(48), dp(48)))
             top.addView(TextView(context).apply {
-                text = "$name sudah terpasang di HP\nTambahkan ke layar AutoHub?"; textSize = 16f; setTextColor(Color.WHITE)
+                text = "$name sudah terpasang di HP\n" + if (keRuang) "Tambahkan ke Ruang Virtual?" else "Tambahkan ke layar AutoHub?"; textSize = 16f; setTextColor(Color.WHITE)
                 setPadding(dp(14), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(top, LinearLayout.LayoutParams(-1, -2))
@@ -468,7 +475,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             }, LinearLayout.LayoutParams(-2, dp(44)).apply { leftMargin = dp(8) })
             b("Nanti", 0x33FFFFFF) { PhoneApps.markOffered(context, pkg); shown.closeNotice("app") }
             b("Tambahkan", 0xFF2F80ED.toInt()) {
-                PhoneApps.markOffered(context, pkg); PhoneApps.add(context, pkg)
+                PhoneApps.markOffered(context, pkg)
+                if (keRuang) { shown.closeNotice("app"); openRuang("tambah:$pkg"); return@b }
+                PhoneApps.add(context, pkg)
                 android.util.Log.i("AutoHub", "TAWARAN $pkg ditambahkan")
                 showHome(); notice("$name ditambahkan ke layar utama")
             }
@@ -477,8 +486,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         shown.setNotice("app", "📲 Aplikasi baru", card)
     }
 
-    /** Aplikasi HP: di HP langsung dibuka; di mobil dibuka di HP dan tampil lewat Mirroring. */
-    private fun openPhoneApp(pkg: String) {
+    /** Ruang Virtual sudah dibuat, dan di mobil izin shell-nya masih menyala (menyalakannya lagi butuh Wi-Fi). */
+    private fun pakaiRuang() = Ruang.aktif(context) && Ruang.tersimpan(context) > 0 && (!inCar || RuangLink.server != null)
+
+    /**
+     * Aplikasi HP dibuka di Ruang Virtual. Dari ikon di layar utama ([tambah]) yang belum ada di ruang ditambahkan dulu;
+     * dari pencarian hanya yang sudah ada. Tanpa ruang: langsung di HP, atau di mobil lewat Mirroring.
+     */
+    private fun openPhoneApp(pkg: String, tambah: Boolean = false) {
+        if (pkg !in Ruang.DI_LUAR && pakaiRuang() && (Ruang.ada(context, pkg) || tambah && !(inCar && driving))) { openRuang("buka:$pkg"); return }
+        if (inCar && Ruang.aktif(context) && !pakaiRuang()) notice("Ruang Virtual belum menyala, jadi dibuka lewat Mirroring")
         if (inCar) { onPhoneAppRequest?.invoke(pkg) ?: notice("Mirroring hanya tersedia di layar mobil"); return }
         val i = PhoneApps.launch(context, pkg) ?: run { notice("Aplikasi tidak ditemukan di HP"); return }
         try { context.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) { notice("Aplikasi tidak bisa dibuka") }
@@ -555,7 +572,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             if (u != null && AppWeb.host(u) in hosts) return@forEach
             val label = PhoneApps.label(context, pkg)
             out += HomeApp("app:$pkg", label, "📱", 0xFF35506B.toInt(), 0xFF24384D.toInt(), image = PhoneApps.icon(context, pkg)) {
-                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else openPhoneApp(pkg)
+                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else openPhoneApp(pkg, tambah = true)
             }
         }
         return out
@@ -660,10 +677,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     // ---------------- Ruang Virtual ----------------
     /** Play Store dan aplikasi yang tersimpan di ruang terpisah, terbuka di dalam layar AutoHub. */
-    private fun openRuang() {
+    private fun openRuang(permintaan: String? = null) {
         diamkanVideoAutoHub()
         showPanel(RuangPanel(context, inCar, mengemudi = { driving }, onExit = { showHome() },
-            onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }, onJoystick = { if (inCar) joystickDiHp() else openGamepad() }))
+            onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }, onJoystick = { if (inCar) joystickDiHp() else openGamepad() }).also { it.permintaan = permintaan })
     }
 
     /** Dari layar mobil: joystick dibuka di layar HP. */
@@ -699,6 +716,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun testUcapan(t: String) { (panels.lastOrNull() as? RuangPanel)?.tulisUcapan(t) }
     fun testJoystick() = joystickDiHp()
     fun testPanjang(nyala: Boolean) { (panels.lastOrNull() as? RuangPanel)?.panjangUji(nyala) }
+    /** Uji: seolah ikon aplikasi HP di layar utama diketuk. */
+    fun testPintasan(pkg: String) { showHome(); openPhoneApp(pkg, tambah = true) }
+    /** Uji: menekan tulisan yang persis sama di layar AutoHub. */
+    fun testTekan(teks: String) {
+        fun cari(v: View): View? = if (v is TextView && v.isShown && v.text.toString() == teks) v
+            else (v as? android.view.ViewGroup)?.let { g -> (g.childCount - 1 downTo 0).firstNotNullOfOrNull { cari(g.getChildAt(it)) } }
+        var v = cari(this)
+        while (v != null && !v.hasOnClickListeners()) v = v.parent as? View
+        Log.i("AutoHub", "RUANG tekan \"$teks\" hasil=${v?.performClick()}")
+    }
     fun testTambah(pkg: String) { (panels.lastOrNull() as? RuangPanel)?.tambahUji(pkg) }
     fun testRuang(pkg: String) {
         val p = panels.lastOrNull() as? RuangPanel ?: return

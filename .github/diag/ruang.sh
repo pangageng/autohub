@@ -151,8 +151,14 @@ adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 30; cek "menyambung lagi tanpa ADB" "$(ada 'RUANG beranda [1-9]')" "$(adb shell cat /data/local/tmp/ruang.log | tail -5)"
 sleep 3; fotomobil daftar
 if [ -f apk-uji/baru.apk ]; then adb push apk-uji/baru.apk /data/local/tmp/baru.apk >/dev/null; adb shell pm install -r --user 0 /data/local/tmp/baru.apk >/dev/null; sleep 2
-  aksi tambah id.autohub.ruang 8; fotomobil tambah; adb shell pm list packages -e --user "$U" id.autohub.ruang | grep -q ruang && [ "$(ada 'RUANG tambah id.autohub.ruang')" = ya ] && R=ya || R=tidak; cek "aplikasi HP ditambahkan ke ruang" $R "$(log | grep 'RUANG tambah\|tidak ada di daftar' | tail -2)"
+  aksi beranda "" 3; fotomobil tawaran-chip; aksi tekan "📲 Aplikasi baru" 2; fotomobil tawaran; aksi tekan Tambahkan 1; tunggu "RUANG tambah id.autohub.ruang" 15; sleep 2; fotomobil tambah; adb shell pm list packages -e --user "$U" id.autohub.ruang | grep -q ruang && [ "$(ada 'RUANG tambah id.autohub.ruang')" = ya ] && R=ya || R=tidak; cek "tawaran aplikasi baru memasukkannya ke ruang" $R "$(adb logcat -d | grep -E 'TAWARAN|RUANG (tambah|tekan|permintaan)' | tail -5)"
   adb shell pm uninstall id.autohub.ruang >/dev/null; fi
+# Ikon aplikasi HP di layar utama AutoHub: aplikasi yang belum ada di ruang ditambahkan lalu langsung terbuka di sana
+ikonhp() { adb shell cmd package query-activities --brief --user "$1" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r' | grep -oE '[A-Za-z0-9_.]+/' | tr -d / | sort -u; }
+BARU=$(comm -23 <(ikonhp 0) <(ikonhp "$U") | grep -v autohub | grep -E 'calendar|clock|contacts|photos|messaging|dialer|settings' | head -1); tulis "aplikasi HP yang belum ada di ruang: $BARU"
+aksi pintasan "$BARU" 1; tunggu "RUANG terlihat .*$BARU" 20; case "$(atas)" in *"$BARU"*) [ -n "$BARU" ] && R=ya || R=tidak;; *) R=tidak;; esac; cek "ikon di layar utama terbuka di Ruang Virtual" $R "$BARU $(atas) $(log | tail -8)"; sleep 4; fotomobil pintasan
+aksi beranda "" 2; aksi panel apps 3; fotomobil tambah-aplikasi; aksi tekan "📱  Aplikasi dari HP ke Ruang Virtual" 6; cek "daftar aplikasi HP terbuka dari Tambah Aplikasi" "$(ada 'RUANG permintaan daftar-hp')" "$(log | tail -5)"; fotomobil daftar-hp
+aksi beranda "" 2; aksi panel ruang 6
 aksi buka com.android.vending; tunggu "RUANG terlihat .*vending" 20; sleep 8; fotomobil playstore
 A=$(atas); case "$A" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store di layar mobil" $R "$A $(log | tail -25)"
 aksi ucapan "game balap" 8; fotomobil ucapan; adb logcat -d | grep -q "START u.*market://search" && R=ya || R=tidak; cek "hasil ucapan dicari di Play Store" $R "$(log | grep ucapan | tail -2)"
