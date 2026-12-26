@@ -50,7 +50,7 @@ object RuangLink {
      * "sleep 2" menahan sesi ADB sampai prosesnya benar-benar terpisah; tanpa itu kadang ikut mati saat sesi ditutup.
      * Android tetap mematikannya bila layanan ADB HP dimulai ulang (mis. setelan USB debugging diubah).
      */
-    fun perintahMulai(c: Context) = "CLASSPATH=${c.applicationInfo.sourceDir} nohup setsid app_process /system/bin " +
+    fun perintahMulai(c: Context, apk: String = c.applicationInfo.sourceDir) = "CLASSPATH=$apk nohup setsid app_process /system/bin " +
         "id.autohub.app.ruang.RuangServer ${c.applicationInfo.uid} ${c.packageName}.penghubung ${c.packageName} " +
         "> /data/local/tmp/ruang.log 2>&1 < /dev/null & sleep 2"
 
