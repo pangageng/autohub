@@ -266,6 +266,20 @@ tulis "== proses shell dibekukan HP: harus ada penjelasan dan tombol, bukan menu
 aksi beranda "" 2; adb logcat -c; BEKU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1); adb shell kill -STOP "$BEKU"
 aksi panel ruang 5; fotomobil beku-menunggu; tunggu "RUANG gagal" 110; cek "macet berakhir dengan penjelasan" "$(ada 'RUANG gagal')" "$(log | tail -6)"; sleep 2; fotomobil beku-pesan
 adb shell kill -CONT "$BEKU"; aksi beranda "" 2; aksi panel ruang 2; tunggu "RUANG beranda [1-9]" 30; cek "menyala lagi setelah HP menjawab" "$(ada 'RUANG beranda [1-9]')" "$(log | tail -6)"
+tulis "== pembaruan tanpa Wi-Fi dan tanpa ADB: dipasang lewat proses shell, lalu Ruang Virtual versi baru menyala sendiri"
+adb logcat -d | grep -E "RUANG|FATAL|AndroidRuntime" | cut -c1-300 >> "$L"
+jalur() { adb shell pm path --user 0 $P | grep /base.apk | head -1 | cut -d: -f2 | tr -d '\r'; }
+[ "$(adb logcat -d | grep -cE 'FATAL EXCEPTION')" = 0 ] && R=ya || R=tidak; cek "tidak ada crash sebelum pembaruan" $R ""
+JALUR0=$(jalur); adb logcat -c; adb shell svc wifi disable; adb shell rm -f /data/local/tmp/autohub_update.log; aksi perbarui "" 5
+for i in $(seq 1 40); do adb shell cat /data/local/tmp/autohub_update.log 2>/dev/null | grep -q selesai && break; sleep 2; done
+JALUR1=$(jalur); adb shell cat /data/local/tmp/autohub_update.log | tee -a "$L"
+[ -n "$JALUR1" ] && [ "$JALUR1" != "$JALUR0" ] && [ "$(adb logcat -d | grep -c 'dipasang lewat proses shell Ruang')" -ge 1 ] && R=ya || R=tidak; cek "terpasang tanpa Wi-Fi" $R "$JALUR0 $JALUR1 $(adb logcat -d | grep -E 'pembaruan|perbarui' | tail -5)"
+SHELLBARU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer"); tulis "proses shell: $SHELLBARU"; adb shell cat /data/local/tmp/ruang.log | tail -5 | tee -a "$L"
+[ "$(echo "$SHELLBARU" | grep -c RuangServer)" = 1 ] && adb shell cat /data/local/tmp/ruang.log | tail -1 | grep -q tersambung && R=ya || R=tidak; cek "proses shell versi baru menyala sendiri" $R "$SHELLBARU"
+adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
+tunggu "RUANG beranda [1-9]" 20; cek "Ruang Virtual siap setelah pembaruan" "$(ada 'RUANG beranda [1-9]')" "$(log | tail -6)"
+aksi buka com.android.settings 8; case "$(atas)" in *settings*) R=ya;; *) R=tidak;; esac; cek "aplikasi terbuka setelah pembaruan" $R "$(atas) $(log | tail -5)"; fotomobil setelah-pembaruan
+adb shell svc wifi enable
 adb logcat -d | grep -E "RUANG|FATAL|AndroidRuntime" | cut -c1-300 >> "$L"; adb shell cat /data/local/tmp/ruang.log >> "$L"
 [ "$(adb logcat -d | grep -cE 'FATAL EXCEPTION')" = 0 ] && R=ya || R=tidak; cek "tidak ada crash" $R ""
 adb shell cat /sdcard/Android/data/$P/files/crash.txt 2>/dev/null | head -40 >> "$L"

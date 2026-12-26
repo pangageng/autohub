@@ -145,6 +145,15 @@ class DiagnosticActivity : Activity() {
             "kembali" -> v.goBack()
             "panel" -> v.openNamed(a)
             "beranda" -> v.showHome()
+            // Pembaruan sungguhan lewat proses shell Ruang, dengan APK yang sama
+            "perbarui" -> Thread {
+                try {
+                    val apk = java.io.File(getExternalFilesDir(null), "update.apk")
+                    java.io.File(applicationInfo.sourceDir).copyTo(apk, overwrite = true)
+                    id.autohub.app.update.Updater.siapPasang(this)
+                    id.autohub.app.update.Updater.install(this, apk)
+                } catch (t: Throwable) { Log.w(TAG, "RUANG perbarui gagal: $t") }
+            }.start()
             "duajari" -> duaJari(v)
             "joystick" -> {
                 // HP jadi joystick untuk game di Ruang Virtual yang tampil di layar mobil

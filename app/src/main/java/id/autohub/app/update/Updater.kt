@@ -156,7 +156,7 @@ object Updater {
      * Proses shell Ruang Virtual tetap hidup tanpa Wi-Fi (setelah dinyalakan sekali lewat Debug nirkabel). Bila ada,
      * pemasangan berjalan lewat proses itu, jadi bisa dengan data seluler atau saat tersambung ke mobil.
      */
-    fun lewatShell(): Boolean = try { id.autohub.app.ruang.RuangLink.perintah("id -u").trim() == "2000" } catch (_: Throwable) { false }
+    fun lewatShell(): Boolean = try { id.autohub.app.ruang.RuangLink.perintah("id -u").trim() == "OK 2000" } catch (_: Throwable) { false }
 
     private fun installInner(c: Context, apk: File) {
         if (lewatShell()) {
@@ -189,12 +189,19 @@ object Updater {
     private fun skrip(c: Context, apk: File): String {
         val p = c.packageName
         val tmp = "/data/local/tmp/autohub_update.apk"
+        // Proses shell Ruang Virtual berhenti begitu APK lama hilang. Tanpa Wi-Fi hanya skrip ini yang bisa menyalakannya lagi.
+        val mulaiRuang = if (id.autohub.app.ruang.Ruang.aktif(c) || id.autohub.app.ruang.RuangLink.server != null)
+            id.autohub.app.ruang.RuangLink.perintahMulai(c, "\"${'$'}BARU\"") else ":"
         val script = """
             LOG=/data/local/tmp/autohub_update.log
             echo "mulai ${'$'}(date)" > ${'$'}LOG
             cp '${apk.absolutePath}' $tmp >> ${'$'}LOG 2>&1
             pm install -r -i ${AutoSetup.PLAY_STORE} --user 0 $tmp >> ${'$'}LOG 2>&1
             rm -f $tmp '${apk.absolutePath}'
+            BARU=${'$'}(pm path --user 0 $p | grep '/base.apk' | head -1 | cut -d: -f2)
+            nyalakan() { $mulaiRuang; }
+            ganti() { [ -n "${'$'}BARU" ] && [ "${'$'}BARU" != '${c.applicationInfo.sourceDir}' ]; }
+            ganti && nyalakan
             # Sesudah pembaruan: buka lagi kunci "Setelan terbatas" dan nyalakan lagi layanan sentuh mobil
             appops set $p ACCESS_RESTRICTED_SETTINGS allow >> ${'$'}LOG 2>&1
             pm grant $p android.permission.WRITE_SECURE_SETTINGS >> ${'$'}LOG 2>&1
@@ -203,6 +210,8 @@ object Updater {
             case "${'$'}CUR" in *"${'$'}S"*) ;; null|"") settings put secure enabled_accessibility_services "${'$'}S" ;; *) settings put secure enabled_accessibility_services "${'$'}CUR:${'$'}S" ;; esac
             settings put secure accessibility_enabled 1
             sleep 1; am start -n $p/.setup.MainActivity >> ${'$'}LOG 2>&1
+            # Proses shell baru ditolak atau gagal menyala: dicoba sekali lagi setelah AutoHub terbuka
+            sleep 3; ganti && ! pgrep -f 'ruang.[R]uangServer' > /dev/null && nyalakan
             echo "selesai" >> ${'$'}LOG
         """.trimIndent()
         return script
