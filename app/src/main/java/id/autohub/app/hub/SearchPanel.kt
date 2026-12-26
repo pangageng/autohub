@@ -24,6 +24,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import id.autohub.app.music.MusicLibrary
+import id.autohub.app.ruang.Ruang
 
 /**
  * Cari dari layar utama: satu kolom untuk semua kebutuhan. Yang sudah ada langsung dibuka (ikon AutoHub,
@@ -159,7 +160,7 @@ class SearchPanel(
             val web = AppWeb.url(pkg)
             val ikon = ikonApp[pkg] ?: PhoneApps.icon(context, pkg)?.also { ikonApp[pkg] = it }
             out += Result(ikon, "📱", label,
-                if (web != null) "Buka di AutoHub" else if (id.autohub.app.ruang.Ruang.ada(context, pkg)) "Buka di Ruang Virtual" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
+                if (web != null) "Buka di AutoHub" else if (Ruang.ada(context, pkg)) "Buka di Ruang Virtual" else if (inCar) "Buka lewat Mirroring" else "Buka aplikasi HP") { actions.openPhoneApp(pkg, label) }
         }
         try {
             MusicLibrary.songs(context).filter { it.title.lowercase().contains(lq) || it.artist.lowercase().contains(lq) }.take(5).forEach { s ->
