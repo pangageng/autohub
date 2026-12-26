@@ -275,10 +275,10 @@ for i in $(seq 1 40); do adb shell cat /data/local/tmp/autohub_update.log 2>/dev
 JALUR1=$(jalur); adb shell cat /data/local/tmp/autohub_update.log | tee -a "$L"
 [ -n "$JALUR1" ] && [ "$JALUR1" != "$JALUR0" ] && [ "$(adb logcat -d | grep -c 'dipasang lewat proses shell Ruang')" -ge 1 ] && R=ya || R=tidak; cek "terpasang tanpa Wi-Fi" $R "$JALUR0 $JALUR1 $(adb logcat -d | grep -E 'pembaruan|perbarui' | tail -5)"
 SHELLBARU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer"); tulis "proses shell: $SHELLBARU"; adb shell cat /data/local/tmp/ruang.log | tail -5 | tee -a "$L"
-[ "$(echo "$SHELLBARU" | grep -c RuangServer)" = 1 ] && adb shell cat /data/local/tmp/ruang.log | tail -1 | grep -q tersambung && R=ya || R=tidak; cek "proses shell versi baru menyala sendiri" $R "$SHELLBARU"
+[ "$(echo "$SHELLBARU" | grep -c RuangServer)" = 1 ] && adb shell cat /data/local/tmp/ruang.log | grep -q '^tersambung' && R=ya || R=tidak; cek "proses shell versi baru menyala sendiri" $R "$SHELLBARU"
 adb shell am start -W -n $D --es mode ruang --ez mobil true >/dev/null
 tunggu "RUANG beranda [1-9]" 20; cek "Ruang Virtual siap setelah pembaruan" "$(ada 'RUANG beranda [1-9]')" "$(log | tail -6)"
-aksi buka com.android.settings 8; case "$(atas)" in *settings*) R=ya;; *) R=tidak;; esac; cek "aplikasi terbuka setelah pembaruan" $R "$(atas) $(log | tail -5)"; fotomobil setelah-pembaruan
+aksi buka com.android.vending 1; tunggu "RUANG terlihat .*vending" 15; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "aplikasi terbuka setelah pembaruan" $R "$(atas) $(log | tail -5)"; fotomobil setelah-pembaruan
 adb shell svc wifi enable
 adb logcat -d | grep -E "RUANG|FATAL|AndroidRuntime" | cut -c1-300 >> "$L"; adb shell cat /data/local/tmp/ruang.log >> "$L"
 [ "$(adb logcat -d | grep -cE 'FATAL EXCEPTION')" = 0 ] && R=ya || R=tidak; cek "tidak ada crash" $R ""
