@@ -129,6 +129,7 @@ object Updater {
      * Paling lama sekitar 15 detik; gagal = pesan jelas, tidak ada yang diunduh.
      */
     fun siapPasang(c: Context) {
+        if (lewatShell()) { android.util.Log.i("AutoHub", "pembaruan: lewat proses shell Ruang Virtual (tanpa Wi-Fi)"); return }
         if (!onWifi(c)) throw IllegalStateException(NO_WIFI)
         try {
             id.autohub.app.adb.Batas.tunggu<Unit>(25, "Debug nirkabel") {
@@ -151,7 +152,23 @@ object Updater {
 
     fun install(c: Context, apk: File) = id.autohub.app.adb.Batas.tunggu(45, "Pemasangan") { installInner(c, apk) }
 
+    /**
+     * Proses shell Ruang Virtual tetap hidup tanpa Wi-Fi (setelah dinyalakan sekali lewat Debug nirkabel). Bila ada,
+     * pemasangan berjalan lewat proses itu, jadi bisa dengan data seluler atau saat tersambung ke mobil.
+     */
+    fun lewatShell(): Boolean = try { id.autohub.app.ruang.RuangLink.perintah("id -u").trim() == "2000" } catch (_: Throwable) { false }
+
     private fun installInner(c: Context, apk: File) {
+        if (lewatShell()) {
+            val b64 = Base64.encodeToString(skrip(c, apk).toByteArray(), Base64.NO_WRAP)
+            val r1 = id.autohub.app.ruang.RuangLink.perintah("echo $b64 | base64 -d > /data/local/tmp/autohub_update.sh && chmod 755 /data/local/tmp/autohub_update.sh && echo siap")
+            if (r1.trim().endsWith("siap")) {
+                id.autohub.app.ruang.RuangLink.perintah("nohup sh /data/local/tmp/autohub_update.sh > /dev/null 2>&1 < /dev/null &")
+                android.util.Log.i("AutoHub", "pembaruan: dipasang lewat proses shell Ruang")
+                return
+            }
+            android.util.Log.w("AutoHub", "pembaruan: proses shell gagal menulis skrip: $r1")
+        }
         if (!onWifi(c)) throw IllegalStateException(NO_WIFI)
         val adb = try { AdbManager.connect(c) } catch (e: Throwable) {
             android.util.Log.w("AutoHub", "pembaruan: sambungan pertama gagal: $e")
@@ -164,6 +181,12 @@ object Updater {
             }
         }
         AutoSetup.applyTweaks(c, adb)
+        val b64 = Base64.encodeToString(skrip(c, apk).toByteArray(), Base64.NO_WRAP)
+        adb.shell("echo $b64 | base64 -d > /data/local/tmp/autohub_update.sh && chmod 755 /data/local/tmp/autohub_update.sh")
+        adb.shell("nohup sh /data/local/tmp/autohub_update.sh > /dev/null 2>&1 &")
+    }
+
+    private fun skrip(c: Context, apk: File): String {
         val p = c.packageName
         val tmp = "/data/local/tmp/autohub_update.apk"
         val script = """
@@ -182,9 +205,7 @@ object Updater {
             sleep 1; am start -n $p/.setup.MainActivity >> ${'$'}LOG 2>&1
             echo "selesai" >> ${'$'}LOG
         """.trimIndent()
-        val b64 = Base64.encodeToString(script.toByteArray(), Base64.NO_WRAP)
-        adb.shell("echo $b64 | base64 -d > /data/local/tmp/autohub_update.sh && chmod 755 /data/local/tmp/autohub_update.sh")
-        adb.shell("nohup sh /data/local/tmp/autohub_update.sh > /dev/null 2>&1 &")
+        return script
     }
 
     fun enableWirelessDebugging(c: Context): Boolean = try {
@@ -205,6 +226,6 @@ object Updater {
         cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true }
     } catch (_: Throwable) { true }
 
-    const val NO_WIFI = "Sambungkan HP ke Wi-Fi dulu (Wi-Fi rumah, hotspot, atau Wi-Fi mobil), lalu ketuk Perbarui lagi. Pemasangan memakai Debug nirkabel yang butuh Wi-Fi."
+    const val NO_WIFI = "Sambungkan HP ke Wi-Fi dulu (Wi-Fi rumah atau hotspot HP lain), lalu ketuk Perbarui lagi. Tanpa Wi-Fi, pemasangan hanya bisa bila Ruang Virtual sudah pernah dinyalakan sejak HP terakhir dinyalakan ulang."
     const val NO_ADB = "Debug nirkabel HP belum menyala. Di HP: Setelan → Setelan tambahan → Opsi pengembang → Debug nirkabel, nyalakan, lalu ketuk Perbarui lagi."
 }
