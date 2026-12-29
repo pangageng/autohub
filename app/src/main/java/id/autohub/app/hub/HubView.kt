@@ -775,7 +775,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun openPhoneApp(pkg: String, label: String) {
                 val u = AppWeb.url(pkg)
                 closeSearch()
-                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg)
+                // Sama seperti ikon layar utama: aplikasi HP masuk ke Ruang Virtual (ditambahkan bila belum ada), bukan ke HP
+                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg, tambah = true)
             }
             override fun playSong(mediaId: String) { closeSearch(); MusicControl.playId(context, mediaId); openMusic() }
             override fun searchYouTube(q: String) { closeSearch(); open("https://m.youtube.com/results?search_query=" + Uri.encode(q), desktop = false) }
