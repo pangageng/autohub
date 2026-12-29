@@ -42,11 +42,13 @@ nilai() { # nilai NAMA: kumpulkan hasil, crash, dan ANR
   adb logcat -d -s UjiMobil:V | grep -oE '(LULUS|GAGAL|BEKU|PUTUS |pesan di mobil).*' | sed "s/^\(LULUS\|GAGAL\)/\1 [$n]/" | tee -a "$R"
   adb logcat -d > "$H/log-$n.txt"
   adb logcat -d -b events | grep -E "am_crash|am_anr" | grep "$P" | sed "s/^/GAGAL [$n] AutoHub berhenti: /" | cut -c1-400 | tee -a "$R"
+  adb logcat -d -b events | grep -E "am_crash|am_anr" | grep -v "$P" | sed "s/^/  aplikasi lain berhenti saat [$n]: /" | cut -c1-300 | tee -a "$R"
   adb shell screencap -p /data/local/tmp/hp.png && adb pull /data/local/tmp/hp.png "$H/hp-$n.png" >/dev/null 2>&1
 }
 # --- Ruang Virtual: dibuat sekali lewat izin shell dari adb (di HP lewat Debug nirkabel)
 logRuang() { adb logcat -d | grep RUANG; }
 siapkanRuang() {
+  [ -n "$N" ] && return 0
   adb logcat -G 8M; adb logcat -c
   adb shell am start -W -n $P/.diag.DiagnosticActivity --es mode ruang >/dev/null
   local i C B
@@ -76,7 +78,7 @@ nilaiKetuk() { # ketukan yang diharapkan sampai, dibandingkan dengan yang dicata
 }
 # --- Tombol Perbarui: versi yang diuji memperbarui diri ke salinannya yang bernomor lebih tinggi
 versi() { adb shell dumpsys package $P | grep -oE 'versionCode=[0-9]+' | head -1 | cut -d= -f2; }
-nilaiBila() { if eval "$1"; then catat "LULUS [perbarui] $2"; else catat "GAGAL [perbarui] $2"; fi; } # nilaiBila SYARAT KETERANGAN
+nilaiBila() { if eval "$1"; then catat "LULUS [${3:-perbarui}] $2"; else catat "GAGAL [${3:-perbarui}] $2"; fi; } # nilaiBila SYARAT KETERANGAN [NAMA UJI]
 layarHp() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr -d '\r' | tr '>' '\n'; }
 ketukTeks() { # ketuk tombol di layar HP yang teksnya mengandung $1
   local i b
@@ -114,8 +116,18 @@ tanpaWifi() { # hanya data seluler, seperti di jalan
   adb shell svc data enable; adb shell svc wifi disable
   local i; for i in $(seq 1 15); do adb shell ping -c1 -W1 10.0.2.2 >/dev/null 2>&1 && return 0; sleep 1; done
 }
+nyalakanShell() { # nyalakanShell NAMA: izin shell Ruang dari adb biasa (bukan root), pengganti Debug nirkabel
+  local C i
+  adb logcat -c
+  adb shell am start -W -n $P/.diag.DiagnosticActivity --es mode ruang >/dev/null
+  for i in $(seq 1 15); do C=$(logRuang | grep -o 'RUANG MULAI .*' | head -1 | sed 's/RUANG MULAI //' | tr -d '\r'); [ -n "$C" ] && break; sleep 1; done
+  adb shell "$C"
+  for i in $(seq 1 20); do logRuang | grep -q 'RUANG tersambung=true' && break; sleep 1; done
+  nilaiBila 'logRuang | grep -q "RUANG tersambung=true"' "izin shell Ruang menyala" $1
+  sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 1
+}
 ujiPerbarui() {
-  local C i ms t0 LAMA; LAMA=$(python3 .github/diag/naikkan-versi.py "$APK")
+  local i ms t0 LAMA; LAMA=$(python3 .github/diag/naikkan-versi.py "$APK")
   catat "== perbarui (versi $LAMA ke $((LAMA+1)))"
   siapkanPerbarui || { catat "GAGAL [perbarui] persiapan uji"; return; }
   tanpaWifi
@@ -131,13 +143,7 @@ ujiPerbarui() {
   nilaiBila '! grep -q baru.apk /tmp/unduhan.log' "tidak mengunduh bila pasti gagal"
   # 2. Tanpa Wi-Fi, izin shell Ruang menyala: diperbarui dari layar mobil. adb harus shell biasa, bukan root, seperti di HP
   adb shell am force-stop $P; adb unroot >/dev/null; sleep 4; adb wait-for-device
-  adb logcat -c
-  adb shell am start -W -n $P/.diag.DiagnosticActivity --es mode ruang >/dev/null
-  for i in $(seq 1 15); do C=$(logRuang | grep -o 'RUANG MULAI .*' | head -1 | sed 's/RUANG MULAI //' | tr -d '\r'); [ -n "$C" ] && break; sleep 1; done
-  adb shell "$C"
-  for i in $(seq 1 20); do logRuang | grep -q 'RUANG tersambung=true' && break; sleep 1; done
-  nilaiBila 'logRuang | grep -q "RUANG tersambung=true"' "izin shell Ruang menyala"
-  sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 1
+  nyalakanShell perbarui
   mulai perbarui; tunggu perbarui 220; nilai perbarui
   nilaiBila 'adb logcat -d | grep -q "pembaruan: dipasang lewat proses shell Ruang"' "dipasang lewat izin shell, tanpa Wi-Fi"
   nilaiBila "[ \"$(versi)\" = $((LAMA+1)) ]" "versi terpasang $(versi)"
@@ -146,6 +152,78 @@ ujiPerbarui() {
   adb shell cat /data/local/tmp/autohub_update.log /data/local/tmp/ruang.log > "$H/log-pemasangan.txt" 2>&1
   adb shell svc wifi enable; kill $SERVER
 }
+# --- Daftar ulang: AutoHub dipasang dari berkas APK, jadi sumbernya bukan Play Store dan Android Auto menyembunyikannya
+sumber() { adb shell pm list packages -i $P | tr -d '\r' | grep "package:$P " | grep -oE 'installer=.*' | cut -d= -f2; }
+pasangDariBerkas() { # seperti mengetuk APK di pengelola berkas HP
+  adb shell pm install -r -i com.google.android.packageinstaller /data/local/tmp/berkas.apk >/dev/null; sleep 2; adb logcat -c
+}
+terdaftar() { # terdaftar KETERANGAN: sumber harus menjadi Play Store dan AutoHub terbuka lagi
+  local i t0=$(date +%s)
+  for i in $(seq 1 45); do [ "$(sumber)" = com.android.vending ] && break; sleep 2; done
+  nilaiBila "[ \"$(sumber)\" = com.android.vending ]" "$1: sumber menjadi Play Store ($(( $(date +%s) - t0 )) detik)" daftar
+  sleep 8
+  nilaiBila "adb shell dumpsys activity activities | grep -E 'topResumedActivity' | grep -q $P/" "$1: AutoHub terbuka lagi" daftar
+  adb exec-out screencap -p > "$H/hp-daftar-$2-sesudah.png"
+  adb logcat -d > "$H/log-daftar-$2.txt"
+  adb shell cat /data/local/tmp/autohub_update.log /data/local/tmp/autohub_$P.log > "$H/log-daftar-$2-pasang.txt" 2>&1
+}
+lewatDialog() { # buka AutoHub dari ikonnya, masuk ke layar utama, lalu ketuk Daftarkan
+  adb shell am start -W -n $P/.setup.MainActivity >/dev/null; sleep 2
+  adb exec-out screencap -p > "$H/hp-daftar-$1-awal.png"
+  ketukTeks "tonton di HP ini"; sleep 2
+  adb exec-out screencap -p > "$H/hp-daftar-$1-dialog.png"
+  # Boleh juga sudah terdaftar sendiri: AutoHub bisa menyalakan Debug nirkabel tanpa ditanya
+  nilaiBila '[ "$(sumber)" = com.android.vending ] || ketukTeks "[Dd][Aa][Ff][Tt][Aa][Rr][Kk][Aa][Nn]" || [ "$(sumber)" = com.android.vending ]' "$2: terdaftar sendiri atau dialog Daftarkan muncul" daftar
+}
+ujiDaftar() {
+  local K=/tmp/kunci-adb S=$P/$P.mirror.TouchService
+  catat "== daftar"
+  adb root >/dev/null; sleep 3; adb wait-for-device
+  adb shell svc wifi enable; adb shell settings put global development_settings_enabled 1
+  adb uninstall $P >/dev/null; adb install -r -g "$APK" >/dev/null; adb push "$APK" /data/local/tmp/berkas.apk >/dev/null
+  # Sudah dipasangkan: kunci AutoHub dititipkan ke daftar kunci adb HP, sama dengan hasil kode pairing
+  rm -f $K*; adb keygen $K; openssl req -x509 -new -key $K -subj /CN=AutoHub -days 3650 -sha512 -out $K.pem 2>/dev/null
+  openssl pkcs8 -topk8 -nocrypt -in $K -outform DER -out $K.der
+  echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="paired" value="true" /></map>' > $K.xml
+  adb push $K.der /data/local/tmp/k.der >/dev/null; adb push $K.pem /data/local/tmp/k.pem >/dev/null; adb push $K.xml /data/local/tmp/k.xml >/dev/null; adb push $K.pub /data/local/tmp/k.pub >/dev/null
+  adb shell "D=/data/data/$P; mkdir -p \$D/files \$D/shared_prefs; cp /data/local/tmp/k.der \$D/files/adb_private.key; cp /data/local/tmp/k.pem \$D/files/adb_cert.pem; cp /data/local/tmp/k.xml \$D/shared_prefs/adb.xml
+    chown -R \$(stat -c %u:%g \$D) \$D/files \$D/shared_prefs; restorecon -R \$D
+    mkdir -p /data/misc/adb; cat /data/local/tmp/k.pub >> /data/misc/adb/adb_keys; chown system:shell /data/misc/adb/adb_keys; chmod 640 /data/misc/adb/adb_keys; restorecon /data/misc/adb/adb_keys
+    rm -f /data/local/tmp/k.* /data/local/tmp/hp.png /data/local/tmp/*.log /data/local/tmp/*.sh"
+  adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell pm grant $P android.permission.WRITE_SECURE_SETTINGS
+  adb shell settings put secure enabled_accessibility_services $S; adb shell settings put secure accessibility_enabled 1
+  adb unroot >/dev/null; sleep 4; adb wait-for-device
+  # Jaringan ini dipercaya untuk Debug nirkabel, seperti Wi-Fi rumah
+  adb shell settings put global adb_wifi_enabled 1; sleep 3
+  adb exec-out screencap -p > "$H/hp-daftar-izin-jaringan.png"
+  ketukTeks "[Aa]lways allow on this network"; ketukTeks "[Aa][Ll][Ll][Oo][Ww]"; sleep 3
+  nilaiBila '[ "$(adb shell settings get global adb_wifi_enabled | tr -d "\r")" = 1 ]' "Debug nirkabel menyala di emulator" daftar
+
+  # 1. Wi-Fi dan Debug nirkabel menyala: cukup membuka AutoHub. Diulang, karena sambungan ADB pernah menggantung kadang-kadang
+  local i t w lama="" lambat=0
+  for i in 1 2 3 4 5; do
+    pasangDariBerkas
+    [ $i = 1 ] && nilaiBila '[ "$(sumber)" != com.android.vending ]' "setelah dipasang dari berkas, sumbernya bukan Play Store" daftar
+    adb shell am start -W -n $P/.setup.MainActivity >/dev/null; t=$(date +%s)
+    while w=$(( $(date +%s) - t )); [ $w -lt 60 ] && [ "$(sumber)" != com.android.vending ]; do sleep 1; done
+    lama="$lama $w"; [ $w -gt 30 ] && { lambat=$((lambat+1)); adb logcat -d > "$H/log-daftar-lambat-$i.txt"
+      { adb shell "ls -l /data/local/tmp; cat /data/local/tmp/autohub_update.log; ps -A -o PID,PPID,USER,ARGS | grep -E 'autohub|pm install'"; } > "$H/log-daftar-lambat-$i-pasang.txt" 2>&1; }
+    sleep 6
+  done
+  nilaiBila "[ $lambat = 0 ]" "lewat Debug nirkabel, 5 kali, paling lama 30 detik (detik:$lama)" daftar
+  terdaftar "Debug nirkabel menyala, sendiri saat dibuka" 1
+  # 2. Wi-Fi ada, Debug nirkabel mati
+  pasangDariBerkas; adb shell settings put global adb_wifi_enabled 0; sleep 2
+  lewatDialog 2 "Debug nirkabel mati"; terdaftar "Debug nirkabel mati, lewat dialog" 2
+  # 3. Tanpa Wi-Fi, izin shell Ruang menyala
+  adb shell settings put global adb_wifi_enabled 0; pasangDariBerkas; tanpaWifi; nyalakanShell daftar
+  adb shell am force-stop $P; sleep 1
+  lewatDialog 3 "tanpa Wi-Fi"; terdaftar "tanpa Wi-Fi, lewat dialog dan izin shell" 3
+  nilaiBila 'adb shell ps -A -o ARGS | grep -q "ruang.[R]uangServer"' "izin shell Ruang tetap menyala setelah daftar ulang" daftar
+  mulai sambung; tunggu sambung 60; nilai sambung; adb shell am force-stop $U
+  adb shell svc wifi enable
+}
+. "$(dirname "$0")/uji-pengguna.sh"
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
@@ -168,12 +246,16 @@ ffmpeg -y -loglevel error -f lavfi -i "color=c=orange:size=1280x720:rate=25:dura
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push /tmp/VID_uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4 >/dev/null
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
-for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang gantiikon lama acak1 acak2 perbarui}; do
+for u in ${*:-ikon cari masukan layar jalan putus mendadak renderer mirror mirrorulang gantiikon lama acak1 acak2 perbarui daftar}; do
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
     ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
     cari) jalankan cari 120 ;;
+    masukan) jalankan masukan 150 ;;
+    login) ujiLogin ;;
+    lempar) ujiLempar ;;
+    lain) ujiLain ;;
     jalan) jalankan jalan 120 ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
@@ -193,7 +275,8 @@ for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang g
       a=$(head -1 "$H/memori-lama.txt" 2>/dev/null); b=$(tail -1 "$H/memori-lama.txt" 2>/dev/null)
       if [ -n "$a" ] && [ $((b - a)) -lt 200 ]; then catat "LULUS [lama] memori ${a} -> ${b} MB"; else catat "GAGAL [lama] memori ${a:-?} -> ${b:-?} MB"; fi ;;
     acak*) jalankan acak 360 --el benih "${u#acak}" --ei n 250 ;;
-    perbarui) ujiPerbarui ;; # terakhir: AutoHub dipasang ulang dan adb tidak lagi root
+    daftar) ujiDaftar ;;
+    perbarui) ujiPerbarui ;; # sesudah uji lain: AutoHub dipasang ulang dan adb tidak lagi root
   esac
 done
 
