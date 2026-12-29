@@ -21,7 +21,7 @@ layar() { log | grep -oE "RUANG layar .* id=[0-9]+" | tail -1 | grep -oE "[0-9]+
 atas() { adb shell dumpsys activity activities | awk -v d="Display #$(layar) " 'index($0,d){a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'; }
 
 adb shell wm size 1080x2400; adb shell wm density 420; sleep 4
-adb shell am force-stop $P; adb logcat -G 8M; adb logcat -c; adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop $P; adb logcat -G 8M; adb logcat -c; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
 # Kotak "sistem tidak merespons" (emulator kelebihan beban) disembunyikan supaya tidak menutupi uji, tapi tetap dicatat dengan bebannya
 anr() { adb shell dumpsys activity lastanr 2>/dev/null | head -45 | cut -c1-200; }
 tulis "== layar HP"
@@ -129,6 +129,24 @@ tulis "di HP: $(log | grep 'RUANG KUNCI\|RUANG layar' | tail -3)"
 adb shell am start -W -f 0x10008000 -n $D --es mode ruang --ez mobil true >/dev/null; sleep 12
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-dari-hp; NAMA="game dari HP utuh di mobil"; sudut
 aksi tomboljoystick "" 9; foto hp-joystick; adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}' | grep -q PhoneHubActivity && R=ya || R=tidak; cek "tombol joystick di mobil membuka joystick di HP" $R "$(log | grep joystick | tail -2)"
+# Gambar game harus terlihat di HP, dan jari sungguhan di HP harus sampai ke titik yang sama di game
+G=$(log | grep -oE "JOYSTICK-RUANG gambar .* OK true" | tail -1); set -- $(echo "$G" | sed 's/.*gambar //; s/x/ /; s/ di / /; s/: OK.*//'); tulis "$G"
+if [ $# = 6 ]; then
+  adb exec-out screencap > /tmp/hp.raw; W1=$(python3 - "$@" <<'PY'
+import struct,sys
+d=open('/tmp/hp.raw','rb').read(); w,h=struct.unpack('<II',d[:8]); o=len(d)-w*h*4
+gw,gh,x,y,lw,lh=map(int,sys.argv[1:])
+def t(a,b): i=o+4*((y+int(b*lh))*w+x+int(a*lw)); return tuple(d[i:i+3])
+harus=[(.5,.5,(255,194,60)),(.04,.06,(224,32,32)),(.96,.06,(32,160,32)),(.04,.94,(32,80,224)),(.96,.94,(0,0,0))]
+print('ya' if all(max(abs(p-q) for p,q in zip(t(a,b),c))<40 for a,b,c in harus) else 'tidak '+str([t(a,b) for a,b,_ in harus]))
+PY
+); cek "joystick: gambar game utuh di HP" "$W1" "$G"
+  R=ya; for t in "25 60" "80 30" "50 90"; do set -- "$1" "$2" "$3" "$4" "$5" "$6" $t; adb shell input -d 0 tap $(($3+$5*$7/100)) $(($4+$6*$8/100)); sleep 1; TT=$(log | grep -oE "RUANG TITIK .*" | tail -1); tulis "HP $t% -> $TT dari $1x$2"
+    echo "$TT $(($1*$7/100)) $(($2*$8/100))" | awk '{exit !(NF==6 && ($3-$5)^2<=36 && ($4-$6)^2<=36)}' || R=tidak; shift 6; shift 2; set -- $(echo "$G" | sed 's/.*gambar //; s/x/ /; s/ di / /; s/: OK.*//'); done
+  cek "joystick: jari di HP sampai ke titik yang sama" $R "$TT"
+  adb shell input -d 0 swipe $(($3+$5/2)) $(($4+$6/2)) $(($3+$5/2)) $(($4+$6/2)) 2500; sleep 1; T9=$(log | grep -oE "RUANG LEPAS .*" | tail -1); echo "$T9" | awk '{exit !($3>=2200 && $3<=3200)}' && R=ya || R=tidak; cek "joystick: tombol game bisa ditahan" $R "$T9"
+  tulis "jeda jari HP sampai game: $(log | grep -oE 'RUANG JEDA [0-9]+ ms' | tail -4 | tr '\n' ' ')"
+else cek "joystick: gambar game tampil di HP" tidak "$(log | grep JOYSTICK | tail -4)"; fi
 adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi keadaanvideo >/dev/null 2>&1; sleep 4
 aksi hp "" 6; tap "Play Store"; sleep 6; foto hp-rebut; adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi beranda >/dev/null 2>&1; sleep 4; aksi beranda "" 3; aksi panel ruang 6
 aksi buka $P/.diag.UjiKunciActivity 7; fotomobil game-kembali; NAMA="game utuh lagi setelah dipakai HP"; sudut

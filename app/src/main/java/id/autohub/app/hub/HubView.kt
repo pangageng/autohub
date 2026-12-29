@@ -83,6 +83,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun openGamepad() {
         // Game di Ruang Virtual yang sedang tampil di layar mobil didahulukan; selain itu game web di Chrome
         val keRuang = RuangPanel.tampilDiMobil()
+        if (!keRuang && panels.lastOrNull() is RuangPanel) { notice("Game tampil di HP ini, jadi mainkan langsung di layarnya. Joystick dipakai saat game tampil di layar mobil"); return }
         if (!keRuang && !LinuxSession.running && !WebKunci.aktif()) {
             notice("Buka game di layar mobil dulu (Ruang Virtual atau Chrome), lalu buka Joystick di HP")
             return
@@ -779,7 +780,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         panels.lastOrNull()?.visibility = GONE
         panels += v
         content.addView(v, LayoutParams(-1, -1))
-        if (v is RuangPanel) setChromeMode(true) else if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
+        if (v is RuangPanel || v is GamepadPanel) setChromeMode(true) else if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
         periksaRuangPenuh()
     }
 
@@ -862,7 +863,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
-        if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel || prev is RuangPanel) } else showHome()
+        if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel || prev is RuangPanel || prev is GamepadPanel) } else showHome()
         periksaRuangPenuh()
         return true
     }

@@ -23,6 +23,9 @@ import kotlin.math.hypot
 import kotlin.math.min
 
 /**
+ * HP jadi pengendali game yang tampil di layar mobil.
+ * Game di Ruang Virtual: gambar gamenya tampil langsung di HP dan semua jari diteruskan ke titik yang sama (GameDiHp),
+ * atau tombol gamepad. Sisanya tentang tombol:
  * HP jadi joystick untuk game web yang tampil di layar mobil (Chrome komputer). Semua jari di HP terbaca
  * (multi-sentuh penuh), tiap kontrol mengirim tombol keyboard ke halaman game. Tata letak bisa diatur seperti
  * di Mobile Legends/PUBG: tambah, hapus, pindah, ukuran, bentuk, transparansi, fungsi; disimpan per situs game.
@@ -60,17 +63,53 @@ class GamepadPanel(
     private val top = LinearLayout(context)
     private val editBar = LinearLayout(context)
     private val title = TextView(context)
+    private val gulirAtas = scroll(top)
+    private val gulirBawah = scroll(editBar)
+    private val langsung get() = ruang && kirim == "sentuh"
+    private val gameDiHp = if (ruang) GameDiHp(context, ::sentuhGame, ::releaseAll) else null
 
     init {
         orientation = VERTICAL
         setBackgroundColor(0xFF0B0F14.toInt())
         keepScreenOn = true
         top.gravity = Gravity.CENTER_VERTICAL; top.setPadding(dp(6), dp(4), dp(6), dp(4))
-        addView(scroll(top), LayoutParams(-1, dp(52)))
-        addView(surface, LayoutParams(-1, 0, 1f))
         editBar.gravity = Gravity.CENTER_VERTICAL; editBar.setPadding(dp(6), dp(4), dp(6), dp(4))
-        addView(scroll(editBar), LayoutParams(-1, dp(52)))
+        susun()
+    }
+
+    /** Gambar game memenuhi layar, atau tombol-tombol dengan bilahnya. */
+    private fun susun() {
+        removeAllViews()
+        if (langsung && gameDiHp != null) {
+            addView(LinearLayout(context).apply {
+                orientation = VERTICAL; setPadding(0, dp(6), 0, dp(6))
+                addView(sudut("✕", "Tutup joystick") { releaseAll(); onClose() }, LayoutParams(-1, dp(44)))
+                addView(View(context), LayoutParams(-1, 0, 1f))
+                addView(sudut("🎮", "Pakai tombol gamepad") { gantiKirim() }, LayoutParams(-1, dp(44)))
+            }, LayoutParams(dp(44), -1))
+            orientation = HORIZONTAL
+            addView(gameDiHp, LayoutParams(0, -1, 1f))
+            return
+        }
+        orientation = VERTICAL
+        addView(gulirAtas, LayoutParams(-1, dp(52)))
+        addView(surface, LayoutParams(-1, 0, 1f))
+        addView(gulirBawah, LayoutParams(-1, dp(52)))
         buildBars()
+    }
+
+    private fun sudut(tanda: String, nama: String, aksi: () -> Unit) = TextView(context).apply {
+        text = tanda; textSize = 20f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; contentDescription = nama
+        setOnClickListener { aksi() }
+    }
+
+    private fun gantiKirim() {
+        releaseAll()
+        kirim = if (kirim == "sentuh") "gamepad" else "sentuh"
+        prefs.edit().putString("kirim_$site", kirim).apply()
+        toast(if (kirim == "sentuh") "Mainkan langsung di gambar game"
+            else "Tombol gamepad, untuk game yang mendukung stik. Bila gamenya diam, kembali ke gambar game")
+        susun()
     }
 
     // Pegangan joystick paling nyaman mendatar (seperti stik game), dan tombol tidak saling menimpa.
@@ -80,12 +119,18 @@ class GamepadPanel(
         (context as? android.app.Activity)?.let { a ->
             if (oldOrientation == null) oldOrientation = a.requestedOrientation
             a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            // Baris status dan navigasi HP disembunyikan, supaya tidak tertekan saat bermain
+            a.window.insetsController?.run {
+                systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(android.view.WindowInsets.Type.systemBars())
+            }
         }
     }
     override fun onDetachedFromWindow() {
         releaseAll()
         oldOrientation?.let { o -> (context as? android.app.Activity)?.requestedOrientation = o }
         oldOrientation = null
+        (context as? android.app.Activity)?.window?.insetsController?.show(android.view.WindowInsets.Type.systemBars())
         super.onDetachedFromWindow()
     }
 
@@ -126,17 +171,9 @@ class GamepadPanel(
                 pads = list[i].second.map { Pad(it.type, it.key, it.x, it.y, it.size, it.alpha, it.round) }.toMutableList()
                 save(); toast(list[i].first); surface.invalidate()
             })
-            if (ruang) top.addView(btn(if (kirim == "sentuh") "Kirim: sentuhan layar" else "Kirim: tombol gamepad") {
-                releaseAll()
-                kirim = if (kirim == "sentuh") "gamepad" else "sentuh"
-                prefs.edit().putString("kirim_$site", kirim).apply()
-                toast(if (kirim == "sentuh") "Kontrol menyentuh layar game di titik yang sama. Letakkan tiap kontrol di atas tombol game."
-                    else "Kontrol dikirim sebagai gamepad. Cocok untuk game yang mendukung stik.")
-                buildBars()
-            })
+            if (ruang) top.addView(btn("🖐 Mainkan di gambar game") { gantiKirim() })
             editBar.addView(TextView(context).apply {
-                text = if (ruang && kirim == "sentuh") "Game tampil di layar mobil. Letakkan tiap kontrol di posisi tombol game; sentuhan dikirim ke titik yang sama, semua jari bersamaan."
-                    else "Game tampil di layar mobil. Sentuh kontrol di HP ini; semua jari terbaca bersamaan."
+                text = "Game tampil di layar mobil. Sentuh kontrol di HP ini; semua jari terbaca bersamaan."
                 setTextColor(0x99FFFFFF.toInt()); textSize = 13f
             })
             return
@@ -209,7 +246,8 @@ class GamepadPanel(
 
     private fun releaseAll() {
         held.keys.toList().forEach { press(it, emptySet()) }
-        if (touches.isNotEmpty()) { val ids = touches.keys.toList(); ids.forEach { touchUp(it) } }
+        // Dibatalkan, bukan diangkat: jangan sampai terbaca game sebagai ketukan
+        if (touches.isNotEmpty()) { sendTouches(MotionEvent.ACTION_CANCEL, -1); touches.clear() }
         fingerPad.clear()
     }
 
@@ -221,8 +259,26 @@ class GamepadPanel(
 
     private fun toGame(x: Float, y: Float): Pair<Float, Float>? {
         val w = RuangLink.lebar; val h = RuangLink.tinggi
-        if (w <= 0 || h <= 0 || surface.width <= 0 || surface.height <= 0) return null
-        return (x / surface.width * w).coerceIn(0f, w - 1f) to (y / surface.height * h).coerceIn(0f, h - 1f)
+        val g = gameDiHp?.gambar ?: return null
+        if (w <= 0 || h <= 0 || g.width <= 0 || g.height <= 0) return null
+        return (x / g.width * w).coerceIn(0f, w - 1f) to (y / g.height * h).coerceIn(0f, h - 1f)
+    }
+
+    /** Jari di gambar game, diteruskan apa adanya ke titik yang sama. */
+    private fun sentuhGame(e: MotionEvent) {
+        if (blockedByDriving()) return
+        val i = e.actionIndex
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { releaseAll(); touchDown(e.getPointerId(i), e.getX(i), e.getY(i)) }
+            MotionEvent.ACTION_POINTER_DOWN -> touchDown(e.getPointerId(i), e.getX(i), e.getY(i))
+            MotionEvent.ACTION_MOVE -> {
+                var ada = false
+                for (k in 0 until e.pointerCount) ada = touchMove(e.getPointerId(k), e.getX(k), e.getY(k)) || ada
+                if (ada) sendTouches(MotionEvent.ACTION_MOVE, -1)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> { touchMove(e.getPointerId(i), e.getX(i), e.getY(i)); touchUp(e.getPointerId(i)) }
+            MotionEvent.ACTION_CANCEL -> releaseAll()
+        }
     }
 
     private fun touchDown(id: Int, x: Float, y: Float) {
@@ -347,27 +403,23 @@ class GamepadPanel(
             if (editing) return editTouch(e)
             if (blockedByDriving()) { invalidate(); return true }
             val i = e.actionIndex
-            val asTouch = ruang && kirim == "sentuh"
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     val id = e.getPointerId(i)
                     val p = hit(e.getX(i), e.getY(i)) ?: return true
                     fingerPad[id] = p
-                    if (asTouch) touchDown(id, e.getX(i), e.getY(i)) else press(id, keysFor(p, e.getX(i) - cx(p), e.getY(i) - cy(p)))
+                    press(id, keysFor(p, e.getX(i) - cx(p), e.getY(i) - cy(p)))
                     invalidate()
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    var moved = false
                     for (k in 0 until e.pointerCount) {
                         val id = e.getPointerId(k); val p = fingerPad[id] ?: continue
-                        if (asTouch) moved = touchMove(id, e.getX(k), e.getY(k)) || moved
-                        else if (p.type != "btn") press(id, keysFor(p, e.getX(k) - cx(p), e.getY(k) - cy(p)))
+                        if (p.type != "btn") press(id, keysFor(p, e.getX(k) - cx(p), e.getY(k) - cy(p)))
                     }
-                    if (moved) sendTouches(MotionEvent.ACTION_MOVE, -1)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                     val id = e.getPointerId(i)
-                    if (asTouch) touchUp(id) else press(id, emptySet())
+                    press(id, emptySet())
                     fingerPad.remove(id); invalidate()
                 }
                 MotionEvent.ACTION_CANCEL -> { releaseAll(); invalidate() }
@@ -394,21 +446,20 @@ class GamepadPanel(
 
     fun release() { releaseAll(); save(); antre.shutdown() }
 
-    /** Uji: dua jari menekan dua tombol bersamaan (sebagai sentuhan layar), lalu satu tombol sebagai gamepad. */
+    /** Uji: dua jari menahan gambar game bersamaan, lalu satu tombol sebagai gamepad. */
     fun ujiDuaJari() {
-        val a = pads.getOrNull(1) ?: return; val b = pads.getOrNull(2) ?: return
+        val g = gameDiHp?.gambar ?: return
         val t = android.os.SystemClock.uptimeMillis()
-        val w = surface.width.toFloat(); val h = surface.height.toFloat()
+        val w = g.width.toFloat(); val h = g.height.toFloat()
         val pr = Array(2) { k -> MotionEvent.PointerProperties().apply { id = k; toolType = MotionEvent.TOOL_TYPE_FINGER } }
-        val co = arrayOf(MotionEvent.PointerCoords().apply { x = a.x * w; y = a.y * h }, MotionEvent.PointerCoords().apply { x = b.x * w; y = b.y * h })
-        fun jari(aksi: Int, n: Int) { val e = MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), aksi, n, pr, co, 0, 0, 1f, 1f, 0, 0, 0, 0); surface.dispatchTouchEvent(e); e.recycle() }
+        val co = arrayOf(MotionEvent.PointerCoords().apply { x = 0.25f * w; y = 0.6f * h }, MotionEvent.PointerCoords().apply { x = 0.75f * w; y = 0.6f * h })
+        fun jari(aksi: Int, n: Int) { val e = MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), aksi, n, pr, co, 0, 0, 1f, 1f, 0, 0, 0, 0); g.dispatchTouchEvent(e); e.recycle() }
         val kedua = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
         jari(MotionEvent.ACTION_DOWN, 1); jari(MotionEvent.ACTION_POINTER_DOWN or kedua, 2)
         postDelayed({
             jari(MotionEvent.ACTION_POINTER_UP or kedua, 2); jari(MotionEvent.ACTION_UP, 1)
-            kirim = "gamepad"
-            jari(MotionEvent.ACTION_DOWN, 1)
-            postDelayed({ jari(MotionEvent.ACTION_UP, 1); kirim = "sentuh" }, 300)
+            press(0, setOf(" "))
+            postDelayed({ press(0, emptySet()) }, 300)
         }, 1500)
     }
 

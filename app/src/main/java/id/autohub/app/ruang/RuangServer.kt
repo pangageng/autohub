@@ -62,6 +62,7 @@ object RuangServer {
     const val UKURAN = 13
     const val PULIHKAN = 14
     const val FOKUS = 15
+    const val CERMIN = 16
     const val TERLALU_LAMA = "perintah terlalu lama"
 
     private lateinit var context: Context
@@ -180,6 +181,7 @@ object RuangServer {
         TOMBOL -> tombol(data.readInt()).toString()
         PERINTAH -> perintah(data.readString()!!)
         TUTUP -> { lepas(); "" }
+        CERMIN -> cermin(if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null, data.readInt(), data.readInt()).toString()
         TUGAS -> tugas()
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
         DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
@@ -200,7 +202,19 @@ object RuangServer {
         return "dijeda, dilanjutkan=" + um.requestQuietModeEnabled(false, profil)
     }
 
-    private fun lepas() { terpasang = false; ukuranGame.clear(); display?.release(); display = null }
+    @Volatile private var cermin: VirtualDisplay? = null
+
+    /** Salinan langsung layar ruang ke [s] (joystick di HP), sementara gambarnya sendiri tetap di mobil. null = dilepas. */
+    private fun cermin(s: Surface?, w: Int, h: Int): Boolean {
+        cermin?.release(); cermin = null
+        if (s == null) return true
+        val asal = display?.display?.displayId ?: throw IllegalStateException(TANPA_LAYAR)
+        cermin = DisplayManager::class.java.getMethod("createVirtualDisplay", String::class.java, Int::class.java, Int::class.java, Int::class.java, Surface::class.java)
+            .invoke(null, "AutoHubCermin", w, h, asal, s) as VirtualDisplay?
+        return cermin != null
+    }
+
+    private fun lepas() { terpasang = false; cermin?.release(); cermin = null; ukuranGame.clear(); display?.release(); display = null }
 
     private fun atm(): Any = Class.forName("android.app.IActivityTaskManager\$Stub").getMethod("asInterface", IBinder::class.java)
         .invoke(null, service("activity_task"))!!
