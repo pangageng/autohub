@@ -89,6 +89,7 @@ class GamepadPanel(
             }, LayoutParams(dp(44), -1))
             orientation = HORIZONTAL
             addView(gameDiHp, LayoutParams(0, -1, 1f))
+            isFocusableInTouchMode = true; post { requestFocus() }
             return
         }
         orientation = VERTICAL
@@ -110,6 +111,24 @@ class GamepadPanel(
         toast(if (kirim == "sentuh") "Mainkan langsung di gambar game"
             else "Tombol gamepad, untuk game yang mendukung stik. Bila gamenya diam, kembali ke gambar game")
         susun()
+    }
+
+    // ---------------- gamepad Bluetooth yang tersambung ke HP ----------------
+    // Android mengirimnya ke layar HP, jadi diteruskan ke game di layar mobil selama joystick ini terbuka.
+
+    override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        if (!ruang || !e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) && !android.view.KeyEvent.isGamepadButton(e.keyCode)) return super.dispatchKeyEvent(e)
+        if (blockedByDriving()) return true
+        send { val r = RuangLink.kunci(e); if (uji) android.util.Log.i("AutoHub", "JOYSTICK-RUANG bluetooth ${e.keyCode} hasil=$r") }
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
+        if (!ruang || !e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(e)
+        if (blockedByDriving()) return true
+        val salinan = MotionEvent.obtain(e)
+        send { RuangLink.sentuh(salinan, false); salinan.recycle() }
+        return true
     }
 
     // Pegangan joystick paling nyaman mendatar (seperti stik game), dan tombol tidak saling menimpa.

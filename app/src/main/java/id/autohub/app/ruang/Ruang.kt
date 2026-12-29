@@ -21,6 +21,10 @@ object Ruang {
     /** Ruang yang pernah dipakai AutoHub, -1 bila belum pernah. */
     fun tersimpan(c: Context) = prefs(c).getInt("nomor", -1)
 
+    /** Sudah ada akun Google di ruang? null bila tidak bisa dibaca. Hanya jumlahnya yang dibaca, bukan nama akunnya. */
+    fun adaAkun(u: Int): Boolean? = Regex("Accounts: (\\d+)")
+        .find(RuangLink.perintah("dumpsys account | grep -A 1 'UserInfo{$u:' | grep -m 1 -o 'Accounts: [0-9]*'"))?.let { it.groupValues[1] != "0" }
+
     /** Tidak pernah dibuka di ruang: AutoHub sendiri, Netflix (gambarnya hitam di sana), dan aplikasi uji Ruang Virtual yang lama. */
     val DI_LUAR = setOf("id.autohub.app", NETFLIX, "id.autohub.ruang")
 
@@ -138,6 +142,23 @@ object Ruang {
     fun buka(u: Int, layar: Int, komponen: String): String =
         RuangLink.perintah("am start --user $u --display $layar -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n '$komponen'")
 
+    /** Aplikasi di ruang yang membuka alamat ini, atau null bila alamatnya tidak boleh diteruskan. */
+    fun pembuka(url: String): String? {
+        val a = android.net.Uri.parse(url)
+        return when (a.scheme?.lowercase()) {
+            "market" -> "com.android.vending"
+            "http", "https" -> if (a.host == "play.google.com") "com.android.vending" else "com.android.chrome"
+            else -> null
+        }
+    }
+
+    /** Membuka alamat web atau Play Store di ruang. Alamatnya masuk ke perintah shell, jadi tanda kutip dan spasi disandikan. */
+    fun lihat(u: Int, layar: Int, url: String): String {
+        val paket = pembuka(url) ?: return "GAGAL alamat tidak didukung"
+        val aman = url.filter { it.code > 32 && it.code != 127 }.replace("'", "%27")
+        return RuangLink.perintah("am start --user $u --display $layar -f 0x10000000 -a android.intent.action.VIEW -d '$aman' -p $paket")
+    }
+
     /** Untuk laporan diagnosa: apa yang membebani HP dan bagaimana sistem memperlakukan aplikasi di ruang. */
     fun keadaanUntukLaporan(c: Context): String {
         if (RuangLink.server == null) return "izin shell tidak tersambung"
@@ -151,6 +172,10 @@ object Ruang {
             "dumpsys audio | grep -A 8 'Audio Focus stack' | cut -c1-220",
             // Pembekuan oleh HP (bawaan Android atau HyperOS) untuk aplikasi di ruang
             "logcat -d -t 6000 | grep -iE 'greez|millet|freez|froze' | tail -25 | cut -c1-220",
+            // Aplikasi apa saja di HP yang tertutup dan sebabnya (crash, macet, atau kehabisan memori)
+            "logcat -d -b events | grep -E 'am_crash|am_anr|am_kill' | tail -40 | cut -c1-200",
+            "dumpsys dropbox --print data_app_crash | grep -E '^(Process|Package):|Exception|Error:' | tail -24 | cut -c1-200",
+            "grep -E 'MemTotal|MemAvailable|SwapFree' /proc/meminfo",
             "dumpsys battery | grep -E 'powered|level|temperature|current|voltage'",
             "dumpsys thermalservice | grep -m 12 -E 'Status|Temperature'",
             "dumpsys display | grep AutoHubRuang | cut -c1-500 | head -3",
