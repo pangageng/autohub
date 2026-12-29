@@ -63,6 +63,7 @@ object RuangServer {
     const val PULIHKAN = 14
     const val FOKUS = 15
     const val CERMIN = 16
+    const val MAJUKAN = 17
     const val TERLALU_LAMA = "perintah terlalu lama"
 
     private lateinit var context: Context
@@ -183,6 +184,7 @@ object RuangServer {
         TUTUP -> { lepas(); "" }
         CERMIN -> cermin(if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null, data.readInt(), data.readInt()).toString()
         TUGAS -> { val u = data.readInt(); try { kembalikan(u) } catch (t: Throwable) { println("kembalikan: $t") }; tugas() }
+        MAJUKAN -> majukan(data.readString().orEmpty()).toString()
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
         DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
         LANJUTKAN -> lanjutkan(data.readInt())
@@ -242,13 +244,32 @@ object RuangServer {
     private val TETAP_DI_HP = setOf("com.android.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller",
         "com.lbe.security.miui", "com.miui.securitycenter")
 
-    /** Aplikasi yang terbuka di layar virtual, terbaru dulu, satu per baris: terlihat(1/0)|paket|nomor tugas. */
+    /** Paket pemilik tugas: halaman masuk Google di dalam tugas Play Store tetap terhitung Play Store. */
+    private fun dasar(t: Any) = (t.javaClass.getField("baseActivity").get(t) as ComponentName?)?.packageName
+
+    /**
+     * Membuka aplikasi dari ikonnya menutup halaman masuk akun Google yang sedang diisi di dalam aplikasi itu. Bila halaman itu
+     * masih ada, tugasnya dimajukan apa adanya. Hasil true = sudah dimajukan, tidak perlu dibuka lagi.
+     */
+    private fun majukan(paket: String): Boolean {
+        val id = display?.display?.displayId ?: return false
+        val t = tugasDiLayar(id).firstOrNull { dasar(it) == paket &&
+            (it.javaClass.getField("topActivity").get(it) as ComponentName?)?.packageName in AKUN } ?: return false
+        val nomor = t.javaClass.getField("taskId").getInt(t)
+        val a = atm()
+        a.javaClass.methods.first { it.name == "moveTaskToFront" && it.parameterTypes.size == 5 }.invoke(a, null, "com.android.shell", nomor, 0, null)
+        return true
+    }
+
+    private val AKUN = setOf("com.google.android.gms", "com.google.android.gsf", "com.google.android.gsf.login")
+
+    /** Aplikasi yang terbuka di layar virtual, terbaru dulu, satu per baris: terlihat(1/0)|paket teratas|nomor tugas|paket pemilik tugas. */
     private fun tugas(): String {
         val id = display?.display?.displayId ?: return ""
         val hasil = tugasDiLayar(id).joinToString("\n") { t ->
             val terlihat = try { t.javaClass.getField("visible").getBoolean(t) } catch (_: Throwable) { true }
             val paket = (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: "?"
-            "${if (terlihat) 1 else 0}|$paket|${t.javaClass.getField("taskId").getInt(t)}"
+            "${if (terlihat) 1 else 0}|$paket|${t.javaClass.getField("taskId").getInt(t)}|${dasar(t) ?: paket}"
         }
         try {
             val atas = tugasDiLayar(id).firstOrNull { it.javaClass.getField("visible").getBoolean(it) }

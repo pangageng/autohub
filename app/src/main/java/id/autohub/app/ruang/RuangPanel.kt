@@ -691,7 +691,8 @@ class RuangPanel(
             val batas = SystemClock.uptimeMillis() + 1500
             do { try { cepat.submit {}.get() } catch (_: Exception) { break }; if (cocok) break; Thread.sleep(20) } while (SystemClock.uptimeMillis() < batas)
             val id = RuangLink.idLayar
-            val r = if (id < 0) "GAGAL layar virtual belum ada" else if (tujuan != null) Ruang.lihat(ruang, id, tujuan) else Ruang.buka(ruang, id, komponen.flattenToString())
+            val r = if (id < 0) "GAGAL layar virtual belum ada" else if (tujuan != null) Ruang.lihat(ruang, id, tujuan)
+                else if (RuangLink.majukan(paket)) "OK halaman masuk akun dilanjutkan" else Ruang.buka(ruang, id, komponen.flattenToString())
             Log.i("AutoHub", "RUANG buka $paket: " + if (tujuan != null) r.take(12) else r)
             post {
                 if (nomor != peluncuran) return@post
@@ -746,9 +747,9 @@ class RuangPanel(
         post {
             if (dilepas) return@post
             val jalan = inCar && mengemudi()
-            val kartu = daftar.distinctBy { it.paket }.mapNotNull { t ->
-                val a = aplikasi.firstOrNull { it.componentName.packageName == t.paket } ?: return@mapNotNull null
-                PilihanAplikasi.Kartu(t.paket, t.id, a.label, a.getIcon(0), if (jalan) null else gambar[t.paket])
+            val kartu = daftar.distinctBy { it.dasar }.mapNotNull { t ->
+                val a = aplikasi.firstOrNull { it.componentName.packageName == t.dasar } ?: return@mapNotNull null
+                PilihanAplikasi.Kartu(t.dasar, t.id, a.label, a.getIcon(0), if (jalan) null else gambar[t.paket])
             }
             terbuka = false
             fokusHp(true)
@@ -889,7 +890,7 @@ class RuangPanel(
                 val kotakIzin = daftar?.firstOrNull() in KOTAK_IZIN
                 if (kotakIzin != izinTampil) { izinTampil = kotakIzin; tombolIzin.visibility = if (kotakIzin) VISIBLE else GONE }
                 val lamaBuka = SystemClock.uptimeMillis() - dibukaPada
-                if ((daftar != null && paketDibuka in daftar && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
+                if ((daftar != null && (paketDibuka in daftar || semua.orEmpty().any { it.terlihat && it.dasar == paketDibuka }) && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
                 // Kosong setelah Kembali = aplikasinya ditutup. Sudah pernah tampil lalu hilang = ditutup
                 // sistem atau keluar sendiri. Belum pernah tampil = mungkin baru menyala: tunggu lebih lama.
                 val ditutup = kembaliPada > 0 && pernahTampil
@@ -903,7 +904,8 @@ class RuangPanel(
                 }
                 // Bila ada aplikasi lain di bawahnya, aplikasi itu yang tampak. Aplikasi yang dibuka dari Play Store tidak
                 // terhitung: tugas Play Store-nya masih ada.
-                val tergantikan = paketDibuka == TOKO && pernahTampil && kembaliPada == 0L && !semua.isNullOrEmpty() && semua.none { it.paket == TOKO }
+                val tergantikan = paketDibuka == TOKO && pernahTampil && kembaliPada == 0L && !semua.isNullOrEmpty() && semua.none { it.dasar == TOKO || it.paket == TOKO } &&
+                    daftar.orEmpty().none { it.startsWith("com.google.android.gms") || it.startsWith("com.google.android.gsf") }
                 if (!tergantikan) tergantikanSejak = 0L else if (tergantikanSejak == 0L) tergantikanSejak = kini
                 val tokoHilang = (kosong > 0 && kini - kosongSejak > 2500) || (tergantikan && kini - tergantikanSejak > 2500)
                 if (tokoHilang && kembaliPada == 0L && paketDibuka == TOKO) {
