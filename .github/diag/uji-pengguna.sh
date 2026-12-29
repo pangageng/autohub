@@ -35,6 +35,8 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
     kirim simpan login-ketik; xmlSemua > "$H/login-ketik.xml"
     nilaiBila 'grep "class=\"android.widget.EditText\"" "$H/login-ketik.xml" | grep -q "text=\"uji\""' "huruf dari keyboard masuk ke kolom email" login
   fi
+  # Mengetik email dan sandi bisa lama: halamannya tidak boleh ditutup AutoHub
+  sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik 0; nilaiBila "grep -q MinuteMaid <<<'$s'" "halaman login tetap terbuka 40 detik kemudian ($s)" login
   adb logcat -d > "$H/log-login-ruang.txt"
   adb logcat -d -b main,system,events | grep -E "MinuteMaid|AddAccount|dikembalikan dari layar|(Killing|Force stop|am_kill|am_proc_died|am_crash|installPackageLI|Updating).*(gms|gsf|vending)" | cut -c1-260 | tail -60 > "$H/log-login-gms.txt"
   tail -25 "$H/log-login-gms.txt" | cut -c1-200 | tee -a "$R"
@@ -56,7 +58,11 @@ cariHp() { # cariHp KATA TEKS-BARIS PAKET
   ketukTeks "tonton di HP ini"; sleep 4
   ketukTeks "situs…" || catat "  kolom cari tidak ditemukan"
   sleep 2; adb shell input text "$1"; sleep 3; fotoHp "lempar-cari-$1"
-  b=$(layarHp | grep "text=\"[^\"]*$2[^\"]*\"" | grep -v EditText | tengah); [ -n "$b" ] && adb shell input tap ${b/,/ }
+  local i; b=""
+  for i in 1 2 3 4 5 6; do # uiautomator kadang gagal membaca layar yang kursornya berkedip
+    layarHp > "$H/lempar-$1.xml"; b=$(grep "text=\"[^\"]*$2[^\"]*\"" "$H/lempar-$1.xml" | grep -v EditText | tengah); [ -n "$b" ] && break; sleep 2
+  done
+  [ -n "$b" ] && adb shell input tap ${b/,/ }
   sleep 15; fotoHp "lempar-hasil-$1"; D=$(idRuang); A=$([ -n "$D" ] && atasLayar "$D")
   catat "  cari $1 (ketuk $b): layar HP $(atasLayar 0), layar Ruang ${D:-tidak ada} $A"
   nilaiBila "atasLayar 0 | grep -q $P/" "mencari $1 di HP tidak keluar dari AutoHub" lempar
