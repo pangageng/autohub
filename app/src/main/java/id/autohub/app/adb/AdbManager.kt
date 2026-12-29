@@ -118,7 +118,7 @@ class AdbManager private constructor(context: Context) : AbsAdbConnectionManager
      * ditandai). Karena itu perintah diberi penanda akhir dan pembacaan berhenti begitu penanda terlihat.
      */
     private fun jalankanShell(command: String): String {
-        openStream("shell:$command; echo $AKHIR").use { stream ->
+        openStream("shell:$command\necho $AKHIR").use { stream ->
             val out = StringBuilder()
             val input = stream.openInputStream()
             val buf = ByteArray(8192)
