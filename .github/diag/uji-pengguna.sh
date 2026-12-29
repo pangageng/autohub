@@ -37,6 +37,11 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   fi
   # Mengetik email dan sandi bisa lama: halamannya tidak boleh ditutup AutoHub
   sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik 0; nilaiBila "grep -q MinuteMaid <<<'$s'" "halaman login tetap terbuka 40 detik kemudian ($s)" login
+  # Keluar sebentar di tengah login (melihat sandi, mengganti lagu), lalu kembali
+  kirim ketuk 640,701 3; kirim simpan login-beranda-ruang 0; kirim ketuk 523,614 6; s=$(atasLayar "$(idRuang)"); kirim simpan login-kembali-1 0
+  nilaiBila "grep -q MinuteMaid <<<'$s'" "login dilanjutkan setelah ke beranda Ruang lalu Play Store ($s)" login
+  kirim pulang login 3; kirim buka 9 6; s=$(atasLayar "$(idRuang)"); kirim simpan login-kembali-2 0
+  nilaiBila "grep -q MinuteMaid <<<'$s'" "login dilanjutkan setelah keluar dari Ruang lalu masuk lagi ($s)" login
   adb logcat -d > "$H/log-login-ruang.txt"
   adb logcat -d -b main,system,events | grep -E "MinuteMaid|AddAccount|dikembalikan dari layar|(Killing|Force stop|am_kill|am_proc_died|am_crash|installPackageLI|Updating).*(gms|gsf|vending)" | cut -c1-260 | tail -60 > "$H/log-login-gms.txt"
   tail -25 "$H/log-login-gms.txt" | cut -c1-200 | tee -a "$R"
