@@ -28,6 +28,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                   private val inCar: Boolean = true,
                   private val onFieldFocus: (Boolean) -> Unit = {},
                   private val onOpenInPhoneChrome: (String) -> Unit = {},
+                  private val ruangAda: Boolean = false,
                   private val onGamepad: () -> Unit = {},
                   /** Situs game web (WebGL): dibuka di browser AutoHub yang memakai grafis HP. */
                   private val onGameSite: (String) -> Unit = {}) : LinearLayout(context) {
@@ -317,14 +318,15 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
             addView(TextView(context).apply {
                 text = "Ini aturan keamanan Google untuk browser yang dijalankan di dalam aplikasi lain, jadi tombol \"Masuk dengan Google\" tidak bisa dipakai di AutoHub.\n\n" +
                     "Yang bisa dipakai:\n• Kembali, lalu pilih masuk dengan email atau nomor HP milik layanan itu (Spotify: \"Lanjutkan dengan email\", kode masuk dikirim ke email).\n" +
-                    "• Kalau situs itu hanya bisa dengan akun Google: buka di Chrome HP. Di sana akun Google Anda sudah masuk" +
+                    (if (ruangAda) "• Kalau situs itu hanya bisa dengan akun Google: buka di Chrome Ruang Virtual. Itu Chrome asli dari Google, jadi masuk dengan akun Google dilakukan di sana, tetap di dalam AutoHub."
+                    else "• Kalau situs itu hanya bisa dengan akun Google: buka di Chrome HP. Di sana akun Google Anda sudah masuk" +
                     (if (inCar) ", dan layar HP tampil di sini lewat Mirroring." else ".") +
-                    " Login di Chrome HP tidak ikut masuk ke AutoHub, jadi situs itu dipakai dari Chrome HP."
+                    " Login di Chrome HP tidak ikut masuk ke AutoHub, jadi situs itu dipakai dari Chrome HP.")
                 textSize = 16f; setTextColor(0xDDFFFFFF.toInt()); setPadding(0, dp(10), 0, dp(14))
             })
             val row = LinearLayout(context).apply { gravity = Gravity.END }
             row.addView(btn("Tutup") { googleHint?.visibility = View.GONE })
-            row.addView(btn("Buka di Chrome HP") {
+            row.addView(btn(if (ruangAda) "Buka di Ruang Virtual" else "Buka di Chrome HP") {
                 googleHint?.visibility = View.GONE
                 val site = LinuxSession.siteBeforeGoogle ?: hintShownFor ?: return@btn
                 LinuxSession.pageBack()

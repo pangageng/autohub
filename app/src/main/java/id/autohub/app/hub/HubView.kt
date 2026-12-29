@@ -246,8 +246,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             ?: ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() },
                 onFullscreen = { setImmersive(it) }, inCar = inCar, onFieldFocus = { onChromeField(it) },
                 onOpenInPhoneChrome = { site ->
-                    if (inCar) onChromeRequest?.invoke(site) else ChromeLauncher.open(context, site)
+                    // Ada Ruang Virtual: Chrome asli di dalam ruang (login Google resmi, tetap di AutoHub)
+                    if (pakaiRuang()) openRuang("lihat:$site")
+                    else if (inCar) onChromeRequest?.invoke(site) else ChromeLauncher.open(context, site)
                 },
+                ruangAda = pakaiRuang(),
                 onGamepad = { if (inCar) toggleCarSteer() else openGamepad() },
                 onGameSite = { u -> bukaGameWeb(u) })
         showPanel(panel)
@@ -802,6 +805,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun searchWeb(q: String) { closeSearch(); open(toUrl(q), desktop = null) }
             override fun searchPlayStore(q: String) {
                 closeSearch()
+                // Ada Ruang Virtual: cari di Play Store ruang, supaya yang diunduh terbuka di sana
+                if (pakaiRuang()) { openRuang("lihat:market://search?q=" + Uri.encode(q) + "&c=apps"); return }
                 if (!inCar) try {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                         Uri.parse("market://search?q=" + Uri.encode(q) + "&c=apps")).setPackage("com.android.vending")
