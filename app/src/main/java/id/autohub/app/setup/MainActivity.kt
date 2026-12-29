@@ -144,7 +144,8 @@ class MainActivity : AppCompatActivity() {
         render()
         io.execute {
             val hasil = try {
-                AutoSetup.applyTweaks(this)
+                // Tanpa Wi-Fi ADB tidak tersambung: pendaftaran tetap jalan lewat proses shell Ruang bila ada
+                try { AutoSetup.applyTweaks(this) } catch (t: Throwable) { if (registered || !id.autohub.app.update.Updater.lewatShell()) throw t }
                 if (!registered) AutoSetup.registerSelf(this)   // AutoHub terpasang ulang lalu terbuka lagi sendiri
                 null
             } catch (t: Throwable) { "Belum berhasil: ${t.message}. Pastikan tersambung Wi-Fi dan Wireless debugging menyala, lalu ketuk lagi." }

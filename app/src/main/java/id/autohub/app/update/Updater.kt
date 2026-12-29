@@ -180,10 +180,22 @@ object Updater {
                 throw IllegalStateException(NO_ADB)
             }
         }
-        AutoSetup.applyTweaks(c, adb)
+        // Satu perintah ADB saja (menulis + menjalankan skrip), berbatas 10 detik. Pustaka ADB kadang menggantung
+        // walau perintahnya sudah jalan di HP, jadi sebelum mengulang, log skrip diperiksa supaya tidak jalan dua kali.
+        // (Uji Debug nirkabel sungguhan: belasan perintah applyTweaks terpisah membuat pemasangan menggantung 45 dtk.)
         val b64 = Base64.encodeToString(skrip(c, apk).toByteArray(), Base64.NO_WRAP)
-        adb.shell("echo $b64 | base64 -d > /data/local/tmp/autohub_update.sh && chmod 755 /data/local/tmp/autohub_update.sh")
-        adb.shell("nohup sh /data/local/tmp/autohub_update.sh > /dev/null 2>&1 &")
+        val f = "/data/local/tmp/autohub_update.sh"
+        val cmd = "rm -f /data/local/tmp/autohub_update.log; echo $b64 | base64 -d > $f && chmod 755 $f && (nohup sh $f > /dev/null 2>&1 < /dev/null &) ; echo dimulai"
+        var sambungan = adb
+        for (coba in 1..3) {
+            try {
+                if (sambungan.shell(cmd, 10).contains("dimulai")) { android.util.Log.i("AutoHub", "pembaruan: skrip dimulai lewat ADB (coba $coba)"); return }
+            } catch (e: Throwable) { android.util.Log.w("AutoHub", "pembaruan: perintah ADB menggantung (coba $coba): $e") }
+            try { sambungan = AdbManager.connect(c) } catch (_: Throwable) {}
+            val log = try { sambungan.shell("cat /data/local/tmp/autohub_update.log 2>/dev/null", 6) } catch (_: Throwable) { "" }
+            if (log.contains("mulai")) { android.util.Log.i("AutoHub", "pembaruan: skrip ternyata sudah berjalan"); return }
+        }
+        throw IllegalStateException(NO_ADB)
     }
 
     private fun skrip(c: Context, apk: File): String {
@@ -195,6 +207,7 @@ object Updater {
         val script = """
             LOG=/data/local/tmp/autohub_update.log
             echo "mulai ${'$'}(date)" > ${'$'}LOG
+            ${AutoSetup.tweakLines(p, "\$LOG")}
             cp '${apk.absolutePath}' $tmp >> ${'$'}LOG 2>&1
             pm install -r -i ${AutoSetup.PLAY_STORE} --user 0 $tmp >> ${'$'}LOG 2>&1
             rm -f $tmp '${apk.absolutePath}'
@@ -215,6 +228,20 @@ object Updater {
             echo "selesai" >> ${'$'}LOG
         """.trimIndent()
         return script
+    }
+
+    /**
+     * Android Auto hanya menampilkan aplikasi yang tercatat dipasang dari Play Store. Setelah AutoHub dipasang dari
+     * berkas APK (pemasang paket HP), catatan itu hilang dan ikon AutoHub lenyap dari Android Auto. Daftar ulang =
+     * memasang ulang APK yang sama dengan sumber "Play Store", lewat jalur Perbarui (proses shell Ruang atau ADB).
+     */
+    fun daftarUlang(c: Context) {
+        siapPasang(c)
+        val dir = c.getExternalFilesDir(null) ?: throw IllegalStateException("Penyimpanan tidak tersedia")
+        val apk = File(dir, "daftar.apk")
+        File(c.applicationInfo.sourceDir).inputStream().use { i -> apk.outputStream().use { i.copyTo(it) } }
+        android.util.Log.i("AutoHub", "DAFTAR-ULANG ke Android Auto (sumber sebelumnya bukan Play Store)")
+        install(c, apk)
     }
 
     /** Isi log skrip pemasangan (/data/local/tmp hanya terbaca shell): lewat proses shell Ruang, atau ADB. */

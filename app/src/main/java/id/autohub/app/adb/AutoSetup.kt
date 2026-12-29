@@ -51,12 +51,11 @@ object AutoSetup {
     }
 
     /** Daftarkan AutoHub sendiri. Aplikasi akan tertutup lalu terbuka lagi otomatis. */
-    fun registerSelf(context: Context) {
-        val adb = AdbManager.connect(context)
-        applyTweaks(context, adb)
-        runDetached(adb, reinstallScript(context.packageName,
-            "${context.packageName}/.setup.MainActivity"), "autohub_self")
-    }
+    /**
+     * Daftarkan AutoHub sendiri ke Android Auto (sumber "Play Store"). Lewat jalur Perbarui: bisa menyalakan Debug
+     * nirkabel sendiri, jalan tanpa Wi-Fi bila proses shell Ruang hidup, dan menyalakan Ruang Virtual lagi sesudahnya.
+     */
+    fun registerSelf(context: Context) = id.autohub.app.update.Updater.daftarUlang(context)
 
     /** Daftarkan aplikasi lain yang sudah terpasang (misal Fermata, CarStream). */
     fun registerInstalled(context: Context, pkg: String): String {
@@ -78,6 +77,21 @@ object AutoSetup {
         apk.delete()
         return out
     }
+
+    /** Isi applyTweaks sebagai baris skrip shell (dipakai skrip pemasangan: satu perintah ADB, bukan belasan). */
+    fun tweakLines(p: String, log: String): String = listOf(
+        "dumpsys deviceidle whitelist +$p",
+        "cmd appops set $p RUN_ANY_IN_BACKGROUND allow",
+        "cmd appops set $p PROJECT_MEDIA allow",
+        "pm grant $p android.permission.POST_NOTIFICATIONS",
+        "pm grant $p android.permission.ACCESS_FINE_LOCATION",
+        "pm grant $p com.google.android.gms.permission.CAR_SPEED",
+        "pm grant $p android.permission.READ_MEDIA_IMAGES",
+        "pm grant $p android.permission.READ_MEDIA_VIDEO",
+        "pm grant $p android.permission.READ_MEDIA_AUDIO",
+        "appops set $p MANAGE_EXTERNAL_STORAGE allow",
+        "appops set $p SYSTEM_ALERT_WINDOW allow",
+    ).joinToString("\n") { "$it >> $log 2>&1" }
 
     /** Pengaturan tambahan agar lancar dan tidak dimatikan sistem. */
     fun applyTweaks(context: Context, adb: AdbManager = AdbManager.connect(context)) {

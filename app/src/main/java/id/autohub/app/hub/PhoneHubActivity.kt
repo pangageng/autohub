@@ -37,6 +37,7 @@ class PhoneHubActivity : AppCompatActivity() {
         id.autohub.app.ruang.RuangLink.siapkanDiam(this)
         // Sentuhan layar mobil: nyalakan sendiri, atau tunjukkan langkahnya (tidak saat uji otomatis)
         if (intent.extras == null || intent.extras!!.isEmpty) id.autohub.app.mirror.TouchFix.check(this)
+        if (intent.extras == null || intent.extras!!.isEmpty) periksaTerdaftar()
         intent.getStringExtra("chrome")?.let { hub.showChrome(it) }
         // Android membuat ulang layar ini (mis. tema HP berganti): kembali ke aplikasi di Ruang Virtual yang tadi terbuka
         if (savedInstanceState != null && id.autohub.app.ruang.RuangPanel.perluLanjut()) hub.openNamed("ruang")
@@ -83,5 +84,27 @@ class PhoneHubActivity : AppCompatActivity() {
         if (isChangingConfigurations) hub.ingatRuang()
         hub.destroy()
         super.onDestroy()
+    }
+
+    /**
+     * Ikon AutoHub hilang dari Android Auto setelah dipasang dari berkas APK (sumber bukan Play Store).
+     * Tawarkan daftar ulang satu ketuk, langsung di AutoHub, tanpa aplikasi pemasang lain.
+     */
+    private fun periksaTerdaftar() {
+        if (id.autohub.app.adb.AutoSetup.isFromPlayStore(this, packageName)) return
+        if (!id.autohub.app.adb.PairingStore.isPaired(this)) return
+        android.util.Log.w("AutoHub", "DAFTAR-ULANG diperlukan: sumber pemasangan bukan Play Store")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("AutoHub belum muncul di Android Auto")
+            .setMessage("Ini terjadi setelah AutoHub dipasang dari berkas APK. Ketuk Daftarkan: AutoHub tertutup sebentar lalu terbuka lagi, dan ikonnya kembali di Android Auto. Butuh Wi-Fi, atau Ruang Virtual yang sudah menyala.")
+            .setPositiveButton("Daftarkan") { _, _ ->
+                android.widget.Toast.makeText(this, "Mendaftarkan… AutoHub akan tertutup sebentar", android.widget.Toast.LENGTH_LONG).show()
+                Thread {
+                    try { id.autohub.app.update.Updater.daftarUlang(this) }
+                    catch (t: Throwable) { runOnUiThread { android.app.AlertDialog.Builder(this).setTitle("Belum bisa mendaftarkan").setMessage(t.message ?: t.toString()).setPositiveButton("OK", null).show() } }
+                }.start()
+            }
+            .setNegativeButton("Nanti", null)
+            .show()
     }
 }
