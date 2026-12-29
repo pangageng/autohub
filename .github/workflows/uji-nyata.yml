@@ -88,6 +88,8 @@ jobs:
         run: |
           [ -d hasil ] || exit 0
           { echo "### Uji pemakaian nyata $V"; echo '```'; cat hasil/uji-nyata.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Empat uji cabang terakhir disimpan, supaya uji yang berjalan bersamaan tidak saling menimpa
+          [ $HASIL = diag-uji-cabang ] && HASIL=$HASIL-$((GITHUB_RUN_NUMBER % 4))
           cp hasil/uji-nyata.txt $HASIL.txt
           (cd hasil && zip -qr ../$HASIL.zip .)
           gh release upload "$V" -R "$GITHUB_REPOSITORY" $HASIL.txt $HASIL.zip --clobber

@@ -35,8 +35,19 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
     kirim simpan login-ketik; xmlSemua > "$H/login-ketik.xml"
     nilaiBila 'grep "class=\"android.widget.EditText\"" "$H/login-ketik.xml" | grep -q "text=\"uji\""' "huruf dari keyboard masuk ke kolom email" login
   fi
+  adb logcat -d > "$H/log-login-ruang.txt"
+  adb logcat -d -b main,system,events | grep -E "MinuteMaid|AddAccount|dikembalikan dari layar|(Killing|Force stop|am_kill|am_proc_died|am_crash|installPackageLI|Updating).*(gms|gsf|vending)" | cut -c1-260 | tail -60 > "$H/log-login-gms.txt"
+  tail -25 "$H/log-login-gms.txt" | cut -c1-200 | tee -a "$R"
   hp1=$(atasLayar 0); nilaiBila "[ '$hp1' = '$hp0' ]" "layar HP tidak ikut berpindah selama login ($hp0 -> $hp1)" login
   kirim selesai x 3; tunggu kendali 30; nilai login
+  # Pembanding: Play Store milik HP sendiri, tanpa AutoHub. Bila di sini juga tidak muncul, sebabnya emulator
+  adb shell am start -W -n com.android.vending/.AssetBrowserActivity >/dev/null; sleep 12; ketukTeks "[Ss]ign in"; i=$(date +%s); A=""; b=""
+  while [ $(( $(date +%s) - i )) -lt 60 ]; do
+    s=$(atasLayar 0); [ "$s" != "$A" ] && { A=$s; catat "  pembanding HP, detik $(( $(date +%s) - i )): $A"; }
+    b=$(layarHp | grep 'class="android.widget.EditText"' | tengah); [ -n "$b" ] && break; sleep 1
+  done
+  fotoHp login-pembanding; catat "  pembanding HP: kolom email $([ -n "$b" ] && echo tampil || echo tidak tampil)"
+  adb shell input keyevent KEYCODE_HOME
 }
 
 cariHp() { # cariHp KATA TEKS-BARIS PAKET
