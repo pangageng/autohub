@@ -293,6 +293,14 @@ for i in 1 2 3 4 5; do sleep 2; adb logcat -d | grep -q "dikembalikan dari layar
 case "$(adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}')" in *"u$U "*) R=tidak;; *) adb logcat -d | grep -q "dikembalikan dari layar HP" && R=ya || R=tidak;; esac; cek "aplikasi ruang tidak tertinggal di layar HP" $R "$(adb logcat -d | grep 'RUANG' | tail -5)"
 aksi minta "lihat:https://example.com/?a=1&b=2" 1; tunggu "RUANG terlihat .*chrome" 20; case "$(atas)" in *chrome*) R=ya;; *) R=tidak;; esac; cek "alamat web terbuka di Chrome ruang" $R "$(atas) $(log | tail -5)"; sleep 5; fotomobil lihat-web
 aksi minta "lihat:market://search?q=catur&c=apps" 1; tunggu "RUANG buka com.android.vending: OK" 20; sleep 5; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "pencarian Play Store terbuka di ruang" $R "$(atas) $(log | tail -5)"; fotomobil lihat-toko
+tulis "== halaman masuk akun Google bertahan, juga setelah keluar ke beranda dan Play Store ditekan lagi"
+akun() { atas | grep -qE "gms|gsf" && echo ya || echo tidak; }
+# Catatan tidak dihapus di sini: nomor layar ruang dibaca darinya
+TT=$(log | grep -c "Play Store tertutup sendiri"); for k in 1 2 3; do aksi ketuk "640,449" 1; for i in $(seq 15); do sleep 2; atas | grep -q MinuteMaid && break 2; done; tulis "halaman masuk belum tampil: $(atas)"; done
+cek "halaman masuk akun Google tampil di ruang" "$(atas | grep -q MinuteMaid && echo ya || echo tidak)" "$(atas) $(log | tail -5)"; sleep 5; fotomobil akun
+sleep 25; cek "halaman masuk akun Google tidak tertutup sendiri 30 detik" "$([ "$(akun)" = ya ] && [ "$(log | grep -c "Play Store tertutup sendiri")" -le "$TT" ] && echo ya || echo tidak)" "$(atas) $(log | tail -8)"
+aksi beranda "" 4; aksi panel ruang 6; aksi buka com.android.vending 8; cek "masuk akun dilanjutkan setelah keluar sebentar" "$([ "$(akun)" = ya ] && ada 'halaman masuk akun dilanjutkan')" "$(atas) $(log | tail -8)"; fotomobil akun-lanjut
+adb shell am force-stop --user "$U" com.google.android.gms; tunggu "RUANG halaman masuk tertutup sebelum selesai" 20; cek "layanan Google mulai ulang saat login: pengguna diberi tahu" "$(ada 'halaman masuk tertutup sebelum selesai')" "$(atas) $(log | tail -8)"; fotomobil akun-tertutup
 cek "tombol masuk akun Google tampil selama belum ada akun" "$(grep -q 'RUANG akun Google=false' "$L" && echo ya || echo tidak)" "$(grep 'akun Google' "$L" | tail -2)"
 tulis "== siapa yang menangani tautan dan berkas dari ruang (IntentForwarder = dilempar ke HP utama)"
 siapa() { local N="$1"; shift; tulis "$N -> $(adb shell cmd package query-activities --brief --user "$U" "$@" 2>&1 | grep / | tr -d '\r ' | sort -u | tr '\n' ' ' | cut -c1-300)"; }

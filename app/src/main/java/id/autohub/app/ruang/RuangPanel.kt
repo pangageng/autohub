@@ -521,6 +521,16 @@ class RuangPanel(
 
     private var belumMasuk = false
 
+    private fun masukTertutup() {
+        val u = ruang
+        jalankan(lama) {
+            if (Ruang.adaAkun(u) == false) {
+                Log.i("AutoHub", "RUANG halaman masuk tertutup sebelum selesai")
+                post { if (!dilepas && terbuka) pesan("Halaman masuk tertutup karena layanan Google sedang disiapkan. Ketuk Sign in sekali lagi") }
+            } else periksaAkun()
+        }
+    }
+
     /** Selama ruang belum punya akun Google, layar mukanya menampilkan tombol untuk masuk. */
     private fun periksaAkun() {
         val u = ruang
@@ -691,7 +701,8 @@ class RuangPanel(
             val batas = SystemClock.uptimeMillis() + 1500
             do { try { cepat.submit {}.get() } catch (_: Exception) { break }; if (cocok) break; Thread.sleep(20) } while (SystemClock.uptimeMillis() < batas)
             val id = RuangLink.idLayar
-            val r = if (id < 0) "GAGAL layar virtual belum ada" else if (tujuan != null) Ruang.lihat(ruang, id, tujuan) else Ruang.buka(ruang, id, komponen.flattenToString())
+            val r = if (id < 0) "GAGAL layar virtual belum ada" else if (tujuan != null) Ruang.lihat(ruang, id, tujuan)
+                else if (RuangLink.majukan(paket)) "OK halaman masuk akun dilanjutkan" else Ruang.buka(ruang, id, komponen.flattenToString())
             Log.i("AutoHub", "RUANG buka $paket: " + if (tujuan != null) r.take(12) else r)
             post {
                 if (nomor != peluncuran) return@post
@@ -746,9 +757,9 @@ class RuangPanel(
         post {
             if (dilepas) return@post
             val jalan = inCar && mengemudi()
-            val kartu = daftar.distinctBy { it.paket }.mapNotNull { t ->
-                val a = aplikasi.firstOrNull { it.componentName.packageName == t.paket } ?: return@mapNotNull null
-                PilihanAplikasi.Kartu(t.paket, t.id, a.label, a.getIcon(0), if (jalan) null else gambar[t.paket])
+            val kartu = daftar.distinctBy { it.dasar }.mapNotNull { t ->
+                val a = aplikasi.firstOrNull { it.componentName.packageName == t.dasar } ?: return@mapNotNull null
+                PilihanAplikasi.Kartu(t.dasar, t.id, a.label, a.getIcon(0), if (jalan) null else gambar[t.paket])
             }
             terbuka = false
             fokusHp(true)
@@ -881,6 +892,9 @@ class RuangPanel(
                 perbaruiPenutup()
                 // Game dan aplikasi biasa butuh ukuran berbeda: disesuaikan dengan yang sedang tampil
                 if (daftar != null && !meluncurkan) pasang()
+                // Di ruang yang baru dibuat, layanan Google bisa memulai ulang dirinya sekali dan ikut menutup halaman masuk
+                if (belumMasuk && daftar != null && TOKO in daftar && daftar.none { it == LAYANAN_GOOGLE } &&
+                    LAYANAN_GOOGLE in terakhirTerlihat && SystemClock.uptimeMillis() - kembaliPada > 3000) masukTertutup()
                 if (daftar != null) terakhirTerlihat = daftar
                 if (daftar != null && Ruang.NETFLIX in daftar) { alihkanNetflix(); return@post }
                 kosong = if (daftar != null && daftar.isEmpty() && !sedangMeluncur) kosong + 1 else 0
@@ -889,7 +903,7 @@ class RuangPanel(
                 val kotakIzin = daftar?.firstOrNull() in KOTAK_IZIN
                 if (kotakIzin != izinTampil) { izinTampil = kotakIzin; tombolIzin.visibility = if (kotakIzin) VISIBLE else GONE }
                 val lamaBuka = SystemClock.uptimeMillis() - dibukaPada
-                if ((daftar != null && paketDibuka in daftar && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
+                if ((daftar != null && (paketDibuka in daftar || semua.orEmpty().any { it.terlihat && it.dasar == paketDibuka }) && lamaBuka > 600) || lamaBuka > 10_000) memuat.visibility = GONE
                 // Kosong setelah Kembali = aplikasinya ditutup. Sudah pernah tampil lalu hilang = ditutup
                 // sistem atau keluar sendiri. Belum pernah tampil = mungkin baru menyala: tunggu lebih lama.
                 val ditutup = kembaliPada > 0 && pernahTampil
@@ -903,7 +917,8 @@ class RuangPanel(
                 }
                 // Bila ada aplikasi lain di bawahnya, aplikasi itu yang tampak. Aplikasi yang dibuka dari Play Store tidak
                 // terhitung: tugas Play Store-nya masih ada.
-                val tergantikan = paketDibuka == TOKO && pernahTampil && kembaliPada == 0L && !semua.isNullOrEmpty() && semua.none { it.paket == TOKO }
+                val tergantikan = paketDibuka == TOKO && pernahTampil && kembaliPada == 0L && !semua.isNullOrEmpty() && semua.none { it.dasar == TOKO || it.paket == TOKO } &&
+                    daftar.orEmpty().none { it.startsWith("com.google.android.gms") || it.startsWith("com.google.android.gsf") }
                 if (!tergantikan) tergantikanSejak = 0L else if (tergantikanSejak == 0L) tergantikanSejak = kini
                 val tokoHilang = (kosong > 0 && kini - kosongSejak > 2500) || (tergantikan && kini - tergantikanSejak > 2500)
                 if (tokoHilang && kembaliPada == 0L && paketDibuka == TOKO) {
@@ -1029,6 +1044,7 @@ class RuangPanel(
 
         private val KOTAK_IZIN = setOf("com.lbe.security.miui", "com.android.permissioncontroller", "com.google.android.permissioncontroller")
         private const val TOKO = "com.android.vending"
+        private const val LAYANAN_GOOGLE = "com.google.android.gms"
         private val DOK = listOf(TOKO, "com.android.chrome", "com.google.android.apps.maps")
 
         /** Panel yang terakhir memakai layar virtual (HP atau mobil); hanya dia yang boleh melepasnya. */

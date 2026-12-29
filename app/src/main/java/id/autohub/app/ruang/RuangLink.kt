@@ -216,13 +216,16 @@ object RuangLink {
     /** Ketuk satu tombol (tekan lalu lepas). */
     fun tombol(kode: Int) = panggil(RuangServer.TOMBOL) { it.writeInt(kode) }
     fun perintah(cmd: String) = panggil(RuangServer.PERINTAH, detik = 70) { it.writeString(cmd) }
-    class Tugas(val terlihat: Boolean, val paket: String, val id: Int)
+    /** [paket] = yang tampak paling atas, [dasar] = aplikasi pemilik tugasnya. */
+    class Tugas(val terlihat: Boolean, val paket: String, val id: Int, val dasar: String)
 
     /** Aplikasi yang terbuka di layar virtual, terbaru dulu; null bila tidak bisa diketahui. */
     fun tugas(): List<Tugas>? = panggil(RuangServer.TUGAS) { it.writeInt(pengguna) }.let { r ->
         if (!r.startsWith("OK ")) return null
-        r.removePrefix("OK ").split('\n').filter { it.isNotBlank() }.map { it.split('|').let { b -> Tugas(b[0] == "1", b[1], b[2].toInt()) } }
+        r.removePrefix("OK ").split('\n').filter { it.isNotBlank() }.map { it.split('|').let { b -> Tugas(b[0] == "1", b[1], b[2].toInt(), b.getOrElse(3) { b[1] }) } }
     }
+    /** Memajukan [paket] bila halaman masuk akun Google sedang terbuka di dalamnya. */
+    fun majukan(paket: String) = panggil(RuangServer.MAJUKAN) { it.writeString(paket) } == "OK true"
     fun tutupTugas(id: Int) = panggil(RuangServer.TUTUP_TUGAS) { it.writeInt(id) }
     /** Catatan per detik: apakah aplikasi yang terlihat benar-benar bekerja atau dibekukan HP. */
     fun denyut() = panggil(RuangServer.DENYUT)
