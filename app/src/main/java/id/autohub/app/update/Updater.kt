@@ -185,7 +185,8 @@ object Updater {
         // (Uji Debug nirkabel sungguhan: belasan perintah applyTweaks terpisah membuat pemasangan menggantung 45 dtk.)
         val b64 = Base64.encodeToString(skrip(c, apk).toByteArray(), Base64.NO_WRAP)
         val f = "/data/local/tmp/autohub_update.sh"
-        val cmd = "rm -f /data/local/tmp/autohub_update.log; echo $b64 | base64 -d > $f && chmod 755 $f && (nohup sh $f > /dev/null 2>&1 < /dev/null &) ; echo dimulai"
+        // trap HUP + setsid: tanpa itu skrip ikut mati (SIGHUP) saat sesi shell ADB ditutup (terbukti di uji)
+        val cmd = "trap '' HUP; rm -f /data/local/tmp/autohub_update.log; echo $b64 | base64 -d > $f && chmod 755 $f && (setsid nohup sh $f > /dev/null 2>&1 < /dev/null &) ; sleep 2; echo dimulai"
         var sambungan = adb
         for (coba in 1..3) {
             try {
@@ -205,6 +206,7 @@ object Updater {
         val mulaiRuang = if (id.autohub.app.ruang.Ruang.aktif(c) || id.autohub.app.ruang.RuangLink.server != null)
             id.autohub.app.ruang.RuangLink.perintahMulai(c, "\"${'$'}BARU\"") else ":"
         val script = """
+            trap '' HUP
             LOG=/data/local/tmp/autohub_update.log
             echo "mulai ${'$'}(date)" > ${'$'}LOG
             ${AutoSetup.tweakLines(p, "\$LOG")}
@@ -235,7 +237,17 @@ object Updater {
      * berkas APK (pemasang paket HP), catatan itu hilang dan ikon AutoHub lenyap dari Android Auto. Daftar ulang =
      * memasang ulang APK yang sama dengan sumber "Play Store", lewat jalur Perbarui (proses shell Ruang atau ADB).
      */
+    private val sedangDaftar = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun daftarUlang(c: Context) {
+        // Satu kali jalan: persiapan otomatis dan dialog bisa memanggil bersamaan (yang kedua menghapus skrip yang pertama)
+        if (!sedangDaftar.compareAndSet(false, true)) { android.util.Log.i("AutoHub", "DAFTAR-ULANG sudah berjalan"); return }
+        try { daftarUlangSekali(c) } catch (t: Throwable) { sedangDaftar.set(false); throw t }
+        // Berhasil dimulai: AutoHub akan tertutup sendiri; kunci dilepas setelah 3 menit bila ternyata tidak
+        Thread { Thread.sleep(180_000); sedangDaftar.set(false) }.start()
+    }
+
+    private fun daftarUlangSekali(c: Context) {
         siapPasang(c)
         val dir = c.getExternalFilesDir(null) ?: throw IllegalStateException("Penyimpanan tidak tersedia")
         val apk = File(dir, "daftar.apk")

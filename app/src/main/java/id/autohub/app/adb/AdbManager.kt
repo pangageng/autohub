@@ -113,8 +113,12 @@ class AdbManager private constructor(context: Context) : AbsAdbConnectionManager
     /** Buang sambungan yang macet supaya connect() berikutnya membuat yang baru. */
     private fun putuskan() { try { Batas.tunggu(5, "Memutus ADB") { disconnect() } } catch (_: Throwable) {} }
 
+    /**
+     * libadb 3.1.1: bila HP menutup aliran saat data masih di antrean, read kedua menunggu selamanya (CLSE hanya
+     * ditandai). Karena itu perintah diberi penanda akhir dan pembacaan berhenti begitu penanda terlihat.
+     */
     private fun jalankanShell(command: String): String {
-        openStream("shell:$command").use { stream ->
+        openStream("shell:$command; echo $AKHIR").use { stream ->
             val out = StringBuilder()
             val input = stream.openInputStream()
             val buf = ByteArray(8192)
@@ -122,12 +126,14 @@ class AdbManager private constructor(context: Context) : AbsAdbConnectionManager
                 val n = try { input.read(buf) } catch (e: java.io.IOException) { -1 }
                 if (n < 0) break
                 out.append(String(buf, 0, n))
+                if (out.contains(AKHIR)) break
             }
-            return out.toString().trim()
+            return out.toString().replace(AKHIR, "").trim()
         }
     }
 
     companion object {
+        private const val AKHIR = "__AUTOHUB_SELESAI__"
         @Volatile private var instance: AdbManager? = null
 
         fun get(context: Context): AdbManager =
