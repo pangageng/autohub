@@ -707,6 +707,23 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             h.focus = null
         }
         if (LinuxSession.running) LinuxSession.evaluate("(() => { document.querySelectorAll('video,audio').forEach(v => v.pause()); return 'jeda'; })()") { }
+        lepasChromeBilaMemoriTipis()
+    }
+
+    /**
+     * Ruang Virtual menjalankan aplikasi kedua; Chrome komputer yang tetap hidup di belakangnya bisa membuat Android
+     * menutup aplikasi HP lain. Bila sisa memori tipis, Chrome komputer dihentikan (login tersimpan, dibuka lagi ±4 dtk).
+     */
+    private fun lepasChromeBilaMemoriTipis() {
+        if (!LinuxSession.running) return
+        val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return
+        val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val sisaMb = mi.availMem / 1048576
+        Log.i("AutoHub", "MEMORI sisa $sisaMb MB dari ${mi.totalMem / 1048576} MB, rendah=${mi.lowMemory}")
+        if (mi.lowMemory || mi.availMem < mi.totalMem / 4) {
+            Log.i("AutoHub", "MEMORI tipis: Chrome komputer dihentikan saat Ruang dibuka")
+            Thread { try { LinuxSession.stop() } catch (t: Throwable) { Log.w("AutoHub", "Chrome komputer gagal dihentikan: $t") } }.start()
+        }
     }
 
     /** Uji: putar video bersuara di WebView AutoHub, seperti YouTube. */
