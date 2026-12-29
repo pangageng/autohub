@@ -78,6 +78,21 @@ object AutoSetup {
         return out
     }
 
+    /** Isi applyTweaks sebagai baris skrip shell (dipakai skrip pemasangan: satu perintah ADB, bukan belasan). */
+    fun tweakLines(p: String, log: String): String = listOf(
+        "dumpsys deviceidle whitelist +$p",
+        "cmd appops set $p RUN_ANY_IN_BACKGROUND allow",
+        "cmd appops set $p PROJECT_MEDIA allow",
+        "pm grant $p android.permission.POST_NOTIFICATIONS",
+        "pm grant $p android.permission.ACCESS_FINE_LOCATION",
+        "pm grant $p com.google.android.gms.permission.CAR_SPEED",
+        "pm grant $p android.permission.READ_MEDIA_IMAGES",
+        "pm grant $p android.permission.READ_MEDIA_VIDEO",
+        "pm grant $p android.permission.READ_MEDIA_AUDIO",
+        "appops set $p MANAGE_EXTERNAL_STORAGE allow",
+        "appops set $p SYSTEM_ALERT_WINDOW allow",
+    ).joinToString("\n") { "$it >> $log 2>&1" }
+
     /** Pengaturan tambahan agar lancar dan tidak dimatikan sistem. */
     fun applyTweaks(context: Context, adb: AdbManager = AdbManager.connect(context)) {
         val p = context.packageName
