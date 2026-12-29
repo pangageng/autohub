@@ -496,7 +496,13 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
      */
     private fun openPhoneApp(pkg: String, tambah: Boolean = false) {
         if (pkg !in Ruang.DI_LUAR && pakaiRuang() && (Ruang.ada(context, pkg) || tambah && !(inCar && driving))) { openRuang("buka:$pkg"); return }
-        if (inCar && Ruang.aktif(context) && !pakaiRuang()) notice("Ruang Virtual belum menyala, jadi dibuka lewat Mirroring")
+        // Tidak langsung berpindah ke layar HP: pengguna yang memutuskan
+        if (inCar && pkg !in Ruang.DI_LUAR && Ruang.aktif(context) && !pakaiRuang()) {
+            confirmNotice("Ruang Virtual belum menyala. Buka aplikasi ini di HP lewat Mirroring?") {
+                onPhoneAppRequest?.invoke(pkg) ?: notice("Mirroring hanya tersedia di layar mobil")
+            }
+            return
+        }
         if (inCar) { onPhoneAppRequest?.invoke(pkg) ?: notice("Mirroring hanya tersedia di layar mobil"); return }
         val i = PhoneApps.launch(context, pkg) ?: run { notice("Aplikasi tidak ditemukan di HP"); return }
         try { context.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) { notice("Aplikasi tidak bisa dibuka") }
