@@ -402,6 +402,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val all = homeApps().map { a -> HomeApp(a.id, a.label, a.glyph, a.c1, a.c2, a.glyphColor, a.image) { HomeTheme.markOpened(context, a.id); a.action() } }
         val byId = all.associateBy { it.id }
         home = HomeScreen(context, HomeLayout.visible(context, all),
+            tegak = if (width > 0 && height > 0) height > width else null,
             onSearch = { openSearch() },
             onMic = { openSearch(voice = true) },
             micReady = true,
@@ -1129,6 +1130,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             }
 
             override fun onPageFinished(view: WebView, url: String) {
+                // Mobil: kolom teks halaman disentuh -> keyboard AutoHub muncul sendiri (seperti di Chrome komputer)
+                if (inCar) view.evaluateJavascript(FIELD_JS, null)
                 if (!editingAddress) addressText.text = url
                 remember(url)
                 CookieManager.getInstance().flush()
@@ -1604,12 +1607,25 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     init { semuaHub += this }
 
     /** Dipanggil dari halaman web lewat PLAY_GUARD. */
+    private val FIELD_JS = """(() => { if (window.__ahKolom) return; window.__ahKolom = 1;
+        const isi = t => t && (t.isContentEditable || t.tagName == 'TEXTAREA' || (t.tagName == 'INPUT' && !/^(button|checkbox|radio|submit|reset|range|file|color|image|hidden)${'$'}/i.test(t.type || '')));
+        document.addEventListener('focusin', e => { if (isi(e.target)) AutoHubMedia.field(true); }, true);
+        document.addEventListener('focusout', e => { if (isi(e.target)) setTimeout(() => { if (!isi(document.activeElement)) AutoHubMedia.field(false); }, 150); }, true);
+        if (isi(document.activeElement)) AutoHubMedia.field(true); })()"""
+
     private inner class MediaBridge {
         @android.webkit.JavascriptInterface
         fun playing() = post { holdAudioFocus() }
 
         @android.webkit.JavascriptInterface
         fun log(msg: String) { Log.i("AutoHub", "media: $msg") }
+
+        @android.webkit.JavascriptInterface
+        fun field(focused: Boolean) = post {
+            if (web?.visibility != VISIBLE || panels.isNotEmpty()) return@post
+            Log.i("AutoHub", "KOLOM web ${if (focused) "disentuh" else "dilepas"}")
+            onChromeField(focused)
+        }
     }
 
     /** Ambil fokus suara agar Android Auto memberi jalur suara ke AutoHub (Spotify dll. berhenti). */
