@@ -27,7 +27,7 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   fotoHp login-halaman
   nilaiBila "[ -n '$b' ]" "kolom email Google tampil di Ruang Virtual" login
   # Play Store di ruang baru kadang ditutup sistem untuk memperbarui diri; ketukan yang hilang karena itu bukan bug AutoHub
-  if [ $k = 2 ] && adb logcat -d -b events,system | grep -qE "am_kill.*com.android.vending|am_proc_died.*com.android.vending|Force stopping com.android.vending"; then catat "  Play Store ditutup sistem saat ketukan pertama"; i=1; else i=$k; fi
+  if [ $k = 2 ] && adb logcat -d | grep -qE "Process com.android.vending .*has died|Force stopping com.android.vending"; then catat "  Play Store ditutup sistem saat ketukan pertama"; i=1; else i=$k; fi
   nilaiBila "[ -n '$b' ] && [ $i = 1 ]" "login Google terbuka dengan satu ketukan Sign in" login
   if [ -n "$b" ]; then
     kirim ketuk "$b" 4; kirim simpan login-keyboard; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tee -a "$R"
