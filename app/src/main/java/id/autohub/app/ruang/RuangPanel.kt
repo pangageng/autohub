@@ -521,6 +521,16 @@ class RuangPanel(
 
     private var belumMasuk = false
 
+    private fun masukTertutup() {
+        val u = ruang
+        jalankan(lama) {
+            if (Ruang.adaAkun(u) == false) {
+                Log.i("AutoHub", "RUANG halaman masuk tertutup sebelum selesai")
+                post { if (!dilepas && terbuka) pesan("Halaman masuk tertutup karena layanan Google sedang disiapkan. Ketuk Sign in sekali lagi") }
+            } else periksaAkun()
+        }
+    }
+
     /** Selama ruang belum punya akun Google, layar mukanya menampilkan tombol untuk masuk. */
     private fun periksaAkun() {
         val u = ruang
@@ -882,6 +892,9 @@ class RuangPanel(
                 perbaruiPenutup()
                 // Game dan aplikasi biasa butuh ukuran berbeda: disesuaikan dengan yang sedang tampil
                 if (daftar != null && !meluncurkan) pasang()
+                // Di ruang yang baru dibuat, layanan Google bisa memulai ulang dirinya sekali dan ikut menutup halaman masuk
+                if (belumMasuk && daftar != null && TOKO in daftar && daftar.none { it == LAYANAN_GOOGLE } &&
+                    LAYANAN_GOOGLE in terakhirTerlihat && SystemClock.uptimeMillis() - kembaliPada > 3000) masukTertutup()
                 if (daftar != null) terakhirTerlihat = daftar
                 if (daftar != null && Ruang.NETFLIX in daftar) { alihkanNetflix(); return@post }
                 kosong = if (daftar != null && daftar.isEmpty() && !sedangMeluncur) kosong + 1 else 0
@@ -1031,6 +1044,7 @@ class RuangPanel(
 
         private val KOTAK_IZIN = setOf("com.lbe.security.miui", "com.android.permissioncontroller", "com.google.android.permissioncontroller")
         private const val TOKO = "com.android.vending"
+        private const val LAYANAN_GOOGLE = "com.google.android.gms"
         private val DOK = listOf(TOKO, "com.android.chrome", "com.google.android.apps.maps")
 
         /** Panel yang terakhir memakai layar virtual (HP atau mobil); hanya dia yang boleh melepasnya. */
