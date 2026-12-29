@@ -49,6 +49,8 @@ public final class UjiActivity extends Activity {
                     case "ruang": ruang(); break;
                     case "cari": cari(); break;
                     case "perbarui": perbarui(); break;
+                    case "masukan": masukan(); break;
+                    case "kendali": kendali(); break;
                     case "acak": acak(benih, n > 0 ? n : 300); break;
                     default: gagal("uji tidak dikenal: " + uji);
                 }
@@ -418,6 +420,102 @@ public final class UjiActivity extends Activity {
         Thread.sleep(15000);
         sambung();
         mobil.simpan("perbarui-sesudah");
+    }
+
+    /** Berbagai masukan dari layar mobil: mengetik di situs dan kolom alamat, menggulir situs dan aplikasi HP. */
+    private void masukan() throws Exception {
+        sambung();
+        buka(0);
+        Thread.sleep(9000);
+        mobil.langkah = "mengetik di YouTube";
+        int[] a = mobil.contoh();
+        mobil.ketuk(640, 266);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "kolom cari YouTube bereaksi");
+        Thread.sleep(2500);
+        mobil.simpan("masukan-youtube-keyboard");
+        ketik("kucing lucu");
+        Thread.sleep(1500);
+        mobil.simpan("masukan-youtube-ketik");
+        a = mobil.contoh();
+        mobil.ketuk(1056, 693);
+        hasil(tungguBeda(a, 0.15, BATAS) >= 0, "Enter di YouTube membuka hasil pencarian");
+        Thread.sleep(5000);
+        mobil.simpan("masukan-youtube-hasil");
+        a = mobil.contoh();
+        mobil.geser(0, 300);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "halaman YouTube bisa digulir");
+        Thread.sleep(1500);
+        mobil.simpan("masukan-youtube-gulir");
+        mobil.langkah = "mengetik di kolom alamat";
+        a = mobil.contoh();
+        mobil.ketuk(540, 26);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "kolom alamat bereaksi");
+        Thread.sleep(1200);
+        ketik("example");
+        mobil.ketuk(230, 693); // .com
+        Thread.sleep(1000);
+        mobil.simpan("masukan-alamat-ketik");
+        a = mobil.contoh();
+        mobil.ketuk(1056, 693);
+        hasil(tungguBeda(a, 0.3, BATAS) >= 0, "alamat yang diketik terbuka");
+        Thread.sleep(3000);
+        mobil.simpan("masukan-alamat-hasil");
+        pulang("situs");
+        if (!mirrorDari("masukan")) return;
+        a = mobil.contoh();
+        Log.i(Mobil.TAG, "BUKA-SETELAN-HP");
+        tungguBeda(a, 0.15, 8000);
+        Thread.sleep(3000);
+        mobil.simpan("masukan-mirror-setelan");
+        a = mobil.contoh();
+        mobil.langkah = "menggulir saat Mirroring";
+        mobil.geser(0, 300);
+        hasil(tungguBeda(a, 0.03, BATAS) >= 0, "aplikasi HP bisa digulir dari mobil saat Mirroring");
+        Thread.sleep(1500);
+        mobil.simpan("masukan-mirror-gulir");
+        pulang("Mirroring masukan");
+    }
+
+    /** Mengetik di keyboard AutoHub di layar 1280x720. */
+    private void ketik(String s) throws Exception {
+        for (char c : s.toCharArray()) {
+            int i;
+            if (c == ' ') mobil.ketuk(536, 693);
+            else if ((i = "qwertyuiop".indexOf(c)) >= 0) mobil.ketuk(66 + 127.3f * i, 561);
+            else if ((i = "asdfghjkl".indexOf(c)) >= 0) mobil.ketuk(74 + 141.4f * i, 605);
+            else mobil.ketuk(256 + 127.5f * "zxcvbnm".indexOf(c), 650);
+            Thread.sleep(150);
+        }
+    }
+
+    /** Skrip yang mengemudikan mobil tiruan: am broadcast -a id.autohub.ujihost.AKSI --es a ketuk --es n 640,360. */
+    private void kendali() throws Exception {
+        java.util.concurrent.LinkedBlockingQueue<String[]> antre = new java.util.concurrent.LinkedBlockingQueue<>();
+        android.content.BroadcastReceiver r = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, android.content.Intent i) {
+                antre.add(new String[]{String.valueOf(i.getStringExtra("a")), String.valueOf(i.getStringExtra("n"))});
+            }
+        };
+        registerReceiver(r, new android.content.IntentFilter("id.autohub.ujihost.AKSI"), RECEIVER_EXPORTED);
+        try {
+            sambung();
+            Log.i(Mobil.TAG, "KENDALI-SIAP");
+            while (true) {
+                String[] k = antre.poll(180, java.util.concurrent.TimeUnit.SECONDS);
+                if (k == null || k[0].equals("selesai")) return;
+                mobil.langkah = "kendali " + k[0] + " " + k[1];
+                String[] x = k[1].split(",");
+                switch (k[0]) {
+                    case "ketuk": mobil.ketuk(Float.parseFloat(x[0]), Float.parseFloat(x[1])); break;
+                    case "geser": mobil.geser(Float.parseFloat(x[0]), Float.parseFloat(x[1])); break;
+                    case "buka": buka(Integer.parseInt(k[1])); break;
+                    case "mirror": mirrorDari(k[1]); break;
+                    case "pulang": pulang(k[1]); break;
+                    case "simpan": mobil.simpan(k[1]); break;
+                }
+                Log.i(Mobil.TAG, "KENDALI-SUDAH " + k[0] + " " + k[1]);
+            }
+        } finally { unregisterReceiver(r); }
     }
 
     private void lama(int n) throws Exception {

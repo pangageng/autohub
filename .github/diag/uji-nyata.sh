@@ -42,11 +42,13 @@ nilai() { # nilai NAMA: kumpulkan hasil, crash, dan ANR
   adb logcat -d -s UjiMobil:V | grep -oE '(LULUS|GAGAL|BEKU|PUTUS |pesan di mobil).*' | sed "s/^\(LULUS\|GAGAL\)/\1 [$n]/" | tee -a "$R"
   adb logcat -d > "$H/log-$n.txt"
   adb logcat -d -b events | grep -E "am_crash|am_anr" | grep "$P" | sed "s/^/GAGAL [$n] AutoHub berhenti: /" | cut -c1-400 | tee -a "$R"
+  adb logcat -d -b events | grep -E "am_crash|am_anr" | grep -v "$P" | sed "s/^/  aplikasi lain berhenti saat [$n]: /" | cut -c1-300 | tee -a "$R"
   adb shell screencap -p /data/local/tmp/hp.png && adb pull /data/local/tmp/hp.png "$H/hp-$n.png" >/dev/null 2>&1
 }
 # --- Ruang Virtual: dibuat sekali lewat izin shell dari adb (di HP lewat Debug nirkabel)
 logRuang() { adb logcat -d | grep RUANG; }
 siapkanRuang() {
+  [ -n "$N" ] && return 0
   adb logcat -G 8M; adb logcat -c
   adb shell am start -W -n $P/.diag.DiagnosticActivity --es mode ruang >/dev/null
   local i C B
@@ -220,6 +222,7 @@ ujiDaftar() {
   mulai sambung; tunggu sambung 60; nilai sambung; adb shell am force-stop $U
   adb shell svc wifi enable
 }
+. "$(dirname "$0")/uji-pengguna.sh"
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
@@ -248,6 +251,10 @@ for u in ${*:-ikon cari layar jalan putus mendadak renderer mirror mirrorulang g
     layar) jalankan layar 150 ;;
     ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
     cari) jalankan cari 120 ;;
+    masukan) jalankan masukan 150 ;;
+    login) ujiLogin ;;
+    lempar) ujiLempar ;;
+    lain) ujiLain ;;
     jalan) jalankan jalan 120 ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
