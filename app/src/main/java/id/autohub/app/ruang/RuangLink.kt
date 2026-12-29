@@ -27,6 +27,8 @@ object RuangLink {
         private set
     /** Layar virtual yang sedang hidup, -1 bila belum ada. Tetap hidup walau panelnya ditutup. */
     @Volatile var idLayar = -1
+    /** Nomor pengguna Ruang Virtual yang sedang dipakai, -1 bila belum masuk. */
+    @Volatile var pengguna = -1
     /** Ukuran layar virtual sekarang (piksel), untuk joystick HP yang mengirim sentuhan ke game. */
     @Volatile var lebar = 0
     @Volatile var tinggi = 0
@@ -217,7 +219,7 @@ object RuangLink {
     class Tugas(val terlihat: Boolean, val paket: String, val id: Int)
 
     /** Aplikasi yang terbuka di layar virtual, terbaru dulu; null bila tidak bisa diketahui. */
-    fun tugas(): List<Tugas>? = panggil(RuangServer.TUGAS).let { r ->
+    fun tugas(): List<Tugas>? = panggil(RuangServer.TUGAS) { it.writeInt(pengguna) }.let { r ->
         if (!r.startsWith("OK ")) return null
         r.removePrefix("OK ").split('\n').filter { it.isNotBlank() }.map { it.split('|').let { b -> Tugas(b[0] == "1", b[1], b[2].toInt()) } }
     }

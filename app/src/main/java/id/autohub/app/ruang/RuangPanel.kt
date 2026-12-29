@@ -233,6 +233,7 @@ class RuangPanel(
     private fun masuk(u: Int) {
         Ruang.lengkapi(context, u)
         ruang = u
+        RuangLink.pengguna = u
         Log.i("AutoHub", "RUANG siap dalam ${SystemClock.uptimeMillis() - mulaiPada} ms")
         post { if (!dilepas) { info.visibility = GONE; tampilBeranda(); if (!kerjakanPermintaan()) lanjutkanAplikasi(); removeCallbacks(detak); post(detak) } }
     }
@@ -245,14 +246,20 @@ class RuangPanel(
         lanjutPada = SystemClock.uptimeMillis()
     }
 
-    /** Dari layar utama AutoHub, dikerjakan setelah ruang siap: "buka:paket", "tambah:paket", atau [DAFTAR_HP]. */
+    /** Dari layar utama AutoHub, dikerjakan setelah ruang siap: "buka:paket", "tambah:paket", "lihat:alamat" (web di Chrome ruang, market:// di Play Store ruang), atau [DAFTAR_HP]. */
     var permintaan: String? = null
 
     private fun kerjakanPermintaan(): Boolean {
         val p = permintaan ?: return false
         permintaan = null
-        Log.i("AutoHub", "RUANG permintaan $p")
+        Log.i("AutoHub", "RUANG permintaan " + if (p.startsWith("lihat:")) "lihat" else p)
         if (p == DAFTAR_HP) { tampilTambah(); return true }
+        if (p.startsWith("lihat:")) {
+            val url = p.removePrefix("lihat:"); val pembuka = Ruang.pembuka(url)
+            if (pembuka == null || aplikasi.none { it.componentName.packageName == pembuka }) { pesan("Alamat ini tidak bisa dibuka di Ruang Virtual"); return true }
+            alamat = url; bukaPaket(pembuka); alamat = null
+            return true
+        }
         val paket = p.substringAfter(':'); val buka = p.startsWith("buka:")
         if (aplikasi.any { it.componentName.packageName == paket }) {
             if (buka) bukaPaket(paket) else pesan("${PhoneApps.label(context, paket)} sudah ada di Ruang Virtual")
@@ -508,7 +515,25 @@ class RuangPanel(
         kisi.visibility = GONE
         susunBeranda()
         beranda.visibility = VISIBLE
+        periksaAkun()
         perbaruiPenutup()
+    }
+
+    private var belumMasuk = false
+
+    /** Selama ruang belum punya akun Google, layar mukanya menampilkan tombol untuk masuk. */
+    private fun periksaAkun() {
+        val u = ruang
+        jalankan(lama) {
+            val ada = Ruang.adaAkun(u)
+            Log.i("AutoHub", "RUANG akun Google=$ada")
+            post {
+                val belum = ada == false
+                if (dilepas || belum == belumMasuk) return@post
+                belumMasuk = belum
+                if (!terbuka) susunBeranda()
+            }
+        }
     }
 
     /** [tombolTambah]: tombol Tambah setelah aplikasi terakhir. */
@@ -584,6 +609,16 @@ class RuangPanel(
             format24Hour = "EEEE, d MMMM"; format12Hour = "EEEE, d MMMM"; textSize = 16f; setTextColor(0xDDFFFFFF.toInt())
             textLocale = Locale("id", "ID"); gravity = Gravity.CENTER
         }, LayoutParams(-1, -2))
+        if (belumMasuk) beranda.addView(LinearLayout(context).apply {
+            orientation = VERTICAL; gravity = Gravity.CENTER; setPadding(dp(16), dp(if (pendek) 8 else 20), dp(16), 0)
+            addView(tombol("Masuk akun Google") { if (inCar && mengemudi()) pesan("Masuk akun saat mobil berhenti") else bukaPaket(TOKO) }.apply {
+                background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(0xFF2F80ED.toInt()) }
+            }, LayoutParams(-2, dp(48)))
+            addView(TextView(context).apply {
+                text = "Ketuk Sign in di Play Store. Cukup sekali, untuk semua aplikasi di ruang ini"; textSize = 13f
+                setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0)
+            })
+        }, LayoutParams(-1, -2))
         val dok = DOK.mapNotNull { p -> aplikasi.firstOrNull { it.componentName.packageName == p } }
         val unduhan = aplikasi.filter { it !in dok && it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
         if (unduhan.isEmpty()) beranda.addView(TextView(context).apply {
@@ -624,7 +659,10 @@ class RuangPanel(
     /** Uji otomatis: aplikasi uji tidak punya ikon di daftar. */
     fun bukaUji(k: ComponentName) { buka(k, k.className, null, false) }
 
+    private var alamat: String? = null  // untuk pembukaan berikutnya: halaman yang dituju, bukan halaman awal aplikasinya
+
     private fun buka(komponen: ComponentName, nama: CharSequence, ikon: Drawable?, ulang: Boolean) {
+        val tujuan = alamat
         if (ruang < 0) { Log.i("AutoHub", "RUANG masih menyambung, $nama belum dibuka"); return }
         val paket = komponen.packageName
         if (paket == Ruang.NETFLIX) { onNetflix(); return }
@@ -653,8 +691,8 @@ class RuangPanel(
             val batas = SystemClock.uptimeMillis() + 1500
             do { try { cepat.submit {}.get() } catch (_: Exception) { break }; if (cocok) break; Thread.sleep(20) } while (SystemClock.uptimeMillis() < batas)
             val id = RuangLink.idLayar
-            val r = if (id < 0) "GAGAL layar virtual belum ada" else Ruang.buka(ruang, id, komponen.flattenToString())
-            Log.i("AutoHub", "RUANG buka $paket: $r")
+            val r = if (id < 0) "GAGAL layar virtual belum ada" else if (tujuan != null) Ruang.lihat(ruang, id, tujuan) else Ruang.buka(ruang, id, komponen.flattenToString())
+            Log.i("AutoHub", "RUANG buka $paket: " + if (tujuan != null) r.take(12) else r)
             post {
                 if (nomor != peluncuran) return@post
                 meluncurkan = false

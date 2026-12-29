@@ -145,6 +145,7 @@ PY
     echo "$TT $(($1*$7/100)) $(($2*$8/100))" | awk '{exit !(NF==6 && ($3-$5)^2<=36 && ($4-$6)^2<=36)}' || R=tidak; shift 6; shift 2; set -- $(echo "$G" | sed 's/.*gambar //; s/x/ /; s/ di / /; s/: OK.*//'); done
   cek "joystick: jari di HP sampai ke titik yang sama" $R "$TT"
   adb shell input -d 0 swipe $(($3+$5/2)) $(($4+$6/2)) $(($3+$5/2)) $(($4+$6/2)) 2500; sleep 1; T9=$(log | grep -oE "RUANG LEPAS .*" | tail -1); echo "$T9" | awk '{exit !($3>=2200 && $3<=3200)}' && R=ya || R=tidak; cek "joystick: tombol game bisa ditahan" $R "$T9"
+  adb shell input gamepad -d 0 keyevent KEYCODE_BUTTON_A; sleep 1; [ "$(ada 'RUANG TOMBOL 96 turun')" = ya ] && [ "$(ada 'RUANG TOMBOL 96 naik')" = ya ] && R=ya || R=tidak; cek "joystick: gamepad yang tersambung ke HP sampai ke game" $R "$(log | grep 'TOMBOL\|JOYSTICK' | tail -4)"
   tulis "jeda jari HP sampai game: $(log | grep -oE 'RUANG JEDA [0-9]+ ms' | tail -4 | tr '\n' ' ')"
 else cek "joystick: gambar game tampil di HP" tidak "$(log | grep JOYSTICK | tail -4)"; fi
 adb shell am start --activity-single-top --activity-clear-top -n $D --es aksi keadaanvideo >/dev/null 2>&1; sleep 4
@@ -286,6 +287,17 @@ adb shell pkill -f ruang.RuangServer; sleep 1; adb shell "$CMD"
 tunggu "RUANG beranda [1-9]" 15; cek "pulih sendiri setelah izin shell berhenti" "$([ "$(ada 'proses shell berhenti')" = ya ] && ada 'RUANG beranda [1-9]')" "$(log | tail -5)"
 aksi buka com.android.vending 1; tunggu "RUANG terlihat .*vending" 15; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac
 cek "aplikasi bisa dibuka lagi di layar virtual baru" $R "$(log | tail -5)"; sleep 3; fotomobil pulih
+tulis "== aplikasi ruang yang terbuka di layar HP kembali ke ruang"
+adb logcat -c; adb shell am start --user "$U" --display 0 -f 0x10000000 -a android.intent.action.VIEW -d https://example.com -n com.android.chrome/com.google.android.apps.chrome.Main >/dev/null 2>&1
+for i in 1 2 3 4 5; do sleep 2; adb logcat -d | grep -q "dikembalikan dari layar HP" && break; done; sleep 2
+case "$(adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}')" in *"u$U "*) R=tidak;; *) adb logcat -d | grep -q "dikembalikan dari layar HP" && R=ya || R=tidak;; esac; cek "aplikasi ruang tidak tertinggal di layar HP" $R "$(adb logcat -d | grep 'RUANG' | tail -5)"
+aksi minta "lihat:https://example.com/?a=1&b=2" 1; tunggu "RUANG terlihat .*chrome" 20; case "$(atas)" in *chrome*) R=ya;; *) R=tidak;; esac; cek "alamat web terbuka di Chrome ruang" $R "$(atas) $(log | tail -5)"; sleep 5; fotomobil lihat-web
+aksi minta "lihat:market://search?q=catur&c=apps" 1; tunggu "RUANG buka com.android.vending: OK" 20; sleep 5; case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "pencarian Play Store terbuka di ruang" $R "$(atas) $(log | tail -5)"; fotomobil lihat-toko
+cek "tombol masuk akun Google tampil selama belum ada akun" "$(grep -q 'RUANG akun Google=false' "$L" && echo ya || echo tidak)" "$(grep 'akun Google' "$L" | tail -2)"
+tulis "== siapa yang menangani tautan dan berkas dari ruang (IntentForwarder = dilempar ke HP utama)"
+siapa() { local N="$1"; shift; tulis "$N -> $(adb shell cmd package query-activities --brief --user "$U" "$@" 2>&1 | grep / | tr -d '\r ' | sort -u | tr '\n' ' ' | cut -c1-300)"; }
+siapa web -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://example.com; siapa surel -a android.intent.action.SENDTO -d mailto:a; siapa telepon -a android.intent.action.DIAL -d tel:1
+siapa bagikan -a android.intent.action.SEND -t text/plain; siapa pilih-berkas -a android.intent.action.GET_CONTENT -c android.intent.category.OPENABLE -t 'image/*'; siapa kamera -a android.media.action.IMAGE_CAPTURE; siapa peta -a android.intent.action.VIEW -d geo:0,0; siapa toko -a android.intent.action.VIEW -d market://details?id=a
 tulis "== proses shell membeku sebentar saat aplikasi tampil: ketukan harus jalan lagi tanpa keluar dari ruang"
 aksi buka com.android.settings 8; adb logcat -c; BEKU=$(adb shell "ps -A -o PID,ARGS | grep [R]uangServer" | awk '{print $1}' | head -1); adb shell kill -STOP "$BEKU"
 aksi ketuk 640,300 12; cek "beku terdeteksi" "$(ada 'RUANG proses shell tidak menjawab')" "$(log | tail -6)"

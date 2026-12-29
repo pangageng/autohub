@@ -15,6 +15,11 @@ import android.view.View
 open class UjiKunciActivity : Activity() {
     protected open fun ukuran(v: View): Pair<Int, Int> = tetap ?: (v.width to v.height).also { tetap = it }
 
+    override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        Log.i("AutoHubDiag", "RUANG TOMBOL ${e.keyCode} ${if (e.action == 0) "turun" else "naik"}")
+        return super.dispatchKeyEvent(e)
+    }
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         setContentView(object : View(this) {

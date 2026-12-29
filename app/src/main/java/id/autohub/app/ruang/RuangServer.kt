@@ -182,7 +182,7 @@ object RuangServer {
         PERINTAH -> perintah(data.readString()!!)
         TUTUP -> { lepas(); "" }
         CERMIN -> cermin(if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null, data.readInt(), data.readInt()).toString()
-        TUGAS -> tugas()
+        TUGAS -> { val u = data.readInt(); try { kembalikan(u) } catch (t: Throwable) { println("kembalikan: $t") }; tugas() }
         TUTUP_TUGAS -> atm().let { it.javaClass.getMethod("removeTask", Int::class.java).invoke(it, data.readInt()) }.toString()
         DENYUT -> synchronized(denyut) { denyut.joinToString("\n") }
         LANJUTKAN -> lanjutkan(data.readInt())
@@ -221,6 +221,26 @@ object RuangServer {
 
     private fun tugasDiLayar(id: Int): List<Any> =
         atm().let { it.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.java).invoke(it, id) as List<*> }.filterNotNull()
+
+    /**
+     * Aplikasi ruang yang terlanjur terbuka di layar HP (mis. dibuka layanan Google atau pemberitahuan) dipindah ke layar ruang.
+     * Hanya milik pengguna [u]; halaman izin memang sengaja dibuka di HP.
+     */
+    private fun kembalikan(u: Int) {
+        val id = display?.display?.displayId ?: return
+        if (u <= 0 || !terpasang) return
+        for (t in tugasDiLayar(0)) {
+            if (t.javaClass.getField("userId").getInt(t) != u || !t.javaClass.getField("visible").getBoolean(t)) continue
+            val paket = (t.javaClass.getField("topActivity").get(t) as ComponentName?)?.packageName ?: continue
+            if (paket in TETAP_DI_HP || paket == this.paket) continue
+            val nomor = t.javaClass.getField("taskId").getInt(t)
+            atm().let { it.javaClass.getMethod("moveRootTaskToDisplay", Int::class.java, Int::class.java).invoke(it, nomor, id) }
+            android.util.Log.i("AutoHub", "RUANG $paket dikembalikan dari layar HP")
+        }
+    }
+
+    private val TETAP_DI_HP = setOf("com.android.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+        "com.lbe.security.miui", "com.miui.securitycenter")
 
     /** Aplikasi yang terbuka di layar virtual, terbaru dulu, satu per baris: terlihat(1/0)|paket|nomor tugas. */
     private fun tugas(): String {
