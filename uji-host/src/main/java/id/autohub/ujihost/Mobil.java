@@ -237,6 +237,9 @@ final class Mobil implements ServiceConnection {
         return k.await(5, TimeUnit.SECONDS);
     }
 
+    /** Aplikasi Android Auto yang diminta AutoHub dibuka di layar mobil (mis. navigasi). */
+    volatile String bukaMobil = "";
+
     boolean kecepatanDidengar() { return pendengarKecepatan != null; }
 
     void kecepatan(float kmh) throws Exception {
@@ -330,7 +333,7 @@ final class Mobil implements ServiceConnection {
     };
 
     private final ICarHost.Stub host = new ICarHost.Stub() {
-        @Override public void startCarApp(Intent i) {}
+        @Override public void startCarApp(Intent i) { bukaMobil = i.getAction() + " " + i.getDataString(); Log.i(TAG, "MOBIL-BUKA " + bukaMobil); }
         @Override public void finish() {}
         @Override public IBinder getHost(String t) {
             switch (t) {

@@ -11,17 +11,22 @@ xmlSemua() { adb shell uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1;
 tengah() { grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1 | tr -c '0-9\n' ' ' | awk '{printf "%d,%d",($1+$3)/2,($2+$4)/2}'; }
 
 ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu mengetik di kolom email. Tidak mengirim akun apa pun.
-  local D A i b hp0 hp1
+  local D A i b hp0 hp1 k s
   catat "== login"; siapkanRuang; mulaiKendali; hp0=$(atasLayar 0)
   kirim buka 9 5; kirim ketuk 523,614 3
   for i in $(seq 1 15); do D=$(idRuang); case "$(atasLayar "$D")" in *vending*) break;; esac; sleep 2; done
-  sleep 10; kirim simpan login-playstore; kirim ketuk 640,448 1; i=$(date +%s)
-  while [ $(( $(date +%s) - i )) -lt 40 ]; do A=$(atasLayar "$D"); case "$A" in *gms*|*gsf*|*[Aa]ccount*) break;; esac; sleep 1; done
-  catat "  layar Ruang $D: $A ($(( $(date +%s) - i )) detik)"
-  nilaiBila "grep -qE '^u$N .*(gms|gsf|ccount)' <<<'$A'" "Sign in di Play Store membuka login Google di Ruang Virtual" login
-  for i in $(seq 1 20); do xmlSemua > "$H/login.xml"; b=$(grep 'class="android.widget.EditText"' "$H/login.xml" | tengah); [ -n "$b" ] && break; sleep 2; done
-  kirim simpan login-halaman; fotoHp login-halaman
-  nilaiBila "[ -n '$b' ]" "kolom email Google tampil" login
+  sleep 10; kirim simpan login-playstore
+  for k in 1 2 3; do # pengguna akan menekan lagi bila kembali ke Play Store; itu dicatat sebagai gangguan
+    kirim ketuk 640,448 0; i=$(date +%s); A=""; b=""
+    while [ $(( $(date +%s) - i )) -lt 45 ]; do
+      s=$(atasLayar "$D"); [ "$s" != "$A" ] && { A=$s; catat "  tekan $k, detik $(( $(date +%s) - i )): $A"; kirim simpan "login-$k-$(( $(date +%s) - i ))" 0; }
+      case "$A" in *MinuteMaid*) xmlSemua > "$H/login.xml"; b=$(grep 'class="android.widget.EditText"' "$H/login.xml" | tengah); [ -n "$b" ] && break;; esac; sleep 1
+    done
+    kirim simpan "login-halaman-$k" 0; [ -n "$b" ] && break
+  done
+  fotoHp login-halaman
+  nilaiBila "[ -n '$b' ]" "kolom email Google tampil di Ruang Virtual" login
+  nilaiBila "[ -n '$b' ] && [ $k = 1 ]" "login Google terbuka dengan satu ketukan Sign in" login
   if [ -n "$b" ]; then
     kirim ketuk "$b" 4; kirim simpan login-keyboard; adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId" | tee -a "$R"
     nilaiBila 'adb shell dumpsys input_method | grep -q "mInputShown=true"' "keyboard muncul di kolom email" login
@@ -31,12 +36,13 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
     nilaiBila 'grep "class=\"android.widget.EditText\"" "$H/login-ketik.xml" | grep -q "text=\"uji\""' "huruf dari keyboard masuk ke kolom email" login
   fi
   hp1=$(atasLayar 0); nilaiBila "[ '$hp1' = '$hp0' ]" "layar HP tidak ikut berpindah selama login ($hp0 -> $hp1)" login
-  kirim selesai x 3; tunggu kendali 30; nilai kendali
+  kirim selesai x 3; tunggu kendali 30; nilai login
 }
 
 cariHp() { # cariHp KATA TEKS-BARIS PAKET
   local D b A
-  adb shell am force-stop $P; adb logcat -c; adb shell am start -W -n $P/.hub.PhoneHubActivity >/dev/null; sleep 5
+  adb shell am force-stop $P; adb logcat -c; adb shell am start -W -n $P/.setup.MainActivity >/dev/null; sleep 4
+  ketukTeks "tonton di HP ini"; sleep 4
   ketukTeks "situs…" || catat "  kolom cari tidak ditemukan"
   sleep 2; adb shell input text "$1"; sleep 3; fotoHp "lempar-cari-$1"
   b=$(layarHp | grep "text=\"[^\"]*$2[^\"]*\"" | grep -v EditText | tengah); [ -n "$b" ] && adb shell input tap ${b/,/ }
@@ -68,7 +74,7 @@ kamera|-a android.media.action.IMAGE_CAPTURE
 bagikan teks|-a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT uji
 halaman Play Store|-a android.intent.action.VIEW -d market://details?id=com.google.android.calculator
 E
-  kirim selesai x 3; tunggu kendali 30; nilai kendali
+  kirim selesai x 3; tunggu kendali 30; nilai lempar
 }
 
 ujiLain() { # aplikasi yang sedang dipakai di HP harus tetap jalan selama AutoHub dipakai di mobil
@@ -88,5 +94,5 @@ ujiLain() { # aplikasi yang sedang dipakai di HP harus tetap jalan selama AutoHu
   adb logcat -d -b events | grep -E "wm_relaunch|am_kill|am_proc_died|am_crash|am_anr|am_low_memory" | cut -c1-220 > "$H/log-lain-kejadian.txt"
   nilaiBila '! grep -E "am_crash|am_anr" "$H/log-lain-kejadian.txt" | grep -qv "$P"' "tidak ada aplikasi lain yang crash atau macet" lain
   catat "  layar aplikasi HP dibuat ulang: $(grep wm_relaunch "$H/log-lain-kejadian.txt" | grep -vc "$P") kali, proses ditutup sistem: $(grep -c am_kill "$H/log-lain-kejadian.txt")"
-  kirim selesai x 3; tunggu kendali 30; nilai kendali
+  kirim selesai x 3; tunggu kendali 30; nilai lain
 }

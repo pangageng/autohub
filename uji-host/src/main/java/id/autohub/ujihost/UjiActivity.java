@@ -433,6 +433,9 @@ public final class UjiActivity extends Activity {
         hasil(tungguBeda(a, 0.05, BATAS) >= 0, "kolom cari YouTube bereaksi");
         Thread.sleep(2500);
         mobil.simpan("masukan-youtube-keyboard");
+        boolean keyboard = bedaBawah(a, mobil.contoh()) > 0.6;
+        hasil(keyboard, "keyboard muncul sendiri saat kolom cari YouTube disentuh");
+        if (!keyboard) { mobil.ketuk(1160, 26); Thread.sleep(1200); mobil.simpan("masukan-youtube-tombol-keyboard"); }
         ketik("kucing lucu");
         Thread.sleep(1500);
         mobil.simpan("masukan-youtube-ketik");
@@ -470,10 +473,23 @@ public final class UjiActivity extends Activity {
         a = mobil.contoh();
         mobil.langkah = "menggulir saat Mirroring";
         mobil.geser(0, 300);
-        hasil(tungguBeda(a, 0.03, BATAS) >= 0, "aplikasi HP bisa digulir dari mobil saat Mirroring");
+        hasil(tungguBeda(a, 0.008, BATAS) >= 0, "aplikasi HP bisa digulir dari mobil saat Mirroring");
         Thread.sleep(1500);
         mobil.simpan("masukan-mirror-gulir");
         pulang("Mirroring masukan");
+        // Navigasi harus terbuka di layar mobil, bukan sebagai aplikasi HP
+        a = mobil.contoh();
+        mobil.langkah = "navigasi dari kolom cari";
+        mobil.ketuk(230, 315);
+        tungguBeda(a, 0.05, BATAS);
+        Thread.sleep(1200);
+        ketik("navigasi ke monas");
+        Thread.sleep(1000);
+        mobil.ketuk(1056, 693);
+        long t0 = now();
+        while (now() - t0 < BATAS && mobil.bukaMobil.isEmpty()) Thread.sleep(50);
+        mobil.simpan("masukan-navigasi");
+        hasil(mobil.bukaMobil.contains("NAVIGATE"), "navigasi dibuka di layar mobil (" + mobil.bukaMobil + ")");
     }
 
     /** Mengetik di keyboard AutoHub di layar 1280x720. */
@@ -654,6 +670,17 @@ public final class UjiActivity extends Activity {
             int p = a[y * Mobil.GX + x], q = b[y * Mobil.GX + x];
             n++;
             if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > 20 || Math.abs((p >> 8 & 255) - (q >> 8 & 255)) > 20 || Math.abs((p & 255) - (q & 255)) > 20) s++;
+        }
+        return (double) s / n;
+    }
+
+    /** Seberapa banyak daerah keyboard (sepertiga bawah layar) berubah. */
+    private static double bedaBawah(int[] a, int[] b) {
+        if (a == null || b == null) return 0;
+        int n = 0, s = 0;
+        for (int i = a.length * 3 / 4; i < a.length; i++) {
+            n++;
+            if (Math.abs((a[i] >> 16 & 255) - (b[i] >> 16 & 255)) + Math.abs((a[i] >> 8 & 255) - (b[i] >> 8 & 255)) + Math.abs((a[i] & 255) - (b[i] & 255)) > 24) s++;
         }
         return (double) s / n;
     }

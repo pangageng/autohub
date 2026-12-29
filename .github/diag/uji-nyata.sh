@@ -172,7 +172,8 @@ lewatDialog() { # buka AutoHub dari ikonnya, masuk ke layar utama, lalu ketuk Da
   adb exec-out screencap -p > "$H/hp-daftar-$1-awal.png"
   ketukTeks "tonton di HP ini"; sleep 2
   adb exec-out screencap -p > "$H/hp-daftar-$1-dialog.png"
-  nilaiBila 'ketukTeks "[Dd][Aa][Ff][Tt][Aa][Rr][Kk][Aa][Nn]"' "$2: dialog Daftarkan muncul" daftar
+  # Boleh juga sudah terdaftar sendiri: AutoHub bisa menyalakan Debug nirkabel tanpa ditanya
+  nilaiBila '[ "$(sumber)" = com.android.vending ] || ketukTeks "[Dd][Aa][Ff][Tt][Aa][Rr][Kk][Aa][Nn]" || [ "$(sumber)" = com.android.vending ]' "$2: terdaftar sendiri atau dialog Daftarkan muncul" daftar
 }
 ujiDaftar() {
   local K=/tmp/kunci-adb S=$P/$P.mirror.TouchService
