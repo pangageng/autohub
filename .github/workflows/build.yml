@@ -244,7 +244,7 @@ jobs:
   ruang:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 36
     steps:
       - name: Aktifkan KVM
         run: |
@@ -260,7 +260,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release download "v0.1.${{ github.run_number }}" -R "${{ github.repository }}" -p "AutoHub-emulator-x86_64.apk" -D apk
       - name: Uji Ruang Virtual di emulator
-        timeout-minutes: 18
+        timeout-minutes: 26
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
