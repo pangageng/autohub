@@ -170,7 +170,7 @@ lewatDialog() { # buka AutoHub dari ikonnya, masuk ke layar utama, lalu ketuk Da
   adb exec-out screencap -p > "$H/hp-daftar-$1-awal.png"
   ketukTeks "tonton di HP ini"; sleep 2
   adb exec-out screencap -p > "$H/hp-daftar-$1-dialog.png"
-  nilaiBila 'ketukTeks Daftarkan' "$2: dialog Daftarkan muncul" daftar
+  nilaiBila 'ketukTeks "[Dd][Aa][Ff][Tt][Aa][Rr][Kk][Aa][Nn]"' "$2: dialog Daftarkan muncul" daftar
 }
 ujiDaftar() {
   local K=/tmp/kunci-adb S=$P/$P.mirror.TouchService
@@ -196,9 +196,17 @@ ujiDaftar() {
   ketukTeks "[Aa]lways allow on this network"; ketukTeks "[Aa][Ll][Ll][Oo][Ww]"; sleep 3
   nilaiBila '[ "$(adb shell settings get global adb_wifi_enabled | tr -d "\r")" = 1 ]' "Debug nirkabel menyala di emulator" daftar
 
-  # 1. Wi-Fi dan Debug nirkabel menyala: cukup membuka AutoHub
-  pasangDariBerkas; nilaiBila '[ "$(sumber)" != com.android.vending ]' "setelah dipasang dari berkas, sumbernya bukan Play Store" daftar
-  adb shell am start -W -n $P/.setup.MainActivity >/dev/null
+  # 1. Wi-Fi dan Debug nirkabel menyala: cukup membuka AutoHub. Diulang, karena sambungan ADB pernah menggantung kadang-kadang
+  local i t w lama="" lambat=0
+  for i in 1 2 3 4 5; do
+    pasangDariBerkas
+    [ $i = 1 ] && nilaiBila '[ "$(sumber)" != com.android.vending ]' "setelah dipasang dari berkas, sumbernya bukan Play Store" daftar
+    adb shell am start -W -n $P/.setup.MainActivity >/dev/null; t=$(date +%s)
+    while w=$(( $(date +%s) - t )); [ $w -lt 60 ] && [ "$(sumber)" != com.android.vending ]; do sleep 1; done
+    lama="$lama $w"; [ $w -gt 30 ] && { lambat=$((lambat+1)); adb logcat -d > "$H/log-daftar-lambat-$i.txt"; }
+    sleep 6
+  done
+  nilaiBila "[ $lambat = 0 ]" "lewat Debug nirkabel, 5 kali, paling lama 30 detik (detik:$lama)" daftar
   terdaftar "Debug nirkabel menyala, sendiri saat dibuka" 1
   # 2. Wi-Fi ada, Debug nirkabel mati
   pasangDariBerkas; adb shell settings put global adb_wifi_enabled 0; sleep 2
