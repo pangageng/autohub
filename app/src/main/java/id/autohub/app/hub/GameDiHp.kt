@@ -28,6 +28,8 @@ class GameDiHp(context: Context, private val onSentuh: (MotionEvent) -> Unit, pr
     private var tinggi = 0
     private var layar = -1
     private var gagal = false
+    private var hasil = ""
+    private var dicatat = ""
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -40,7 +42,15 @@ class GameDiHp(context: Context, private val onSentuh: (MotionEvent) -> Unit, pr
     }
 
     /** Game bisa berganti ukuran, ditutup, atau mobil mulai berjalan selama joystick terbuka. */
-    private val detak = object : Runnable { override fun run() { sesuaikan(); postDelayed(this, 300) } }
+    private val detak = object : Runnable { override fun run() { sesuaikan(); catat(); postDelayed(this, 300) } }
+
+    /** Letak gambar baru pasti setelah HP selesai berputar, jadi dicatat ulang tiap kali berubah. */
+    private fun catat() {
+        if (hasil.isEmpty() || gambar.visibility != View.VISIBLE) return
+        val a = IntArray(2).also { gambar.getLocationOnScreen(it) }
+        val s = "${lebar}x$tinggi di ${a[0]} ${a[1]} ${gambar.width} ${gambar.height}: $hasil"
+        if (s != dicatat) { dicatat = s; Log.i("AutoHub", "JOYSTICK-RUANG gambar $s") }
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -84,9 +94,7 @@ class GameDiHp(context: Context, private val onSentuh: (MotionEvent) -> Unit, pr
         jalankan {
             val r = RuangLink.cermin(s, w, h)
             post {
-                gagal = r != "OK true"
-                val a = IntArray(2).also { gambar.getLocationOnScreen(it) }
-                Log.i("AutoHub", "JOYSTICK-RUANG gambar ${w}x$h di ${a[0]} ${a[1]} ${gambar.width} ${gambar.height}: $r")
+                gagal = r != "OK true"; hasil = r; dicatat = ""
             }
         }
     }
