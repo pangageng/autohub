@@ -191,6 +191,10 @@ object RuangLink {
         if (s != null) { lebar = w; tinggi = h }
         if (s != null) { s.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h); it.writeInt(dpi) }
     }
+    /** Gambar layar ruang juga ditampilkan di [s], tanpa mengambilnya dari layar mobil. */
+    fun cermin(s: Surface?, w: Int, h: Int) = panggil(RuangServer.CERMIN) {
+        it.writeInt(if (s != null) 1 else 0); s?.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h)
+    }
     /** Ukuran layar virtual (lebar, tinggi, dpi) untuk panel ini; game yang sudah terbuka mempertahankan ukuran awalnya. */
     fun ukuran(w: Int, h: Int, dpi: Int, tujuan: String, pengguna: Int, hp: DisplayMetrics): List<Int> = panggil(RuangServer.UKURAN) {
         it.writeInt(w); it.writeInt(h); it.writeInt(dpi); it.writeString(tujuan)
