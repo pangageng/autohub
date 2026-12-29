@@ -36,7 +36,13 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
     nilaiBila 'grep "class=\"android.widget.EditText\"" "$H/login-ketik.xml" | grep -q "text=\"uji\""' "huruf dari keyboard masuk ke kolom email" login
   fi
   # Mengetik email dan sandi bisa lama: halamannya tidak boleh ditutup AutoHub
-  sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik 0; nilaiBila "grep -q MinuteMaid <<<'$s'" "halaman login tetap terbuka 40 detik kemudian ($s)" login
+  sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik 0
+  if adb logcat -d -b events | grep -q "wm_finish_activity.*MinuteMaid.*proc died"; then
+    # Layanan Google di ruang yang baru dibuat memulai ulang dirinya sekali sekitar satu menit kemudian; bukan AutoHub
+    catat "  layanan Google memulai ulang dirinya, Sign in ditekan lagi"; adb logcat -b events -c
+    kirim ketuk 640,448 8; sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik-lagi 0
+  fi
+  nilaiBila "grep -q MinuteMaid <<<'$s'" "halaman login tetap terbuka 40 detik kemudian ($s)" login
   # Keluar sebentar di tengah login (melihat sandi, mengganti lagu), lalu kembali
   kirim ketuk 640,701 3; kirim simpan login-beranda-ruang 0; kirim ketuk 523,614 6; s=$(atasLayar "$(idRuang)"); kirim simpan login-kembali-1 0
   nilaiBila "grep -q MinuteMaid <<<'$s'" "login dilanjutkan setelah ke beranda Ruang lalu Play Store ($s)" login
@@ -65,7 +71,7 @@ cariHp() { # cariHp KATA TEKS-BARIS PAKET
   sleep 2; adb shell input text "$1"; sleep 3; fotoHp "lempar-cari-$1"
   local i; b=""
   for i in 1 2 3 4 5 6; do # uiautomator kadang gagal membaca layar yang kursornya berkedip
-    layarHp > "$H/lempar-$1.xml"; b=$(grep "text=\"[^\"]*$2[^\"]*\"" "$H/lempar-$1.xml" | grep -v EditText | tengah); [ -n "$b" ] && break; sleep 2
+    layarHp > "$H/lempar-$1.xml"; b=$(grep "$2" "$H/lempar-$1.xml" | grep -v EditText | tengah); [ -n "$b" ] && break; sleep 2
   done
   [ -n "$b" ] && adb shell input tap ${b/,/ }
   sleep 15; fotoHp "lempar-hasil-$1"; D=$(idRuang); A=$([ -n "$D" ] && atasLayar "$D")
