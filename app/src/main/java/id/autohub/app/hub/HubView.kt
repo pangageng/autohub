@@ -211,6 +211,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Di mobil: buka aplikasi HP lewat Mirroring. */
     var onPhoneAppRequest: ((String) -> Unit)? = null
+    /** Di mobil: buka navigasi Android Auto ke tempat itu; false bila mobil menolak. */
+    var onNavigate: ((String) -> Boolean)? = null
 
     /** Diisi oleh layar mobil: buka alamat di Chrome asli lalu tampilkan lewat mirroring. */
     var onChromeRequest: ((String) -> Unit)? = null
@@ -807,6 +809,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 closeSearch()
                 val i = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(place)))
                     .setPackage("com.google.android.apps.maps").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Di mobil: aplikasi navigasi Android Auto di layar mobil (tidak melempar ke Maps HP lewat Mirroring)
+                if (inCar && onNavigate?.invoke(place) == true) return
                 if (inCar) { try { context.startActivity(i) } catch (_: Throwable) {}; onPhoneAppRequest?.invoke("com.google.android.apps.maps") }
                 else try { context.startActivity(i) } catch (_: Throwable) { notice("Google Maps tidak ditemukan") }
             }
