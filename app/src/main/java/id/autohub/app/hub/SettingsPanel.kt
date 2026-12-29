@@ -111,7 +111,7 @@ class SettingsPanel(
             MirrorIcons.mode(context)) {
             MirrorIcons.setMode(context, it); render()
         }
-        hint("Ikon \"AutoHub Mirroring\" di Android Auto langsung membuka layar HP, seperti Fermata. Multi-sentuh meneruskan banyak jari sekaligus (cubit, game). Kalau Android Auto jadi tidak stabil, pilih Standar. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
+        hint("Standar (disarankan): Mirroring dibuka dari Dashboard AutoHub; untuk game pakai 🎮 Tahan. Multi-sentuh (percobaan): ikon terpisah \"AutoHub Mirroring\" untuk banyak jari. Ikon ini sementara tidak tampil di Android Auto, karena pendaftarannya pernah membuat semua ikon AutoHub hilang di Geely. Setelah diubah, cabut lalu sambungkan lagi Android Auto.")
         section("Bantuan")
         row("🔧  Langkah pemasangan (Wireless debugging, izin)  ›") { bukaLangkahPemasangan(context) }
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }

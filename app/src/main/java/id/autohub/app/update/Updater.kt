@@ -217,6 +217,20 @@ object Updater {
         return script
     }
 
+    /**
+     * Android Auto hanya menampilkan aplikasi yang tercatat dipasang dari Play Store. Setelah AutoHub dipasang dari
+     * berkas APK (pemasang paket HP), catatan itu hilang dan ikon AutoHub lenyap dari Android Auto. Daftar ulang =
+     * memasang ulang APK yang sama dengan sumber "Play Store", lewat jalur Perbarui (proses shell Ruang atau ADB).
+     */
+    fun daftarUlang(c: Context) {
+        siapPasang(c)
+        val dir = c.getExternalFilesDir(null) ?: throw IllegalStateException("Penyimpanan tidak tersedia")
+        val apk = File(dir, "daftar.apk")
+        File(c.applicationInfo.sourceDir).inputStream().use { i -> apk.outputStream().use { i.copyTo(it) } }
+        android.util.Log.i("AutoHub", "DAFTAR-ULANG ke Android Auto (sumber sebelumnya bukan Play Store)")
+        install(c, apk)
+    }
+
     /** Isi log skrip pemasangan (/data/local/tmp hanya terbaca shell): lewat proses shell Ruang, atau ADB. */
     fun bacaLog(c: Context): String? {
         val cmd = "cat /data/local/tmp/autohub_update.log 2>/dev/null"
