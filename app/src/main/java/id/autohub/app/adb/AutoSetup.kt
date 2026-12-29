@@ -51,12 +51,11 @@ object AutoSetup {
     }
 
     /** Daftarkan AutoHub sendiri. Aplikasi akan tertutup lalu terbuka lagi otomatis. */
-    fun registerSelf(context: Context) {
-        val adb = AdbManager.connect(context)
-        applyTweaks(context, adb)
-        runDetached(adb, reinstallScript(context.packageName,
-            "${context.packageName}/.setup.MainActivity"), "autohub_self")
-    }
+    /**
+     * Daftarkan AutoHub sendiri ke Android Auto (sumber "Play Store"). Lewat jalur Perbarui: bisa menyalakan Debug
+     * nirkabel sendiri, jalan tanpa Wi-Fi bila proses shell Ruang hidup, dan menyalakan Ruang Virtual lagi sesudahnya.
+     */
+    fun registerSelf(context: Context) = id.autohub.app.update.Updater.daftarUlang(context)
 
     /** Daftarkan aplikasi lain yang sudah terpasang (misal Fermata, CarStream). */
     fun registerInstalled(context: Context, pkg: String): String {
