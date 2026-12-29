@@ -20,8 +20,10 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Chrome komputer, Netflix, login tersimpan, joystick, multi-sentuh | job `diag` di build.yml |
 | Ruang Virtual | `ruang.sh`; lewat jalur mobil: `ruang` (buka, keluar-masuk, putus, mobil jalan, sesudah Mirroring) |
 | Perbarui dengan data seluler: pesan jelas bila tidak bisa, dan pemasangan dari layar mobil lewat izin shell Ruang | `perbarui` |
+| Dipasang dari berkas APK, lalu didaftarkan lagi dengan sumber Play Store: Debug nirkabel menyala, mati, dan tanpa Wi-Fi | `daftar` |
 
 Mikrofon mobil: mobil tiruan selalu menolak permintaan mikrofon, jadi rekaman suara yang berhasil belum tercakup.
 
 Tidak bisa diuji di sini: ikon muncul di Android Auto asli, suara dan mikrofon mobil, rasa sentuhan layar mobil,
-sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Pembaruan lewat Debug nirkabel (Wi-Fi) juga belum punya uji.
+sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Mobil tiruan tidak menyaring aplikasi
+menurut sumber pemasangan seperti Android Auto asli; yang diperiksa hanya sumbernya sudah Play Store. Pairing dengan kode 6 angka juga belum punya uji.
