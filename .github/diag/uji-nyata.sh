@@ -203,7 +203,8 @@ ujiDaftar() {
     [ $i = 1 ] && nilaiBila '[ "$(sumber)" != com.android.vending ]' "setelah dipasang dari berkas, sumbernya bukan Play Store" daftar
     adb shell am start -W -n $P/.setup.MainActivity >/dev/null; t=$(date +%s)
     while w=$(( $(date +%s) - t )); [ $w -lt 60 ] && [ "$(sumber)" != com.android.vending ]; do sleep 1; done
-    lama="$lama $w"; [ $w -gt 30 ] && { lambat=$((lambat+1)); adb logcat -d > "$H/log-daftar-lambat-$i.txt"; }
+    lama="$lama $w"; [ $w -gt 30 ] && { lambat=$((lambat+1)); adb logcat -d > "$H/log-daftar-lambat-$i.txt"
+      { adb shell "ls -l /data/local/tmp; cat /data/local/tmp/autohub_update.log; ps -A -o PID,PPID,USER,ARGS | grep -E 'autohub|pm install'"; } > "$H/log-daftar-lambat-$i-pasang.txt" 2>&1; }
     sleep 6
   done
   nilaiBila "[ $lambat = 0 ]" "lewat Debug nirkabel, 5 kali, paling lama 30 detik (detik:$lama)" daftar
