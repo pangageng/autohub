@@ -151,6 +151,12 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             view.onMirrorRequest = { requestMirror() }
             view.onMirrorStop = { MirrorController.stop() }
             view.onPhoneAppRequest = { pkg -> openPhoneApp(pkg) }
+            view.onNavigate = { place ->
+                try {
+                    carContext.startCarApp(Intent(androidx.car.app.CarContext.ACTION_NAVIGATE, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(place))))
+                    android.util.Log.i("AutoHub", "NAVIGASI AA: $place"); true
+                } catch (t: Throwable) { android.util.Log.w("AutoHub", "NAVIGASI AA ditolak: $t"); false }
+            }
             view.onChromeRequest = { url ->
                 // Mirroring sudah berjalan: langsung buka Chrome HP, layar mobil otomatis menampilkannya
                 if (MirrorController.isActive) id.autohub.app.mirror.ChromeLauncher.open(carContext, url)

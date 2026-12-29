@@ -212,6 +212,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Di mobil: buka aplikasi HP lewat Mirroring. */
     var onPhoneAppRequest: ((String) -> Unit)? = null
+    /** Di mobil: buka navigasi Android Auto ke tempat itu; false bila mobil menolak. */
+    var onNavigate: ((String) -> Boolean)? = null
 
     /** Diisi oleh layar mobil: buka alamat di Chrome asli lalu tampilkan lewat mirroring. */
     var onChromeRequest: ((String) -> Unit)? = null
@@ -244,8 +246,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             ?: ChromePanel(context, url, onExit = { goBack() }, onKeyboard = { toggleKeyboard() },
                 onFullscreen = { setImmersive(it) }, inCar = inCar, onFieldFocus = { onChromeField(it) },
                 onOpenInPhoneChrome = { site ->
-                    if (inCar) onChromeRequest?.invoke(site) else ChromeLauncher.open(context, site)
+                    // Ada Ruang Virtual: Chrome asli di dalam ruang (login Google resmi, tetap di AutoHub)
+                    if (pakaiRuang()) openRuang("lihat:$site")
+                    else if (inCar) onChromeRequest?.invoke(site) else ChromeLauncher.open(context, site)
                 },
+                ruangAda = pakaiRuang(),
                 onGamepad = { if (inCar) toggleCarSteer() else openGamepad() },
                 onGameSite = { u -> bukaGameWeb(u) })
         showPanel(panel)
@@ -401,6 +406,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val all = homeApps().map { a -> HomeApp(a.id, a.label, a.glyph, a.c1, a.c2, a.glyphColor, a.image) { HomeTheme.markOpened(context, a.id); a.action() } }
         val byId = all.associateBy { it.id }
         home = HomeScreen(context, HomeLayout.visible(context, all),
+            tegak = if (width > 0 && height > 0) height > width else null,
             onSearch = { openSearch() },
             onMic = { openSearch(voice = true) },
             micReady = true,
@@ -712,6 +718,23 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             h.focus = null
         }
         if (LinuxSession.running) LinuxSession.evaluate("(() => { document.querySelectorAll('video,audio').forEach(v => v.pause()); return 'jeda'; })()") { }
+        lepasChromeBilaMemoriTipis()
+    }
+
+    /**
+     * Ruang Virtual menjalankan aplikasi kedua; Chrome komputer yang tetap hidup di belakangnya bisa membuat Android
+     * menutup aplikasi HP lain. Bila sisa memori tipis, Chrome komputer dihentikan (login tersimpan, dibuka lagi ±4 dtk).
+     */
+    private fun lepasChromeBilaMemoriTipis() {
+        if (!LinuxSession.running) return
+        val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return
+        val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val sisaMb = mi.availMem / 1048576
+        Log.i("AutoHub", "MEMORI sisa $sisaMb MB dari ${mi.totalMem / 1048576} MB, rendah=${mi.lowMemory}")
+        if (mi.lowMemory || mi.availMem < mi.totalMem / 4) {
+            Log.i("AutoHub", "MEMORI tipis: Chrome komputer dihentikan saat Ruang dibuka")
+            Thread { try { LinuxSession.stop() } catch (t: Throwable) { Log.w("AutoHub", "Chrome komputer gagal dihentikan: $t") } }.start()
+        }
     }
 
     /** Uji: putar video bersuara di WebView AutoHub, seperti YouTube. */
@@ -780,13 +803,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun openPhoneApp(pkg: String, label: String) {
                 val u = AppWeb.url(pkg)
                 closeSearch()
-                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg)
+                // Sama seperti ikon layar utama: aplikasi HP masuk ke Ruang Virtual (ditambahkan bila belum ada), bukan ke HP
+                if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg, tambah = true)
             }
             override fun playSong(mediaId: String) { closeSearch(); MusicControl.playId(context, mediaId); openMusic() }
             override fun searchYouTube(q: String) { closeSearch(); open("https://m.youtube.com/results?search_query=" + Uri.encode(q), desktop = false) }
             override fun searchWeb(q: String) { closeSearch(); open(toUrl(q), desktop = null) }
             override fun searchPlayStore(q: String) {
                 closeSearch()
+                // Ada Ruang Virtual: cari di Play Store ruang, supaya yang diunduh terbuka di sana
+                if (pakaiRuang()) { openRuang("lihat:market://search?q=" + Uri.encode(q) + "&c=apps"); return }
                 if (!inCar) try {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                         Uri.parse("market://search?q=" + Uri.encode(q) + "&c=apps")).setPackage("com.android.vending")
@@ -814,6 +840,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 closeSearch()
                 val i = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(place)))
                     .setPackage("com.google.android.apps.maps").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Di mobil: aplikasi navigasi Android Auto di layar mobil (tidak melempar ke Maps HP lewat Mirroring)
+                if (inCar && onNavigate?.invoke(place) == true) return
                 if (inCar) { try { context.startActivity(i) } catch (_: Throwable) {}; onPhoneAppRequest?.invoke("com.google.android.apps.maps") }
                 else try { context.startActivity(i) } catch (_: Throwable) { notice("Google Maps tidak ditemukan") }
             }
@@ -1114,6 +1142,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             }
 
             override fun onPageFinished(view: WebView, url: String) {
+                // Mobil: kolom teks halaman disentuh -> keyboard AutoHub muncul sendiri (seperti di Chrome komputer)
+                if (inCar) view.evaluateJavascript(FIELD_JS, null)
                 if (!editingAddress) addressText.text = url
                 remember(url)
                 CookieManager.getInstance().flush()
@@ -1589,12 +1619,25 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     init { semuaHub += this }
 
     /** Dipanggil dari halaman web lewat PLAY_GUARD. */
+    private val FIELD_JS = """(() => { if (window.__ahKolom) return; window.__ahKolom = 1;
+        const isi = t => t && (t.isContentEditable || t.tagName == 'TEXTAREA' || (t.tagName == 'INPUT' && !/^(button|checkbox|radio|submit|reset|range|file|color|image|hidden)${'$'}/i.test(t.type || '')));
+        document.addEventListener('focusin', e => { if (isi(e.target)) AutoHubMedia.field(true); }, true);
+        document.addEventListener('focusout', e => { if (isi(e.target)) setTimeout(() => { if (!isi(document.activeElement)) AutoHubMedia.field(false); }, 150); }, true);
+        if (isi(document.activeElement)) AutoHubMedia.field(true); })()"""
+
     private inner class MediaBridge {
         @android.webkit.JavascriptInterface
         fun playing() = post { holdAudioFocus() }
 
         @android.webkit.JavascriptInterface
         fun log(msg: String) { Log.i("AutoHub", "media: $msg") }
+
+        @android.webkit.JavascriptInterface
+        fun field(focused: Boolean) = post {
+            if (web?.visibility != VISIBLE || panels.isNotEmpty()) return@post
+            Log.i("AutoHub", "KOLOM web ${if (focused) "disentuh" else "dilepas"}")
+            onChromeField(focused)
+        }
     }
 
     /** Ambil fokus suara agar Android Auto memberi jalur suara ke AutoHub (Spotify dll. berhenti). */

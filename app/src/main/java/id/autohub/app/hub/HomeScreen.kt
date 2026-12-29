@@ -80,6 +80,8 @@ object HomeTheme {
 class HomeScreen(
     context: Context,
     private val apps: List<HomeApp>,
+    /** Arah dari ukuran tampilan sebenarnya (layar mobil bisa berputar sebelum displayMetrics ikut berubah). */
+    private val tegak: Boolean? = null,
     private val onSearch: () -> Unit,
     private val onMic: () -> Unit,
     private val onSettings: () -> Unit,
@@ -99,8 +101,8 @@ class HomeScreen(
     private val aiBox = HomeTheme.style(context) == HomeTheme.STYLE_AIBOX
     private val dark = aiBox || HomeTheme.isDark(context)
     private val round = HomeTheme.roundIcons(context)
-    private val portrait = resources.displayMetrics.heightPixels > resources.displayMetrics.widthPixels &&
-        resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    private val portrait = tegak ?: (resources.displayMetrics.heightPixels > resources.displayMetrics.widthPixels &&
+        resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT)
 
     /**
      * Pemberitahuan (pembaruan, aplikasi baru). Isi layar utama tidak bergeser: hanya muncul chip kecil di baris atas.
