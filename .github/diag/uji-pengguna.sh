@@ -192,11 +192,13 @@ ujiRemoteRuang() { # mengetik, menghapus, dan kembali di aplikasi Ruang Virtual 
   local D i; catat "== remote ruang"; siapkanRuang; mulaiKendali; kirim buka 9 5; kirim ketuk 523,614 10
   for i in $(seq 1 10); do D=$(idRuang); [ -n "$D" ] && break; sleep 2; done
   adb shell am start --user "$N" --display "$D" -f 0x10000000 -n $P/.diag.UjiKetikActivity </dev/null >/dev/null 2>&1; sleep 4; kirim ketuk 640,40 3
-  adb shell am start -W -n $P/.hub.RemoteActivity >/dev/null; sleep 2; bacaR
+  # Dari tombolnya, seperti pengguna (emulator Play Store tidak punya root). HP disentuh dulu: uiautomator membaca layar yang terakhir dipakai
+  adb shell am start -W --display 0 -n $P/.setup.MainActivity >/dev/null; sleep 3; adb shell input -d 0 tap 540 180; sleep 1
+  ketukTeks "Remote layar mobil"; sleep 2; bacaR; fotoHp remote-ruang
   nilaiBila 'grep -q "Layar mobil.*Ruang Virtual" "$H/remote.xml"' "remote mengenali Ruang Virtual" remoteruang
   panjang() { adb logcat -d | grep -oE "RUANG KETIK panjang=[0-9]+" | tail -1 | grep -oE '[0-9]+$'; }
-  tekanR "Ketik untuk layar mobil" 1; adb shell "input text \"it's%sa@b.id\""; sleep 1; bacaR; tandai; tekanR Kirim 4; kirim simpan remote-ruang-ketik 0
-  nilaiBila '[ "$(panjang)" = 11 ]' "teks dengan spasi, petik, dan @ masuk utuh ke aplikasi ($(panjang) dari 11 huruf)" remoteruang
+  tekanR "Ketik untuk layar mobil" 1; adb shell "input -d 0 text \"it's%sa@b.id\""; sleep 1; bacaR; tandai; tekanR Kirim 4; kirim simpan remote-ruang-ketik 0
+  nilaiBila 'adaR "REMOTE teks ke aplikasi Ruang: 11 huruf ok=true" && [ "$(panjang)" = 11 ]' "teks dengan spasi, petik, dan @ masuk utuh ke aplikasi ($(panjang) dari 11 huruf)" remoteruang
   bacaR; tekanR "Hapus satu huruf di layar mobil" 2
   nilaiBila '[ "$(panjang)" = 10 ]' "hapus satu huruf di aplikasi ($(panjang))" remoteruang
   bacaR; tekanR Kiri 1; tekanR "Hapus satu huruf di layar mobil" 2
