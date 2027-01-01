@@ -14,7 +14,30 @@ enum class PerintahMobil(val nama: String, val inggris: String, val konfirmasi: 
     BAGASI_BUKA("Buka bagasi", "Open the tailgate", "Pastikan area belakang mobil kosong", hanyaDiam = true),
     BAGASI_TUTUP("Tutup bagasi", "Close the tailgate", "Pastikan tidak ada orang atau tangan di pintu belakang", hanyaDiam = true),
     JENDELA_BUKA("Buka semua jendela", "Open all windows", "Pastikan tidak ada tangan di jendela"),
-    JENDELA_TUTUP("Tutup semua jendela", "Close all windows", "Pastikan tidak ada tangan di jendela");
+    JENDELA_TUTUP("Tutup semua jendela", "Close all windows", "Pastikan tidak ada tangan di jendela"),
+    // Mulai dari sini kalimat Inggrisnya dugaan yang wajar, belum pernah dicoba di Geely EX5
+    ANGIN_WAJAH("Arahkan AC ke wajah", "Blow the air to my face"),
+    ANGIN_KAKI("Arahkan AC ke kaki", "Blow the air to my feet"),
+    ANGIN_WAJAH_KAKI("Arahkan AC ke wajah dan kaki", "Blow the air to my face and feet"),
+    ANGIN_KACA_KAKI("Arahkan AC ke kaca depan dan kaki", "Blow the air to the windshield and feet"),
+    DEFOG_DEPAN_NYALA("Nyalakan defogger depan", "Turn on the front defogger"),
+    DEFOG_DEPAN_MATI("Matikan defogger depan", "Turn off the front defogger"),
+    DEFOG_BELAKANG_NYALA("Nyalakan defogger belakang", "Turn on the rear defogger"),
+    DEFOG_BELAKANG_MATI("Matikan defogger belakang", "Turn off the rear defogger"),
+    DEFOG_SEMUA_NYALA("Nyalakan defogger depan dan belakang", "Turn on the front and rear defogger"),
+    DEFOG_SEMUA_MATI("Matikan defogger depan dan belakang", "Turn off the front and rear defogger"),
+    VENTILASI_SOPIR_NYALA("Nyalakan ventilasi jok pengemudi", "Turn on the driver seat ventilation"),
+    VENTILASI_SOPIR_MATI("Matikan ventilasi jok pengemudi", "Turn off the driver seat ventilation"),
+    VENTILASI_PENUMPANG_NYALA("Nyalakan ventilasi jok penumpang depan", "Turn on the passenger seat ventilation"),
+    VENTILASI_PENUMPANG_MATI("Matikan ventilasi jok penumpang depan", "Turn off the passenger seat ventilation"),
+    VENTILASI_DEPAN_NYALA("Nyalakan ventilasi kedua jok depan", "Turn on the front seat ventilation"),
+    VENTILASI_DEPAN_MATI("Matikan ventilasi kedua jok depan", "Turn off the front seat ventilation"),
+    PIJAT_SOPIR_NYALA("Nyalakan pijat jok pengemudi", "Turn on the driver seat massage"),
+    PIJAT_SOPIR_MATI("Matikan pijat jok pengemudi", "Turn off the driver seat massage"),
+    PIJAT_PENUMPANG_NYALA("Nyalakan pijat jok penumpang depan", "Turn on the passenger seat massage"),
+    PIJAT_PENUMPANG_MATI("Matikan pijat jok penumpang depan", "Turn off the passenger seat massage"),
+    PIJAT_DEPAN_NYALA("Nyalakan pijat kedua jok depan", "Turn on the front seat massage"),
+    PIJAT_DEPAN_MATI("Matikan pijat kedua jok depan", "Turn off the front seat massage");
 
     fun kalimat(suhu: Int?) = if (this == SUHU) inggris.format(suhu) else inggris
     fun judul(suhu: Int?) = if (this == SUHU) "$nama ke $suhu°" else nama
@@ -118,13 +141,72 @@ object Paham {
     private val KELUHAN = ("panas gerah kepanasan sumuk kedinginan menggigil dingin dinginkan dinginin hangatkan hangatin lebih terlalu kurang agak banget sekali amat " +
         "aku saya kita kok di sini mobil mobilnya udara udaranya dong nih").split(' ').toSet()
 
-    private fun mobil(t: String): Aksi? {
+    private val ANGIN = Regex("\\b(angin|udara|sembur(an|kan|in)?|(h)?embus(an|kan|in)?|tiup(an|kan|in)?)(nya)?\\b")
+    private val KE_WAJAH = Regex("\\b(wajah|muka|badan|dada|atas)(ku|nya)?\\b")
+    private val KE_KAKI = Regex("\\b(kaki|bawah)(ku|nya)?\\b")
+    private val KACA = Regex("\\b(kaca|windshield)(nya)?\\b")
+    private val DEFOG = Regex("\\b(d[ei] ?f(o|ro)(g+|s|st)(er|ing)?|anti ?embun|(ber|meng|peng)?embun(nya)?|pemanas kaca)\\b")
+    private val BEREMBUN = Regex("\\b(berembun|mengembun|berkabut|buram)\\b")
+    private val HILANGKAN = Regex("\\b(di)?(hilang|bersih|buang)(kan|in)\\b")
+    private val JOK = Regex("\\b(jok|kursi|seat|tempat duduk)(nya|ku)?\\b")
+    private val PIJAT = Regex("\\b(pijat(an|nya)?|pijit(an|nya)?|massage|masase)\\b")
+    private val VENTILASI = Regex("\\b(ventilasi|ventilated|ventilation|kipas|angin|pendingin|ac|dingin(kan|in))(nya)?\\b")
+    private val SOPIR = Regex("\\b(sopir|supir|pengemudi|driver|kanan|saya|aku|jokku|kursiku)\\b") // setir kanan
+    private val PENUMPANG = Regex("\\b(penumpang|kiri|sebelah)\\b")
+    private val KEDUA = Regex("\\b(depan|2|kedua|semua|berdua)\\b")
+    private val BELAKANG = Regex("\\bbelakang\\b")
+
+    /** Arah AC, defogger, dan jok depan. Diperiksa sebelum AC dan jendela karena kata "AC" dan "kaca" juga dipakai di sini. */
+    private fun nyaman(t: String, buka: Boolean, tutup: Boolean): Aksi? {
+        fun pilih(nyala: PerintahMobil, mati: PerintahMobil) = if (buka) Aksi.Mobil(nyala) else if (tutup) Aksi.Mobil(mati) else null
+        val jok = JOK.containsMatchIn(t); val pijat = PIJAT.containsMatchIn(t)
+        if (pijat || jok && VENTILASI.containsMatchIn(t)) {
+            val nyala = buka || !pijat && !tutup && DINGINKAN.containsMatchIn(t)
+            if (!nyala && !tutup) return null
+            if (pijat && jok && Regex("\\b(ventilasi|ventilated|kipas)\\b").containsMatchIn(t)) return SATU_DULU
+            if (BELAKANG.containsMatchIn(t)) return Aksi.Jawab(if (pijat) "Pijat hanya ada di jok depan" else "Ventilasi hanya ada di jok depan")
+            val sopir = SOPIR.containsMatchIn(t); val penumpang = PENUMPANG.containsMatchIn(t)
+            // Tanpa menyebut jok mana, yang dimaksud jok pengemudi
+            val siapa = if (sopir && penumpang || !sopir && !penumpang && KEDUA.containsMatchIn(t)) "DEPAN" else if (penumpang) "PENUMPANG" else "SOPIR"
+            return Aksi.Mobil(PerintahMobil.valueOf("${if (pijat) "PIJAT" else "VENTILASI"}_${siapa}_${if (nyala) "NYALA" else "MATI"}"))
+        }
+        val kacaBuram = KACA.containsMatchIn(t) && BEREMBUN.containsMatchIn(t)
+        if (DEFOG.containsMatchIn(t) || kacaBuram) {
+            val nyala = !tutup && (buka || kacaBuram || HILANGKAN.containsMatchIn(t))
+            if (!nyala && !tutup) return null
+            val belakang = BELAKANG.containsMatchIn(t)
+            val mana = if (belakang && Regex("\\bdepan\\b").containsMatchIn(t)) "SEMUA" else if (belakang) "BELAKANG" else "DEPAN"
+            return Aksi.Mobil(PerintahMobil.valueOf("DEFOG_${mana}_${if (nyala) "NYALA" else "MATI"}"))
+        }
+        if (!AC.containsMatchIn(t) && !ANGIN.containsMatchIn(t) || tutup || Regex("\\d|\\bbelakang\\b").containsMatchIn(t)) return null
+        val wajah = KE_WAJAH.containsMatchIn(t); val kaki = KE_KAKI.containsMatchIn(t); val kaca = KACA.containsMatchIn(t)
+        return when {
+            kaca && wajah -> null
+            kaca && kaki -> Aksi.Mobil(PerintahMobil.ANGIN_KACA_KAKI)
+            wajah && kaki -> Aksi.Mobil(PerintahMobil.ANGIN_WAJAH_KAKI)
+            wajah -> Aksi.Mobil(PerintahMobil.ANGIN_WAJAH)
+            kaki -> Aksi.Mobil(PerintahMobil.ANGIN_KAKI)
+            kaca && !buka -> Aksi.Mobil(PerintahMobil.DEFOG_DEPAN_NYALA)
+            else -> null
+        }
+    }
+
+    private val SATU_DULU = Aksi.Jawab("Ucapkan satu perintah mobil dulu, lalu lanjutkan yang berikutnya")
+
+    private fun mobil(t0: String): Aksi? {
+        // "arahkan ke monas" itu navigasi, "arahkan AC ke kaki" bukan
+        val t = if (AC.containsMatchIn(t0) || ANGIN.containsMatchIn(t0)) t0.removePrefix("arahkan ") else t0
         if (BUKAN_MOBIL.containsMatchIn(t)) return null
         val jumlahKata = t.split(' ').size
         if (jumlahKata > 10) return null
         val ac = AC.containsMatchIn(t); val suhu = SUHU.containsMatchIn(t)
         val benda = listOf(ac || suhu, LAMPU.containsMatchIn(t), SUNROOF.containsMatchIn(t), BAGASI.containsMatchIn(t), JENDELA.containsMatchIn(t))
-        if (benda.count { it } > 1) return Aksi.Jawab("Ucapkan satu perintah mobil dulu, lalu lanjutkan yang berikutnya")
+        val b = BUKA.containsMatchIn(t) || NYALA.containsMatchIn(t); val m = TUTUP.containsMatchIn(t) || MATI.containsMatchIn(t)
+        if (!(b && m)) nyaman(t, b, m)?.let { a ->
+            val lain = benda[1] || benda[2] || benda[3] || Regex("\\b(jendela|suhu)\\b").containsMatchIn(t) || Regex("\\bdan (ac|nyalakan ac|matikan ac)$").containsMatchIn(t)
+            return if (lain) SATU_DULU else a
+        }
+        if (benda.count { it } > 1) return SATU_DULU
         val buka = BUKA.containsMatchIn(t) || NYALA.containsMatchIn(t)
         val tutup = TUTUP.containsMatchIn(t) || MATI.containsMatchIn(t)
         if (buka && tutup) return null

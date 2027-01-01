@@ -116,7 +116,7 @@ class RuangPanel(
     private var kosong = 0            // berapa kali berturut-turut layar virtual tidak berisi aplikasi
     private var kosongSejak = 0L
     private var dibukaPada = 0L
-    private var peluncuran = 0        // nomor peluncuran terakhir; hasil pemeriksaan sebelum itu diabaikan
+    @Volatile private var peluncuran = 0 // nomor peluncuran terakhir; hasil pemeriksaan sebelum itu diabaikan
     private var meluncurkan = false
     private var memeriksa = false
     private var sentuhGagal = false
@@ -343,7 +343,8 @@ class RuangPanel(
             if (pemilik == null && !dilepas) pemilik = this // baru dilepas saat kembali ke Beranda
             if (!s.isValid || pemilik !== this) return@jalankan
             val ada = RuangLink.idLayar >= 0
-            val (lw, lh, ld) = if (ada) RuangLink.ukuran(w, h, dpi, tujuan, ruang, hp) else listOf(w, h, dpi)
+            // Juga sebelum layarnya ada: game yang dibuka pertama kali setelah ruang menyala harus langsung mendapat ukuran HP
+            val (lw, lh, ld) = RuangLink.ukuran(w, h, dpi, tujuan, ruang, hp)
             if (lw != bw || lh != bh) { post { aturGambar(lw, lh) }; return@jalankan }
             if (cocok && lw == RuangLink.lebar && lh == RuangLink.tinggi && s === terpasangDi) return@jalankan
             var r = if (ada) RuangLink.permukaan(s, lw, lh, ld) else "GAGAL"
@@ -681,6 +682,9 @@ class RuangPanel(
         terbuka = true
         aman = false
         kosong = 0
+        tergantikanSejak = 0L
+        tugasSaatToko = emptySet()
+        keluarDariToko = false
         pernahTampil = false
         diulang = ulang
         meluncurkan = true
@@ -700,6 +704,7 @@ class RuangPanel(
             // Layar virtual dipasang dulu dengan ukuran akhirnya, karena game mengunci ukuran yang ia temui saat dibuka
             val batas = SystemClock.uptimeMillis() + 1500
             do { try { cepat.submit {}.get() } catch (_: Exception) { break }; if (cocok) break; Thread.sleep(20) } while (SystemClock.uptimeMillis() < batas)
+            if (nomor != peluncuran) return@jalankan // sudah ada permintaan yang lebih baru
             val id = RuangLink.idLayar
             val r = if (id < 0) "GAGAL layar virtual belum ada" else if (tujuan != null) Ruang.lihat(ruang, id, tujuan)
                 else if (RuangLink.majukan(paket)) "OK halaman masuk akun dilanjutkan" else Ruang.buka(ruang, id, komponen.flattenToString())
@@ -725,6 +730,22 @@ class RuangPanel(
         kembaliPada = SystemClock.uptimeMillis()
         jalankan(cepat) { RuangLink.tombol(KeyEvent.KEYCODE_BACK) }
         return true
+    }
+
+    // ---------------- remote dari HP ----------------
+
+    /** Aplikasi sedang tampil, jadi remote mengirim tombol ke aplikasinya; selain itu remote memilih ikon di layar ruang. */
+    val remoteKeAplikasi: Boolean get() = terbuka && menu.visibility != VISIBLE && pilihan.visibility != VISIBLE
+    private val terkunci get() = inCar && mengemudi() && !aman
+    fun remoteTombol(vararg kode: Int) { if (!terkunci) jalankan(cepat) { kode.forEach { RuangLink.tombol(it) } } }
+    /** Kendali suara tetap boleh saat mobil berjalan, sama seperti tombol di penutup layar. */
+    fun remoteMedia(a: String) { if (a == "play" || a == "prev" || a == "next") aksiPenutup(a) }
+    fun remoteTulis(teks: String, enter: Boolean, selesai: (Boolean) -> Unit) = jalankan(lama) {
+        val r = if (teks.isEmpty()) "OK" else Ruang.ketik(RuangLink.idLayar, teks)
+        val ok = r.startsWith("OK")
+        if (ok && enter) RuangLink.tombol(KeyEvent.KEYCODE_ENTER)
+        Log.i("AutoHub", "REMOTE teks ke aplikasi Ruang: ${teks.length} huruf ok=$ok")
+        post { selesai(ok) }
     }
 
     // ---------------- pindah aplikasi dan menu ----------------
@@ -861,6 +882,8 @@ class RuangPanel(
 
     /** Aplikasi apa yang sedang terlihat: menentukan penutup, Netflix, dan kembali ke daftar bila semua sudah ditutup. */
     private var tergantikanSejak = 0L
+    private var tugasSaatToko = emptySet<Int>() // tugas yang ada ketika Play Store terakhir terlihat
+    private var keluarDariToko = false          // pengguna sudah berpindah dari Play Store ke aplikasi lain
     private fun periksa() {
         if (memeriksa) return
         memeriksa = true
@@ -916,12 +939,19 @@ class RuangPanel(
                     aplikasi.firstOrNull { it.componentName.packageName == paketDibuka }?.let { buka(it, ulang = true); return@post }
                 }
                 // Bila ada aplikasi lain di bawahnya, aplikasi itu yang tampak. Aplikasi yang dibuka dari Play Store tidak
-                // terhitung: tugas Play Store-nya masih ada.
-                val tergantikan = paketDibuka == TOKO && pernahTampil && kembaliPada == 0L && !semua.isNullOrEmpty() && semua.none { it.dasar == TOKO || it.paket == TOKO } &&
+                // terhitung, juga bila Play Store-nya baru berhenti sesudah itu: game yang sedang dipakai tidak boleh tertimpa.
+                if (paketDibuka == TOKO && semua != null) {
+                    val tampak = semua.firstOrNull { it.terlihat }
+                    if (tampak?.dasar == TOKO) { tugasSaatToko = semua.map { it.id }.toSet(); keluarDariToko = false }
+                    else if (tampak != null && tugasSaatToko.isNotEmpty() && tampak.paket !in KOTAK_IZIN &&
+                        (tampak.id !in tugasSaatToko || semua.any { it.dasar == TOKO })) keluarDariToko = true
+                }
+                val tergantikan = !keluarDariToko && paketDibuka == TOKO && pernahTampil && kembaliPada == 0L && !semua.isNullOrEmpty() && semua.none { it.dasar == TOKO || it.paket == TOKO } &&
                     daftar.orEmpty().none { it.startsWith("com.google.android.gms") || it.startsWith("com.google.android.gsf") }
                 if (!tergantikan) tergantikanSejak = 0L else if (tergantikanSejak == 0L) tergantikanSejak = kini
                 val tokoHilang = (kosong > 0 && kini - kosongSejak > 2500) || (tergantikan && kini - tergantikanSejak > 2500)
-                if (tokoHilang && kembaliPada == 0L && paketDibuka == TOKO) {
+                // Jeda di antara dua percobaan: sistem perlu waktu, dan pembukaan beruntun membuat ruang macet belasan detik
+                if (tokoHilang && !keluarDariToko && kembaliPada == 0L && paketDibuka == TOKO && kini - dibukaPada > 4000) {
                     if (pernahTampil && kini - tokoTutup > 60_000) tokoTutup = kini
                     if (kini - tokoTutup < 30_000) {
                         Log.i("AutoHub", "RUANG Play Store tertutup sendiri, dibuka lagi")

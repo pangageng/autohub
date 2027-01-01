@@ -14,11 +14,13 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Layar utama, semua ikon bawaan, pindah cepat | `ikon` |
 | Cari: mengetik cepat, Enter, mikrofon tidak menunggu selamanya | `cari` |
 | Asisten suara: kalimat sehari-hari, konfirmasi sunroof, suara ke mobil lewat speaker HP, putar video (tanpa AI, tanpa mikrofon) | `asisten` |
+| Hi Geely: contekan perintah suara, menambah ucapan, tetap tampil saat jalan | `higeely` |
 | Mobil jalan: video ditutup, kembali saat berhenti, jalan-berhenti | `jalan` |
 | Masukan: mengetik di YouTube dan kolom alamat, menggulir situs dan aplikasi HP, navigasi di layar mobil | `masukan` |
 | Login Google di Ruang Virtual sampai kolom email: keyboard, bertahan 40 detik, keluar lalu kembali (tanpa mengirim akun) | `login` |
 | Pencarian di HP dan tautan dari dalam Ruang tidak terlempar ke aplikasi HP | `lempar` |
 | Aplikasi yang sedang terbuka di HP tetap jalan selama AutoHub dipakai | `lain` |
+| HP jadi remote: arah + OK, touchpad, kembali, beranda, jeda/maju video, mengetik dari keyboard HP, terkunci saat mobil jalan | `remote` |
 | Mirroring: mulai, berhenti 40 kali, ketuk, layar diambil, ganti ikon | `mirror`, `mirrorulang`, `gantiikon` |
 | Android mematikan mesin browser | `renderer` |
 | Pemakaian lama (memori), ketukan dan geseran acak | `lama`, `acak1`, `acak2` |

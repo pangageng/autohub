@@ -33,6 +33,29 @@ class PahamTest {
         assertTrue(b("nyalakan ac dan tutup jendela") is Aksi.Jawab)
     }
 
+    @Test fun arahAcDefoggerDanJok() {
+        mobil(ANGIN_KAKI, "arahkan AC ke kaki", "semburan ac ke bawah dong", "anginnya ke kaki aja")
+        mobil(ANGIN_WAJAH, "arahkan angin ke wajah", "AC-nya ke muka", "tiupkan AC ke badan")
+        mobil(ANGIN_WAJAH_KAKI, "arahkan ac ke wajah dan kaki")
+        mobil(ANGIN_KACA_KAKI, "semburkan ac ke kaca depan dan kaki")
+        mobil(DEFOG_DEPAN_NYALA, "nyalakan defogger depan", "nyalain defoger", "kaca depan berembun", "hilangkan embun di kaca", "arahkan ac ke kaca depan", "nyalakan defroster depan")
+        mobil(DEFOG_DEPAN_MATI, "matikan defogger", "matiin defogger depan")
+        mobil(DEFOG_BELAKANG_NYALA, "nyalakan defogger belakang", "kaca belakang berembun", "hidupkan pemanas kaca belakang")
+        mobil(DEFOG_BELAKANG_MATI, "matikan defogger belakang")
+        mobil(DEFOG_SEMUA_NYALA, "nyalakan defogger depan dan belakang")
+        mobil(VENTILASI_SOPIR_NYALA, "nyalakan ventilasi jok", "dinginkan jok saya", "nyalakan kipas kursi sopir", "nyalakan ventilated seat", "nyalain ac jok")
+        mobil(VENTILASI_PENUMPANG_NYALA, "nyalakan ventilasi jok penumpang", "nyalakan ventilasi kursi kiri")
+        mobil(VENTILASI_DEPAN_NYALA, "nyalakan ventilasi jok depan", "nyalakan ventilasi kedua jok")
+        mobil(VENTILASI_SOPIR_MATI, "matikan ventilasi jok")
+        mobil(PIJAT_SOPIR_NYALA, "nyalakan pijat", "aktifkan kursi pijat", "tolong nyalain pijatnya dong", "nyalakan massage seat")
+        mobil(PIJAT_PENUMPANG_NYALA, "nyalakan pijat jok penumpang depan")
+        mobil(PIJAT_DEPAN_MATI, "matikan pijat jok depan")
+        mobil(PIJAT_SOPIR_MATI, "matikan pijat")
+        listOf("arahkan ke kaki gunung salak", "navigasi ke tempat pijat", "cari kursi pijat", "tempat pijat", "pijat refleksi", "jangan nyalakan pijat", "jalan berkabut", "jok",
+            "nyalakan pemanas jok", "mundurkan jok", "buka kaca film", "putar lagu angin", "harga defogger", "buka kaca belakang", "nyalakan lampu kabut", "nyalakan pijat jok belakang",
+            "arahkan ac ke kaki dan buka sunroof", "nyalakan ventilasi dan pijat jok", "putar embun pagi", "defogger itu apa", "kaki saya dingin").forEach { assertTrue("$it -> ${b(it)}", b(it) !is Aksi.Mobil) }
+    }
+
     @Test fun netflix() {
         val x = Aksi.Putar(Layanan.NETFLIX, "stranger things", 2, 3)
         listOf("putar Stranger Things season 2 episode 3 di Netflix", "mainkan stranger things musim dua episode tiga", "buka netflix putar stranger things season dua episode ketiga",

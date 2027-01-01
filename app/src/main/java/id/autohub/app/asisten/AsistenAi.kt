@@ -91,7 +91,7 @@ class AsistenAi(private val kunci: String, private val pangkal: String = "https:
             Ucapan berasal dari pengenal suara bahasa Indonesia, jadi bisa berisi kata yang salah dengar, bahasa gaul, atau judul asing yang ditulis menurut bunyinya. Perbaiki judul ke ejaan aslinya bila kamu yakin.
 
             Aksi:
-            - mobil: AC, lampu depan, sunroof, bagasi, atau semua jendela. Pilih kodenya di "mobil"; isi "suhu" untuk SUHU. Hanya bila pengguna jelas meminta mobilnya melakukan itu sekarang.
+            - mobil: AC, arah semburan AC (ANGIN), penghilang embun kaca (DEFOG), ventilasi dan pijat jok depan, lampu depan, sunroof, bagasi, atau semua jendela. Pilih kodenya di "mobil"; isi "suhu" untuk SUHU. SOPIR = jok pengemudi, dipakai bila joknya tidak disebut; DEPAN = kedua jok depan. Hanya bila pengguna jelas meminta mobilnya melakukan itu sekarang.
             - putar: film, serial, lagu, atau video. "teks" = judul saja (boleh dengan nama penyanyi), "layanan" = tempat memutarnya. Bila layanan tidak disebut: film dan serial di NETFLIX, lagu di SPOTIFY, lainnya di YOUTUBE. Isi "musim" dan "episode" bila disebut.
             - tv: saluran TV. "teks" harus persis salah satu nama saluran di bawah.
             - navigasi: "teks" = tujuan. buka: "teks" = nama aplikasi. cari_web: "teks" = kata pencarian.

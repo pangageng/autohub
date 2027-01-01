@@ -17,7 +17,9 @@ class MirrorPermissionActivity : Activity() {
     @Deprecated("Activity API lama, cukup untuk layar sekali pakai")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode == RESULT_OK && data != null) {
+        if (MirrorController.dibatalkan) {
+            MirrorController.pendingUrl = null; MirrorController.pendingPackage = null
+        } else if (resultCode == RESULT_OK && data != null) {
             startForegroundService(Intent(this, MirrorService::class.java)
                 .putExtra(MirrorService.EXTRA_CODE, resultCode)
                 .putExtra(MirrorService.EXTRA_DATA, data))

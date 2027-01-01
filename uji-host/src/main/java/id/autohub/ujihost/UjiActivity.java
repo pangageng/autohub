@@ -23,6 +23,8 @@ public final class UjiActivity extends Activity {
 
     private Mobil mobil;
     private int[] beranda;
+    private volatile float laju = -1;
+    private volatile boolean kendaliJalan = true;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -41,6 +43,7 @@ public final class UjiActivity extends Activity {
                     case "putus": putus(n > 0 ? n : 6); break;
                     case "sambung": sambungSaja(); break;
                     case "jalan": jalan(); break;
+                    case "mobil3d": mobil3d(); break;
                     case "renderer": renderer(); break;
                     case "mirror": mirror(); break;
                     case "mirrorulang": mirrorUlang(n > 0 ? n : 40); break;
@@ -48,6 +51,7 @@ public final class UjiActivity extends Activity {
                     case "lama": lama(n > 0 ? n : 40); break;
                     case "ruang": ruang(); break;
                     case "cari": cari(); break;
+                    case "higeely": hiGeely(); break;
                     case "perbarui": perbarui(); break;
                     case "masukan": masukan(); break;
                     case "kendali": kendali(); break;
@@ -55,7 +59,7 @@ public final class UjiActivity extends Activity {
                     default: gagal("uji tidak dikenal: " + uji);
                 }
                 if (mobil != null) {
-                    hasil(mobil.macetTerlama < BATAS_BEKU, "AutoHub tidak membeku (terlama " + mobil.macetTerlama + " ms saat: " + mobil.macetSaat + ")");
+                    if (!"mobil3d".equals(uji)) hasil(mobil.macetTerlama < BATAS_BEKU, "AutoHub tidak membeku (terlama " + mobil.macetTerlama + " ms saat: " + mobil.macetSaat + ")");
                     hasil(!mobil.putusSendiri, "proses AutoHub tetap hidup");
                 }
             } catch (Throwable e) {
@@ -132,6 +136,89 @@ public final class UjiActivity extends Activity {
 
     private void sambungSaja() throws Exception { sambung(); buka(0); Thread.sleep(3000); }
 
+    /**
+     * Model 3D penuh (OpenGL) dengan GPU tiruan, hanya untuk memastikan gambarnya benar: pintu dan sunroof terbuka, lalu
+     * menutup sendiri saat melaju. GPU tiruan sangat lambat, jadi lamanya membeku tidak dinilai di sini.
+     */
+    private void mobil3d() throws Exception {
+        sambung();
+        int[] a = mobil.contoh();
+        mobil.langkah = "mobil 3D";
+        mobil.ketuk(175, 430);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "layar Mobil terbuka");
+        Thread.sleep(25000);
+        mobil.simpan("mobil3d-diam");
+        int[] tertutup = mobil.contoh();
+        // Tombolnya hilang sendiri setelah 8 detik; ketukan pertama di mobil memunculkannya lagi. Baris tombol: 7 kolom, 2 baris
+        ketukMobil(103, 611, 998, 611);
+        long buka = tungguBeda(tertutup, 0.02, 30000); Thread.sleep(8000);
+        mobil.simpan("mobil3d-terbuka");
+        int[] terbuka = mobil.contoh();
+        hasil(buka >= 0 && beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
+        // Kelompok lain hanya punya satu baris tombol, jadi baris kelompok turun ke 613
+        boolean menyala = peragakan(461, 559, 249, 562);
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-kabin");
+        hasil(menyala && beda(terbuka, mobil.contoh(), 0, 75) > 0.02, "kabin, penumpang, dan ambient light tampil");
+        hasil(peragakan(640, 613, 483, 796), "jok digerakkan");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-jok");
+        hasil(peragakan(819, 613, 640), "charger dicolok");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-charger");
+        hasil(peragakan(998, 613, 170), "kap mesin dibuka");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-kap");
+        hasil(peragakan(1177, 613, 170), "peragaan belok berjalan");
+        Thread.sleep(3000);
+        mobil.simpan("mobil3d-belok");
+        Thread.sleep(16000);
+        hasil(peragakan(1177, 613, 1109), "peragaan jalan berlubang berjalan");
+        Thread.sleep(3000);
+        mobil.simpan("mobil3d-lubang");
+        Thread.sleep(10000);
+        for (int i = 0; i < 40; i++) { mobil.kecepatan(60); Thread.sleep(500); }
+        mobil.simpan("mobil3d-melaju");
+    }
+
+    /** Memunculkan tombol layar Mobil, lalu menekan letak-letak ini (x, y bergantian). */
+    private void ketukMobil(int... letak) throws Exception {
+        mobil.ketuk(640, 300);
+        for (int i = 0; i < letak.length; i += 2) { Thread.sleep(1200); mobil.ketuk(letak[i], letak[i + 1]); }
+    }
+
+    /**
+     * Memilih kelompok di layar Mobil lalu menekan tombol-tombolnya (x, baris y 665). Benar bila tiap tombol menjadi biru.
+     * Emulator tanpa GPU lambat menata tombol baru, jadi tombol ditekan setelah jeda; kalau tidak, ketukannya tidak kena apa pun.
+     */
+    private boolean peragakan(int kelompokX, int kelompokY, int... tombol) throws Exception {
+        ketukMobil(kelompokX, kelompokY);
+        boolean semua = true;
+        for (int x : tombol) {
+            Thread.sleep(4000);
+            mobil.ketuk(x, 665);
+            // Yang diperiksa akibat ketukannya, bukan kecepatannya: tanpa GPU, gambar 3D pertama tiap keadaan bisa
+            // menahan seluruh emulator (System UI ikut berhenti) sampai setengah menit
+            boolean biru = tungguBiru(x, 649, 40000);
+            if (!biru) {
+                // Selama tertahan, tombol sudah hilang sendiri (8 detik) dan ketukan tadi hanya memunculkannya atau jatuh
+                // ke mobil. Sekarang pasti tersembunyi lagi: ketukan pertama memunculkan, ketukan kedua menekan tombolnya.
+                mobil.ketuk(x, 665);
+                if (!(biru = tungguBiru(x, 649, 4000))) { mobil.ketuk(x, 665); biru = tungguBiru(x, 649, 40000); }
+            }
+            semua &= biru;
+        }
+        return semua;
+    }
+
+    private boolean tungguBiru(int x, int y, long ms) throws Exception {
+        for (long t0 = now(); now() - t0 < ms; Thread.sleep(40)) {
+            int w = mobil.warna(x, y);
+            if ((w & 255) > 140 && (w & 255) - (w >> 16) > 70) return true;
+        }
+        return false;
+    }
+
     /** Kunci saat jalan lewat kecepatan mobil: menyala setelah 3 bacaan, mati saat berhenti. */
     private void jalan() throws Exception {
         sambung();
@@ -146,6 +233,15 @@ public final class UjiActivity extends Activity {
         for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
         mobil.simpan("jalan-spedometer-0");
         hasil(bedaSpedometer(laju, mobil.contoh()) > 0.02, "spedometer kembali saat mobil berhenti");
+        // Layar Mobil dari kartu di kiri; emulator tanpa GPU memakai gambar jadi, model penuhnya diuji di "mobil3d"
+        int[] beranda = mobil.contoh();
+        mobil.langkah = "layar Mobil";
+        mobil.ketuk(175, 430);
+        hasil(tungguBeda(beranda, 0.05, BATAS) >= 0, "layar Mobil terbuka dari layar utama");
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(60); Thread.sleep(500); }
+        mobil.simpan("jalan-layar-mobil");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+        pulang("layar Mobil");
         // Video di Galeri (dibuat skrip), jadi hasilnya tidak bergantung pada YouTube
         buka(GALERI);
         Thread.sleep(3000);
@@ -299,7 +395,9 @@ public final class UjiActivity extends Activity {
             // Layar virtual baru ada setelah satu aplikasi dibuka, jadi Play Store dulu seperti pengguna
             int[] daftar = mobil.contoh();
             mobil.ketuk(523, 614);
-            hasil(tungguBeda(daftar, 0.05, BATAS) >= 0, "Play Store di Ruang bereaksi, " + saat);
+            // Tidak berubah = ikonnya tidak bereaksi, atau Play Store memang sudah di depan. Yang mana, skrip memeriksanya di log.
+            if (tungguBeda(daftar, 0.05, BATAS) >= 0) hasil(true, "Play Store di Ruang bereaksi, " + saat);
+            else Log.i(Mobil.TAG, "TOKO-DIAM " + saat);
             Thread.sleep(4000);
             mobil.simpan("ruang-playstore-" + saat.replace(' ', '-'));
             Log.i(Mobil.TAG, "BUKA-GAME " + saat);
@@ -374,6 +472,37 @@ public final class UjiActivity extends Activity {
         Thread.sleep(1000);
         mirrorDari("Dashboard sesudah ganti ikon");
         pulang("Mirroring sesudah ganti ikon");
+    }
+
+    /** Contekan perintah suara mobil: terbuka, bisa ditambah lewat keyboard, tetap tampil saat mobil jalan. */
+    private void hiGeely() throws Exception {
+        sambung();
+        int[] a = mobil.contoh();
+        mobil.langkah = "buka Hi Geely";
+        ketukIkon(9); // sesudah File, selama Ruang Virtual belum dinyalakan
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "ikon Hi Geely bereaksi");
+        Thread.sleep(1500);
+        mobil.simpan("higeely");
+        hasil(!kosong(), "isi Hi Geely tampil");
+        a = mobil.contoh();
+        mobil.langkah = "tambah ucapan";
+        mobil.ketuk(1210, 75);
+        tungguBeda(a, 0.05, BATAS);
+        Thread.sleep(800);
+        mobil.simpan("higeely-keyboard");
+        hasil(bedaBawah(a, mobil.contoh()) > 0.6, "keyboard muncul untuk menambah ucapan");
+        ketik("open the sunshade");
+        mobil.simpan("higeely-diketik");
+        mobil.ketuk(1056, 693); // Enter
+        Thread.sleep(3500);
+        double tambahan = bedaBawah(a, mobil.contoh());
+        mobil.simpan("higeely-ditambah");
+        hasil(tambahan > 0.002 && tambahan < 0.5, "ucapan yang ditambah tampil dan keyboard tertutup (" + tambahan + ")");
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        mobil.simpan("higeely-jalan");
+        hasil(!kosong(), "Hi Geely tetap tampil saat mobil jalan");
+        mobil.kecepatan(0);
+        pulang("Hi Geely");
     }
 
     /** Kolom cari dan mikrofonnya: harus terbuka cepat dan tidak menunggu selamanya. */
@@ -526,6 +655,11 @@ public final class UjiActivity extends Activity {
         registerReceiver(r, new android.content.IntentFilter("id.autohub.ujihost.AKSI"), RECEIVER_EXPORTED);
         try {
             sambung();
+            // Mobil sungguhan terus mengirim kecepatan. Bila berhenti lebih dari 5 detik, AutoHub memakai GPS (di emulator: diam)
+            Thread t = new Thread(() -> {
+                try { while (kendaliJalan) { if (laju >= 0) mobil.kecepatan(laju); Thread.sleep(250); } } catch (Exception e) { Log.w(Mobil.TAG, "kecepatan berhenti dikirim", e); }
+            });
+            t.setDaemon(true); t.start();
             Log.i(Mobil.TAG, "KENDALI-SIAP");
             while (true) {
                 String[] k = antre.poll(180, java.util.concurrent.TimeUnit.SECONDS);
@@ -539,10 +673,11 @@ public final class UjiActivity extends Activity {
                     case "mirror": mirrorDari(k[1]); break;
                     case "pulang": pulang(k[1]); break;
                     case "simpan": mobil.simpan(k[1]); break;
+                    case "kecepatan": laju = Float.parseFloat(k[1]); Thread.sleep(1000); break;
                 }
                 Log.i(Mobil.TAG, "KENDALI-SUDAH " + k[0] + " " + k[1]);
             }
-        } finally { unregisterReceiver(r); }
+        } finally { kendaliJalan = false; unregisterReceiver(r); }
     }
 
     private void lama(int n) throws Exception {
