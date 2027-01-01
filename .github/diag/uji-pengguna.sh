@@ -243,7 +243,7 @@ ujiGmsBaru() { # seperti di mobil: AutoHub baru dinyalakan Android Auto, YouTube
   local a i g k t r gagal=0
   catatMasalah() { if eval "$1"; then catat "  BAIK [gmsbaru] $2"; else catat "  MASALAH DIKENAL [gmsbaru] $2"; gagal=1; fi; }
   catat "== gmsbaru"
-  for k in 1 2; do
+  for k in 1 2 3; do # putaran 1: dimatikan begitu rujukan stabil muncul; 2 dan 3: diamati penuh dulu
     adb shell am force-stop $U; adb shell am force-stop $P; sleep 2
     mulaiKendali; a=$(pid); adb shell am broadcast -a $U.AKSI --es a buka --es n 0 >/dev/null </dev/null
     # Hanya rujukan stabil (s1 atau lebih) yang membuat Android ikut mematikan AutoHub. Ditunggu sampai ada, paling lama 25 detik
@@ -255,6 +255,7 @@ ujiGmsBaru() { # seperti di mobil: AutoHub baru dinyalakan Android Auto, YouTube
       case "$r" in s0*|"") ;; *) [ $k = 1 ] && break;; esac; sleep 1
     done
     catat "  rujukan FontsProvider per detik (putaran $k):$t"
+    adb logcat -d -v time | grep -E "GC-HURUF|KENDALI-SUDAH buka" | cut -c1-120 | sed 's/^/  /' | tee -a "$R"
     g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r')
     [ -n "$a" ] && [ -n "$g" ] || { catat "GAGAL [gmsbaru] persiapan uji (AutoHub $a, layanan Google $g)"; continue; }
     adb shell kill -9 $g </dev/null; sleep 6; i=$(pid)
