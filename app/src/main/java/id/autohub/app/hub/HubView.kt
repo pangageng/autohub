@@ -1837,7 +1837,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
     private fun lepasRujukanHuruf() {
         removeCallbacks(gcHuruf)
-        postDelayed(gcHuruf, 3000); postDelayed({ post(gcHuruf) }, 12000)
+        // Terbukti di uji: rujukan stabil lepas sesudah GC. Dimulai 1 dtk (huruf biasanya sudah diambil), diulang 3 dan 12 dtk
+        postDelayed(gcHuruf, 1000); postDelayed({ post(gcHuruf) }, 3000); postDelayed({ post(gcHuruf) }, 12000)
     }
 
     private val FIELD_JS = """(() => { if (window.__ahKolom) return; window.__ahKolom = 1;
