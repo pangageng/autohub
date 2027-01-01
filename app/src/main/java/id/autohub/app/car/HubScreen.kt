@@ -302,7 +302,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         try {
             val lm = carContext.getSystemService(LocationManager::class.java)
             val l = LocationListener { loc ->
-                id.autohub.app.hub.ArahBelok.catat(loc)
+                id.autohub.app.hub.ArahBelok.catat(loc); id.autohub.app.hub.Kemiringan.catat(carContext, loc)
                 val fresh = System.currentTimeMillis() - lastCarSpeedAt < 5000
                 // GPS saat parkir bisa melompat-lompat: abaikan bacaan yang tidak akurat
                 val accurate = !loc.hasSpeedAccuracy() || loc.speedAccuracyMetersPerSecond < 2f

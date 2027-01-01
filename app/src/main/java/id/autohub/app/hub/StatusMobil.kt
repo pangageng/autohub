@@ -4,7 +4,7 @@ import android.os.SystemClock
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Pengelompokan tombol di layar Mobil. */
-enum class Kelompok(val label: String) { PINTU("Pintu & kaca"), LAMPU("Lampu"), DALAM("Kabin"), JOK("Jok"), DAYA("Charger"), MESIN("Kap & wiper"), JALAN("Di jalan") }
+enum class Kelompok(val label: String) { PINTU("Pintu & kaca"), LAMPU("Lampu"), DALAM("Kabin"), JOK("Jok"), UDARA("AC & pijat"), DAYA("Charger"), MESIN("Kap & wiper"), JALAN("Di jalan") }
 
 /**
  * Bagian mobil yang bisa ditampilkan mobil 3D. Kiri dan kanan dilihat dari kursi pengemudi (setir di kanan).
@@ -40,6 +40,17 @@ enum class Bagian(val label: String, val kelompok: Kelompok, val yaw: Float, val
     KAP_MESIN("Kap mesin", Kelompok.MESIN, 30f, 34f, .92f, .45f, 0f, .75f), KISI_UDARA("Active grille shutter", Kelompok.MESIN, 14f, 6f, .68f, 2.0f, 0f, .66f),
     /** aktif = bilah sedang menyapu; air sedang menyemprot. */
     WIPER("Wiper", Kelompok.MESIN, 20f, 26f, .7f, .8f, 0f, 1f), WASHER("Semprot air kaca", Kelompok.MESIN, 20f, 26f, .7f, .8f, 0f, 1f),
+    /** AC: aktif = angin keluar ke arah itu. */
+    AC_WAJAH("AC ke wajah", Kelompok.UDARA, 46f, 32f, .48f, .25f, 0f, .95f), AC_KAKI("AC ke kaki", Kelompok.UDARA, 62f, 12f, .42f, .40f, 0f, .55f), AC_BELAKANG("AC baris 2", Kelompok.UDARA, 52f, 30f, .46f, -.40f, 0f, .85f),
+    DEFOG_DEPAN("Defogger depan", Kelompok.UDARA, 20f, 26f, .5f, .7f, 0f, 1.2f), DEFOG_BELAKANG("Defogger belakang", Kelompok.UDARA, 168f, 16f, .5f, -1.7f, 0f, 1.15f),
+    VENTILASI_PENGEMUDI("Ventilasi pengemudi", Kelompok.UDARA, -52f, 26f, .42f, 0f, -.3f, .8f), VENTILASI_DEPAN("Ventilasi samping", Kelompok.UDARA, 52f, 26f, .42f, 0f, .3f, .8f),
+    PIJAT_PENGEMUDI("Pijat pengemudi", Kelompok.UDARA, -52f, 26f, .42f, 0f, -.3f, .8f), PIJAT_DEPAN("Pijat samping", Kelompok.UDARA, 52f, 26f, .42f, 0f, .3f, .8f),
+    /** aktif = roda itu sedang selip. EX5 berpenggerak roda depan. */
+    SLIP_KIRI("Slip roda kiri", Kelompok.JALAN, 62f, 9f, .45f, 1.1f, .5f, .42f), SLIP_KANAN("Slip roda kanan", Kelompok.JALAN, -62f, 9f, .45f, 1.1f, -.5f, .42f),
+    /** Hanya gambar: AutoHub tidak mengendalikan setir. Dari mobil lewat [StatusMobil.catatPosisi]: 0 belok kiri penuh, .5 lurus, 1 kanan penuh. */
+    SETIR("Putar setir", Kelompok.JALAN, 24f, 32f, .8f, .5f, 0f, .5f),
+    /** Peragaan saja: turunnya badan mobil dihitung dari perkiraan, tidak dibaca dari mobil. */
+    BEBAN("Beban", Kelompok.JALAN, 82f, 7f, .8f, 0f, 0f, .55f),
     TUTUP_CHARGER("Tutup charger", Kelompok.DAYA, -58f, 14f, .8f, .5f, -.3f, .66f), COLOK_CCS2("Mengisi (CCS2)", Kelompok.DAYA, -58f, 14f, .8f, .5f, -.3f, .62f), COLOK_V2L("V2L", Kelompok.DAYA, -62f, 16f, .8f, .5f, -.3f, .60f);
 
     companion object {

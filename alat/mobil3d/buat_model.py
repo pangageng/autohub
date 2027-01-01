@@ -290,6 +290,10 @@ def visor():
     """Penghalau matahari; titik nol di engsel, terlipat ke belakang. Lampu rias di sisi yang menghadap penumpang saat diturunkan."""
     return susun([(kotak((-.085, 0, 0), (.17, .36, .018), .35), 23), (kotak((-.085, -.02, .0095), (.075, .17, .003), .2, nu=6, nv=4), 1), (kotak((-.085, .10, .0105), (.060, .045, .004), .3, nu=6, nv=4), 33)])
 
+def koper():
+    """Muatan bagasi untuk memperagakan beban; berdiri di lantai bagasi."""
+    return susun([(kotak((-1.70, .24, .815), (.42, .46, .34), .25), 16), (kotak((-1.62, -.26, .775), (.30, .44, .26), .25), 24), (kotak((-1.68, -.24, .96), (.36, .34, .10), .5), 4)])
+
 def speaker():
     """Speaker jari-jari 1 menghadap +z."""
     v, n, f = putar([(1.0, 0), (1.0, .18), (.86, .22), (.80, .10), (.30, -.10), (.28, .06), (0, .10)], 20); v = v[:, [0, 2, 1]]; n = n[:, [0, 2, 1]]
@@ -614,7 +618,7 @@ def tulis(nama, v, n, f, m=None):
 
 if __name__ == "__main__":
     b = [tulis("kulit", *kulit()), tulis("roda", *susun(roda())), tulis("kabin", *kabin()), tulis("ceruk", *ceruk()),
-         tulis("spion", *spion()), tulis("rel", *rel()), tulis("sirip", *sirip()), tulis("setir", *setir()), tulis("orang", *orang()[0]), tulis("paha", *orang()[1]), tulis("betis", *orang()[2]), tulis("legrest", *legrest()), tulis("visor", *visor()), tulis("speaker", *speaker()), tulis("ambpintu", *garis_ambien()), *[tulis(n, *j) for n, j in zip(("jok", "sandar", "sandar2l", "sandar2r"), jok())], tulis("kepala", *kepala()),
+         tulis("spion", *spion()), tulis("rel", *rel()), tulis("sirip", *sirip()), tulis("setir", *setir()), tulis("orang", *orang()[0]), tulis("paha", *orang()[1]), tulis("betis", *orang()[2]), tulis("legrest", *legrest()), tulis("visor", *visor()), tulis("speaker", *speaker()), tulis("koper", *koper()), tulis("ambpintu", *garis_ambien()), *[tulis(n, *j) for n, j in zip(("jok", "sandar", "sandar2l", "sandar2r"), jok())], tulis("kepala", *kepala()),
          tulis("lengan", *lengan()), tulis("ruas", *ruas()), tulis("sendi", *sendi()), tulis("tangan", *tangan()), tulis("sabuk", *sabuk_orang()),
          tulis("lisd", *garis_pintu()[0]), tulis("lisb", *garis_pintu()[1]), tulis("port", *port()), tulis("tirai", *tirai()[0]), tulis("tiraib", *tirai()[1]), tulis("gagangd", *gagang_pintu()[0]), tulis("gagangb", *gagang_pintu()[1]), tulis("ccs2", *colok(False)), tulis("v2l", *colok(True)), tulis("polisi", *polisi()), tulis("lubang", *lubang()), tulis("mesin", *mesin()), tulis("batang", *suspensi()[0]), tulis("pegas", *suspensi()[1]), tulis("bilah", *bilah())]
     p = {**peta(), **peta_normal()}           # nama berawalan "n" = RG16F, lainnya RGBA8; sama-sama 4 bait per titik

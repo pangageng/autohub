@@ -134,7 +134,8 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private fun berjalan() = mobil.status.berjalan
 
     private fun segarkan() {
-        status.text = mobil.status.label
+        status.text = listOfNotNull(mobil.status.label, mobil.lereng()).joinToString(" · ")
+        catatan.text = keterangan(kelompok)
         lencana.visibility = if (mobil.memperagakan) VISIBLE else GONE
         penyegar.forEach { it() }
     }
@@ -154,18 +155,25 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
             l.forEach { addView(it, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }) }
             repeat(lebar - l.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(dp(3), 0, dp(3), 0) }) }
         }) }
-        catatan.text = when (k) {
-            Kelompok.JALAN -> "Saat mobil jalan: laju, rem, dan belok mengikuti data mobil atau GPS; guncangan mengikuti sensor gerak HP."
+        segarkan()
+    }
+
+    private fun keterangan(k: Kelompok) = when {
+            !ada3D -> catatan.text
+            k == Kelompok.JALAN && mobil.peragaan.beban > 0 -> "Perkiraan, bukan ukuran: badan mobil turun sekitar ${mobil.turunMm()} mm di bagian tengah. Mobil tidak memberi tahu beban dan jarak ke tanah."
+            else -> when (k) {
+            Kelompok.JALAN -> "Nyata saat jalan: laju, rem, belok, guncangan, dan tanjakan (sensor HP, muncul setelah sekitar 1 km). Slip, setir, dan beban di sini peragaan."
+            Kelompok.UDARA -> "Peragaan. Arah angin AC, defogger, ventilasi, dan pijat jok belum dibaca dari mobil."
             Kelompok.DALAM -> "Peragaan. Ketuk kursi: duduk dengan sabuk, tanpa sabuk, kosong. Yang nyata di sini hanya speaker saat HP memutar suara. Letak speaker perkiraan."
             Kelompok.JOK -> "Peragaan. Ketuk jok: maju, mundur, rebah, biasa. Posisi jok tidak dibaca dari mobil."
             Kelompok.DAYA -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan tutup charger dan colokan."
             Kelompok.MESIN -> "Peragaan. Ruang mesin digambar perkiraan. Keadaan kap, wiper, dan grille shutter tidak dibaca dari mobil."
             else -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan pintu, kunci, kaca, dan lampu mobil."
-        }
-        segarkan()
+            }
     }
 
     private fun nyala(b: Bagian) = when (b) { Bagian.KUNCI -> mobil.kunci() != null; Bagian.KISI_UDARA -> mobil.kisi() != null
+        Bagian.SETIR -> mobil.peragaan.setir > 0; Bagian.BEBAN -> mobil.peragaan.beban > 0
         Bagian.JOK_PENGEMUDI_MAJU, Bagian.JOK_DEPAN_MAJU -> mobil.peragaan.jok[if (b == Bagian.JOK_DEPAN_MAJU) 1 else 0] > 0; else -> mobil.aktif(b) }
 
     private fun tulisan(b: Bagian): String {
@@ -174,6 +182,8 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
             b == Bagian.KUNCI -> when (mobil.kunci()) { null -> "Kunci"; true -> "Terkunci"; else -> "Kunci terbuka" }
             b == Bagian.KISI_UDARA -> "Grille shutter" + when (mobil.kisi()) { null -> ""; true -> ": buka"; else -> ": tutup" }
             b == Bagian.JOK_PENGEMUDI_MAJU || b == Bagian.JOK_DEPAN_MAJU -> b.label + listOf("", ": maju", ": mundur", ": rebah")[mobil.peragaan.jok[if (b == Bagian.JOK_DEPAN_MAJU) 1 else 0]]
+            b == Bagian.SETIR -> listOf("Putar setir", "Setir: kiri", "Setir: kanan")[mobil.peragaan.setir]
+            b == Bagian.BEBAN -> listOf("Beban", "Beban: 5 orang", "+ isi bagasi")[mobil.peragaan.beban]
             // Arus baterai tidak membedakan AC dan CCS2, jadi data dari mobil tidak menyebut jenis colokannya
             b == Bagian.COLOK_CCS2 && StatusMobil.nyata(b) != null -> "Mengisi"
             b == Bagian.AMBIENT && mobil.aktif(b) -> "Ambient: " + Mobil3D.AMBIEN[mobil.peragaan.ambien].first

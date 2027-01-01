@@ -15,6 +15,7 @@ uniform vec4 uLampu;                  // x DRL, y lampu dekat, z rem, w lampu be
 uniform vec4 uLampu2;                 // x lampu jauh, y mundur, z kabut belakang, w lampu kabin
 uniform vec4 uLampu3;                 // x lampu sun visor, y lampu bagasi, z tombol hazard, w speaker berbunyi
 uniform float uAlir;                  // sein berurutan di DRL bawah: 0..1 sejauh mana lampunya sudah menyala
+uniform float uDefog;                 // kawat pemanas kaca belakang
 uniform float uLaju;                  // km/jam untuk layar spedometer, negatif = tidak diketahui
 uniform sampler2D uLayar;             // gambar mobil untuk kedua layar dasbor
 uniform vec3 uAmbien;                 // warna cahaya suasana kabin
@@ -139,6 +140,7 @@ void lantai() {
 
 void main() {
   if (uMode == 3) { lantai(); return; }
+  if (uMode == 4 && uMasuk > 1.5) { float d = length(vUV), g = smoothstep(1., .25, d); keluar = vec4(uCat * g, g * max(uCat.r, max(uCat.g, uCat.b)) * .9); return; }   // butir udara dan asap: menutupi yang di belakangnya
   if (uMode == 4) { float d = length(vUV); float g = uMasuk > .5 ? exp(-pow((d - .78) * 9., 2.)) : exp(-d * d * 7.) * .55 + exp(-d * d * 60.); keluar = vec4(uCat * g * smoothstep(1., .7, d), 0.); return; }
   if (uCermin > .5 && vW.z < .005) discard;
   vec3 v = normalize(uMata - vW), n = normalize(vN);
@@ -256,8 +258,9 @@ void main() {
     float a = clamp(gelap + F * .6, 0., .96);
     a = mix(mix(1., a, uTembus), a, isi(kc));
     c = mix(vec3(.006), c + vec3(.006, .008, .010) * gelap, isi(kc - .004));
-    vec3 stop = vec3(0.);
-    tulis(c / max(a, .3), a); return;
+    vec3 kawat = vec3(0.);
+    if (uDefog > .01 && b1.x > .01) { float q = fwidth(vObj.z); kawat = vec3(1., .42, .10) * 1.6 * uDefog * (smoothstep(.0035 + q, .0015, abs(fract(vObj.z * 22.) - .5) / 22.) + .10); }
+    tulisP(c / max(a, .3), a, kawat); return;
   }
   // lapisan dalam (tebal pintu, kusen, langit-langit)
   if (uMasuk > 0. || dot(n, v) < 0.) {
@@ -330,7 +333,7 @@ void main() {
     float pita = isi(f1.w), alis = isi(f3.x), ld = isi(f2.y), lj = isi(f2.z);
     float kotakL = max(ld, lj) * step(.15, fract(vObj.z * 42.));
     alb = mix(alb, vec3(.012, .012, .016) + pita * vec3(.35) + alis * vec3(.22) + kotakL * vec3(.10), il); k = mix(k, .03, il);
-    vec3 drl = vec3(.92, .97, 1.) * 2.8 * uLampu.x;
+    vec3 drl = mix(vec3(.92, .97, 1.) * 2.8 * uLampu.x, oranye * 3.4, ks);
     pijar += il * (pita * (drl + vec3(.10)) + alis * (drl * .8 + vec3(.05)) + ld * vec3(1., .97, .90) * 6. * uLampu.y + lj * vec3(.93, .97, 1.) * 9. * uLampu2.x + vec3(.10, .10, .11) * (uLampu.y + uLampu2.x));
   }
   // DRL bawah: pita bumerang di sudut bumper. Saat sein atau hazard, menyala jingga berurutan dari dalam ke luar lalu ke atas

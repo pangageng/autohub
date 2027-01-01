@@ -156,33 +156,44 @@ public final class UjiActivity extends Activity {
         int[] terbuka = mobil.contoh();
         hasil(buka >= 0 && beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
         // Kelompok lain hanya punya satu baris tombol, jadi baris kelompok turun ke 613
-        // Kabin, lampu, dan pintu punya dua baris tombol (kelompok di 559), lainnya satu baris (613)
-        boolean menyala = peragakan(461, 559, 327, 611, 118, 665);
+        // Kabin, lampu, AC, jalan, dan pintu punya dua baris tombol (kelompok di 559), lainnya satu baris (613)
+        boolean menyala = peragakan(405, 559, 327, 611, 118, 665);
         Thread.sleep(16000);
         mobil.simpan("mobil3d-kabin");
         hasil(menyala && beda(terbuka, mobil.contoh(), 0, 75) > 0.02, "kabin, penumpang, dan ambient light tampil");
-        hasil(peragakan(461, 559, 536, 611, 953, 611, 744, 611), "lampu visor, speaker, dan layar mobil diperagakan");
+        hasil(peragakan(405, 559, 536, 611, 953, 611, 744, 611), "lampu visor, speaker, dan layar mobil diperagakan");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-layar");
-        hasil(peragakan(282, 559, 890, 665), "hazard menyala");
+        hasil(peragakan(249, 559, 890, 665), "hazard menyala");
         Thread.sleep(12000);
         mobil.simpan("mobil3d-hazard");
-        hasil(peragakan(640, 559, 390, 665, 640, 665, 890, 665), "jok dan leg rest digerakkan");
+        hasil(peragakan(562, 559, 390, 665, 640, 665, 890, 665), "jok dan leg rest digerakkan");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-jok");
-        hasil(peragakan(819, 613, 640, 665), "charger dicolok");
+        hasil(peragakan(718, 613, 139, 611, 1141, 611, 390, 665, 640, 665), "AC, defogger, ventilasi, dan pijat jok diperagakan");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-ac");
+        hasil(peragakan(875, 559, 640, 665), "charger dicolok");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-charger");
-        hasil(peragakan(998, 613, 170, 665), "kap mesin dibuka");
+        hasil(peragakan(1031, 613, 170, 665), "kap mesin dibuka");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-kap");
-        hasil(peragakan(1177, 613, 170, 665), "peragaan belok berjalan");
+        hasil(peragakan(1188, 613, 1141, 611), "peragaan belok berjalan");
         Thread.sleep(3000);
         mobil.simpan("mobil3d-belok");
         Thread.sleep(16000);
-        hasil(peragakan(1177, 613, 1109, 665), "peragaan jalan berlubang berjalan");
+        hasil(peragakan(1188, 559, 640, 665), "peragaan jalan berlubang berjalan");
         Thread.sleep(3000);
         mobil.simpan("mobil3d-lubang");
+        Thread.sleep(10000);
+        hasil(peragakan(1188, 559, 890, 665), "peragaan menanjak berjalan");
+        Thread.sleep(3000);
+        mobil.simpan("mobil3d-tanjak");
+        Thread.sleep(10000);
+        hasil(peragakan(1188, 559, 139, 611, 890, 611), "roda slip dan beban diperagakan");
+        Thread.sleep(8000);
+        mobil.simpan("mobil3d-beban");
         Thread.sleep(10000);
         for (int i = 0; i < 40; i++) { mobil.kecepatan(60); Thread.sleep(500); }
         mobil.simpan("mobil3d-melaju");
