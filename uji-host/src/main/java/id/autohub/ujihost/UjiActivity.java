@@ -23,6 +23,8 @@ public final class UjiActivity extends Activity {
 
     private Mobil mobil;
     private int[] beranda;
+    private volatile float laju = -1;
+    private volatile boolean kendaliJalan = true;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -537,7 +539,7 @@ public final class UjiActivity extends Activity {
                 }
                 Log.i(Mobil.TAG, "KENDALI-SUDAH " + k[0] + " " + k[1]);
             }
-        } finally { unregisterReceiver(r); }
+        } finally { kendaliJalan = false; unregisterReceiver(r); }
     }
 
     private void lama(int n) throws Exception {
