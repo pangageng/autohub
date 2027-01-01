@@ -17,7 +17,7 @@ jobs:
             await Promise.all(process.argv.slice(2).map(async u => {
               const t = await (await fetch('http://127.0.0.1:9333/json/new?' + encodeURIComponent(u), { method: 'PUT' })).json();
               const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
-              let n = 0; const tunggu = {}; ws.onmessage = m => { const d = JSON.parse(m.data); tunggu[d.id]?.(d.result?.result?.value); };
+              let n = 0; const tunggu = {}; ws.onmessage = m => { const d = JSON.parse(m.data); tunggu[d.id]?.(d.result?.result?.value ?? 'GALAT ' + JSON.stringify(d.result?.exceptionDetails?.exception?.description ?? d).slice(0, 300)); };
               const ev = e => new Promise(r => { tunggu[++n] = r; setTimeout(() => r('diam'), 8000); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: e, returnByValue: true, userGesture: true } })); });
               const h = []; for (let i = 1; i <= 8; i++) { await wait(3000); h.push(await ev(js.replace('BINGKAI', String(i >= 3)))); }
               console.log('HALAMAN ' + u + ' => ' + h.join(', ') + ' | ' + await ev('location.href + " | " + document.title'));
