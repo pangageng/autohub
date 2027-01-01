@@ -63,6 +63,10 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   done
   fotoHp login-pembanding; catat "  pembanding HP: kolom email $([ -n "$b" ] && echo tampil || echo tidak tampil)"
   adb shell input keyevent KEYCODE_HOME
+  # Halaman masuk yang ditinggal bisa gagal beberapa menit kemudian lalu maju sendiri menutupi layar HP di uji berikutnya
+  for s in $(adb shell am stack list | tr -d '\r' | grep 'userId=0 ' | grep -oE 'taskId=[0-9]+: com\.(android\.vending|google\.android\.gms)/' | grep -oE '[0-9]+' | sort -u); do
+    adb shell am stack remove "$s" </dev/null; catat "  pembanding HP: tugas $s ditutup"
+  done
 }
 
 cariHp() { # cariHp KATA TEKS-BARIS PAKET
@@ -198,6 +202,7 @@ ujiRemoteRuang() { # mengetik, menghapus, dan kembali di aplikasi Ruang Virtual 
   # Dari tombolnya, seperti pengguna (emulator Play Store tidak punya root). HP disentuh dulu: uiautomator membaca layar yang terakhir dipakai
   adb shell am start -W --display 0 -n $P/.setup.MainActivity >/dev/null; sleep 3; adb shell input -d 0 tap 540 180; sleep 1
   ketukTeks "Remote layar mobil"; sleep 2; bacaR; fotoHp remote-ruang
+  catat "  layar HP: $(atasLayar 0)"
   nilaiBila 'grep -q "Layar mobil.*Ruang Virtual" "$H/remote.xml"' "remote mengenali Ruang Virtual" remoteruang
   panjang() { adb logcat -d | grep -oE "RUANG KETIK panjang=[0-9]+" | tail -1 | grep -oE '[0-9]+$'; }
   tekanR "Ketik untuk layar mobil" 1; adb shell "input -d 0 text \"it's%sa@b.id\""; sleep 1; bacaR; tandai; tekanR Kirim 4; kirim simpan remote-ruang-ketik 0
