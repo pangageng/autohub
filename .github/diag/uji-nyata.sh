@@ -237,7 +237,7 @@ ujiObd() {
   nilaiBila 'grep -q "OBD DAYA=-4.89" "$H/log-obd.txt"' "daya baterai terbaca" obd
   nilaiBila 'grep -q "OBD BODI JALAN" "$H/log-obd.txt"' "cari data bodi ditolak saat mobil jalan" obd
   nilaiBila 'grep "OBD BODI SELESAI" "$H/log-obd.txt" | sed -n 1p | grep -q "42F2=42(semua tertutup)"' "data bodi terbaca saat parkir" obd
-  nilaiBila 'grep "OBD BODI SELESAI" "$H/log-obd.txt" | sed -n 2p | grep -q "42F2=62(pintu pengemudi)"' "pintu yang dibuka terbaca pada baca kedua" obd
+  nilaiBila 'grep "OBD BODI SELESAI" "$H/log-obd.txt" | sed -n 2p | grep -q "42F2=62(pintu pengemudi terbuka)"' "pintu yang dibuka terbaca pada baca kedua" obd
   nilaiBila '[ -s "$H/obd-perintah.txt" ] && ! grep -vE "^(AT[A-Z0-9]+|01[0-9A-F]{2}|22[0-9A-F]{4})$" "$H/obd-perintah.txt"' "hanya perintah baca yang dikirim ke mobil" obd
   S2=$(wc -l < "$K"); sleep 4; nilaiBila '[ "$(wc -l < "$H/obd-perintah.txt")" = "$S2" ]' "berhenti bertanya ke mobil setelah Android Auto putus" obd
   kill $S; adb shell am force-stop $P; adb shell rm -f /data/data/$P/shared_prefs/obd.xml

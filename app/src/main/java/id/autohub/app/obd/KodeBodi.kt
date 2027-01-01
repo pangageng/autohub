@@ -24,7 +24,7 @@ object DaftarBodi {
     private val SPION = pilih("02" to "terbuka", "01" to "terlipat", "00" to "bergerak")
 
     private val BODI = listOf(
-        KodeBodi("42F2", "Pintu, bagasi, kap") { b -> if (b.size != 1) null else TERBUKA.filter { b[0] and it.first != 0 }.joinToString { it.second }.ifEmpty { "semua tertutup" } },
+        KodeBodi("42F2", "Pintu, bagasi, kap") { b -> if (b.size != 1) null else TERBUKA.filter { b[0] and it.first != 0 }.joinToString { it.second }.let { if (it.isEmpty()) "semua tertutup" else "$it terbuka" } },
         KodeBodi("EFF5", "Tutup charger", pilih("C0" to "tertutup", "40" to "terbuka")),
         KodeBodi("421B", "Sein", pilih("00000000" to "mati", "FF00FF00" to "kiri", "00FF00FF" to "kanan", "FFFFFFFF" to "hazard")),
         KodeBodi("4223", "Lampu rem", pilih("000000" to "mati", "FFFF01" to "menyala")),

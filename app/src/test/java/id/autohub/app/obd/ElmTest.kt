@@ -133,7 +133,7 @@ class ElmTest {
         val (akhir, h) = cari(a) { true }
         assertEquals(PembacaObd.AkhirCari.SELESAI, akhir)
         assertEquals(21, h.size)
-        assertEquals("pintu pengemudi", h.first { it.kode == "42F2" }.arti)
+        assertEquals("pintu pengemudi terbuka", h.first { it.kode == "42F2" }.arti)
         assertEquals("1D01", h.first { it.kode == "42F2" }.alamat)
         assertEquals("", h.first { it.kode == "EFF5" }.hex)
         assertEquals("kanan", h.first { it.kode == "421B" }.arti)
