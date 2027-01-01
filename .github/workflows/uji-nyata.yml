@@ -33,7 +33,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       UJI: ${{ inputs.uji || matrix.uji }}
-      HASIL: diag-${{ matrix.nama }}
+      # Pull request diuji dengan kodenya sendiri; hasilnya tidak menimpa bukti milik rilis
+      CABANG: ${{ inputs.cabang || github.head_ref }}
+      HASIL: ${{ github.event_name == 'pull_request' && 'diag-pr' || 'diag' }}-${{ matrix.nama }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -44,13 +46,13 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon -p uji-host assembleDebug
       - name: Ambil kode cabang yang belum terbit
-        if: inputs.cabang
+        if: env.CABANG
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.cabang }}
+          ref: ${{ env.CABANG }}
           path: cabang
       - name: Bangun AutoHub dari cabang itu
-        if: inputs.cabang
+        if: env.CABANG
         run: |
           (cd cabang && git log --oneline -1 && chmod +x gradlew && ./gradlew --no-daemon -q :app:assembleRelease)
           mkdir -p apk; cp cabang/app/build/outputs/apk/release/*x86_64*.apk apk/AutoHub-emulator-x86_64.apk
