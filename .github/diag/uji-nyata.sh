@@ -64,8 +64,9 @@ siapkanRuang() {
   # Emulator baru (gambar Play Store = build user) memperbarui Play Store sendiri di menit pertama. Di tengah uji, sistem mematikannya
   # dan AutoHub membukanya lagi, sehingga langkah berikutnya gagal. Ditunggu paling lama 2 menit; hasilnya dicatat.
   if [ "$(adb shell getprop ro.build.type | tr -d '\r')" = user ]; then
-    for i in $(seq 1 24); do adb shell pm path com.android.vending | grep -q /data/app && break; sleep 5; done
-    catat "  Play Store: $(adb shell pm path com.android.vending | head -1 | tr -d '\r') sesudah $i kali tunggu"; sleep 5
+    # Layanan Google menyusul diperbarui sesudah Play Store dan saat itu semua aplikasi Google dimatikan, jadi keduanya ditunggu
+    for i in $(seq 1 30); do adb shell pm path com.android.vending | grep -q /data/app && adb shell pm path com.google.android.gms | grep -q /data/app && break; sleep 5; done
+    catat "  Play Store: $(adb shell pm path com.android.vending | head -1 | tr -d '\r') sesudah $i kali tunggu"; catat "  layanan Google: $(adb shell pm path com.google.android.gms | head -1 | tr -d '\r')"; sleep 5
   fi
   adb exec-out screencap -p > "$H/hp-ruang-siap.png"
   adb shell input keyevent KEYCODE_HOME; sleep 2
