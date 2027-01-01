@@ -10,6 +10,9 @@ fotoHp() { adb exec-out screencap -p > "$H/hp-$1.png" </dev/null; }
 xmlSemua() { adb shell uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; adb shell cat /sdcard/w.xml | tr -d '\r' | tr '>' '\n'; }
 tengah() { grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1 | tr -c '0-9\n' ' ' | awk '{printf "%d,%d",($1+$3)/2,($2+$4)/2}'; }
 
+# Letak tombol Sign in di Play Store berubah-ubah (tengah layar, atau kanan bawah saat Play Store memperbarui diri), jadi dicari dulu
+ketukMasuk() { local t; t=$(xmlSemua | grep -iE 'text="sign in"' | tengah); catat "  tombol Sign in: ${t:-tidak terbaca, dipakai tengah layar}"; kirim ketuk "${t:-640,448}" "${1:-0}"; }
+
 ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu mengetik di kolom email. Tidak mengirim akun apa pun.
   local D A i b hp0 hp1 k s
   catat "== login"; siapkanRuang; mulaiKendali; hp0=$(atasLayar 0)
@@ -17,10 +20,12 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   for i in $(seq 1 15); do D=$(idRuang); case "$(atasLayar "$D")" in *vending*) break;; esac; sleep 2; done
   sleep 10; kirim simpan login-playstore
   for k in 1 2 3; do # pengguna akan menekan lagi bila kembali ke Play Store; itu dicatat sebagai gangguan
-    kirim ketuk 640,448 0; i=$(date +%s); A=""; b=""
+    ketukMasuk; i=$(date +%s); A=""; b=""
     while [ $(( $(date +%s) - i )) -lt 45 ]; do
       s=$(atasLayar "$D"); [ "$s" != "$A" ] && { A=$s; catat "  tekan $k, detik $(( $(date +%s) - i )): $A"; kirim simpan "login-$k-$(( $(date +%s) - i ))" 0; }
-      case "$A" in *MinuteMaid*) xmlSemua > "$H/login.xml"; b=$(grep 'class="android.widget.EditText"' "$H/login.xml" | tengah); [ -n "$b" ] && break;; esac; sleep 1
+      case "$A" in *MinuteMaid*) xmlSemua > "$H/login.xml"; b=$(grep 'class="android.widget.EditText"' "$H/login.xml" | tengah); [ -n "$b" ] && break
+        # Halaman tawaran nomor SIM dari Google ("Sign in with ease") dilewati, seperti yang dilakukan pengguna
+        s=$(grep -iE 'text="skip"' "$H/login.xml" | tengah); [ -n "$s" ] && { catat "  halaman nomor SIM dilewati"; kirim ketuk "$s" 2; };; esac; sleep 1
     done
     kirim simpan "login-halaman-$k" 0; [ -n "$b" ] && break
   done
@@ -42,7 +47,7 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   if adb logcat -d -b events | grep -q "wm_finish_activity.*MinuteMaid.*proc died"; then
     # Layanan Google di ruang yang baru dibuat memulai ulang dirinya sekali sekitar satu menit kemudian; bukan AutoHub
     catat "  layanan Google memulai ulang dirinya, Sign in ditekan lagi"; adb logcat -b events -c
-    kirim ketuk 640,448 8; sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik-lagi 0
+    ketukMasuk 8; sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik-lagi 0
   fi
   nilaiBila "grep -q MinuteMaid <<<'$s'" "halaman login tetap terbuka 40 detik kemudian ($s)" login
   # Keluar sebentar di tengah login (melihat sandi, mengganti lagu), lalu kembali
