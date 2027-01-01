@@ -205,6 +205,13 @@ object Ruang {
         return RuangLink.perintah("input -d $layar text '${aman.replace(" ", "%s")}'")
     }
 
+    /** Teks dari keyboard HP (remote): semua tanda baca ikut, termasuk @ untuk email. Huruf beraksen menjadi huruf biasa. */
+    fun ketik(layar: Int, teks: String): String {
+        val aman = java.text.Normalizer.normalize(teks, java.text.Normalizer.Form.NFD).filter { it.code in 32..126 }
+        if (aman.isEmpty()) return "GAGAL teks kosong"
+        return RuangLink.perintah("input -d $layar text '${aman.replace("'", "'\\''").replace(" ", "%s")}'")
+    }
+
     fun hentikan(u: Int, paket: String) = RuangLink.perintah("am force-stop --user $u '$paket'")
 
     fun hapus(c: Context): String {

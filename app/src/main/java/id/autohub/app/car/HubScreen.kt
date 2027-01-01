@@ -151,6 +151,9 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             hub = view
             id.autohub.app.obd.Obd.pakai(carContext, this)
             view.onMirrorRequest = { requestMirror() }
+            // Remote di HP menekan lewat jalur yang sama dengan jari di layar mobil
+            view.onRemoteKetuk = { x, y -> touch.click(x, y) }
+            view.onRemoteGeser = { dx, dy -> touch.scroll(dx, dy) }
             view.onMirrorStop = { MirrorController.stop() }
             view.onPhoneAppRequest = { pkg -> openPhoneApp(pkg) }
             view.onNavigate = { place ->
@@ -299,7 +302,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         try {
             val lm = carContext.getSystemService(LocationManager::class.java)
             val l = LocationListener { loc ->
-                id.autohub.app.hub.Arah.catat(loc)
+                id.autohub.app.hub.ArahBelok.catat(loc)
                 val fresh = System.currentTimeMillis() - lastCarSpeedAt < 5000
                 // GPS saat parkir bisa melompat-lompat: abaikan bacaan yang tidak akurat
                 val accurate = !loc.hasSpeedAccuracy() || loc.speedAccuracyMetersPerSecond < 2f

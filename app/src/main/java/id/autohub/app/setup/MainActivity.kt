@@ -180,6 +180,11 @@ class MainActivity : AppCompatActivity() {
         }.apply { textSize = 18f }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         list.addView(text("Untuk penumpang: video diputar di layar HP ini, suaranya lewat speaker mobil. Layar mobil tetap aman untuk pengemudi.", 14f, Color.LTGRAY))
 
+        list.addView(button("📱  Remote layar mobil", true) {
+            startActivity(Intent(this, id.autohub.app.hub.RemoteActivity::class.java))
+        }.apply { textSize = 18f }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        list.addView(text("HP ini mengendalikan AutoHub di layar mobil: pilih menu, atur video, dan mengetik dengan keyboard HP.", 14f, Color.LTGRAY))
+
         list.addView(button(if (lengkap) "▴ Sembunyikan langkah lengkap" else "▾ Langkah lengkap dan alat lain", true) {
             lengkap = !lengkap; render()
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })

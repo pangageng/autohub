@@ -490,6 +490,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
         coverBottom(a[1] + holder.height - b[1])
     }
 
+    /** Gambar halaman, untuk menghitung letak tombol halaman di layar (remote HP). */
+    val gambar: FrameView? get() = frame
+
     fun typeText(s: String) { frame?.poke(); LinuxSession.type(s) }
     fun backspace() { frame?.poke(); LinuxSession.key("BackSpace") }
     fun enter() { frame?.poke(); LinuxSession.key("Return") }
