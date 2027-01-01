@@ -6,34 +6,8 @@ jobs:
     steps:
       - run: |
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
-          for u in https://www.transtv.co.id/live https://www.transtv.co.id/live/trans7 https://www.transtv.co.id/live/cnn https://www.transtv.co.id/live/cnbc https://klik.tvri.go.id/detailchannel/TVRI_CH_00 https://www.metrotvnews.com/live https://www.tvonenews.com/live https://www.kompas.tv/live https://www.antvklik.com/live https://www.rctiplus.com/tv/rcti https://www.rctiplus.com/tv/mnctv https://www.rctiplus.com/tv/gtv https://www.rctiplus.com/tv/inews https://www.vidio.com/live https://www.vidio.com/live/204-sctv https://www.vidio.com/live/205-indosiar https://www.vidio.com/live/206-moji https://www.hbomax.com https://www.hbomax.com/id/id https://play.hbomax.com https://wetv.vip https://wetv.vip/id https://www.viu.com https://www.viu.com/ott/id; do
+          for u in https://www.transtv.co.id/live https://www.transtv.co.id/live/trans7 https://www.transtv.co.id/live/cnn https://www.transtv.co.id/live/cnbc https://klik.tvri.go.id/detailchannel/TVRI_CH_00 https://www.metrotvnews.com/live https://www.tvonenews.com/live?s=tvone https://www.kompas.tv/live https://www.antvklik.com/live https://www.rctiplus.com/tv/rcti https://www.rctiplus.com/tv/mnctv https://www.rctiplus.com/tv/gtv https://www.rctiplus.com/tv/inews https://www.vidio.com/live https://www.vidio.com/live/204-sctv https://www.vidio.com/live/205-indosiar https://www.vidio.com/live/206-moji https://www.hbomax.com https://www.hbomax.com/id/id https://play.hbomax.com https://wetv.vip https://wetv.vip/id https://www.viu.com https://www.viu.com/ott/id; do
             r=$(curl -s -o /tmp/p -A "$UA" -L --max-time 20 -w "%{http_code} %{url_effective}" "$u" || true); t=$(grep -o "<title>[^<]*" /tmp/p | head -1 | cut -c8-90 || true)
             v=$(grep -oiE "<video|<iframe[^>]*src=.[^\"\x27 ]*|[a-z0-9:/._-]*\.m3u8" /tmp/p | sort -u | head -3 | tr "\n" " " | cut -c1-420 || true)
             echo "$u => $r | $t | $v"
           done
-      # Isi halaman siaran sesudah dijalankan Chrome: pemutar apa yang dipakai dan di bingkai mana
-      - run: |
-          cat > /tmp/p.js <<'JS'
-          const { spawn } = require('child_process');
-          const wait = ms => new Promise(r => setTimeout(r, ms));
-          (async () => {
-            spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9333', '--user-data-dir=/tmp/prof', '--window-size=1280,720', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
-            await wait(4000);
-            await Promise.all(process.argv.slice(2).map(async u => {
-              const t = await (await fetch('http://127.0.0.1:9333/json/new?' + encodeURIComponent(u), { method: 'PUT' })).json();
-              const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
-              await wait(20000);
-              const ans = new Promise(r => { ws.onmessage = m => r(m.data); setTimeout(() => r('diam'), 15000); });
-              ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { returnByValue: true, expression: `JSON.stringify({url: location.href, video: [...document.querySelectorAll('video')].map(v => [v.clientWidth, v.clientHeight, v.paused, v.readyState, v.currentTime, (v.currentSrc || '').slice(0, 120), v.error && v.error.message, v.parentElement.className]), bingkai: [...document.querySelectorAll('iframe')].filter(f => f.clientWidth > 200 && f.clientHeight > 100).map(f => [f.clientWidth, f.clientHeight, f.src.slice(0, 200), f.id || f.className]), isi: (document.querySelector('.video-player,[class*=live] [class*=video],[id*=live i]') || document.body).outerHTML.replace(/\\s+/g, ' ').slice(0, 1500), tombol: [...document.querySelectorAll('[class*=play i],[id*=player i]')].slice(0, 12).map(e => e.tagName + '#' + e.id + '.' + String(e.className.baseVal ?? e.className).slice(0, 60) + ' ' + e.clientWidth + 'x' + e.clientHeight)})` } }));
-              const d = await ans; let o = d; try { o = JSON.stringify(JSON.parse(JSON.parse(d).result.result.value), null, 1); } catch (e) {}
-              console.log('HALAMAN ' + u + '\n' + o);
-              ws.close(); await fetch('http://127.0.0.1:9333/json/close/' + t.id);
-            }));
-            process.exit(0);
-          })();
-          JS
-          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
-          echo HALAMAN; curl -s -L --max-time 20 -A "$UA" https://www.kompas.tv/live > /tmp/k; wc -c < /tmp/k
-          sed -n '1180,1215p;1880,1935p' /tmp/k | cut -c1-400
-          grep -noE "[^ ]{0,60}(videoId|youtu\.be|watch\?v=|/embed/|ytimg)[^ ]{0,80}" /tmp/k | head -20
-          for h in user/KompasTVNews @kompastv @KompasTV; do curl -s -L --max-time 20 -A "$UA" "https://www.youtube.com/$h/live" > /tmp/y; echo "$h $(grep -oE '<title>[^<]*|"videoId":"[^"]*|"isLive[a-zA-Z]*":[a-z]*' /tmp/y | awk '!a[$0]++' | head -5 | tr '\n' ' ')"; done
