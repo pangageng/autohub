@@ -137,7 +137,7 @@ tekanR() { # tekanR NAMA-TOMBOL [detik]
   adb shell input tap ${b/,/ } </dev/null; sleep "${2:-1}"
 }
 bacaR() { local i; for i in 1 2 3 4; do layarHp > "$H/remote.xml"; grep -q "Putar / Jeda" "$H/remote.xml" && return 0; sleep 1; done; return 1; }
-ketikR() { tekanR "Ketik di sini, tampil di layar mobil" 1 || return 1; adb shell input text "$1"; sleep 1; bacaR; fotoHp "remote-ketik-$1"; }
+ketikR() { tekanR "Ketik untuk layar mobil" 1 || return 1; adb shell input text "$1"; sleep 1; bacaR; fotoHp "remote-ketik-$1"; }
 adaR() { local i; for i in 1 2 3 4 5; do logRemote | grep -qE "$1" && return 0; sleep 1; done; return 1; }
 ujiRemote() {
   local b n
@@ -168,7 +168,8 @@ ujiRemote() {
   nilaiBila 'adb shell dumpsys input_method | grep -q "mInputShown=true"' "kolom disentuh di mobil: keyboard HP terbuka sendiri" remote
   adb shell input text jazz; sleep 1; bacaR; sleep 1; tandai; tekanR Kirim 7; kirim simpan remote-youtube-hasil 0
   nilaiBila 'adaR "REMOTE teks 4 huruf hapus=false enter=true"' "teks HP masuk ke kolom cari YouTube di mobil" remote
-  adb shell input keyevent KEYCODE_BACK; sleep 1; bacaR; tekanR "⌂  Beranda" 2
+  bacaR; nilaiBila 'grep -q "content-desc=\"Atas\"" "$H/remote.xml"' "sesudah Enter keyboard HP tertutup, tombol arah tampil lagi" remote
+  tekanR "⌂  Beranda" 2
   # Video di Galeri: jeda, maju, mundur
   kirim buka 5 3; kirim ketuk 120,200 4; bacaR; sleep 1; tandai; fotoHp remote-video
   tekanR "Putar / Jeda" 2; kirim simpan remote-jeda-1 2; kirim simpan remote-jeda-2 0; tekanR "Maju 10 detik"; tekanR "Mundur 10 detik"
@@ -176,13 +177,14 @@ ujiRemote() {
   tekanR "⌂  Beranda" 2
   # Touchpad
   tekanR Touchpad; bacaR; fotoHp remote-touchpad; b=$(grep 'content-desc="Touchpad"' "$H/remote.xml" | tengah); set -- ${b/,/ }; sleep 1; tandai
-  adb shell input swipe $1 $2 $(($1-250)) $(($2-60)) 400; sleep 1; kirim simpan remote-penunjuk 0; adb shell input tap $1 $2; sleep 3; kirim simpan remote-penunjuk-tekan 0
+  adb shell input swipe $1 $2 $(($1-250)) $(($2-32)) 400; sleep 1; kirim simpan remote-penunjuk 0; adb shell input tap $1 $2; sleep 3; kirim simpan remote-penunjuk-tekan 0
   nilaiBila 'adaR "REMOTE tekan"' "touchpad menggerakkan penunjuk dan menekan" remote
   tekanR "Tombol arah"; bacaR; tekanR "⌂  Beranda" 2
   # Mobil berjalan: mengetik terkunci, tulisan tidak hilang
-  kirim kecepatan 40; ketikR nanti; sleep 1; tandai; tekanR Kirim 1; bacaR; fotoHp remote-jalan
+  # Ditekan segera: tanpa kabar baru dari mobil tiruan, GPS emulator (diam) dianggap berhenti sesudah 5 detik
+  ketikR nanti; tandai; kirim kecepatan 40 0; tekanR Kirim 0; bacaR; fotoHp remote-jalan
   nilaiBila 'grep -q "Mengetik tersedia saat mobil berhenti" "$H/remote.xml" && grep -q "text=\"nanti\"" "$H/remote.xml"' "mobil jalan: mengetik terkunci dan tulisan tetap ada" remote
   nilaiBila '! logRemote | grep -q "REMOTE t"' "mobil jalan: tidak ada teks yang sampai" remote
-  kirim kecepatan 0; tekanR Kirim 2; nilaiBila 'adaR "REMOTE tanpa kolom aktif, 5 huruf"' "mobil berhenti: bisa mengetik lagi" remote
+  kirim kecepatan 0; tandai; tekanR Kirim 2; nilaiBila 'adaR "REMOTE tanpa kolom aktif, 5 huruf"' "mobil berhenti: bisa mengetik lagi" remote
   kirim selesai x 3; tunggu kendali 30; nilai remote; adb shell input keyevent KEYCODE_HOME
 }

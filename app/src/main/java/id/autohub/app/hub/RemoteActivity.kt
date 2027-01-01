@@ -73,7 +73,7 @@ class RemoteActivity : AppCompatActivity() {
         pesan = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFC46B.toInt()); gravity = Gravity.CENTER_VERTICAL; maxLines = 2; visibility = View.GONE }
         akar.addView(pesan, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         teks = EditText(this).apply {
-            hint = "Ketik di sini, tampil di layar mobil"; setHintTextColor(0x80FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 16f
+            hint = "Ketik untuk layar mobil"; setHintTextColor(0x80FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 16f
             isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT; imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             background = bentuk(0xFF1E2731.toInt(), 14); setPadding(dp(14), 0, dp(14), 0)
             setOnEditorActionListener { _, id, e -> if (id == EditorInfo.IME_ACTION_SEND || e?.action == android.view.KeyEvent.ACTION_DOWN) { kirim(); true } else true }
@@ -97,16 +97,22 @@ class RemoteActivity : AppCompatActivity() {
     private val detak = object : Runnable {
         override fun run() {
             val m = mobil
-            val s = if (m == null) "Layar mobil belum tersambung\nSambungkan HP ke mobil, lalu buka AutoHub di layar mobil" else "Layar mobil\n${m.remoteKeadaan()}"
+            val s = if (m == null) "Layar mobil belum tersambung\nBuka AutoHub di layar mobil" else "Layar mobil\n${m.remoteKeadaan()}"
             if (status.text.toString() != s) status.text = s // teks sama tidak digambar ulang
             status.setTextColor(if (m == null) 0xFFFFC46B.toInt() else Color.WHITE)
             val k = m?.remoteMenungguTeks() == true
             val ime = getSystemService(InputMethodManager::class.java)
-            if (k && !kolomMobil && !teks.hasFocus()) { dibukaSendiri = true; teks.requestFocus(); ime.showSoftInput(teks, InputMethodManager.SHOW_IMPLICIT) }
-            else if (!k && kolomMobil && dibukaSendiri && teks.text.isEmpty()) { dibukaSendiri = false; ime.hideSoftInputFromWindow(teks.windowToken, 0); teks.clearFocus() }
+            val terbuka = window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+            if (k && !kolomMobil && !terbuka) { dibukaSendiri = true; teks.requestFocus(); ime.showSoftInput(teks, InputMethodManager.SHOW_IMPLICIT) }
+            else if (!k && kolomMobil && dibukaSendiri && teks.text.isEmpty()) { tutupKeyboard() }
             kolomMobil = k
             main.removeCallbacks(this); main.postDelayed(this, 500)
         }
+    }
+
+    private fun tutupKeyboard() {
+        dibukaSendiri = false
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(teks.windowToken, 0); teks.clearFocus()
     }
 
     private fun perintah(f: (HubView) -> Unit) {
@@ -126,7 +132,13 @@ class RemoteActivity : AppCompatActivity() {
     private fun kirim() {
         val t = teks.text.toString(); val enter = prefs.getBoolean("enter", true)
         if (t.isEmpty() && !enter) return
-        perintah { it.remoteTulis(t, hapus = false, enter = enter) { p -> tampilPesan(p); if (p == null && teks.text.toString() == t) teks.text.clear() } }
+        perintah { it.remoteTulis(t, hapus = false, enter = enter) { p ->
+            tampilPesan(p)
+            if (p == null) {
+                if (teks.text.toString() == t) teks.text.clear()
+                if (enter) tutupKeyboard() // selesai mengetik: tombol arah kembali untuk memilih hasilnya
+            }
+        } }
     }
 
     private fun pilihTab(pad: Boolean) {
