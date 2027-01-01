@@ -12,7 +12,7 @@ object DriveMask {
 
     /** Pasang (on=true) atau lepas penutup di halaman dan iframe yang bisa dibaca; iframe besar lain dihitamkan. */
     fun js(on: Boolean) = """(()=>{const on=$on;const css=${org.json.JSONObject.quote(CSS)};let n=0;
-const pemutar=(f)=>{const u=(f.src||'')+' '+(f.title||'')+' '+(f.allow||'');if(/youtube|vimeo|dailymotion|vidio|twitch|tiktok|player|video|embed|stream|live|tv|autoplay|fullscreen|picture-in-picture/i.test(u))return true;
+const pemutar=(f)=>{if(f.dataset.ahv==='1')return true;const u=(f.src||'')+' '+(f.title||'')+' '+(f.allow||'');if(/youtube|vimeo|dailymotion|vidio|twitch|tiktok|player|video|embed|stream|live|tv|autoplay|fullscreen|picture-in-picture/i.test(u))return true;
 try{return !!(f.contentDocument&&f.contentDocument.querySelector('video,canvas'))}catch(e){return false}};
 const apply=(d)=>{try{if(on&&d.fullscreenElement&&d.exitFullscreen){try{d.exitFullscreen()}catch(e){}}let s=d.getElementById('autohub-drive');
 if(on){if(!s){s=(d.ownerDocument||d).createElement('style');s.id='autohub-drive';(d.head||d.documentElement||d).appendChild(s);}if(s.textContent!==css)s.textContent=css;}else if(s)s.remove();
@@ -59,6 +59,6 @@ const naik=()=>{try{if(window!==parent)parent.postMessage({ahVideo:1},'*')}catch
 addEventListener('message',e=>{if(!e.data||e.data.ahVideo!==1)return;
 for(const f of document.querySelectorAll('iframe')){try{if(f.contentWindow===e.source){f.dataset.ahv='1'}}catch(x){}}naik()});
 if(window!==top){let n=0;const cek=()=>{const ada=[...document.querySelectorAll('video,canvas')].some(x=>{const r=x.getBoundingClientRect();return r.width>=100&&r.height>=60});
-if(ada)naik();if(++n<120)setTimeout(cek,ada?3000:1000)};
+if(ada)naik();setTimeout(cek,ada||++n>60?3000:1000)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cek);else cek()}})()"""
 }
