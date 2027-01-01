@@ -11,8 +11,9 @@ ujiPenutup() {
   catat "== penutup"; mkdir -p $W; cp "$PD/mobil.html" $W/
   ffmpeg -y -loglevel error -f lavfi -i "color=c=magenta:size=480x270:rate=25:duration=20" -c:v libx264 -pix_fmt yuv420p -movflags +faststart $W/video.mp4
   (cd $W && exec python3 -m http.server 8098 >/tmp/penutup.log 2>&1) & S=$!
+  (cd $W && exec python3 -m http.server 8097 >/dev/null 2>&1) & S="$S $!"
   mulaiKendali; kirim kecepatan 0 0; kirim buka 0 6
-  for k in kecil potong iklan sematan gulir melayang komponen penuh; do
+  for k in kecil potong iklan sematan asing gulir melayang komponen penuh; do
     webview buka "http://10.0.2.2:8098/mobil.html?$k#$k" >/dev/null || { catat "GAGAL [penutup] halaman $k tidak bisa dibuka"; continue; }
     sleep 4
     [ $k = penuh ] && { webview js "document.querySelector('video').requestFullscreen().then(()=>'penuh',e=>''+e)" | sed 's/^/  layar penuh: /' | tee -a "$R"; sleep 3; }

@@ -8,6 +8,8 @@ const { chromium } = require('playwright');
 const KT = process.argv[2] || path.join(__dirname, '../../../app/src/main/java/id/autohub/app/hub/DriveMask.kt');
 const kode = fs.readFileSync(KT, 'utf8');
 const RECTS = kode.match(/RECTS_JS = """([\s\S]*?)"""/)[1];
+// Berjalan di semua frame: iframe situs lain yang berisi video memberi tahu induknya
+const FRAME = (kode.match(/FRAME_JS = """([\s\S]*?)"""/) || [])[1];
 // Lapisan kedua: js(true) menghitamkan video di dalam halaman (satu-satunya lapisan di Chrome komputer)
 const CSS = [...kode.match(/CSS = ([\s\S]*?)\n\n/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]).join('');
 const HITAM = kode.match(/fun js\(on: Boolean\) = """([\s\S]*?)"""/)[1].replace('$on', 'true').replace(/\$\{org[^}]*\}/, () => JSON.stringify(CSS));
@@ -29,18 +31,25 @@ const HALAMAN = {
   'video absolute di dalam wadah overflow hidden kecil': ['#a{position:relative}#w{width:200px;height:60px;overflow:hidden}video{position:absolute;left:300px;top:100px;width:480px;height:270px}', `<div id=a><div id=w>${V}</div></div>${teks}`],
   'video terlihat di wadah visibility hidden': ['#w{visibility:hidden}video{visibility:visible;width:480px;height:270px}', `<div id=w>${V}</div>${teks}`],
   'video di dalam shadow DOM (pemutar komponen)': ['', `<div id=h></div>${teks}<script>const r=document.getElementById('h').attachShadow({mode:'open'});r.innerHTML='<style>video{width:480px;height:270px;background:#f0f}</style>${V}'</script>`],
-  // Dari luar tidak bisa dibedakan dengan iframe iklan, jadi hanya dicatat: perlu skrip yang berjalan di dalam iframe
-  'CATATAN video di iframe situs lain tanpa nama pemutar': ['iframe{width:480px;height:270px;border:0}', `<iframe src="data:text/html,${dalam.replace(/video/g, '%76ideo')}"></iframe>${teks}`],
+  'video di iframe situs lain tanpa nama pemutar': ['iframe{width:480px;height:270px;border:0}', `<iframe src="https://lain.test/a"></iframe>${teks}`],
+  'iklan besar dari situs lain (tanpa video) + video kecil': ['video{width:400px;height:225px}iframe{width:1200px;height:380px;border:0}', `<iframe src="https://lain.test/b"></iframe><br>${V}`],
+  'video di iframe bertingkat (situs lain di dalam situs lain)': ['iframe{width:480px;height:270px;border:0}', `<iframe src="https://lain.test/c"></iframe>${teks}`],
 };
 const ungu = (a, i) => a[i] > 180 && a[i + 1] < 80 && a[i + 2] > 180;
 (async () => {
   const b = await chromium.launch(); let gagal = 0;
   const p = await b.newPage({ viewport: { width: W, height: H } });
+  if (FRAME) await p.addInitScript(FRAME);
+  let isiUtama = '';
+  const html = body => ({ contentType: 'text/html', body });
+  await p.route('**/*', r => { const u = r.request().url(); return r.fulfill(html(u.startsWith('https://utama.test') ? isiUtama
+    : u.endsWith('/b') ? decodeURIComponent(iklan)
+    : u.endsWith('/c') ? '<style>body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><iframe src="https://ketiga.test/a"></iframe>'
+    : decodeURIComponent(dalam))); });
   const alat = await b.newPage();
   for (const [nama, [gaya, isi, gulir]] of Object.entries(HALAMAN)) {
-    await p.goto('about:blank');
-    await p.setContent(`<!doctype html><style>body{margin:0;background:#dfd}video{background:#f0f;display:block}${gaya}</style>${isi}`);
-    await p.waitForTimeout(150);
+    isiUtama = `<!doctype html><style>body{margin:0;background:#dfd}video{background:#f0f;display:block}${gaya}</style>${isi}`;
+    await p.goto('https://utama.test/'); await p.waitForTimeout(nama.includes('situs lain') ? 1500 : 150);
     if (gulir) { await p.evaluate(y => scrollTo(0, y), gulir); await p.waitForTimeout(100); }
     const png = (await p.screenshot()).toString('base64');
     const kotak = JSON.parse(await p.evaluate(RECTS)).r;
@@ -63,9 +72,9 @@ const ungu = (a, i) => a[i] > 180 && a[i + 1] < 80 && a[i + 2] > 180;
       if (u) video++; if (t) tutup++; if (u && !t) bocor++;
     }
     const aman = video > 0 && bocor <= video * 0.02, pas = tutup <= video * 1.5;
-    const catatan = nama.startsWith('CATATAN'), dalamOk = sisa <= video * 0.02, ok = aman && pas && dalamOk;
-    if (!ok && !catatan) gagal++;
-    console.log(`${ok ? 'LULUS' : catatan ? 'BELUM' : 'GAGAL'} ${nama}: ${video ? '' : 'contoh rusak, '}tertutup ${Math.round(100 - bocor / (video || 1) * 100)}%, luas penutup ${(tutup / (video || 1)).toFixed(2)}x video, dihitamkan di halaman ${Math.round(100 - sisa / (video || 1) * 100)}%`);
+    const dalamOk = sisa <= video * 0.02, ok = aman && pas && dalamOk;
+    if (!ok) gagal++;
+    console.log(`${ok ? 'LULUS' : 'GAGAL'} ${nama}: ${video ? '' : 'contoh rusak, '}tertutup ${Math.round(100 - bocor / (video || 1) * 100)}%, luas penutup ${(tutup / (video || 1)).toFixed(2)}x video, dihitamkan di halaman ${Math.round(100 - sisa / (video || 1) * 100)}%`);
   }
   await b.close(); process.exit(gagal ? 1 : 0);
 })();
