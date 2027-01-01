@@ -5,7 +5,7 @@ name: Uji pemakaian nyata
 # Dari workflow lain: uses: ./.github/workflows/uji-nyata.yml, with: { versi: "v0.1.N" }
 on:
   pull_request:
-    paths: [uji-host/**, .github/diag/uji-nyata.sh, .github/workflows/uji-nyata.yml]
+    paths: [uji-host/**, .github/diag/uji-nyata.sh, .github/diag/penutup/**, .github/workflows/uji-nyata.yml]
   workflow_dispatch:
     inputs:
       versi: { description: "Tag rilis, misal v0.1.139 (kosong = terbaru)", type: string, default: "" }

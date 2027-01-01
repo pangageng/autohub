@@ -46,6 +46,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AutoHub"
         android:usesCleartextTraffic="true">
+
+        <!-- Tanpa EmojiCompat (font unduhan dari layanan Google Play): bila layanan Google Play mati atau diperbarui,
+             Android ikut mematikan aplikasi yang terhubung ke penyedia font itu (terbukti di emulator: "depends on
+             provider ...FontsProvider in dying proc"). Emoji tetap tampil dengan font bawaan HP. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
+
         <!-- Membuka file (dokumen dll) dengan aplikasi lain di HP dari File AutoHub -->
         <provider
             android:name="androidx.core.content.FileProvider"
