@@ -189,8 +189,11 @@ ujiRemote() {
   kirim selesai x 3; tunggu kendali 30; nilai remote; adb shell input keyevent KEYCODE_HOME
 }
 ujiRemoteRuang() { # mengetik, menghapus, dan kembali di aplikasi Ruang Virtual lewat remote
-  local D i; catat "== remote ruang"; siapkanRuang; mulaiKendali; kirim buka 9 5; kirim ketuk 523,614 10
+  local D i; catat "== remote ruang"; siapkanRuang; mulaiKendali
+  # Maps, bukan Play Store: Play Store memperbarui dirinya di emulator baru, lalu AutoHub membukanya lagi di tengah uji
+  kirim buka 9 5; kirim ketuk 679,614 10; kirim simpan remote-ruang-awal 0
   for i in $(seq 1 10); do D=$(idRuang); [ -n "$D" ] && break; sleep 2; done
+  catat "  terbuka di Ruang: $(atasLayar "$D")"
   adb shell am start --user "$N" --display "$D" -f 0x10000000 -n $P/.diag.UjiKetikActivity </dev/null >/dev/null 2>&1; sleep 4; kirim ketuk 640,40 3
   # Dari tombolnya, seperti pengguna (emulator Play Store tidak punya root). HP disentuh dulu: uiautomator membaca layar yang terakhir dipakai
   adb shell am start -W --display 0 -n $P/.setup.MainActivity >/dev/null; sleep 3; adb shell input -d 0 tap 540 180; sleep 1
