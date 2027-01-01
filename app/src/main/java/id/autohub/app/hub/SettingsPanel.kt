@@ -81,6 +81,12 @@ class SettingsPanel(
         section("Layar utama")
         row("🎨  Tema tampilan  ›") { page = "tema"; render() }
         row("☰  Atur urutan dan ikon yang tampil  ›") { page = "ikon"; render() }
+        if (HomeTheme.style(context) == HomeTheme.STYLE_DINAMIS) {
+            section("Mobil 3D di layar utama")
+            choices(listOf("on" to "🚙 Tampilkan", "off" to "Tanpa mobil 3D"), if (PilihanMobil.tampil(context)) "on" else "off") {
+                PilihanMobil.setTampil(context, it == "on"); render()
+            }
+        }
         section("Chrome komputer (Netflix, TV, Chrome)")
         val chrome = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
         choices(listOf("sentuh" to "👆 Sentuh langsung", "mouse" to "🖱 Mouse"), if (chrome.getBoolean("mouse", false)) "mouse" else "sentuh") {

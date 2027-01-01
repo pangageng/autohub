@@ -146,6 +146,22 @@ public final class UjiActivity extends Activity {
         for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
         mobil.simpan("jalan-spedometer-0");
         hasil(bedaSpedometer(laju, mobil.contoh()) > 0.02, "spedometer kembali saat mobil berhenti");
+        // Mobil 3D sepenuh layar: pintu bisa diperagakan saat berhenti, dan menutup sendiri saat mobil melaju
+        int[] beranda = mobil.contoh();
+        mobil.langkah = "mobil 3D";
+        mobil.ketuk(175, 430);
+        hasil(tungguBeda(beranda, 0.05, BATAS) >= 0, "mobil 3D terbuka dari layar utama");
+        Thread.sleep(2500);
+        mobil.simpan("jalan-mobil3d-diam");
+        int[] tertutup = mobil.contoh();
+        mobil.ketuk(135, 630);
+        Thread.sleep(3500);
+        mobil.simpan("jalan-mobil3d-pintu");
+        hasil(beda(tertutup, mobil.contoh(), 0, 75) > 0.01, "pintu mobil 3D terbuka saat tombolnya diketuk");
+        for (int i = 0; i < 8; i++) { mobil.kecepatan(60); Thread.sleep(500); }
+        mobil.simpan("jalan-mobil3d-melaju");
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+        pulang("mobil 3D");
         // Video di Galeri (dibuat skrip), jadi hasilnya tidak bergantung pada YouTube
         buka(GALERI);
         Thread.sleep(3000);

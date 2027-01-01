@@ -94,6 +94,7 @@ class HomeScreen(
     private val onAddApp: () -> Unit = {},
     private val onCheckUpdate: () -> Unit = {},
     private val diMobil: Boolean = false,
+    private val onMobil: () -> Unit = {},
     private val onTema: () -> Unit = {},
 ) : FrameLayout(context) {
     private val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -382,6 +383,9 @@ class HomeScreen(
         }, LayoutParams(dp(52), dp(48), Gravity.TOP or Gravity.END))
     }
 
+    private val adaMobil3D = PilihanMobil.tampil(context)
+    private fun kartuMobil() = KartuMobil(context) { onMobil() }.apply { background = kotak() }
+
     private fun kartuUdara() = LinearLayout(context).apply {
         background = kotak(); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8))
         fun kolom(judul: String, nilai: TextView, ket: TextView) = addView(LinearLayout(context).apply {
@@ -428,6 +432,7 @@ class HomeScreen(
         if (portrait) {
             col.setPadding(dp(14), dp(6), dp(14), dp(4))
             baris(210, 0f, listOfNotNull(kartuLaju(), if (cuaca) kartuUdara() else null), 1) { if (it == 0) 1.1f else 1f }
+            if (adaMobil3D) baris(190, 0f, listOf(kartuMobil()), 1)
             col.addView(musicCard(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = jarak })
             col.addView(searchPill(), LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = jarak })
             apps.chunked(3).forEach { k -> baris(112, 0f, k.map { kotakAplikasi(it, 52, mendatar = false) }, 3) }
@@ -455,7 +460,10 @@ class HomeScreen(
 
         val kiri = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(kartuLaju(), LinearLayout.LayoutParams(-1, 0, 1.7f).apply { bottomMargin = if (cuaca) jarak else 0 })
+            // Di layar pendek kartu mobil tidak muat; spedometer yang diketuk membukanya
+            val mobil = adaMobil3D && !pendek
+            addView(kartuLaju().apply { if (adaMobil3D) setOnClickListener { onMobil() } }, LinearLayout.LayoutParams(-1, 0, 1.7f).apply { bottomMargin = if (cuaca || mobil) jarak else 0 })
+            if (mobil) addView(kartuMobil(), LinearLayout.LayoutParams(-1, 0, 1.25f).apply { bottomMargin = if (cuaca) jarak else 0 })
             if (cuaca) addView(kartuUdara(), LinearLayout.LayoutParams(-1, 0, 1f))
         }
         val bawah = LinearLayout(context).apply {
