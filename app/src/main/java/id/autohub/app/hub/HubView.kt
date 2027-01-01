@@ -1111,6 +1111,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                     setOf("https://*.netflix.com", "https://netflix.com"))
                 // Penjaga video: catat sebab berhenti & lanjutkan bila berhenti sendiri (bukan diketuk)
                 androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, PLAY_GUARD, setOf("*"))
+                // Iframe berisi video melapor ke induknya, supaya penutup saat jalan ikut menutupnya
+                if (inCar) androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, DriveMask.FRAME_JS, setOf("*"))
             } catch (t: Throwable) { Log.w("AutoHub", "shim gagal", t) }
         }
         w.addJavascriptInterface(MediaBridge(), "AutoHubMedia")
