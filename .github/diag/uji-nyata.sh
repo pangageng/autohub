@@ -12,6 +12,23 @@ memori() { adb shell dumpsys meminfo $P | awk '/TOTAL PSS:/{print int($3/1024); 
 utas() { adb shell "ls /proc/$(pid)/task 2>/dev/null | wc -l" | tr -d '\r'; }
 layarVirtual() { adb shell dumpsys display | grep -cE 'mBaseDisplayInfo=DisplayInfo\{"AutoHub"'; }
 
+# Emulator sendiri bisa macet total (adb tidak menjawab selamanya). Tanpa penjaga, uji menunggu sampai batas job dan tidak
+# meninggalkan bukti. Penjaga mencatat memori emulator, lalu merekam keadaannya dan menghentikannya; uji tetap dinyatakan GAGAL.
+penjaga() {
+  local q diam=0
+  while sleep 20; do
+    q=$(pgrep -f qemu-system | head -1); [ -n "$q" ] || continue
+    echo "$(date +%T) emulator $(awk '/VmRSS/{print int($2/1024)}' /proc/$q/status) MB, bebas $(free -m | awk 'NR==2{print $7}') MB, beban $(cut -d' ' -f1 /proc/loadavg)" >> "$H/emulator.txt"
+    if timeout 100 adb shell true >/dev/null 2>&1; then diam=0; continue; fi
+    diam=$((diam+1)); echo "$(date +%T) adb tidak menjawab ($diam)" >> "$H/emulator.txt"; [ $diam -ge 3 ] || continue
+    { top -H -b -n 1 -p "$q" | head -40; sudo dmesg | tail -20
+      command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1
+      sudo timeout 120 gdb -p "$q" -batch -ex "thread apply all bt 12"; } > "$H/emulator-macet.txt" 2>&1
+    touch "$H/macet"; sudo kill -9 "$q"; return
+  done
+}
+periksaMacet() { [ -f "$H/macet" ] || return 0; catat "GAGAL emulator macet total dan dihentikan, uji berikutnya tidak dijalankan (lihat emulator-macet.txt)"; exit 1; }
+
 mulai() { # mulai NAMA [argumen am]
   local n=$1; shift
   adb logcat -c; adb logcat -b events -c   # tanpa ini satu crash dihitung lagi di setiap uji berikutnya
@@ -20,7 +37,7 @@ mulai() { # mulai NAMA [argumen am]
 tunggu() { # tunggu NAMA DETIK: menunggu selesai sambil menjalankan permintaan dari mobil tiruan
   local n=$1 akhir=$(( $(date +%s) + $2 )) L bunuh=0 b setelan=0 game=0 ukur=""
   while [ "$(date +%s)" -lt "$akhir" ]; do
-    L=$(adb logcat -d -s UjiMobil:V)
+    L=$(adb logcat -d -s UjiMobil:V); periksaMacet
     b=$(grep -c BUNUH-RENDERER <<<"$L")
     if [ "$b" -gt "$bunuh" ]; then
       bunuh=$b
@@ -244,6 +261,7 @@ ujiDaftar() {
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
+rm -f "$H/macet"; penjaga >/dev/null 2>&1 & PENJAGA=$!; trap 'kill $PENJAGA 2>/dev/null' EXIT
 # Jam tetap siang: tema layar utama berganti pukul 18 dan membuat perbandingan gambar keliru
 adb shell settings put global auto_time 0; adb shell "date $(date +%m%d)1000 >/dev/null"
 # Mobil tiruan tidak boleh dibekukan Android saat aplikasi lain di depan

@@ -565,8 +565,13 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
     private var dpy: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var ctx: EGLContext = EGL14.EGL_NO_CONTEXT
     private var srf: EGLSurface = EGL14.EGL_NO_SURFACE
-    private var prog = 0
-    private val u = HashMap<String, Int>()
+    // Satu program tiap jenis gambar (MODE di shader), supaya tiap benda hanya menjalankan hitungan yang dipakainya.
+    // Nilai uniform disimpan di sini dan baru dikirim ke program yang sedang dipakai, hanya bila berubah.
+    private class Nilai(var a: FloatArray, val bulat: Boolean) { var versi = 1; val letak = IntArray(5) { -2 }; val terkirim = IntArray(5) }
+    private val program = IntArray(5)
+    private val nilai = HashMap<String, Nilai>()
+    private var kini = 0
+    private var dasborLalu = 0L; private var bingkaiLalu = 0L; private var lamaBingkai = 33L
     private val jala = HashMap<String, IntArray>() // vao, jumlah indeks
     private var kosong = 0
     private var buram = 0; private var tLayar = 0; private var fbo = 0; private var giliran = false; private var catLayar: FloatArray? = null
@@ -627,19 +632,21 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         val gpu = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty()
         check(PAKSA || listOf("swiftshader", "llvmpipe", "softpipe").none { gpu.contains(it, true) }) { "tanpa GPU: $gpu" }
 
-        prog = GLES30.glCreateProgram()
-        for ((jenis, nama) in listOf(GLES30.GL_VERTEX_SHADER to "mobil.vert", GLES30.GL_FRAGMENT_SHADER to "mobil.frag")) {
-            val sh = GLES30.glCreateShader(jenis)
-            GLES30.glShaderSource(sh, c.assets.open("mobil3d/$nama").use { it.readBytes().decodeToString() })
-            GLES30.glCompileShader(sh)
-            val ok = IntArray(1); GLES30.glGetShaderiv(sh, GLES30.GL_COMPILE_STATUS, ok, 0)
-            check(ok[0] != 0) { "$nama: ${GLES30.glGetShaderInfoLog(sh)}" }
-            GLES30.glAttachShader(prog, sh); GLES30.glDeleteShader(sh)
+        for (k in program.indices) {
+            val prog = GLES30.glCreateProgram(); program[k] = prog
+            for ((jenis, nama) in listOf(GLES30.GL_VERTEX_SHADER to "mobil.vert", GLES30.GL_FRAGMENT_SHADER to "mobil.frag")) {
+                val sh = GLES30.glCreateShader(jenis)
+                GLES30.glShaderSource(sh, c.assets.open("mobil3d/$nama").use { it.readBytes().decodeToString() }.replaceFirst("\n", "\n#define MODE $k\n"))
+                GLES30.glCompileShader(sh)
+                val ok = IntArray(1); GLES30.glGetShaderiv(sh, GLES30.GL_COMPILE_STATUS, ok, 0)
+                check(ok[0] != 0) { "$nama $k: ${GLES30.glGetShaderInfoLog(sh)}" }
+                GLES30.glAttachShader(prog, sh); GLES30.glDeleteShader(sh)
+            }
+            GLES30.glLinkProgram(prog)
+            val ok = IntArray(1); GLES30.glGetProgramiv(prog, GLES30.GL_LINK_STATUS, ok, 0)
+            check(ok[0] != 0) { GLES30.glGetProgramInfoLog(prog) }
         }
-        GLES30.glLinkProgram(prog)
-        val ok = IntArray(1); GLES30.glGetProgramiv(prog, GLES30.GL_LINK_STATUS, ok, 0)
-        check(ok[0] != 0) { GLES30.glGetProgramInfoLog(prog) }
-        GLES30.glUseProgram(prog)
+        nilai.clear(); kini = 0; GLES30.glUseProgram(program[0])
 
         val d = model(c).duplicate().order(ByteOrder.LITTLE_ENDIAN)
         fun nama(): String { val b = ByteArray(8); d.get(b); return b.decodeToString().trimEnd('\u0000') }
@@ -666,7 +673,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
             else GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, tw, th, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, potong(tw * th * 4))
             for (p in intArrayOf(GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_TEXTURE_MAG_FILTER)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, p, GLES30.GL_LINEAR)
             for (p in intArrayOf(GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_TEXTURE_WRAP_T)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, p, GLES30.GL_CLAMP_TO_EDGE)
-            GLES30.glUniform1i(id("u" + n.replaceFirstChar { it.uppercase() }), i)
+            i("u" + n.replaceFirstChar { it.uppercase() }, i)
         }
         // gambar mobil untuk kedua layar dasbor: kiri 640x448 layar tengah, kanan 384x448 layar spedometer
         val t = IntArray(2); GLES30.glGenTextures(2, t, 0); buram = t[0]; tLayar = t[1]
@@ -687,14 +694,34 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         Log.i("AutoHub", "MOBIL3D siap ${w}x$h $gpu")
     }
 
-    private fun id(n: String) = u.getOrPut(n) { GLES30.glGetUniformLocation(prog, n) }
-    private fun f(n: String, v: Float) = GLES30.glUniform1f(id(n), v)
-    private fun i(n: String, v: Int) = GLES30.glUniform1i(id(n), v)
-    private fun v3(n: String, v: FloatArray) = GLES30.glUniform3f(id(n), v[0], v[1], v[2])
+    private fun kirim(n: String, q: Nilai) {
+        if (q.letak[kini] == -2) q.letak[kini] = GLES30.glGetUniformLocation(program[kini], n)
+        val l = q.letak[kini]; if (l < 0 || q.terkirim[kini] == q.versi) return
+        q.terkirim[kini] = q.versi; val a = q.a
+        when {
+            q.bulat -> GLES30.glUniform1i(l, a[0].toInt())
+            a.size == 1 -> GLES30.glUniform1f(l, a[0])
+            a.size == 2 -> GLES30.glUniform2f(l, a[0], a[1])
+            a.size == 3 -> GLES30.glUniform3f(l, a[0], a[1], a[2])
+            a.size == 4 -> GLES30.glUniform4f(l, a[0], a[1], a[2], a[3])
+            a.size == 16 -> GLES30.glUniformMatrix4fv(l, 1, false, a, 0)
+            else -> GLES30.glUniform1fv(l, a.size, a, 0)
+        }
+    }
+    private fun isi(n: String, a: FloatArray, bulat: Boolean = false) {
+        val q = nilai[n]
+        if (q == null) { val baru = Nilai(a.copyOf(), bulat); nilai[n] = baru; kirim(n, baru); return }
+        if (!q.a.contentEquals(a)) { a.copyInto(q.a); q.versi++ }
+        kirim(n, q)
+    }
+    private fun f(n: String, vararg v: Float) = isi(n, v)
+    private fun i(n: String, v: Int) = isi(n, floatArrayOf(v.toFloat()), true)
+    private fun v3(n: String, v: FloatArray) = isi(n, v)
+    private fun mode(k: Int) { if (k != kini) { kini = k; GLES30.glUseProgram(program[k]); for ((n, q) in nilai) kirim(n, q) } }
 
     private fun benda(nama: String, m: FloatArray) {
         val j = jala[nama] ?: return
-        GLES30.glUniformMatrix4fv(id("uModel"), 1, false, m, 0)
+        isi("uModel", m)
         GLES30.glBindVertexArray(j[0]); GLES30.glDrawElements(GLES30.GL_TRIANGLES, j[1], GLES30.GL_UNSIGNED_SHORT, 0)
     }
 
@@ -702,7 +729,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
     private fun acuan(x: FloatArray, t: FloatArray): FloatArray { val y = satuan(silang(floatArrayOf(.01f, .02f, 1f), x)); val z = silang(x, y); return floatArrayOf(x[0], x[1], x[2], 0f, y[0], y[1], y[2], 0f, z[0], z[1], z[2], 0f, t[0], t[1], t[2], 1f) }
     private fun rentang(a: FloatArray, b: FloatArray, nama: String = "ruas") {
         val d = kurang(b, a); val l = panjang(d)
-        GLES30.glUniform3f(id("uUkur"), l, 1f, 1f); benda(nama, acuan(satuan(d), a)); GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1f)
+        f("uUkur", l, 1f, 1f); benda(nama, acuan(satuan(d), a)); f("uUkur", 1f, 1f, 1f)
     }
     private fun lengan(bahu: FloatArray, ke: FloatArray, siku: FloatArray) {
         var tuju = ke; val d = kurang(tuju, bahu); var l = panjang(d); val x = satuan(d)
@@ -715,11 +742,12 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
 
     private fun pasang(t: Int) { GLES30.glActiveTexture(GLES30.GL_TEXTURE15); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t) }
 
-    /** Layar dasbor digambar bergantian, hanya saat isi kabin terlihat (atau warna bodi berubah). */
+    /** Layar dasbor digambar bergantian, hanya saat isi kabin terlihat (atau warna bodi berubah), dan lebih jarang di HP yang lambat. */
     private fun gambarSemua(s: KeadaanMobil) {
-        val baru = catLayar !== s.cat
-        if (baru || s.tembus > .01f || s.sunroof > 0 || s.pintu.any { it > 0 }) {
-            catLayar = s.cat; pasang(buram); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); giliran = !giliran
+        val baru = catLayar !== s.cat; val saat = SystemClock.uptimeMillis()
+        lamaBingkai = (lamaBingkai * 3 + (saat - bingkaiLalu).coerceIn(16, 1500)) / 4; bingkaiLalu = saat
+        if (baru || (s.tembus > .01f || s.sunroof > 0 || s.pintu.any { it > 0 }) && saat - dasborLalu >= max(100L, lamaBingkai * 6)) {
+            dasborLalu = saat; catLayar = s.cat; pasang(buram); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); giliran = !giliran
             val k = s.salin().apply { tembus = 0f; tembusRoda = 0f; jarak = 1f; pusat = 0f; fokus[0] = 0f; fokus[1] = 0f; fokus[2] = .66f; orang.fill(0f); angin = 0f; malam = 0f; polisi = 99f; lubang = 99f; tanjak = 0f; miring = 0f }
             if (baru || giliran) { k.yaw = 146f; k.pitch = 24f; lukis(k, 640, 448, 0) }
             if (baru || !giliran) { k.yaw = 40f; k.pitch = 22f; lukis(k, 384, 448, 640) }
@@ -748,13 +776,13 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         val pandang = floatArrayOf(knn[0], ats[0], -dpn[0], 0f, knn[1], ats[1], -dpn[1], 0f, knn[2], ats[2], -dpn[2], 0f, -titik(knn, mata), -titik(ats, mata), titik(dpn, mata), 1f)
         val t = 1 / tan(fov / 2)
         val proyeksi = floatArrayOf(t / aspek, 0f, 0f, 0f, 0f, t, 0f, 0f, 0f, -s.pusat, -60.4f / 59.6f, -1f, 0f, 0f, -48f / 59.6f, 0f)
-        GLES30.glUniformMatrix4fv(id("uVP"), 1, false, rantai(proyeksi, pandang, lereng), 0); mata = balik(mata); knn = balik(knn); ats = balik(ats)
-        v3("uMata", mata); v3("uKanan", knn); v3("uAtas", ats); v3("uCat", s.cat); GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1f)
+        isi("uVP", rantai(proyeksi, pandang, lereng)); mata = balik(mata); knn = balik(knn); ats = balik(ats)
+        v3("uMata", mata); v3("uKanan", knn); v3("uAtas", ats); v3("uCat", s.cat); f("uUkur", 1f, 1f, 1f)
         v3("uCahaya", satuan(floatArrayOf(.35f, if (mata[1] > 0) .45f else -.45f, .85f)))
         f("uJalan", s.jalan); f("uGeser", s.geser); f("uMalam", s.malam); f("uTembus", s.tembus); f("uKisi", s.kisi); f("uTirai", s.tirai)
-        GLES30.glUniform4f(id("uLampu"), s.drl, s.dekat, s.rem, s.belakang); GLES30.glUniform4f(id("uLampu2"), s.jauh, s.mundur, s.kabut, s.kabin); v3("uAmbien", s.ambien)
-        GLES30.glUniform2f(id("uSein"), s.seinKiri, s.seinKanan);
-        f("uTembusRoda", s.tembusRoda); GLES30.glUniform4f(id("uLampu3"), s.visor, min(1f, s.bagasi * 6), s.hazard, s.suara); f("uAlir", s.alir); f("uLaju", s.laju); f("uDefog", s.defog)
+        f("uLampu", s.drl, s.dekat, s.rem, s.belakang); f("uLampu2", s.jauh, s.mundur, s.kabut, s.kabin); v3("uAmbien", s.ambien)
+        f("uSein", s.seinKiri, s.seinKanan);
+        f("uTembusRoda", s.tembusRoda); f("uLampu3", s.visor, min(1f, s.bagasi * 6), s.hazard, s.suara); f("uAlir", s.alir); f("uLaju", s.laju); f("uDefog", s.defog)
 
         // badan mengangguk saat melambat atau dipercepat, naik turun mengikuti jalan
         val badan = rantai(geser(0f, 0f, .35f + s.naik), putar(s.angguk, 0f, 1f, 0f), putar(s.guling, 1f, 0f, 0f), geser(0f, 0f, -.35f))
@@ -779,30 +807,31 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         /** Kulit hanya separuh kiri; sisi kanan = jala yang sama dicerminkan, dengan keadaan sisi itu. Kedua sisi jadi pasti sama di GPU mana pun. */
         fun kulitDua(m: FloatArray, sisi: Int) {
             for (k in 0..1) if (sisi == 0 || (sisi < 0) == (k == 1)) {
-                GLES30.glUniform1fv(id("uBuka"), 9, floatArrayOf(0f, s.pintu[k], s.pintu[2 + k], 0f, 0f, s.bagasi, s.sunroof, k * s.tutup, s.kap), 0)
-                GLES30.glUniform2f(id("uJendela"), s.jendela[k], s.jendela[2 + k]); f("uKanan1", k.toFloat()); f("uSeinSisi", if (k == 1) s.seinKanan else s.seinKiri)
+                isi("uBuka", floatArrayOf(0f, s.pintu[k], s.pintu[2 + k], 0f, 0f, s.bagasi, s.sunroof, k * s.tutup, s.kap))
+                f("uJendela", s.jendela[k], s.jendela[2 + k]); f("uKanan1", k.toFloat()); f("uSeinSisi", if (k == 1) s.seinKanan else s.seinKiri)
                 benda("kulit", if (k == 1) kali(m, CERMIN) else m)
             }
         }
+        var cermin = false   // pantulan di lantai dan gambar kecil tidak memerlukan tebal pintu
         fun kulit(luar: Boolean) {
             for ((b, m, sisi) in bagian) {
                 i("uBagian", b)
                 // Beberapa lapis ke dalam memberi tebal pada pintu dan kusen; hanya perlu saat ada yang terbuka
-                for (l in if (luar || b == 6) TIPIS else if (b == 7 || b == 8) PELAT else if (bagian.size > 1) TEBAL else BIASA) { f("uMasuk", l); kulitDua(m, sisi) }
+                for (l in if (luar || b == 6) TIPIS else if (b == 7 || b == 8) PELAT else if (!kecil && !cermin && bagian.size > 1) TEBAL else BIASA) { f("uMasuk", l); kulitDua(m, sisi) }
             }
             f("uMasuk", 0f)
         }
         fun padat() {
-            i("uMode", 2); f("uMasuk", 0f)
+            mode(2); f("uMasuk", 0f)
             benda("kabin", badan); if (s.tembusRoda < .5f) benda("ceruk", badan); benda("rel", badan); benda("sirip", belakang); if (s.koper > 0) benda("koper", rantai(badan, geser(-1.68f, 0f, .645f), skala(s.koper, s.koper, s.koper), geser(1.68f, 0f, -.645f))); if (s.kap > 0) benda("mesin", badan)
             if (s.tembus < .6f) {
                 val pj = .06f + 1.42f * (1 - max(s.tirai, s.sunroof * .48f)); val dasar = kali(badan, geser(-1.29f, 0f, 0f))
-                GLES30.glUniform3f(id("uUkur"), pj, 1f, 1f); benda("tirai", dasar); GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1f); benda("tiraib", kali(dasar, geser(pj, 0f, 0f))) }; benda("setir", setir)
+                f("uUkur", pj, 1f, 1f); benda("tirai", dasar); f("uUkur", 1f, 1f, 1f); benda("tiraib", kali(dasar, geser(pj, 0f, 0f))) }; benda("setir", setir)
             for (n in 0..1) {
                 benda("jok", jok(n)); benda("sandar", sandar(n)); benda("visor", rantai(badan, geser(.33f, if (n == 0) -.38f else .38f, 1.512f), putar(-s.visor * 1.75f, 0f, 1f, 0f)))
                 benda(if (n == 0) "sandar2l" else "sandar2r", rantai(badan, geser(-1.05f, 0f, .66f), putar(s.lipat2[n] * 1.72f, 0f, 1f, 0f)))
             }
-            GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1 + .75f * s.legrest); benda("legrest", rantai(jok(1), geser(.25f, 0f, .485f), putar(-s.legrest * 1.22f, 0f, 1f, 0f))); GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1f)
+            f("uUkur", 1f, 1f, 1 + .75f * s.legrest); benda("legrest", rantai(jok(1), geser(.25f, 0f, .485f), putar(-s.legrest * 1.22f, 0f, 1f, 0f))); f("uUkur", 1f, 1f, 1f)
             benda("ambpintu", mp[0]); benda("ambpintu", kali(mp[1], CERMIN))
             if (s.tembus > .01f || s.suara > .01f) for (q in SPEAKER) {
                 val z = satuan(floatArrayOf(q[4], q[5], q[6])); val x = satuan(silang(floatArrayOf(.01f, .02f, 1f), z)); val y = silang(z, x); val r = q[3]
@@ -821,7 +850,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
                 val x = if (n < 2) 1.378f else -1.372f; val t = if (n % 2 == 0) 1f else -1f
                 val a = floatArrayOf(x, t * .60f, .40f + s.ayun[n]); val b = ubah(badan, x, t * .56f, .90f); val p = .66f * (b[2] - a[2]); val bw = floatArrayOf(x, t * .68f, .27f + s.ayun[n])
                 rentang(a, b, "batang"); rentang(bw, ubah(badan, x - .10f, t * .28f, .27f), "batang"); rentang(bw, ubah(badan, x + .14f, t * .28f, .27f), "batang")
-                GLES30.glUniform3f(id("uUkur"), 1f, 1f, p / .30f); benda("pegas", geser(x, t * .575f, b[2] - p)); GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1f)
+                f("uUkur", 1f, 1f, p / .30f); benda("pegas", geser(x, t * .575f, b[2] - p)); f("uUkur", 1f, 1f, 1f)
             }
             // wiper: dua bilah menyusuri lengkung kaca depan
             for (wp in WIPER) {
@@ -834,8 +863,8 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
             if (abs(s.polisi) < 7) benda("polisi", geser(s.polisi, 0f, 0f))
             if (s.tutup > 0) {
                 benda("port", kali(badan, geser(1.145f, -.845f, .868f)))
-                if (s.ccs2 > 0) { GLES30.glUniform3f(id("uCat"), .70f, .72f, .74f); benda("ccs2", kali(badan, geser(1.145f, -.845f - (1 - s.ccs2) * .45f, .868f))) }
-                if (s.v2l > 0) { GLES30.glUniform3f(id("uCat"), .07f, .28f, .55f); benda("v2l", kali(badan, geser(1.145f, -.845f - (1 - s.v2l) * .45f, .868f))) }
+                if (s.ccs2 > 0) { f("uCat", .70f, .72f, .74f); benda("ccs2", kali(badan, geser(1.145f, -.845f - (1 - s.ccs2) * .45f, .868f))) }
+                if (s.v2l > 0) { f("uCat", .07f, .28f, .55f); benda("v2l", kali(badan, geser(1.145f, -.845f - (1 - s.v2l) * .45f, .868f))) }
             }
             for (n in 0..4) {
                 val o = s.orang[n]; if (o < .01f) continue
@@ -847,31 +876,31 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
                     val tuju = if (r > 0) ubah(if (s.raihPintu > 0) mp[s.raihPintu - 1] else badan, s.titikRaih[0], s.titikRaih[1], s.titikRaih[2]).let { q -> FloatArray(3) { pegang[it] + (q[it] - pegang[it]) * r } } else pegang
                     lengan(ubah(m, -.205f, sisi * .20f, 1.125f), tuju, floatArrayOf(-.1f, sisi * .55f, -1f))
                 }
-                if (s.sabuk[n] > .01f) { GLES30.glUniform3f(id("uCat"), .06f, .62f, .34f); benda("sabuk", if (k[1] < 0) kali(m, CERMIN) else m) }
+                if (s.sabuk[n] > .01f) { f("uCat", .06f, .62f, .34f); benda("sabuk", if (k[1] < 0) kali(m, CERMIN) else m) }
             }
-            v3("uCat", s.cat); i("uMode", 0)
+            v3("uCat", s.cat); mode(0)
             if (s.tembus <= .01f && s.tembusRoda <= .01f) kulit(false) else { // tembus pandang: hanya lapisan terdepan yang terlihat
                 GLES30.glColorMask(false, false, false, false); kulit(true); GLES30.glColorMask(true, true, true, true)
                 GLES30.glDepthFunc(GLES30.GL_LEQUAL); GLES30.glEnable(GLES30.GL_BLEND); kulit(true); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glDepthFunc(GLES30.GL_LESS)
             }
         }
-        fun kaca() { i("uMode", 1); for ((b, m, sisi) in bagian) if (b < 7) { i("uBagian", b); kulitDua(m, sisi) } }
+        fun kaca() { mode(1); for ((b, m, sisi) in bagian) if (b < 7) { i("uBagian", b); kulitDua(m, sisi) } }
 
         GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-        if (!kecil) { f("uCermin", 1f); padat(); GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca(); GLES30.glDepthMask(true); GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT) }
+        if (!kecil) { f("uCermin", 1f); cermin = true; padat(); cermin = false; GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca(); GLES30.glDepthMask(true); GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT) }
         f("uCermin", 0f); GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glDepthMask(false); i("uMode", 3); GLES30.glBindVertexArray(kosong); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        GLES30.glDepthMask(false); mode(3); GLES30.glBindVertexArray(kosong); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glDepthMask(true); GLES30.glDisable(GLES30.GL_BLEND); padat()
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca()
 
         // pendar lampu: arah (ax, ay) menentukan dari sisi mana cahayanya terlihat
-        i("uMode", 4); f("uMasuk", 0f); GLES30.glBindVertexArray(kosong)
+        mode(4); f("uMasuk", 0f); GLES30.glBindVertexArray(kosong)
         fun pendar(x: Float, y: Float, z: Float, r: Float, c: FloatArray, k: Float, ax: Float = 0f, ay: Float = 0f) {
             if (k <= .01f) return
             val q = ubah(badan, x, y, z); val a = satuan(kurang(mata, q)); val kuat = if (ax != 0f || ay != 0f) max(0f, a[0] * ax + a[1] * ay) else 1f
             if (kuat < .02f) return
-            GLES30.glUniform4f(id("uTitik"), q[0] + a[0] * .12f, q[1] + a[1] * .12f, q[2] + a[2] * .12f, r)
-            GLES30.glUniform3f(id("uCat"), c[0] * k * kuat, c[1] * k * kuat, c[2] * k * kuat)
+            f("uTitik", q[0] + a[0] * .12f, q[1] + a[1] * .12f, q[2] + a[2] * .12f, r)
+            f("uCat", c[0] * k * kuat, c[1] * k * kuat, c[2] * k * kuat)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         }
         for (y in floatArrayOf(1f, -1f)) {
@@ -912,8 +941,8 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
                 val q = ubah(tempat(p[7].toInt()), p[0], p[1], p[2]); val a = satuan(kurang(mata, q))
                 for (j in 0..1) {
                     val d = (s.denyut * 2 + j / 2f + n * .13f) % 1f; val k = 2.2f * s.suara * s.tembus * (1 - d)
-                    GLES30.glUniform4f(id("uTitik"), q[0] + a[0] * .05f, q[1] + a[1] * .05f, q[2] + a[2] * .05f, p[3] * (1 + 2.2f * d) + .03f * d)
-                    GLES30.glUniform3f(id("uCat"), .30f * k, .80f * k, k); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+                    f("uTitik", q[0] + a[0] * .05f, q[1] + a[1] * .05f, q[2] + a[2] * .05f, p[3] * (1 + 2.2f * d) + .03f * d)
+                    f("uCat", .30f * k, .80f * k, k); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
                 }
             }
             f("uMasuk", 0f); GLES30.glEnable(GLES30.GL_DEPTH_TEST)
@@ -924,7 +953,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         val sisi = if (mata[1] > 0) 1f else -1f; val pi2 = PI.toFloat()
         fun biji(x: Float, y: Float, z: Float, r: Float, c: FloatArray, k: Float) {
             if (k <= .01f) return
-            GLES30.glUniform4f(id("uTitik"), x, y, z, r); GLES30.glUniform3f(id("uCat"), c[0] * k, c[1] * k, c[2] * k); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            f("uTitik", x, y, z, r); f("uCat", c[0] * k, c[1] * k, c[2] * k); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         }
         fun alur(a: FloatArray, b: FloatArray, n: Int, kuat: Float, naik: Float) {
             if (kuat > .01f) for (j in 0 until n) {

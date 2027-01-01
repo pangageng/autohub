@@ -4,7 +4,7 @@ precision highp int;
 in vec3 vObj, vN, vNo, vW;
 in vec2 vUV;
 flat in float vBahan;
-uniform int uMode;
+// MODE: lihat mobil.vert. Satu program tiap jenis, supaya tiap benda hanya menjalankan hitungan yang dipakainya
 uniform int uBagian;                  // 0 bodi, 1 pintu depan, 2 pintu belakang, 5 bagasi, 6 panel sunroof, 7 tutup soket daya, 8 kap mesin
 uniform float uBuka[9];               // indeks sama dengan uBagian, untuk sisi yang sedang digambar; >0 = digambar terpisah
 uniform float uMasuk, uCermin, uJalan, uGeser, uMalam;
@@ -139,14 +139,17 @@ void lantai() {
 }
 
 void main() {
-  if (uMode == 3) { lantai(); return; }
-  if (uMode == 4 && uMasuk > 1.5) { float d = length(vUV), g = smoothstep(1., .25, d); keluar = vec4(uCat * g, g * max(uCat.r, max(uCat.g, uCat.b)) * .9); return; }   // butir udara dan asap: menutupi yang di belakangnya
-  if (uMode == 4) { float d = length(vUV); float g = uMasuk > .5 ? exp(-pow((d - .78) * 9., 2.)) : exp(-d * d * 7.) * .55 + exp(-d * d * 60.); keluar = vec4(uCat * g * smoothstep(1., .7, d), 0.); return; }
+#if MODE == 3
+  lantai();
+#elif MODE == 4
+  if (uMasuk > 1.5) { float d = length(vUV), g = smoothstep(1., .25, d); keluar = vec4(uCat * g, g * max(uCat.r, max(uCat.g, uCat.b)) * .9); return; }   // butir udara dan asap: menutupi yang di belakangnya
+  { float d = length(vUV); float g = uMasuk > .5 ? exp(-pow((d - .78) * 9., 2.)) : exp(-d * d * 7.) * .55 + exp(-d * d * 60.); keluar = vec4(uCat * g * smoothstep(1., .7, d), 0.); }
+#else
   if (uCermin > .5 && vW.z < .005) discard;
   vec3 v = normalize(uMata - vW), n = normalize(vN);
-  if (dot(n, v) < 0. && uMode == 2) n = -n;
-
-  if (uMode == 2) {
+#if MODE == 2
+  {
+    if (dot(n, v) < 0.) n = -n;
     int b = int(vBahan + .5);
     if (b == 5) { if (uCermin > .5) discard; keluar = vec4(layar(vObj), 1.); return; }
     vec3 alb = vec3(.03); float k = .6, m = 0.; vec3 pijar = vec3(0.);
@@ -190,8 +193,9 @@ void main() {
     c += dalam * alb * (vec3(1., .88, .68) * uLampu2.w * (.45 + 1.0 * max(n.z, 0.)) + uAmbien * (.35 + .5 * exp(-abs(vW.z - .85) * 3.)) * 1.5);
     c += alb * vec3(1., .96, .88) * uLampu3.y * 4. * exp(-1.7 * length(vW - vec3(-1.80, .50, .88))) * step(vW.x, -1.0);
     c += dalam * alb * vec3(1., .96, .88) * uLampu3.x * 3.2 * exp(-2.4 * length(vec3(vW.x - .15, abs(vW.y) - .40, vW.z - 1.25)));
-    tulis(c + pijar, 1.); return;
+    tulis(c + pijar, 1.);
   }
+#else
 
   // ---------- kulit bodi ----------
   float ay = abs(vObj.y); vec3 no = normalize(vNo); 
@@ -243,7 +247,8 @@ void main() {
   float kc = -1.;
   if (sisi) kc = s1.x; else if (atas) kc = max(a1.x, vObj.z > 1.4 ? a1.y : -1.);
   kc = max(kc, b1.x);
-  if (uMode == 1) {
+#if MODE == 1
+  {
     if (kc < 0.) discard;
     if (sisi && s1.x > 0.) {                                       // kaca pintu turun ke dalam pintu
       float j = pd > 0. ? uJendela.x : pb > 0. && vObj.x > -.955 ? uJendela.y : 0.;
@@ -260,8 +265,9 @@ void main() {
     c = mix(vec3(.006), c + vec3(.006, .008, .010) * gelap, isi(kc - .004));
     vec3 kawat = vec3(0.);
     if (uDefog > .01 && b1.x > .01) { float q = fwidth(vObj.z); kawat = vec3(1., .42, .10) * 1.6 * uDefog * (smoothstep(.0035 + q, .0015, abs(fract(vObj.z * 22.) - .5) / 22.) + .10); }
-    tulisP(c / max(a, .3), a, kawat); return;
+    tulisP(c / max(a, .3), a, kawat);
   }
+#else
   // lapisan dalam (tebal pintu, kusen, langit-langit)
   if (uMasuk > 0. || dot(n, v) < 0.) {
     if (kc > -.012) discard;
@@ -375,4 +381,7 @@ void main() {
     tulisP(mix(c, max(c, uCat * .5 + .06), tembus) + pijar, a, pijar); return;
   }
   tulis(c + pijar, 1.);
+#endif
+#endif
+#endif
 }
