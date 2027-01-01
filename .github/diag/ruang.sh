@@ -59,6 +59,9 @@ cek "kotak pindah aplikasi menampilkan Play Store" $R "$(log | tail -45)"; [ $R 
 # Android mengubah setelan layar atau membuat ulang layar AutoHub saat aplikasi terbuka: aplikasinya harus tetap tampil
 nav 540; tap "Play Store"; sleep 8; S0=$(log | grep -c "RUANG siap dalam"); adb shell cmd uimode night yes >/dev/null; sleep 5; S1=$(log | grep -c "RUANG siap dalam")
 [ "$S0" = "$S1" ] && R=ya || R=tidak; cek "mode gelap HP berganti: aplikasi tetap terbuka" $R "$S0 $S1 $(log | tail -8)"; adb shell cmd uimode night no >/dev/null; sleep 3
+depan() { adb shell dumpsys activity activities | awk '/^Display #0 /{a=1;next} /^Display #/{a=0} a&&/topResumedActivity/{print;exit}'; }
+case "$(depan)" in *"$P"*) ;; *) tulis "AutoHub tidak lagi di depan: $(depan)"; adb logcat -d -b crash | tail -20 | cut -c1-200 | tee -a "$L"; sistem "$P|webview|nexuslauncher" 40
+  cek "AutoHub tidak crash saat aplikasi ruang tampil" "$(ada 'FATAL' | sed 's/ya/x/;s/tidak/ya/;s/x/tidak/')" "$(log | tail -12)"; adb shell am start -W -n $D --es mode ruang >/dev/null; sleep 8; tap "Play Store"; sleep 8;; esac
 W0=$(log | grep -c "RUANG buka com.android.vending"); adb shell "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"FF0000\",\"android.theme.customization.accent_color\":\"FF0000\",\"android.theme.customization.color_source\":\"preset\"}'"; sleep 12
 S2=$(log | grep -c "RUANG siap dalam"); tulis "layar dibuat ulang: $((S2-S1)) kali"; if [ "$S2" -gt "$S1" ]; then [ "$(ada 'dibuat ulang, dilanjutkan ke')" = ya ] && [ "$(log | grep -c 'RUANG buka com.android.vending')" -gt "$W0" ] && R=ya || R=tidak; cek "layar AutoHub dibuat ulang: kembali ke aplikasi" $R "$(log | tail -12)"; fi; foto hp-dibuat-ulang; nav 285
 nav 540; foto hp-beranda; nav 1022; foto hp-menu; nav 1022 1
@@ -160,6 +163,9 @@ J0=$(log | grep -c "RUANG TITIK"); aksi kemudi "" 6; J1=$(log | grep -c "RUANG T
 aksi gesermobil "-200,0,400,300" 4; T1=$(log | grep -oE "RUANG TITIK .*" | tail -2 | tr '\n' ' '); T2=$(log | grep -oE "RUANG LEPAS .*" | tail -1); tulis "geser dari ketukan: $T1 $T2"
 echo "$T1 $T2" | awk '{exit !(($3-$7)^2<=64 && ($4-$8)^2<=64 && $13>300)}' && R=ya || R=tidak; cek "geseran di game mulai dari titik yang diketuk" $R "$T1 $T2"
 aksi buka $P/.diag.UjiLayarHpActivity 7; fotomobil game-ukuran-hp; NAMA="game yang memakai ukuran layar HP utuh"; sudut
+tulis "== game yang dibuka pertama kali setelah ruang menyala ulang mendapat ukuran HP"
+adb logcat -d | grep -E "RUANG" | cut -c1-300 >> "$L"; aksi beranda "" 2; adb logcat -c; adb shell pkill -f ruang.RuangServer; sleep 1; adb shell "$CMD"; aksi panel ruang 3; tunggu "RUANG beranda [1-9]" 15
+aksi buka $P/.diag.UjiLayarHpActivity 7; fotomobil game-pertama; A=$(log | grep -oE "RUANG layar [0-9]+x[0-9]+" | tail -1 | grep -oE "[0-9]+$"); [ "${A:-0}" -ge 1000 ] && R=ya || R=tidak; cek "game pertama setelah ruang menyala mendapat ukuran HP" $R "$(log | grep 'RUANG layar\|RUANG buka' | tail -4)"
 adb logcat -d | grep -E "RUANG" | cut -c1-300 >> "$L"
 adb shell am force-stop $P; adb shell pm uninstall --user "$U" $P >/dev/null
 

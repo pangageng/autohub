@@ -343,7 +343,8 @@ class RuangPanel(
             if (pemilik == null && !dilepas) pemilik = this // baru dilepas saat kembali ke Beranda
             if (!s.isValid || pemilik !== this) return@jalankan
             val ada = RuangLink.idLayar >= 0
-            val (lw, lh, ld) = if (ada) RuangLink.ukuran(w, h, dpi, tujuan, ruang, hp) else listOf(w, h, dpi)
+            // Juga sebelum layarnya ada: game yang dibuka pertama kali setelah ruang menyala harus langsung mendapat ukuran HP
+            val (lw, lh, ld) = RuangLink.ukuran(w, h, dpi, tujuan, ruang, hp)
             if (lw != bw || lh != bh) { post { aturGambar(lw, lh) }; return@jalankan }
             if (cocok && lw == RuangLink.lebar && lh == RuangLink.tinggi && s === terpasangDi) return@jalankan
             var r = if (ada) RuangLink.permukaan(s, lw, lh, ld) else "GAGAL"
