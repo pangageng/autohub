@@ -22,25 +22,36 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
+/**
+ * Gambar yang dilukis sekali ke bitmap lalu tinggal ditempel. Gradasi yang digambar langsung membuat kartu grafis menyiapkan
+ * banyak program warna pada gambar pertama: di uji mobil tiruan layar tertahan sampai 3 detik saat menyambung (1 Jan 2027).
+ */
+class SekaliLukis(private val lukis: (Canvas, Float, Float) -> Unit) {
+    private var bmp: Bitmap? = null
+    private val p = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val ke = RectF()
+    /** perkecil > 1 untuk gambar yang halus seluruhnya (latar): memori kecil, hasilnya sama. */
+    fun tempel(c: Canvas, b: RectF, perkecil: Int = 1) {
+        val w = Math.ceil(b.width() / perkecil.toDouble()).toInt(); val h = Math.ceil(b.height() / perkecil.toDouble()).toInt()
+        if (w <= 0 || h <= 0) return
+        val g = bmp?.takeIf { it.width == w && it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { lukis(Canvas(it), w.toFloat(), h.toFloat()); bmp = it }
+        if (perkecil == 1) c.drawBitmap(g, b.left, b.top, p) else { ke.set(b); c.drawBitmap(g, null, ke, p) }
+    }
+}
+
 /** Kotak bercahaya gaya Dinamis: isi berwarna, garis tepi bergradasi, garis terang di bawah. */
 class KotakCahaya(private val isi: IntArray, private val tepi: IntArray, private val sudut: Float, private val tebal: Float) : Drawable() {
-    private val pIsi = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val pTepi = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = tebal }
-    private val pBawah = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = tebal * 2f; strokeCap = Paint.Cap.ROUND }
-    private val r = RectF()
-
-    override fun onBoundsChange(b: android.graphics.Rect) {
-        r.set(b); r.inset(tebal, tebal)
-        pIsi.shader = LinearGradient(r.left, r.top, r.left, r.bottom, isi, null, Shader.TileMode.CLAMP)
-        pTepi.shader = LinearGradient(r.left, r.top, r.right, r.bottom, tepi, null, Shader.TileMode.CLAMP)
-        pBawah.shader = LinearGradient(r.left, 0f, r.right, 0f, intArrayOf(tepi.first() and 0xFFFFFF, tepi.last(), tepi.last() and 0xFFFFFF), null, Shader.TileMode.CLAMP)
+    private val luar = RectF()
+    private val gambar = SekaliLukis { c, w, h ->
+        val r = RectF(tebal, tebal, w - tebal, h - tebal)
+        fun isian(warna: IntArray, x2: Float, y2: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(r.left, r.top, x2, y2, warna, null, Shader.TileMode.CLAMP) }
+        c.drawRoundRect(r, sudut, sudut, isian(isi, r.left, r.bottom))
+        c.drawRoundRect(r, sudut, sudut, isian(tepi, r.right, r.bottom).apply { style = Paint.Style.STROKE; strokeWidth = tebal })
+        c.drawLine(r.left + sudut, r.bottom - tebal / 2, r.right - sudut, r.bottom - tebal / 2,
+            isian(intArrayOf(tepi.first() and 0xFFFFFF, tepi.last(), tepi.last() and 0xFFFFFF), r.right, r.top).apply { strokeWidth = tebal * 2f; strokeCap = Paint.Cap.ROUND })
     }
 
-    override fun draw(c: Canvas) {
-        c.drawRoundRect(r, sudut, sudut, pIsi)
-        c.drawRoundRect(r, sudut, sudut, pTepi)
-        c.drawLine(r.left + sudut, r.bottom - tebal / 2, r.right - sudut, r.bottom - tebal / 2, pBawah)
-    }
+    override fun draw(c: Canvas) { luar.set(bounds); gambar.tempel(c, luar) }
     override fun setAlpha(a: Int) {}
     override fun setColorFilter(f: ColorFilter?) {}
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
@@ -48,10 +59,9 @@ class KotakCahaya(private val isi: IntArray, private val tepi: IntArray, private
 
 /** Latar gelap dengan semburat hijau laut dan ungu. Diam: tidak ada animasi terus-menerus yang membebani HP. */
 class LatarDinamis(private val malam: Boolean, private val palet: Palet) : Drawable() {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    override fun draw(c: Canvas) {
-        val w = bounds.width().toFloat(); val h = bounds.height().toFloat()
-        if (w <= 0 || h <= 0) return
+    private val luar = RectF()
+    private val gambar = SekaliLukis { c, w, h ->
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
         c.drawColor(if (malam) palet.malam else palet.siang)
         fun cahaya(x: Float, y: Float, r: Float, warna: Int) {
             p.shader = RadialGradient(x, y, r, warna, warna and 0xFFFFFF, Shader.TileMode.CLAMP)
@@ -62,6 +72,8 @@ class LatarDinamis(private val malam: Boolean, private val palet: Palet) : Drawa
         cahaya(w, h * 0.55f, w * 0.55f, a or palet.cahaya[1])
         cahaya(0f, h, w * 0.4f, a or palet.cahaya[2])
     }
+
+    override fun draw(c: Canvas) { luar.set(bounds); gambar.tempel(c, luar, 4) }
     override fun setAlpha(a: Int) {}
     override fun setColorFilter(f: ColorFilter?) {}
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.OPAQUE
@@ -158,28 +170,16 @@ class Spedometer(context: Context, private val diMobil: Boolean) : View(context)
         c.drawText(s, x, y, teks)
     }
 
-    override fun onDraw(c: Canvas) {
+    private val luar = RectF()
+    /** Piringan yang tidak berubah: jalur lengkung, garis, dan angka skala. */
+    private val piringan = SekaliLukis { c, w, tinggi ->
         val dp = resources.displayMetrics.density
-        val bawah = 30 * dp // baris perjalanan
-        val w = width.toFloat(); val h = height - bawah
+        val h = tinggi - 30 * dp
         val r = min(w / 2, h / (1 + SISA)) - 10 * dp
-        if (r <= 0) return
+        if (r <= 0) return@SekaliLukis
         val cx = w / 2; val cy = (h - r * (1 + SISA)) / 2 + r
-        val ada = Laju.sekarang() != null
-        val k = tampil.coerceIn(0f, MAKS)
-
-        busur.set(cx - r, cy - r, cx + r, cy + r)
-        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = r * 0.055f
-        p.shader = null; p.color = 0x26FFFFFF
-        c.drawArc(busur, AWAL, SAPU, false, p)
-        if (ada && k > 0.5f) {
-            p.color = Color.WHITE // gradasi ikut pudar bila warna dasarnya tembus pandang
-            p.shader = SweepGradient(cx, cy, intArrayOf(aksen[0], warna(k)), floatArrayOf(0f, (SAPU * k / MAKS / 360f).coerceAtLeast(0.02f))).apply {
-                setLocalMatrix(android.graphics.Matrix().apply { setRotate(AWAL - 4, cx, cy) })
-            }
-            c.drawArc(busur, AWAL, SAPU * k / MAKS, false, p)
-            p.shader = null
-        }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = r * 0.055f; color = 0x26FFFFFF }
+        c.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), AWAL, SAPU, false, p)
         // Garis dan angka skala
         var v = 0
         while (v <= MAKS) {
@@ -190,6 +190,29 @@ class Spedometer(context: Context, private val diMobil: Boolean) : View(context)
             c.drawLine(cx + co * luar, cy + si * luar, cx + co * dalam, cy + si * dalam, p)
             if (besar && (r > 70 * dp || v % 40 == 0)) tulis(c, "$v", cx + co * r * 0.72f, cy + si * r * 0.72f + r * 0.04f, r * 0.12f, 0xB3FFFFFF.toInt(), r)
             v += 10
+        }
+    }
+
+    override fun onDraw(c: Canvas) {
+        val dp = resources.displayMetrics.density
+        val bawah = 30 * dp // baris perjalanan
+        val w = width.toFloat(); val h = height - bawah
+        val r = min(w / 2, h / (1 + SISA)) - 10 * dp
+        if (r <= 0) return
+        val cx = w / 2; val cy = (h - r * (1 + SISA)) / 2 + r
+        val ada = Laju.sekarang() != null
+        val k = tampil.coerceIn(0f, MAKS)
+
+        luar.set(0f, 0f, w, height.toFloat()); piringan.tempel(c, luar)
+        busur.set(cx - r, cy - r, cx + r, cy + r)
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = r * 0.055f
+        if (ada && k > 0.5f) {
+            p.color = Color.WHITE // gradasi ikut pudar bila warna dasarnya tembus pandang
+            p.shader = SweepGradient(cx, cy, intArrayOf(aksen[0], warna(k)), floatArrayOf(0f, (SAPU * k / MAKS / 360f).coerceAtLeast(0.02f))).apply {
+                setLocalMatrix(android.graphics.Matrix().apply { setRotate(AWAL - 4, cx, cy) })
+            }
+            c.drawArc(busur, AWAL, SAPU * k / MAKS, false, p)
+            p.shader = null
         }
         tulis(c, if (ada) "${Math.round(tampil)}" else "––", cx, cy + r * 0.14f, r * 0.52f, if (ada) Color.WHITE else 0x80FFFFFF.toInt(), r, tebal)
         tulis(c, "km/j", cx, cy + r * 0.34f, r * 0.14f, 0xB3FFFFFF.toInt(), r)
