@@ -257,6 +257,7 @@ for u in ${*:-ikon cari masukan layar jalan putus mendadak renderer mirror mirro
     lempar) ujiLempar ;;
     lain) ujiLain ;;
     remote) ujiRemote ;;
+    remoteruang) ujiRemoteRuang ;;
     jalan) jalankan jalan 120 ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
