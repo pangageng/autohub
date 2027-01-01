@@ -59,6 +59,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 
     /** Layar penuh: bar AutoHub & batas aman disembunyikan, Netflix memenuhi layar. */
     fun setFull(on: Boolean) {
+        // Mobil jalan: tidak masuk layar penuh (video memenuhi layar = hampir semua hitam); dikembalikan saat berhenti
+        if (on && covered) { fullBeforeDrive = true; return }
         full = on
         bar?.visibility = if (on) View.GONE else View.VISIBLE
         exitFull.visibility = if (on) View.VISIBLE else View.GONE
