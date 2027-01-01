@@ -1698,19 +1698,28 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
   [...document.querySelectorAll('button,div,span,a')].filter(e => /unmute|nyalakan suara|aktifkan suara/i.test(e.textContent || '') && e.children.length < 3 && e.offsetParent)
     .slice(0, 2).forEach(e => { e.click(); n++; });
   const v = [...document.querySelectorAll('video')].find(v => !v.paused);
+  // Siaran yang belum pernah mulai diputar lagi; sesudah pernah jalan, jeda dari pengguna dibiarkan
+  if (v && v.currentTime > 0) window.__ahMulai = 1;
+  if (!v && !window.__ahMulai) [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100).slice(0, 1).forEach(v => v.play().catch(() => {}));
   return 'diubah=' + n + ' main=' + (v ? (v.muted ? 'bisu' : 'bersuara') : 'tidak');
 })()"""
         /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
         const val TV_JS = """(() => {
   const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
   if (!vs.length) {
+    if (window.__ahPindah) return 'pindah';
+    const buka = (u, h) => { window.__ahPindah = 1; location.href = u; return h; };
+    // Siaran YouTube resmi stasiun (tvOne, Kompas TV): langsung ke videonya, tidak menunggu iklan halaman selesai dimuat
+    const lite = document.querySelector('lite-youtube[videoid]');
+    const skrip = lite ? null : [...document.scripts].map(x => x.textContent.match(/youtubeOptions[\s\S]{0,200}?videoId:\s*["']([\w-]{11})["']/)).find(Boolean);
+    const id = lite ? lite.getAttribute('videoid') : skrip && skrip[1];
+    if (id) return buka('https://www.youtube.com/watch?v=' + id, 'youtube');
     // Siaran di dalam bingkai (Trans7, CNN, Metro TV): buka pemutar resminya langsung supaya bisa layar penuh
-    const f = [...document.querySelectorAll('iframe')].filter(f => f.clientWidth > 300 && f.clientHeight > 150 && /^https:/.test(f.src))
+    const f = [...document.querySelectorAll('iframe')].filter(f => f.clientWidth > 300 && f.clientHeight > 150 && /^https:/.test(f.src) && !/doubleclick|googlesyndication|googleads|adservice/.test(f.src))
       .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
     if (!f || !BINGKAI) return 'tanpa-video';
     const yt = f.src.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})/);
-    location.href = yt ? 'https://www.youtube.com/watch?v=' + yt[1] : f.src;
-    return 'bingkai';
+    return buka(yt ? 'https://www.youtube.com/watch?v=' + yt[1] : f.src, 'bingkai');
   }
   const v = vs.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   v.muted = false; v.volume = 1;

@@ -104,7 +104,7 @@ class TvPanel(context: Context, private val onOpen: (String) -> Unit, private va
             Channel("Trans TV", "https://www.transtv.co.id/live", false, false),
             Channel("Trans7", "https://www.transtv.co.id/live/trans7", false, false),
             Channel("Metro TV", "https://www.metrotvnews.com/live", false, false),
-            Channel("tvOne", "https://www.tvonenews.com/live", false, false),
+            Channel("tvOne", "https://www.tvonenews.com/live?s=tvone", false, false),
             Channel("Kompas TV", "https://www.kompas.tv/live", false, false),
             Channel("CNN Indonesia", "https://www.transtv.co.id/live/cnn", false, false),
             Channel("CNBC Indonesia", "https://www.transtv.co.id/live/cnbc", false, false),
