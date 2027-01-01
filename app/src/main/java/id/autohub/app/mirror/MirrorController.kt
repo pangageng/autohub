@@ -37,12 +37,26 @@ object MirrorController {
     /** Aplikasi HP yang dibuka begitu mirroring dimulai. */
     @Volatile var pendingPackage: String? = null
 
+    private var batalPada = 0L
+    /** Dipanggil setiap Mirroring diminta: Beranda yang ditekan sebelumnya tidak membatalkannya. */
+    fun diminta() { batalPada = 0L }
+    /** Beranda ditekan sebelum Mirroring sempat mulai: jangan muncul menyusul (terbukti di uji mirrorulang, 1 Jan 2027). */
+    fun batalkan() { batalPada = android.os.SystemClock.uptimeMillis() }
+    /** Hanya sesaat: kalau pengguna masih menyetujui permintaan izin di HP sesudah itu, Mirroring tetap dimulai. */
+    val dibatalkan get() = batalPada > 0 && android.os.SystemClock.uptimeMillis() - batalPada < 1500
+
     fun start(context: Context, mp: MediaProjection) {
         main.post {
             // Bersihkan Mirroring lama TANPA menghentikan layanan latar depan: layanan itu baru saja dimulai untuk izin
             // rekam yang baru, dan Android 14 menghentikan izin rekam bila layanannya berhenti
             // ("non-current MediaProjection", terbukti di uji-nyata: 2 dari 4 mulai gagal)
             stop(hentikanLayanan = false)
+            if (dibatalkan) {
+                Log.i("AutoHub", "MIRROR dibatalkan: Beranda ditekan sebelum mulai")
+                mp.stop()
+                MirrorService.stop(context)
+                return@post
+            }
             val c = canvas
             val target = c?.takeSurface()
             if (c == null || target == null) {

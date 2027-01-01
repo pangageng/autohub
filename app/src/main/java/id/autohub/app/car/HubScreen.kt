@@ -82,7 +82,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             .addAction(Action.Builder().apply {
                 if (mirrorOnly && !mirroring) setTitle("Mulai") else setIcon(ikon(if (mirroring) R.drawable.ic_aa_stop else R.drawable.ic_aa_home))
             }.setOnClickListener {
-                if (mirroring) MirrorController.stop() else if (mirrorOnly) requestMirror() else hub?.showHome()
+                if (mirroring) MirrorController.stop() else if (mirrorOnly) requestMirror() else { MirrorController.batalkan(); hub?.showHome() }
             }.build())
             .addAction(Action.Builder().setIcon(ikon(R.drawable.ic_aa_back)).setOnClickListener {
                 if (mirroring) TouchService.instance?.back() else hub?.goBack()
@@ -242,6 +242,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         // Layar ini yang meminta Mirroring: gambar dan pengawas aplikasi depan harus ke layar ini,
         // walau ikon AutoHub Mirroring sempat dibuka di antaranya
         MirrorController.canvas = this
+        MirrorController.diminta()
         TouchService.onForeground = onDepan
         if (TouchService.instance == null) touchMissing()
         try {

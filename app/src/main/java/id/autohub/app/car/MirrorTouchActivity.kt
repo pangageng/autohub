@@ -148,6 +148,7 @@ class MirrorTouchActivity : CarActivity(), SurfaceHolder.Callback, MirrorControl
     private fun requestMirror() {
         if (TouchService.instance == null && !TouchHelp.ensure(app)) TouchHelp.warn(app)
         try {
+            MirrorController.diminta()
             app.startActivity(Intent(app, MirrorPermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             lobby.setStatus("Memulai mirroring… buka kunci HP lalu ketuk \"Mulai sekarang\" bila diminta")
         } catch (t: Throwable) {
