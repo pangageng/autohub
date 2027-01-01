@@ -268,7 +268,7 @@ for u in ${*:-ikon cari masukan layar jalan penutup gms putus mendadak renderer 
     remoteruang) ujiRemoteRuang ;;
     jalan) jalankan jalan 120 ;;
     penutup) ujiPenutup ;;
-    gms) ujiGms ;;
+    gms) ujiGms; ujiGmsBaru ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
     mirrorulang) jalankan mirrorulang 300 --ei n 40 ;;

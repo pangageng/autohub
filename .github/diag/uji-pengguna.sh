@@ -237,3 +237,24 @@ ujiGms() { # layanan Google di HP kadang dimulai ulang sendiri: AutoHub yang sed
   i=$(pid); nilaiBila "[ -n '$a' ] && [ '$a' = '$i' ]" "proses AutoHub tetap sama ($a -> $i)" gms
   kirim simpan gms-sesudah 0; kirim pulang gms 1; kirim selesai x 3; tunggu kendali 30; nilai kendali
 }
+ujiGmsBaru() { # seperti di mobil: AutoHub baru dinyalakan Android Auto, YouTube dibuka, lalu layanan Google diperbarui
+  # Masalah yang sudah dikenal di semua versi terbit, jadi dicatat apa adanya dan belum menjadi syarat rilis.
+  # Sesudah diperbaiki, ganti catatMasalah menjadi nilaiBila.
+  local a i g k gagal=0
+  catatMasalah() { if eval "$1"; then catat "  BAIK [gmsbaru] $2"; else catat "  MASALAH DIKENAL [gmsbaru] $2"; gagal=1; fi; }
+  catat "== gmsbaru"
+  for k in 1 2; do
+    adb shell am force-stop $U; adb shell am force-stop $P; sleep 2
+    mulaiKendali; kirim buka 0 8; a=$(pid)
+    adb shell dumpsys activity providers > "$H/gmsbaru-providers-$k.txt" </dev/null
+    adb shell dumpsys activity processes $P > "$H/gmsbaru-proses-$k.txt" </dev/null
+    catat "  ikatan: $(grep -oE "FontsProvider->[0-9]+:$P[^ ]* s[0-9/]+ u[0-9/]+" "$H/gmsbaru-proses-$k.txt" | head -1)"
+    g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r')
+    [ -n "$a" ] && [ -n "$g" ] || { catat "GAGAL [gmsbaru] persiapan uji (AutoHub $a, layanan Google $g)"; continue; }
+    adb shell kill -9 $g </dev/null; sleep 6; i=$(pid)
+    catatMasalah "[ '$a' = '$i' ]" "AutoHub yang baru dinyalakan tetap hidup saat layanan Google mati, putaran $k ($a -> $i)"
+    adb logcat -d | grep -E "depends on provider|Killing .*$P" | cut -c1-260 | sed 's/^/  /' | tee -a "$R"
+    adb logcat -d > "$H/log-gmsbaru-$k.txt"
+  done
+  adb shell am force-stop $U; adb shell am force-stop $P; sleep 2
+}
