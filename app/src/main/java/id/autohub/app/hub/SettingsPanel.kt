@@ -58,6 +58,7 @@ class SettingsPanel(
     /** Halaman pertama: "utama", atau "tema" bila dibuka langsung dari menu ⋮. */
     private val awal: String = "utama",
     private val onKembali: () -> Unit = {},
+    private val onObd: () -> Unit = {},
 ) : LinearLayout(context) {
     private val body = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(40)) }
     private var page = awal
@@ -100,6 +101,8 @@ class SettingsPanel(
             hint("Play Store dan akun Google terpisah. Aplikasi yang diunduh di sana tersimpan di ruang itu dan terbuka di dalam layar AutoHub. Aplikasi film yang gambarnya hitam di sana dibuka lewat ikonnya di layar utama AutoHub. Selama ikon ini tampil, AutoHub menjaga USB debugging HP tetap menyala supaya ruang tidak terputus saat Wi-Fi mati.")
             if (Ruang.aktif(context)) row("🗑  Hapus Ruang Virtual dan semua isinya") { onHapusRuang() }
         }
+        section("Alat OBD Bluetooth")
+        row("🔌  Data OBD: baterai, daya, dan kesehatan mobil  ›") { onObd() }
         section("Android Auto")
         choices(listOf("multi" to "🖐 Mirroring multi-sentuh", "standar" to "📱 Mirroring standar", "off" to "Tanpa ikon Mirroring"),
             MirrorIcons.mode(context)) {

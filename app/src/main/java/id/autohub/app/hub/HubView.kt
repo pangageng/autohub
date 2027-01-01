@@ -42,6 +42,7 @@ import id.autohub.app.diag.Report
 import id.autohub.app.update.Updater
 import id.autohub.app.ruang.Ruang
 import id.autohub.app.ruang.RuangLink
+import id.autohub.app.obd.ObdPanel
 import id.autohub.app.ruang.RuangPanel
 import id.autohub.app.linux.LinuxSession
 import androidx.webkit.WebViewFeature
@@ -420,7 +421,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             onAddApp = { openApps() },
             onCheckUpdate = { checkUpdateNow() },
             diMobil = inCar,
-            onMobil = { showPanel(MobilPanel(context, inCar)) },
+            onMobil = { showPanel(MobilPanel(context, inCar) { openObd() }) },
             onTema = { openSettings("tema") })
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
@@ -571,6 +572,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
     ) + (if (Ruang.aktif(context)) listOf(HomeApp("ruang", "Ruang Virtual", "📦", 0xFF5B6CFF.toInt(), 0xFF2FA8C9.toInt()) { openRuang() }) else emptyList()) +
+        // Gaya Dinamis membukanya dari kartu mobil 3D, jadi ikon ini hanya untuk tampilan tanpa kartu itu
+        (if (HomeTheme.style(context) == HomeTheme.STYLE_DINAMIS && PilihanMobil.tampil(context)) emptyList()
+            else listOf(HomeApp("obd", "Data OBD", "🔌", 0xFF1F9D63.toInt(), 0xFF2FA8C9.toInt()) { openObd() })) +
         webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
 
     /**
@@ -664,7 +668,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun openSettings(awal: String = "utama") {
-        showPanel(SettingsPanel(context, awal = awal, onKembali = { goBack() }, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onHapusRuang = { hapusRuang() }, onReport = {
+        showPanel(SettingsPanel(context, awal = awal, onObd = { openObd() }, onKembali = { goBack() }, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onHapusRuang = { hapusRuang() }, onReport = {
             notice("Membuat laporan…")
             Thread {
                 val r = try { "Laporan tersimpan: Download/" + Report.save(context) } catch (t: Throwable) { "Gagal: ${t.message}" }
@@ -804,7 +808,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun openSearch(voice: Boolean = false) {
         // Fitur tanpa ikon di layar utama tetap bisa dicari atau dipanggil dengan suara ("buka joystick")
-        val extra = if (inCar) emptyList() else listOf(HomeApp("gamepad", "Joystick", "🎮", 0xFF6B5BFF.toInt(), 0xFF2FA8C9.toInt()) { closeSearch(); openGamepad() })
+        val obd = HomeApp("obd", "Data OBD", "🔌", 0xFF1F9D63.toInt(), 0xFF2FA8C9.toInt()) { closeSearch(); openObd() }
+        val extra = (if (homeApps().any { it.id == "obd" }) emptyList() else listOf(obd)) + if (inCar) emptyList() else listOf(HomeApp("gamepad", "Joystick", "🎮", 0xFF6B5BFF.toInt(), 0xFF2FA8C9.toInt()) { closeSearch(); openGamepad() })
         val p = SearchPanel(context, inCar, homeApps = { homeApps() + extra }, actions = object : SearchPanel.Actions {
             override fun openPhoneApp(pkg: String, label: String) {
                 val u = AppWeb.url(pkg)
@@ -1000,6 +1005,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "search" -> openSearch()
         "gamepad" -> openGamepad()
         "ruang" -> openRuang()
+        "obd" -> openObd()
         else -> {}
     }
 
@@ -1009,6 +1015,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         val ok = searchPanel?.command(t) == true
         Log.i("AutoHub", "PERINTAH \"$t\" dijalankan=$ok")
     }
+
+    private fun openObd() = showPanel(ObdPanel(context))
 
     private fun openMusic() {
         val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_AUDIO

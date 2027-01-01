@@ -10,21 +10,27 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import id.autohub.app.obd.Obd
 import kotlin.math.roundToInt
 
 /** Kartu kecil di layar utama: mobil 3D dan keadaannya. Diketuk = membuka [MobilPanel]. */
 @SuppressLint("ViewConstructor")
 class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
+    private val tulis: () -> Unit
     init {
         val d = resources.displayMetrics.density
         val ket = TextView(context).apply { textSize = 13f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; maxLines = 1 }
         val mobil = Mobil3D(context, onGagal = { ket.text = "Mobil 3D tidak didukung HP ini" })
-        mobil.onStatus = { ket.text = it.label }; ket.text = mobil.status.label
+        tulis = { ket.text = listOfNotNull(mobil.status.label, Obd.ringkas()).joinToString("  ·  ") }
+        mobil.onStatus = { tulis() }; tulis()
         addView(mobil, LayoutParams(-1, -1).apply { setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (16 * d).toInt()) })
         addView(ket, LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = (7 * d).toInt() })
         contentDescription = "Mobil 3D"
         setOnClickListener { onBuka() }
     }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); Obd.pendengar.add(tulis); tulis() }
+    override fun onDetachedFromWindow() { Obd.pendengar.remove(tulis); super.onDetachedFromWindow() }
 }
 
 /**
@@ -33,7 +39,7 @@ class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
  * jadi layar ini menuliskannya dan tidak menampilkannya seolah data mobil. Sumber lain bisa mengisi [StatusMobil].
  */
 @SuppressLint("ViewConstructor")
-class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(context) {
+class MobilPanel(context: Context, private val diMobil: Boolean, onObd: () -> Unit) : FrameLayout(context) {
     private val mobil = Mobil3D(context, bisaDiputar = true, onGagal = { status.text = "Mobil 3D tidak didukung HP ini" })
     private val angka = teks(54f).apply { typeface = Typeface.DEFAULT_BOLD }
     private val status = teks(18f)
@@ -41,6 +47,10 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private val lencana = teks(13f).apply {
         text = "PERAGAAN, bukan keadaan mobil"; setPadding(dp(12), dp(5), dp(12), dp(5)); visibility = GONE
         background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFFB26A00.toInt()) }
+    }
+    private val obd = teks(16f).apply {
+        gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0); setOnClickListener { onObd() }
+        background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFF1F7A4D.toInt()) }
     }
     private val tombol = ArrayList<Pair<TextView, Bagian>>()
     private val laju: () -> Unit = { tulisLaju() }
@@ -75,6 +85,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
                 }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(8) })
             }
         }, LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(14), dp(18), 0) })
+        atas.addView(obd, LayoutParams(-2, dp(48), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(72), dp(18), 0) })
         atas.addView(lencana, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(6) })
         susun.addView(atas, LinearLayout.LayoutParams(-1, 0, 1f))
         susun.addView(bawah, LinearLayout.LayoutParams(-1, -2))
@@ -93,6 +104,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private fun tulisLaju() {
         angka.text = Laju.sekarang()?.let { "${it.roundToInt()} km/j" } ?: "––"
         sumber.text = Laju.keterangan(context, diMobil)
+        obd.text = (Obd.ringkas() ?: "🔌 Data OBD") + "  ›"
     }
 
     private fun berjalan() = mobil.status == Mobil3D.Status.MELAJU || mobil.status == Mobil3D.Status.MELAMBAT

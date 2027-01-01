@@ -45,6 +45,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(ScrollView(this).apply { addView(list); gulir = this })
         val perms = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (android.os.Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
+        if (android.os.Build.VERSION.SDK_INT >= 31) perms += Manifest.permission.BLUETOOTH_CONNECT // alat OBD
         requestPermissions(perms.toTypedArray(), 1)
         bukaJoystick(intent)
     }

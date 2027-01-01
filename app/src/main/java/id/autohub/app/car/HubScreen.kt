@@ -149,6 +149,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             p.show()
             presentation = p
             hub = view
+            id.autohub.app.obd.Obd.pakai(carContext, this)
             view.onMirrorRequest = { requestMirror() }
             view.onMirrorStop = { MirrorController.stop() }
             view.onPhoneAppRequest = { pkg -> openPhoneApp(pkg) }
@@ -348,6 +349,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
 
     private fun release() {
         Laju.simpan(carContext)
+        id.autohub.app.obd.Obd.lepas(this)
         if (TouchService.onForeground === onDepan) TouchService.onForeground = null
         if (MirrorController.canvas === this) {
             MirrorController.stop()

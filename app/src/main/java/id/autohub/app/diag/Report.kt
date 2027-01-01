@@ -34,6 +34,7 @@ object Report {
             sb.appendLine().appendLine("---- Ruang Virtual ----")
             sb.appendLine(try { id.autohub.app.ruang.Ruang.keadaanUntukLaporan(context) } catch (t: Throwable) { "gagal: $t" })
         }
+        if (id.autohub.app.obd.Obd.alamat(context) != null) sb.appendLine().appendLine("---- OBD ----").appendLine(id.autohub.app.obd.Obd.laporan(context))
         sb.appendLine().appendLine("---- suara (siapa memegang fokus suara) ----")
         sb.appendLine(try { suara(context) } catch (t: Throwable) { "tidak terbaca: ${t.message}" })
         sb.appendLine()

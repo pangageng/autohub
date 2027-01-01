@@ -12,6 +12,7 @@ Video hanya tampil saat mobil berhenti. Saat berjalan, gambar ditutup dan suara 
 
 ## Layar utama
 Gaya Dinamis (bawaan) menampilkan spedometer dan catatan perjalanan (data mobil, atau GPS HP), serta cuaca dan PM2.5 dari
+- **Data OBD**: baterai, daya, tegangan, kesehatan baterai, selisih sel, aki 12 volt, dan odometer dari alat OBD Bluetooth ELM327 yang sudah dipasangkan di HP. Hanya membaca. Kode Geely EX5 dari [aciseau/geely-ex5-obd-mqtt-gateway](https://github.com/aciseau/geely-ex5-obd-mqtt-gateway) (MIT, © 2026 aciseau).
 [Open-Meteo](https://open-meteo.com) (gratis untuk pemakaian nonkomersial). Tema (lima warna Dinamis, Tablet, AI Box) dipilih lewat ⋮ → Tema tampilan, di mobil
 atau di HP; keduanya ikut berubah.
 
