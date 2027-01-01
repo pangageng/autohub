@@ -182,9 +182,9 @@ ujiRemote() {
   tekanR "Tombol arah"; bacaR; tekanR "⌂  Beranda" 2
   # Mobil berjalan: mengetik terkunci, tulisan tidak hilang
   # Ditekan segera: tanpa kabar baru dari mobil tiruan, GPS emulator (diam) dianggap berhenti sesudah 5 detik
-  ketikR nanti; tandai; kirim kecepatan 40 0; tekanR Kirim 0; bacaR; fotoHp remote-jalan
+  bacaR; ketikR nanti; tandai; kirim kecepatan 40 0; tekanR Kirim 0; bacaR; fotoHp remote-jalan
   nilaiBila 'grep -q "Mengetik tersedia saat mobil berhenti" "$H/remote.xml" && grep -q "text=\"nanti\"" "$H/remote.xml"' "mobil jalan: mengetik terkunci dan tulisan tetap ada" remote
   nilaiBila '! logRemote | grep -q "REMOTE t"' "mobil jalan: tidak ada teks yang sampai" remote
-  kirim kecepatan 0; tandai; tekanR Kirim 2; nilaiBila 'adaR "REMOTE tanpa kolom aktif, 5 huruf"' "mobil berhenti: bisa mengetik lagi" remote
+  kirim kecepatan 0; bacaR; tandai; tekanR Kirim 2; nilaiBila 'adaR "REMOTE tanpa kolom aktif, 5 huruf"' "mobil berhenti: bisa mengetik lagi" remote
   kirim selesai x 3; tunggu kendali 30; nilai remote; adb shell input keyevent KEYCODE_HOME
 }
