@@ -49,6 +49,8 @@ public final class UjiActivity extends Activity {
                     case "ruang": ruang(); break;
                     case "cari": cari(); break;
                     case "perbarui": perbarui(); break;
+                    case "masukan": masukan(); break;
+                    case "kendali": kendali(); break;
                     case "acak": acak(benih, n > 0 ? n : 300); break;
                     default: gagal("uji tidak dikenal: " + uji);
                 }
@@ -420,6 +422,118 @@ public final class UjiActivity extends Activity {
         mobil.simpan("perbarui-sesudah");
     }
 
+    /** Berbagai masukan dari layar mobil: mengetik di situs dan kolom alamat, menggulir situs dan aplikasi HP. */
+    private void masukan() throws Exception {
+        sambung();
+        buka(0);
+        Thread.sleep(9000);
+        mobil.langkah = "mengetik di YouTube";
+        int[] a = mobil.contoh();
+        mobil.ketuk(640, 266);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "kolom cari YouTube bereaksi");
+        Thread.sleep(2500);
+        mobil.simpan("masukan-youtube-keyboard");
+        boolean keyboard = bedaBawah(a, mobil.contoh()) > 0.6;
+        hasil(keyboard, "keyboard muncul sendiri saat kolom cari YouTube disentuh");
+        if (!keyboard) { mobil.ketuk(1160, 26); Thread.sleep(1200); mobil.simpan("masukan-youtube-tombol-keyboard"); }
+        ketik("kucing lucu");
+        Thread.sleep(1500);
+        mobil.simpan("masukan-youtube-ketik");
+        a = mobil.contoh();
+        mobil.ketuk(1056, 693);
+        hasil(tungguBeda(a, 0.15, BATAS) >= 0, "Enter di YouTube membuka hasil pencarian");
+        Thread.sleep(5000);
+        mobil.simpan("masukan-youtube-hasil");
+        a = mobil.contoh();
+        mobil.geser(0, 300);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "halaman YouTube bisa digulir");
+        Thread.sleep(1500);
+        mobil.simpan("masukan-youtube-gulir");
+        mobil.langkah = "mengetik di kolom alamat";
+        a = mobil.contoh();
+        mobil.ketuk(540, 26);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "kolom alamat bereaksi");
+        Thread.sleep(1200);
+        ketik("example");
+        mobil.ketuk(230, 693); // .com
+        Thread.sleep(1000);
+        mobil.simpan("masukan-alamat-ketik");
+        a = mobil.contoh();
+        mobil.ketuk(1056, 693);
+        hasil(tungguBeda(a, 0.3, BATAS) >= 0, "alamat yang diketik terbuka");
+        Thread.sleep(3000);
+        mobil.simpan("masukan-alamat-hasil");
+        pulang("situs");
+        if (!mirrorDari("masukan")) return;
+        a = mobil.contoh();
+        Log.i(Mobil.TAG, "BUKA-SETELAN-HP");
+        tungguBeda(a, 0.15, 8000);
+        Thread.sleep(3000);
+        mobil.simpan("masukan-mirror-setelan");
+        a = mobil.contoh();
+        mobil.langkah = "menggulir saat Mirroring";
+        mobil.geser(0, 300);
+        hasil(tungguBeda(a, 0.008, BATAS) >= 0, "aplikasi HP bisa digulir dari mobil saat Mirroring");
+        Thread.sleep(1500);
+        mobil.simpan("masukan-mirror-gulir");
+        pulang("Mirroring masukan");
+        // Navigasi harus terbuka di layar mobil, bukan sebagai aplikasi HP
+        a = mobil.contoh();
+        mobil.langkah = "navigasi dari kolom cari";
+        mobil.ketuk(230, 315);
+        tungguBeda(a, 0.05, BATAS);
+        Thread.sleep(1200);
+        ketik("navigasi ke monas");
+        Thread.sleep(1000);
+        mobil.ketuk(1056, 693);
+        long t0 = now();
+        while (now() - t0 < BATAS && mobil.bukaMobil.isEmpty()) Thread.sleep(50);
+        mobil.simpan("masukan-navigasi");
+        hasil(mobil.bukaMobil.contains("NAVIGATE"), "navigasi dibuka di layar mobil (" + mobil.bukaMobil + ")");
+    }
+
+    /** Mengetik di keyboard AutoHub di layar 1280x720. */
+    private void ketik(String s) throws Exception {
+        for (char c : s.toCharArray()) {
+            int i;
+            if (c == ' ') mobil.ketuk(536, 693);
+            else if ((i = "qwertyuiop".indexOf(c)) >= 0) mobil.ketuk(66 + 127.3f * i, 561);
+            else if ((i = "asdfghjkl".indexOf(c)) >= 0) mobil.ketuk(74 + 141.4f * i, 605);
+            else mobil.ketuk(256 + 127.5f * "zxcvbnm".indexOf(c), 650);
+            Thread.sleep(150);
+        }
+    }
+
+    /** Skrip yang mengemudikan mobil tiruan: am broadcast -a id.autohub.ujihost.AKSI --es a ketuk --es n 640,360. */
+    private void kendali() throws Exception {
+        java.util.concurrent.LinkedBlockingQueue<String[]> antre = new java.util.concurrent.LinkedBlockingQueue<>();
+        android.content.BroadcastReceiver r = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, android.content.Intent i) {
+                antre.add(new String[]{String.valueOf(i.getStringExtra("a")), String.valueOf(i.getStringExtra("n"))});
+            }
+        };
+        registerReceiver(r, new android.content.IntentFilter("id.autohub.ujihost.AKSI"), RECEIVER_EXPORTED);
+        try {
+            sambung();
+            Log.i(Mobil.TAG, "KENDALI-SIAP");
+            while (true) {
+                String[] k = antre.poll(180, java.util.concurrent.TimeUnit.SECONDS);
+                if (k == null || k[0].equals("selesai")) return;
+                mobil.langkah = "kendali " + k[0] + " " + k[1];
+                String[] x = k[1].split(",");
+                switch (k[0]) {
+                    case "ketuk": mobil.ketuk(Float.parseFloat(x[0]), Float.parseFloat(x[1])); break;
+                    case "geser": mobil.geser(Float.parseFloat(x[0]), Float.parseFloat(x[1])); break;
+                    case "buka": buka(Integer.parseInt(k[1])); break;
+                    case "mirror": mirrorDari(k[1]); break;
+                    case "pulang": pulang(k[1]); break;
+                    case "simpan": mobil.simpan(k[1]); break;
+                }
+                Log.i(Mobil.TAG, "KENDALI-SUDAH " + k[0] + " " + k[1]);
+            }
+        } finally { unregisterReceiver(r); }
+    }
+
     private void lama(int n) throws Exception {
         sambung();
         int[] urut = {0, 8, 3, 5, 1, 2};
@@ -556,6 +670,17 @@ public final class UjiActivity extends Activity {
             int p = a[y * Mobil.GX + x], q = b[y * Mobil.GX + x];
             n++;
             if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > 20 || Math.abs((p >> 8 & 255) - (q >> 8 & 255)) > 20 || Math.abs((p & 255) - (q & 255)) > 20) s++;
+        }
+        return (double) s / n;
+    }
+
+    /** Seberapa banyak daerah keyboard (sepertiga bawah layar) berubah. */
+    private static double bedaBawah(int[] a, int[] b) {
+        if (a == null || b == null) return 0;
+        int n = 0, s = 0;
+        for (int i = a.length * 3 / 4; i < a.length; i++) {
+            n++;
+            if (Math.abs((a[i] >> 16 & 255) - (b[i] >> 16 & 255)) + Math.abs((a[i] >> 8 & 255) - (b[i] >> 8 & 255)) + Math.abs((a[i] & 255) - (b[i] & 255)) > 24) s++;
         }
         return (double) s / n;
     }

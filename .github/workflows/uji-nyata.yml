@@ -28,8 +28,8 @@ jobs:
       matrix:
         # Uji satu cabang atau uji pilihan cukup satu emulator; selain itu Ruang diuji terpisah karena butuh Play Store
         include: ${{ fromJSON((inputs.cabang != '' || inputs.uji != '')
-          && '[{"nama":"uji-cabang","uji":"","target":"google_apis"}]'
-          || '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang","target":"google_apis_playstore"}]') }}
+          && format('[{{"nama":"uji-cabang","uji":"","target":"{0}"}}]', (contains(inputs.uji, 'ruang') || contains(inputs.uji, 'login') || contains(inputs.uji, 'lempar') || contains(inputs.uji, 'lain')) && 'google_apis_playstore' || 'google_apis')
+          || '[{"nama":"uji-nyata","uji":"","target":"google_apis"},{"nama":"uji-nyata-ruang","uji":"ruang login lempar lain","target":"google_apis_playstore"}]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       UJI: ${{ inputs.uji || matrix.uji }}
@@ -88,6 +88,8 @@ jobs:
         run: |
           [ -d hasil ] || exit 0
           { echo "### Uji pemakaian nyata $V"; echo '```'; cat hasil/uji-nyata.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Empat uji cabang terakhir disimpan, supaya uji yang berjalan bersamaan tidak saling menimpa
+          [ $HASIL = diag-uji-cabang ] && HASIL=$HASIL-$((GITHUB_RUN_NUMBER % 4))
           cp hasil/uji-nyata.txt $HASIL.txt
           (cd hasil && zip -qr ../$HASIL.zip .)
           gh release upload "$V" -R "$GITHUB_REPOSITORY" $HASIL.txt $HASIL.zip --clobber

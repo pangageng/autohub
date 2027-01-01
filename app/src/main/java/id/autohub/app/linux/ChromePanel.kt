@@ -59,6 +59,8 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 
     /** Layar penuh: bar AutoHub & batas aman disembunyikan, Netflix memenuhi layar. */
     fun setFull(on: Boolean) {
+        // Mobil jalan: tidak masuk layar penuh (video memenuhi layar = hampir semua hitam); dikembalikan saat berhenti
+        if (on && covered) { fullBeforeDrive = true; return }
         full = on
         bar?.visibility = if (on) View.GONE else View.VISIBLE
         exitFull.visibility = if (on) View.VISIBLE else View.GONE
@@ -112,7 +114,10 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private fun applyMask() {
         if (!LinuxSession.running) return
         val m = DriveMask.js(true)
-        LinuxSession.setNewDocumentScript(if (covered) "try{$m}catch(e){};document.addEventListener('DOMContentLoaded',()=>{try{$m}catch(e){}})" else null)
+        // FRAME_JS selalu terpasang (iframe berisi video sudah melapor sebelum mobil jalan); penutup hanya saat jalan
+        val f = "try{${DriveMask.FRAME_JS}}catch(e){};"
+        LinuxSession.setNewDocumentScript(if (covered) "${f}try{$m}catch(e){};document.addEventListener('DOMContentLoaded',()=>{try{$m}catch(e){}})" else f)
+        LinuxSession.evaluate(DriveMask.FRAME_JS) { }
         LinuxSession.evaluate(DriveMask.js(covered)) { r -> android.util.Log.i("AutoHub", "penutup video Chrome: $r") }
     }
 
@@ -212,6 +217,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                 val dtk = (android.os.SystemClock.uptimeMillis() - t0) / 1000
                 if (f.frameWidth > 0 && LinuxSession.running && LinuxSession.halamanSiap) {
                     status.visibility = View.GONE
+                    applyMask()
                     android.util.Log.i("AutoHub", "UKUR Chrome tampil dalam ${android.os.SystemClock.uptimeMillis() - t0} ms (${if (warm) "sudah menyala" else "menyala dari awal"})")
                     main.postDelayed(jagaChrome, 3000)
                 } else if (dtk >= 90) {

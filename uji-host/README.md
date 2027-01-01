@@ -14,14 +14,20 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Layar utama, semua ikon bawaan, pindah cepat | `ikon` |
 | Cari: mengetik cepat, Enter, mikrofon tidak menunggu selamanya | `cari` |
 | Mobil jalan: video ditutup, kembali saat berhenti, jalan-berhenti | `jalan` |
+| Masukan: mengetik di YouTube dan kolom alamat, menggulir situs dan aplikasi HP, navigasi di layar mobil | `masukan` |
+| Login Google di Ruang Virtual sampai kolom email: keyboard, bertahan 40 detik, keluar lalu kembali (tanpa mengirim akun) | `login` |
+| Pencarian di HP dan tautan dari dalam Ruang tidak terlempar ke aplikasi HP | `lempar` |
+| Aplikasi yang sedang terbuka di HP tetap jalan selama AutoHub dipakai | `lain` |
 | Mirroring: mulai, berhenti 40 kali, ketuk, layar diambil, ganti ikon | `mirror`, `mirrorulang`, `gantiikon` |
 | Android mematikan mesin browser | `renderer` |
 | Pemakaian lama (memori), ketukan dan geseran acak | `lama`, `acak1`, `acak2` |
 | Chrome komputer, Netflix, login tersimpan, joystick, multi-sentuh | job `diag` di build.yml |
 | Ruang Virtual | `ruang.sh`; lewat jalur mobil: `ruang` (buka, keluar-masuk, putus, mobil jalan, sesudah Mirroring) |
 | Perbarui dengan data seluler: pesan jelas bila tidak bisa, dan pemasangan dari layar mobil lewat izin shell Ruang | `perbarui` |
+| Dipasang dari berkas APK, lalu didaftarkan lagi dengan sumber Play Store: Debug nirkabel menyala, mati, dan tanpa Wi-Fi | `daftar` |
 
 Mikrofon mobil: mobil tiruan selalu menolak permintaan mikrofon, jadi rekaman suara yang berhasil belum tercakup.
 
 Tidak bisa diuji di sini: ikon muncul di Android Auto asli, suara dan mikrofon mobil, rasa sentuhan layar mobil,
-sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Pembaruan lewat Debug nirkabel (Wi-Fi) juga belum punya uji.
+sambungan nirkabel, perilaku HyperOS, Netflix yang sudah login. Mobil tiruan tidak menyaring aplikasi
+menurut sumber pemasangan seperti Android Auto asli; yang diperiksa hanya sumbernya sudah Play Store. Pairing dengan kode 6 angka juga belum punya uji.
