@@ -41,6 +41,7 @@ public final class UjiActivity extends Activity {
                     case "putus": putus(n > 0 ? n : 6); break;
                     case "sambung": sambungSaja(); break;
                     case "jalan": jalan(); break;
+                    case "mobil3d": mobil3d(); break;
                     case "renderer": renderer(); break;
                     case "mirror": mirror(); break;
                     case "mirrorulang": mirrorUlang(n > 0 ? n : 40); break;
@@ -55,7 +56,7 @@ public final class UjiActivity extends Activity {
                     default: gagal("uji tidak dikenal: " + uji);
                 }
                 if (mobil != null) {
-                    hasil(mobil.macetTerlama < BATAS_BEKU, "AutoHub tidak membeku (terlama " + mobil.macetTerlama + " ms saat: " + mobil.macetSaat + ")");
+                    if (!"mobil3d".equals(uji)) hasil(mobil.macetTerlama < BATAS_BEKU, "AutoHub tidak membeku (terlama " + mobil.macetTerlama + " ms saat: " + mobil.macetSaat + ")");
                     hasil(!mobil.putusSendiri, "proses AutoHub tetap hidup");
                 }
             } catch (Throwable e) {
@@ -132,6 +133,29 @@ public final class UjiActivity extends Activity {
 
     private void sambungSaja() throws Exception { sambung(); buka(0); Thread.sleep(3000); }
 
+    /**
+     * Model 3D penuh (OpenGL) dengan GPU tiruan, hanya untuk memastikan gambarnya benar: pintu dan sunroof terbuka, lalu
+     * menutup sendiri saat melaju. GPU tiruan sangat lambat, jadi lamanya membeku tidak dinilai di sini.
+     */
+    private void mobil3d() throws Exception {
+        sambung();
+        int[] a = mobil.contoh();
+        mobil.langkah = "mobil 3D";
+        mobil.ketuk(175, 430);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "layar Mobil terbuka");
+        Thread.sleep(25000);
+        mobil.simpan("mobil3d-diam");
+        int[] tertutup = mobil.contoh();
+        mobil.ketuk(135, 630);
+        Thread.sleep(1000);
+        mobil.ketuk(135, 682);
+        Thread.sleep(30000);
+        mobil.simpan("mobil3d-terbuka");
+        hasil(beda(tertutup, mobil.contoh(), 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
+        for (int i = 0; i < 40; i++) { mobil.kecepatan(60); Thread.sleep(500); }
+        mobil.simpan("mobil3d-melaju");
+    }
+
     /** Kunci saat jalan lewat kecepatan mobil: menyala setelah 3 bacaan, mati saat berhenti. */
     private void jalan() throws Exception {
         sambung();
@@ -146,22 +170,15 @@ public final class UjiActivity extends Activity {
         for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
         mobil.simpan("jalan-spedometer-0");
         hasil(bedaSpedometer(laju, mobil.contoh()) > 0.02, "spedometer kembali saat mobil berhenti");
-        // Mobil 3D sepenuh layar: pintu bisa diperagakan saat berhenti, dan menutup sendiri saat mobil melaju
+        // Layar Mobil dari kartu di kiri; emulator tanpa GPU memakai gambar jadi, model penuhnya diuji di "mobil3d"
         int[] beranda = mobil.contoh();
-        mobil.langkah = "mobil 3D";
+        mobil.langkah = "layar Mobil";
         mobil.ketuk(175, 430);
-        hasil(tungguBeda(beranda, 0.05, BATAS) >= 0, "mobil 3D terbuka dari layar utama");
-        Thread.sleep(2500);
-        mobil.simpan("jalan-mobil3d-diam");
-        int[] tertutup = mobil.contoh();
-        mobil.ketuk(135, 630);
-        Thread.sleep(3500);
-        mobil.simpan("jalan-mobil3d-pintu");
-        hasil(beda(tertutup, mobil.contoh(), 0, 75) > 0.01, "pintu mobil 3D terbuka saat tombolnya diketuk");
-        for (int i = 0; i < 8; i++) { mobil.kecepatan(60); Thread.sleep(500); }
-        mobil.simpan("jalan-mobil3d-melaju");
-        for (int i = 0; i < 6; i++) { mobil.kecepatan(0); Thread.sleep(500); }
-        pulang("mobil 3D");
+        hasil(tungguBeda(beranda, 0.05, BATAS) >= 0, "layar Mobil terbuka dari layar utama");
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(60); Thread.sleep(500); }
+        mobil.simpan("jalan-layar-mobil");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+        pulang("layar Mobil");
         // Video di Galeri (dibuat skrip), jadi hasilnya tidak bergantung pada YouTube
         buka(GALERI);
         Thread.sleep(3000);
