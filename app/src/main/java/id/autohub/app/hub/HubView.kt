@@ -275,6 +275,25 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         showPanel(p)
     }
 
+    // ---------------- Hi Geely: perintah suara bawaan mobil ----------------
+
+    private var hiGeelyPanel: HiGeelyPanel? = null
+    private var addingHiGeely = false
+
+    private fun openHiGeely() {
+        val p = HiGeelyPanel(context, HiGeelyUcapan.aplikasiGeely(context), onGeely = { pkg ->
+            // Selalu aplikasi di HP, bukan di Ruang Virtual: di sana harus login lagi dengan akun Geely yang sama
+            if (inCar) onPhoneAppRequest?.invoke(pkg) ?: notice("Mirroring hanya tersedia di layar mobil")
+            else try { PhoneApps.launch(context, pkg)?.let { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                catch (_: Throwable) { notice("Aplikasi tidak bisa dibuka") }
+        }, onAdd = {
+            startAddressEdit()
+            if (editingAddress) { addingHiGeely = true; notice("Ketik kalimat yang dimengerti mobil, lalu Enter") }
+        })
+        hiGeelyPanel = p
+        showPanel(p)
+    }
+
     // ---------------- Tambah Aplikasi ----------------
 
     private var appsPanel: AppsPanel? = null
@@ -581,6 +600,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         // Gaya Dinamis membukanya dari kartu mobil 3D, jadi ikon ini hanya untuk tampilan tanpa kartu itu
         (if (HomeTheme.style(context) == HomeTheme.STYLE_DINAMIS && PilihanMobil.tampil(context)) emptyList()
             else listOf(HomeApp("obd", "Data OBD", "🔌", 0xFF1F9D63.toInt(), 0xFF2FA8C9.toInt()) { openObd() })) +
+        HomeApp("higeely", "Hi Geely", "🚘", 0xFF2F80ED.toInt(), 0xFF1B4F9C.toInt()) { openHiGeely() } +
         webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
 
     /**
@@ -1004,6 +1024,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "apps" -> openApps()
         "music" -> openMusic()
         "tv" -> openTv()
+        "higeely" -> openHiGeely()
         "gallery" -> openGallery()
         "files" -> openFiles()
         "settings" -> openSettings()
@@ -1060,7 +1081,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Pesan singkat di dalam tampilan (Toast tidak tampil di layar mobil). */
     fun notice(msg: String) {
-        if (noticeView.parent == null) addView(noticeView, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(24) })
+        if (noticeView.parent == null) addView(noticeView, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        // Di atas keyboard, supaya tidak menutupi (dan menelan ketukan) tombol spasi
+        noticeView.layoutParams = (noticeView.layoutParams as LayoutParams).apply {
+            bottomMargin = if (keyboard.visibility == VISIBLE) (if (keyboard.height > 0) keyboard.height else dp(232)) + dp(12) else dp(24)
+        }
         noticeView.text = msg
         noticeView.setOnClickListener(null)
         noticeView.visibility = VISIBLE
@@ -1167,6 +1192,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun onPageFinished(view: WebView, url: String) {
                 // Mobil: kolom teks halaman disentuh -> keyboard AutoHub muncul sendiri (seperti di Chrome komputer)
                 if (inCar) view.evaluateJavascript(FIELD_JS, null)
+                if (inCar) lepasRujukanHuruf()
                 if (!editingAddress) addressText.text = url
                 remember(url)
                 CookieManager.getInstance().flush()
@@ -1552,6 +1578,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         syncKeyboardSpace()
         addingTv = false
         addingApp = false
+        addingHiGeely = false
         if (editingAddress) {
             editingAddress = false
             addressText.text = web?.url ?: "Cari atau ketik alamat"
@@ -1569,8 +1596,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                     val q = addressDraft.toString().trim()
                     val tv = addingTv
                     val app = addingApp
+                    val mobil = addingHiGeely
                     hideKeyboard()
                     if (tv) { tvPanel?.add(q); return }
+                    if (mobil) { hiGeelyPanel?.tambah(q); return }
                     if (app) { if (appsPanel?.add(q) == false) notice("Tulis alamat situs, mis. vidio.com, atau nama seperti Play Store"); return }
                     homeApps().firstOrNull { it.id != "add" && it.label.equals(q, ignoreCase = true) }?.let { it.action(); return }
                     if (q.isNotEmpty()) open(toUrl(q), desktop = null)
@@ -1834,6 +1863,22 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     init { HomeTheme.prefs(context).registerOnSharedPreferenceChangeListener(pantauTema) }
 
     /** Dipanggil dari halaman web lewat PLAY_GUARD. */
+    /**
+     * Saat halaman memuat huruf (mis. "Google Sans" di YouTube), WebView membuka berkas huruf dari penyedia huruf
+     * layanan Google. Selama berkas itu belum dibebaskan, AutoHub memegang rujukan stabil ke penyedia itu, dan bila
+     * layanan Google dimulai ulang, Android ikut mematikan AutoHub (layar mobil putus). Rujukan yang tidak dipakai
+     * lagi baru dilepas saat GC; dugaan (cocok dengan uji s1/s0 yang berganti-ganti): GC dipercepat setelah halaman dimuat.
+     */
+    private val gcHuruf = Runnable {
+        System.gc(); System.runFinalization(); System.gc()
+        Log.i("AutoHub", "GC-HURUF rujukan berkas huruf dilepas")
+    }
+    private fun lepasRujukanHuruf() {
+        removeCallbacks(gcHuruf)
+        // Terbukti di uji: rujukan stabil lepas sesudah GC. Dimulai 1 dtk (huruf biasanya sudah diambil), diulang 3 dan 12 dtk
+        postDelayed(gcHuruf, 1000); postDelayed({ post(gcHuruf) }, 3000); postDelayed({ post(gcHuruf) }, 12000)
+    }
+
     private val FIELD_JS = """(() => { if (window.__ahKolom) return; window.__ahKolom = 1;
         const isi = t => t && (t.isContentEditable || t.tagName == 'TEXTAREA' || (t.tagName == 'INPUT' && !/^(button|checkbox|radio|submit|reset|range|file|color|image|hidden)${'$'}/i.test(t.type || '')));
         document.addEventListener('focusin', e => { if (isi(e.target)) AutoHubMedia.field(true); }, true);

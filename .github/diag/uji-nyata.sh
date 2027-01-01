@@ -77,6 +77,15 @@ bukaGame() {
   catat "  membuka game uji di layar $D"
   adb shell am start --user "$N" --display "$D" -f 0x10000000 -n $P/.diag.UjiKunciActivity 2>&1 | grep -iE 'error|exception' | tee -a "$R"
 }
+# Ketukan pada ikon Play Store tidak mengubah layar. Benar hanya bila Play Store sudah di depan: layanan Google di emulator
+# memperbarui diri, sistem menutup Play Store, dan AutoHub membukanya lagi. Selain itu ikonnya memang tidak bereaksi.
+nilaiToko() { # nilaiToko LOG
+  awk '/BUKA-GAME/ {lagi=0} /RUANG Play Store tertutup sendiri, dibuka lagi/ {lagi=1}
+    /RUANG terlihat/ {depan = ($0 ~ /terlihat \[com\.android\.vending/)}
+    /TOKO-DIAM/ {saat=$0; sub(/.*TOKO-DIAM /, "", saat); sub(/\r$/, "", saat)
+      if (lagi && depan) print "LULUS [ruang] Play Store di Ruang sudah dibuka lagi oleh AutoHub, " saat
+      else print "GAGAL [ruang] Play Store di Ruang bereaksi, " saat}' "$1" | tee -a "$R"
+}
 nilaiKetuk() { # ketukan yang diharapkan sampai, dibandingkan dengan yang dicatat game uji
   adb logcat -d | grep -E 'UjiMobil.*KETUK-|RUANG TITIK' | awk '
     /KETUK-MULAI/ { sub(/.*KETUK-MULAI /,""); mau=$1; sub(/^[0-9]+ /,""); nama=$0; n=0; di=1; next }
@@ -273,12 +282,13 @@ ffmpeg -y -loglevel error -f lavfi -i "color=c=orange:size=1280x720:rate=25:dura
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push /tmp/VID_uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4 >/dev/null
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
-for u in ${*:-ikon cari masukan layar jalan penutup mobil3d obd gms putus mendadak renderer mirror mirrorulang gantiikon remote lama acak1 acak2 perbarui daftar}; do
+for u in ${*:-ikon cari higeely masukan layar jalan penutup mobil3d obd gms putus mendadak renderer mirror mirrorulang gantiikon remote lama acak1 acak2 perbarui daftar}; do
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
-    ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
+    ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; nilaiToko "$H/log-ruang.txt"; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
     cari) jalankan cari 120 ;;
+    higeely) jalankan higeely 120 ;;
     masukan) jalankan masukan 150 ;;
     login) ujiLogin ;;
     lempar) ujiLempar ;;
@@ -290,7 +300,7 @@ for u in ${*:-ikon cari masukan layar jalan penutup mobil3d obd gms putus mendad
     mobil3d) # OpenGL dengan GPU tiruan: dinyalakan hanya untuk uji ini
       adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 600; adb shell setprop log.tag.Mobil3D INFO ;;
     penutup) ujiPenutup ;;
-    gms) ujiGms ;;
+    gms) ujiGms; ujiGmsBaru ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
     mirrorulang) jalankan mirrorulang 300 --ei n 40 ;;

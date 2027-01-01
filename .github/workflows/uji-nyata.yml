@@ -33,9 +33,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       UJI: ${{ inputs.uji || matrix.uji }}
-      # Pull request diuji dengan kodenya sendiri; hasilnya tidak menimpa bukti milik rilis
+      # Pull request diuji dengan kodenya sendiri; hasilnya diberi nomor PR supaya tidak menimpa bukti rilis atau PR lain
       CABANG: ${{ inputs.cabang || github.head_ref }}
-      HASIL: ${{ github.event_name == 'pull_request' && 'diag-pr' || 'diag' }}-${{ matrix.nama }}
+      HASIL: ${{ github.event_name == 'pull_request' && format('diag-pr{0}', github.event.number) || 'diag' }}-${{ matrix.nama }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

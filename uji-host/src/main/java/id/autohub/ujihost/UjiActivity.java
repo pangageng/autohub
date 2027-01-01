@@ -52,6 +52,7 @@ public final class UjiActivity extends Activity {
                     case "lama": lama(n > 0 ? n : 40); break;
                     case "ruang": ruang(); break;
                     case "cari": cari(); break;
+                    case "higeely": hiGeely(); break;
                     case "perbarui": perbarui(); break;
                     case "masukan": masukan(); break;
                     case "kendali": kendali(); break;
@@ -424,7 +425,9 @@ public final class UjiActivity extends Activity {
             // Layar virtual baru ada setelah satu aplikasi dibuka, jadi Play Store dulu seperti pengguna
             int[] daftar = mobil.contoh();
             mobil.ketuk(523, 614);
-            hasil(tungguBeda(daftar, 0.05, BATAS) >= 0, "Play Store di Ruang bereaksi, " + saat);
+            // Tidak berubah = ikonnya tidak bereaksi, atau Play Store memang sudah di depan. Yang mana, skrip memeriksanya di log.
+            if (tungguBeda(daftar, 0.05, BATAS) >= 0) hasil(true, "Play Store di Ruang bereaksi, " + saat);
+            else Log.i(Mobil.TAG, "TOKO-DIAM " + saat);
             Thread.sleep(4000);
             mobil.simpan("ruang-playstore-" + saat.replace(' ', '-'));
             Log.i(Mobil.TAG, "BUKA-GAME " + saat);
@@ -499,6 +502,37 @@ public final class UjiActivity extends Activity {
         Thread.sleep(1000);
         mirrorDari("Dashboard sesudah ganti ikon");
         pulang("Mirroring sesudah ganti ikon");
+    }
+
+    /** Contekan perintah suara mobil: terbuka, bisa ditambah lewat keyboard, tetap tampil saat mobil jalan. */
+    private void hiGeely() throws Exception {
+        sambung();
+        int[] a = mobil.contoh();
+        mobil.langkah = "buka Hi Geely";
+        ketukIkon(9); // sesudah File, selama Ruang Virtual belum dinyalakan
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "ikon Hi Geely bereaksi");
+        Thread.sleep(1500);
+        mobil.simpan("higeely");
+        hasil(!kosong(), "isi Hi Geely tampil");
+        a = mobil.contoh();
+        mobil.langkah = "tambah ucapan";
+        mobil.ketuk(1210, 75);
+        tungguBeda(a, 0.05, BATAS);
+        Thread.sleep(800);
+        mobil.simpan("higeely-keyboard");
+        hasil(bedaBawah(a, mobil.contoh()) > 0.6, "keyboard muncul untuk menambah ucapan");
+        ketik("open the sunshade");
+        mobil.simpan("higeely-diketik");
+        mobil.ketuk(1056, 693); // Enter
+        Thread.sleep(3500);
+        double tambahan = bedaBawah(a, mobil.contoh());
+        mobil.simpan("higeely-ditambah");
+        hasil(tambahan > 0.002 && tambahan < 0.5, "ucapan yang ditambah tampil dan keyboard tertutup (" + tambahan + ")");
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        mobil.simpan("higeely-jalan");
+        hasil(!kosong(), "Hi Geely tetap tampil saat mobil jalan");
+        mobil.kecepatan(0);
+        pulang("Hi Geely");
     }
 
     /** Kolom cari dan mikrofonnya: harus terbuka cepat dan tidak menunggu selamanya. */
