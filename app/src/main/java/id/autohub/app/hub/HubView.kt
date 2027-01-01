@@ -415,7 +415,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             recent = HomeTheme.recentIds(context).mapNotNull { byId[it] },
             onMusic = { openMusic() },
             onAddApp = { openApps() },
-            onCheckUpdate = { checkUpdateNow() })
+            onCheckUpdate = { checkUpdateNow() },
+            diMobil = inCar)
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
         offerUpdate()

@@ -10,6 +10,10 @@ Tanpa Shizuku dan KingInstaller: AutoHub mendaftarkan dirinya sendiri ke Android
 
 Video hanya tampil saat mobil berhenti. Saat berjalan, gambar ditutup dan suara tetap diputar.
 
+## Layar utama
+Gaya Dinamis (bawaan) menampilkan spedometer dan catatan perjalanan (data mobil, atau GPS HP), serta cuaca dan PM2.5 dari
+[Open-Meteo](https://open-meteo.com) (gratis untuk pemakaian nonkomersial). Gaya Tablet dan AI Box ada di ⚙️ Setelan.
+
 ## Struktur
 - `adb/` pairing Wireless debugging dan pemasangan dengan sumber Play Store
 - `car/` layar Android Auto (surface + VirtualDisplay + Presentation)

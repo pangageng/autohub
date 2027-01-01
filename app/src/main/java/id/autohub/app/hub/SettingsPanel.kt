@@ -75,10 +75,17 @@ class SettingsPanel(
         if (page == "ikon") { renderIcons(); return }
         title("⚙️  Setelan")
         section("Gaya layar utama")
-        choices(listOf(HomeTheme.STYLE_TABLET to "📱 Tablet", HomeTheme.STYLE_AIBOX to "🚗 AI Box"), HomeTheme.style(context)) {
-            HomeTheme.prefs(context).edit().putString("style", it).apply(); render()
+        choices(listOf(HomeTheme.STYLE_DINAMIS to "🏁 Dinamis", HomeTheme.STYLE_TABLET to "📱 Tablet", HomeTheme.STYLE_AIBOX to "🚗 AI Box"), HomeTheme.style(context)) {
+            HomeTheme.setStyle(context, it); render()
         }
-        hint("Tablet: wallpaper, dok aplikasi terakhir. AI Box: latar gelap, ikon dan tombol lebih besar.")
+        hint("Dinamis: spedometer, cuaca, dan kotak aplikasi berwarna. Tablet: wallpaper, dok aplikasi terakhir. AI Box: latar gelap, ikon dan tombol lebih besar.")
+        if (HomeTheme.style(context) == HomeTheme.STYLE_DINAMIS) {
+            section("Cuaca dan kualitas udara")
+            choices(listOf("on" to "⛅ Tampilkan", "off" to "Tanpa cuaca"), if (Cuaca.aktif(context)) "on" else "off") {
+                Cuaca.setAktif(context, it == "on"); render()
+            }
+            hint("Data dari Open-Meteo.com. AutoHub mengirim perkiraan lokasi (dibulatkan ±11 km) ke layanan itu, tanpa akun.")
+        }
         section("Tema")
         choices(listOf(HomeTheme.AUTO to "🌗 Otomatis siang/malam", HomeTheme.LIGHT to "☀️ Selalu terang", HomeTheme.DARK to "🌙 Selalu gelap"),
             HomeTheme.mode(context)) { HomeTheme.prefs(context).edit().putString("theme", it).apply(); render() }
