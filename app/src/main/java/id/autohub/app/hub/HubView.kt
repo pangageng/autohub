@@ -1721,11 +1721,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
   if (!vs.length) {
     if (window.__ahPindah) return 'pindah';
     const buka = (u, h) => { window.__ahPindah = 1; location.href = u; return h; };
-    // Siaran YouTube resmi stasiun (tvOne, Kompas TV): langsung ke videonya, tidak menunggu iklan halaman selesai dimuat
-    const lite = document.querySelector('lite-youtube[videoid]');
-    const skrip = lite ? null : [...document.scripts].map(x => x.textContent.match(/youtubeOptions[\s\S]{0,200}?videoId:\s*["']([\w-]{11})["']/)).find(Boolean);
-    const id = lite ? lite.getAttribute('videoid') : skrip && skrip[1];
-    if (id) return buka('https://www.youtube.com/watch?v=' + id, 'youtube');
+    // Kanal YouTube resmi stasiun (tvOne, Kompas TV, Metro TV): siaran 24 jamnya, atau siaran teratas bila namanya berubah
+    if (/(^|\.)youtube\.com$/.test(location.host) && /\/streams$/.test(location.pathname)) {
+      const s = [...document.querySelectorAll('a[href*="/watch?v="]')].filter(a => (a.title || a.textContent).trim());
+      const a = s.find(a => /24\s*jam/i.test(a.title || a.textContent)) || (BINGKAI ? s[0] : null);
+      return a ? buka('https://www.youtube.com/watch?v=' + a.href.match(/[?&]v=([\w-]{11})/)[1], 'youtube') : 'tunggu';
+    }
     // Siaran di dalam bingkai (Trans7, CNN, Metro TV): buka pemutar resminya langsung supaya bisa layar penuh
     const f = [...document.querySelectorAll('iframe')].filter(f => f.clientWidth > 300 && f.clientHeight > 150 && /^https:/.test(f.src) && !/doubleclick|googlesyndication|googleads|adservice/.test(f.src))
       .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
