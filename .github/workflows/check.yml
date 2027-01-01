@@ -6,8 +6,7 @@ jobs:
     steps:
       - run: |
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
-          for u in https://www.transtv.co.id/live https://www.transtv.co.id/live/trans7 https://www.transtv.co.id/live/cnn https://www.transtv.co.id/live/cnbc https://klik.tvri.go.id/detailchannel/TVRI_CH_00 https://www.metrotvnews.com/live https://www.tvonenews.com/live?s=tvone https://www.kompas.tv/live https://www.antvklik.com/live https://www.rctiplus.com/tv/rcti https://www.rctiplus.com/tv/mnctv https://www.rctiplus.com/tv/gtv https://www.rctiplus.com/tv/inews https://www.vidio.com/live https://www.vidio.com/live/204-sctv https://www.vidio.com/live/205-indosiar https://www.vidio.com/live/206-moji https://www.hbomax.com https://www.hbomax.com/id/id https://play.hbomax.com https://wetv.vip https://wetv.vip/id https://www.viu.com https://www.viu.com/ott/id; do
-            r=$(curl -s -o /tmp/p -A "$UA" -L --max-time 20 -w "%{http_code} %{url_effective}" "$u" || true); t=$(grep -o "<title>[^<]*" /tmp/p | head -1 | cut -c8-90 || true)
-            v=$(grep -oiE "<video|<iframe[^>]*src=.[^\"\x27 ]*|[a-z0-9:/._-]*\.m3u8" /tmp/p | sort -u | head -3 | tr "\n" " " | cut -c1-420 || true)
-            echo "$u => $r | $t | $v"
-          done
+          o() { echo "  $1 $(curl -s --max-time 15 -w ' %{http_code}' "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$1&format=json" | grep -oE '"title":"[^"]*|"author_url":"[^"]*| [0-9]{3}$' | tr '\n' ' ' || true)"; }
+          echo HALAMAN; for u in "https://www.tvonenews.com/live" "https://www.tvonenews.com/live?s=tvone" "https://www.tvonenews.com/live?s=breaking-news"; do echo "$u"; for v in $(curl -s -L --max-time 20 -A "$UA" "$u" | tee /tmp/v | grep -oE 'lite-youtube videoid="[^"]*' | cut -d'"' -f2; sed -n '/container-title-stream/,/<\/section/p' /tmp/v | grep -oE 'ytimg.com/vi/[A-Za-z0-9_-]{11}' | cut -d/ -f3); do o $v; done; done
+          for v in DOOrIxw5xOw 4euNDXaI8i0 dzolfwJqS-E d_oEiZjsSnc rQJoEpzKkNk yMBzwt573ms; do o $v; done
+          for h in user/KompasTVNews @tvOneNews c/tvOneNews user/tvOneNews @metrotvnews; do for k in live streams; do curl -s -L --max-time 20 -A "$UA" -H "Accept-Language: id" "https://www.youtube.com/$h/$k" > /tmp/y || true; echo "$h/$k"; for v in $(grep -oE '"videoId":"[^"]*' /tmp/y | cut -d'"' -f4 | awk '!a[$0]++' | head -3); do o $v; done; done; done
