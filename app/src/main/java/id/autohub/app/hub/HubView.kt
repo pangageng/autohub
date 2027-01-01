@@ -308,7 +308,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun run() {
                 if (tvToken !== token || chromePanel == null) return
                 tries++
-                LinuxSession.evaluate(TV_JS.replace("BINGKAI", (tries >= 3).toString())) { r ->
+                // Saat jalan: video tidak dibuat layar penuh (yang ditutup cukup kotak videonya)
+                val js = TV_JS.replace("BINGKAI", (tries >= 3).toString())
+                LinuxSession.evaluate(if (driving) js.replace("box.requestFullscreen().catch(() => {});", "") else js) { r ->
                     post {
                         Log.i("AutoHub", "TV coba #$tries: $r")
                         if (r == "penuh") {
@@ -1115,6 +1117,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                     setOf("https://*.netflix.com", "https://netflix.com"))
                 // Penjaga video: catat sebab berhenti & lanjutkan bila berhenti sendiri (bukan diketuk)
                 androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, PLAY_GUARD, setOf("*"))
+                // Iframe berisi video melapor ke induknya, supaya penutup saat jalan ikut menutupnya
+                if (inCar) androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, DriveMask.FRAME_JS, setOf("*"))
             } catch (t: Throwable) { Log.w("AutoHub", "shim gagal", t) }
         }
         w.addJavascriptInterface(MediaBridge(), "AutoHubMedia")
@@ -1525,6 +1529,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (moving) {
             keyboard.visibility = GONE
             webMaskOk = false
+            // Video layar penuh di browser AutoHub: keluar dulu supaya yang ditutup hanya kotak videonya
+            if (fullscreenBox.visibility == VISIBLE) { Log.i("AutoHub", "PENUTUP keluar layar penuh karena mobil jalan"); exitFullscreen() }
         }
         updateCovers()
         if (moving) post(driveTick)
@@ -1534,6 +1540,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // Browser ringan: kotak hitam asli ditaruh tepat di atas setiap video/gambar bergerak; sisa halaman tetap bisa dipakai
     private val webBoxes = FrameLayout(context).apply { isClickable = false; isFocusable = false }
     private var webMaskOk = false
+    private var gagalUkur = 0
 
     private fun maskWeb(w: WebView) {
         w.evaluateJavascript(DriveMask.js(true), null) // subtitle disembunyikan, video ikut dihitamkan bila bisa
@@ -1545,7 +1552,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 val arr = j.getJSONArray("r")
                 (0 until arr.length()).map { i -> arr.getJSONArray(i).let { a -> IntArray(4) { k -> (a.getInt(k) * scale).toInt() } } }
             } catch (_: Throwable) { null }
-            if (boxes == null) { if (webMaskOk) { webMaskOk = false; updateCovers() }; return@evaluateJavascript }
+            // Gagal membaca sesekali (halaman sedang berganti): kotak terakhir dipertahankan; penutup penuh hanya
+            // bila letak video belum pernah terbaca, supaya halaman tidak tiba-tiba tertutup hampir seluruhnya
+            if (boxes == null) {
+                gagalUkur++
+                if (webMaskOk && gagalUkur >= 4) { webMaskOk = false; updateCovers() }
+                return@evaluateJavascript
+            }
+            gagalUkur = 0
             if (!webMaskOk) { webMaskOk = true; updateCovers() }
             if (webBoxes.parent == null) content.addView(webBoxes, LayoutParams(-1, -1))
             webBoxes.visibility = VISIBLE; webBoxes.bringToFront()
