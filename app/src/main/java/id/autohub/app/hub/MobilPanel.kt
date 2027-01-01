@@ -167,6 +167,8 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
             b == Bagian.KUNCI -> when (mobil.kunci()) { null -> "Kunci"; true -> "Terkunci"; else -> "Kunci terbuka" }
             b == Bagian.KISI_UDARA -> "Kisi udara" + when (mobil.kisi()) { null -> ""; true -> ": buka"; else -> ": tutup" }
             b == Bagian.JOK_PENGEMUDI_MAJU || b == Bagian.JOK_DEPAN_MAJU -> b.label + listOf("", ": maju", ": mundur", ": rebah")[mobil.peragaan.jok[if (b == Bagian.JOK_DEPAN_MAJU) 1 else 0]]
+            // Arus baterai tidak membedakan AC dan CCS2, jadi data dari mobil tidak menyebut jenis colokannya
+            b == Bagian.COLOK_CCS2 && StatusMobil.nyata(b) != null -> "Mengisi"
             b == Bagian.AMBIENT && mobil.aktif(b) -> "Ambient: " + Mobil3D.AMBIEN[mobil.peragaan.ambien].first
             i >= 0 && mobil.aktif(b) -> b.label + if (mobil.aktif(Bagian.SABUK[i])) " ✓ sabuk" else " ✕ sabuk"
             else -> b.label
