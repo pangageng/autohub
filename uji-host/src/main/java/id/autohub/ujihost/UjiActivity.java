@@ -198,12 +198,25 @@ public final class UjiActivity extends Activity {
             Thread.sleep(4000);
             mobil.ketuk(x, 665);
             // Yang diperiksa akibat ketukannya, bukan kecepatannya: tanpa GPU, gambar 3D pertama tiap keadaan bisa
-            // menahan seluruh emulator (System UI ikut berhenti) belasan detik
-            long t0 = now(); boolean biru = false;
-            while (!biru && now() - t0 < 40000) { Thread.sleep(40); int w = mobil.warna(x, 649); biru = (w & 255) > 140 && (w & 255) - (w >> 16) > 70; }
+            // menahan seluruh emulator (System UI ikut berhenti) sampai setengah menit
+            boolean biru = tungguBiru(x, 649, 40000);
+            if (!biru) {
+                // Selama tertahan, tombol sudah hilang sendiri (8 detik) dan ketukan tadi hanya memunculkannya atau jatuh
+                // ke mobil. Sekarang pasti tersembunyi lagi: ketukan pertama memunculkan, ketukan kedua menekan tombolnya.
+                mobil.ketuk(x, 665);
+                if (!(biru = tungguBiru(x, 649, 4000))) { mobil.ketuk(x, 665); biru = tungguBiru(x, 649, 40000); }
+            }
             semua &= biru;
         }
         return semua;
+    }
+
+    private boolean tungguBiru(int x, int y, long ms) throws Exception {
+        for (long t0 = now(); now() - t0 < ms; Thread.sleep(40)) {
+            int w = mobil.warna(x, y);
+            if ((w & 255) > 140 && (w & 255) - (w >> 16) > 70) return true;
+        }
+        return false;
     }
 
     /** Kunci saat jalan lewat kecepatan mobil: menyala setelah 3 bacaan, mati saat berhenti. */
