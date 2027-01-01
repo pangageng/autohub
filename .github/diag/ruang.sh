@@ -251,6 +251,15 @@ if true; then
   aksi panel ruang 3; aksi buka com.android.vending 8; adb shell pm disable-user --user "$U" com.android.vending >/dev/null
   sleep 7; adb shell pm enable --user "$U" com.android.vending >/dev/null; sleep 12 # tidak bisa dibuka 7 detik, seperti saat diperbarui
   case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; cek "Play Store dibuka lagi sendiri" "$([ "$(ada 'Play Store tertutup sendiri')" = ya ] && echo $R || echo tidak)" "$(log | tail -5)"
+  tulis "== Play Store ditutup sistem saat ada aplikasi lain di bawahnya: dibuka lagi dengan jeda, tidak beruntun"
+  kalitoko() { log | grep -c "Play Store tertutup sendiri"; }; sleep 45 # batas 60 detik dari percobaan sebelumnya
+  aksi buka com.android.settings 8; aksi buka com.android.vending 10; K0=$(kalitoko); adb shell pm disable-user --user "$U" com.android.vending >/dev/null
+  sleep 12; adb shell pm enable --user "$U" com.android.vending >/dev/null; sleep 14; K1=$(( $(kalitoko)-K0 )); tulis "dibuka ulang $K1 kali"
+  case "$(atas)" in *vending*) R=ya;; *) R=tidak;; esac; [ "$K1" -ge 1 ] && [ "$K1" -le 7 ] || R=tidak; cek "Play Store dibuka lagi dengan jeda" $R "$K1 kali, $(atas) $(log | tail -5)"
+  tulis "== Play Store berhenti saat pengguna sudah pindah ke aplikasi lain: aplikasi itu tidak tertimpa"
+  aksi buka com.android.vending 8; adb shell am start --user "$U" --display "$(layar)" -f 0x10008000 -a android.settings.SETTINGS >/dev/null 2>&1; sleep 5
+  K0=$(kalitoko); adb shell am force-stop --user "$U" com.android.vending; sleep 9
+  case "$(atas)" in *settings*) R=ya;; *) R=tidak;; esac; [ "$(kalitoko)" = "$K0" ] || R=tidak; cek "aplikasi lain tidak tertimpa Play Store" $R "$(atas) $(log | tail -5)"; adb shell am force-stop com.android.settings
 fi
 tulis "== dua jari dan tombol gamepad"
 aksi duajari "" 2; N=$(adb shell dumpsys input | grep -A12 "TouchStatesByDisplay" | grep -oE "pointerIds?=[^,]*|pointers?=[^,]*" | head -4 | tr '\n' ' ')
