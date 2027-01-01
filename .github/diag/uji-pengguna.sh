@@ -240,15 +240,21 @@ ujiGms() { # layanan Google di HP kadang dimulai ulang sendiri: AutoHub yang sed
 ujiGmsBaru() { # seperti di mobil: AutoHub baru dinyalakan Android Auto, YouTube dibuka, lalu layanan Google diperbarui
   # Masalah yang sudah dikenal di semua versi terbit, jadi dicatat apa adanya dan belum menjadi syarat rilis.
   # Sesudah diperbaiki, ganti catatMasalah menjadi nilaiBila.
-  local a i g k gagal=0
+  local a i g k t r gagal=0
   catatMasalah() { if eval "$1"; then catat "  BAIK [gmsbaru] $2"; else catat "  MASALAH DIKENAL [gmsbaru] $2"; gagal=1; fi; }
   catat "== gmsbaru"
   for k in 1 2; do
     adb shell am force-stop $U; adb shell am force-stop $P; sleep 2
-    mulaiKendali; kirim buka 0 8; a=$(pid)
-    adb shell dumpsys activity providers > "$H/gmsbaru-providers-$k.txt" </dev/null
-    adb shell dumpsys activity processes $P > "$H/gmsbaru-proses-$k.txt" </dev/null
-    catat "  ikatan: $(grep -oE "FontsProvider->[0-9]+:$P[^ ]* s[0-9/]+ u[0-9/]+" "$H/gmsbaru-proses-$k.txt" | head -1)"
+    mulaiKendali; a=$(pid); adb shell am broadcast -a $U.AKSI --es a buka --es n 0 >/dev/null </dev/null
+    # Hanya rujukan stabil (s1 atau lebih) yang membuat Android ikut mematikan AutoHub. Ditunggu sampai ada, paling lama 25 detik
+    t=""; i=$(date +%s)
+    while [ $(( $(date +%s) - i )) -lt 25 ]; do
+      adb shell dumpsys activity processes $P > "$H/gmsbaru-proses-$k.txt" </dev/null
+      r=$(grep -oE "FontsProvider->[0-9]+:$P[^ ]* s[0-9]+/[0-9]+ u[0-9]+/[0-9]+" "$H/gmsbaru-proses-$k.txt" | head -1 | cut -d' ' -f2-)
+      t="$t $(( $(date +%s) - i ))=${r:-tidak-ada}"
+      case "$r" in s0*|"") ;; *) [ $k = 1 ] && break;; esac; sleep 1
+    done
+    catat "  rujukan FontsProvider per detik (putaran $k):$t"
     g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r')
     [ -n "$a" ] && [ -n "$g" ] || { catat "GAGAL [gmsbaru] persiapan uji (AutoHub $a, layanan Google $g)"; continue; }
     adb shell kill -9 $g </dev/null; sleep 6; i=$(pid)
