@@ -43,6 +43,7 @@ public final class UjiActivity extends Activity {
                     case "putus": putus(n > 0 ? n : 6); break;
                     case "sambung": sambungSaja(); break;
                     case "jalan": jalan(); break;
+                    case "obd": obd(); break;
                     case "mobil3d": mobil3d(); break;
                     case "renderer": renderer(); break;
                     case "mirror": mirror(); break;
@@ -268,6 +269,35 @@ public final class UjiActivity extends Activity {
         buka(0);
         Thread.sleep(4000);
         mobil.simpan("jalan-berhenti");
+    }
+
+    /** Data OBD dari alat tiruan (obd-tiruan.py): ringkasan di layar Mobil, lalu layar lengkapnya. */
+    private void obd() throws Exception {
+        sambung();
+        Thread.sleep(12000); // mengenali mobil dan satu putaran baca
+        mobil.simpan("obd-beranda");
+        int[] beranda = mobil.contoh();
+        mobil.ketuk(175, 430);
+        hasil(tungguBeda(beranda, 0.05, BATAS) >= 0, "layar Mobil terbuka");
+        Thread.sleep(2500);
+        mobil.simpan("obd-mobil");
+        int[] layarMobil = mobil.contoh();
+        mobil.ketuk(1150, 150);
+        hasil(tungguBeda(layarMobil, 0.05, BATAS) >= 0, "layar Data OBD terbuka");
+        Thread.sleep(2500);
+        mobil.simpan("obd-data");
+        mobil.langkah = "Cari data bodi";
+        mobil.kecepatan(40);
+        mobil.ketuk(1190, 88); // ditolak: mobil sedang jalan
+        for (int i = 0; i < 8; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        mobil.simpan("obd-bodi-jalan");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+        for (int n = 1; n <= 2; n++) {
+            mobil.ketuk(1200, 88);
+            for (int i = 0; i < 8; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+            mobil.simpan("obd-bodi-" + n);
+        }
+        pulang("Data OBD");
     }
 
     /** HP mematikan mesin browser saat pengguna sedang di tempat lain: ia tidak boleh terlempar dari sana. */

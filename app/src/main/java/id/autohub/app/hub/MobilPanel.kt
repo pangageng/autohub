@@ -10,21 +10,27 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import id.autohub.app.obd.Obd
 import kotlin.math.roundToInt
 
 /** Kartu kecil di layar utama: mobil 3D dan keadaannya. Diketuk = membuka [MobilPanel]. */
 @SuppressLint("ViewConstructor")
 class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
+    private val tulis: () -> Unit
     init {
         val d = resources.displayMetrics.density
         val ket = TextView(context).apply { textSize = 13f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; maxLines = 1 }
         val mobil = MobilGambar(context)
-        mobil.onStatus = { ket.text = it.label }; ket.text = mobil.status.label
+        tulis = { ket.text = listOfNotNull(mobil.status.label, Obd.ringkas()).joinToString("  ·  ") }
+        mobil.onStatus = { tulis() }; tulis()
         addView(mobil, LayoutParams(-1, -1).apply { setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (16 * d).toInt()) })
         addView(ket, LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = (7 * d).toInt() })
         contentDescription = "Mobil 3D"
         setOnClickListener { onBuka() }
     }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); Obd.pendengar.add(tulis); tulis() }
+    override fun onDetachedFromWindow() { Obd.pendengar.remove(tulis); super.onDetachedFromWindow() }
 }
 
 /**
@@ -34,7 +40,7 @@ class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
  * Tombolnya melayang tembus pandang di atas mobil dan hilang sendiri; ketuk layar untuk memunculkannya lagi.
  */
 @SuppressLint("ViewConstructor")
-class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(context) {
+class MobilPanel(context: Context, private val diMobil: Boolean, onObd: () -> Unit) : FrameLayout(context) {
     private val mobil = Mobil3D(context, bisaDiputar = true, onKetuk = { if (tampil) sembunyikan() else munculkan() }, onGagal = { tanpa3D() })
     private val angka = teks(54f).apply { typeface = Typeface.DEFAULT_BOLD }
     private val status = teks(18f)
@@ -42,6 +48,10 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private val lencana = teks(13f).apply {
         text = "PERAGAAN, bukan keadaan mobil"; setPadding(dp(12), dp(5), dp(12), dp(5)); visibility = GONE
         background = latar(0xE6B26A00.toInt(), 14)
+    }
+    private val obd = teks(16f).apply {
+        gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0); setOnClickListener { onObd() }
+        background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFF1F7A4D.toInt()) }
     }
     private val catatan = teks(13f, 0xCCFFFFFF.toInt())
     private val wadah = FrameLayout(context)
@@ -76,6 +86,8 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
                 }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(8) })
             }
         }, LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+        // Di wadah yang sama dengan pilihan warna, supaya ikut muncul dan hilang
+        atas.addView(obd, LayoutParams(-2, dp(48), Gravity.TOP or Gravity.END).apply { topMargin = dp(58) })
         addView(atas, LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(14), dp(18), 0) })
 
         kendali.setPadding(dp(14), 0, dp(14), dp(8))
@@ -117,6 +129,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private fun tulisLaju() {
         angka.text = Laju.sekarang()?.let { "${it.roundToInt()} km/j" } ?: "––"
         sumber.text = Laju.keterangan(context, diMobil)
+        obd.text = (Obd.ringkas() ?: "🔌 Data OBD") + "  ›"
     }
 
     /** OpenGL tidak tersedia: gerak mobil tetap tampil dari gambar jadi, peragaan disembunyikan. */
@@ -155,7 +168,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
             Kelompok.JALAN -> "Saat mobil jalan: laju, rem, dan belok mengikuti data mobil atau GPS; guncangan mengikuti sensor gerak HP."
             Kelompok.DALAM -> "Peragaan. Ketuk kursi: duduk dengan sabuk, tanpa sabuk, kosong. Kursi dan sabuk tidak dibaca dari mobil."
             Kelompok.JOK -> "Peragaan. Ketuk jok: maju, mundur, rebah, biasa. Posisi jok tidak dibaca dari mobil."
-            Kelompok.DAYA -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan tutup charger dan colokan."
+            Kelompok.DAYA -> if (Obd.mengisi() == true) "Pengisian dibaca dari mobil lewat OBD. V2L hanya peragaan." else "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan tutup charger dan colokan."
             Kelompok.MESIN -> "Peragaan. Ruang mesin digambar perkiraan. Keadaan kap, wiper, dan grille shutter tidak dibaca dari mobil."
             else -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan pintu, kunci, kaca, dan lampu mobil."
         }

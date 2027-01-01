@@ -239,6 +239,25 @@ ujiDaftar() {
   mulai sambung; tunggu sambung 60; nilai sambung; adb shell am force-stop $U
   adb shell svc wifi enable
 }
+# --- Alat OBD tiruan lewat jaringan emulator: emulator tidak punya Bluetooth sungguhan
+ujiObd() {
+  local K=$H/obd-perintah.txt S
+  catat "== obd"; : > "$K"
+  python3 .github/diag/obd-tiruan.py "$K" & S=$!
+  adb shell am force-stop $P
+  echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="alamat">tcp:10.0.2.2:35000</string><string name="nama">OBD tiruan</string></map>' > /tmp/obd.xml
+  adb push /tmp/obd.xml /data/local/tmp/obd.xml >/dev/null
+  adb shell "D=/data/data/$P; mkdir -p \$D/shared_prefs; cp /data/local/tmp/obd.xml \$D/shared_prefs/obd.xml; chown -R \$(stat -c %u:%g \$D) \$D/shared_prefs; restorecon -R \$D/shared_prefs; rm /data/local/tmp/obd.xml"
+  mulai obd; tunggu obd 120; nilai obd
+  nilaiBila 'grep -q "OBD BATERAI=85.9" "$H/log-obd.txt"' "persen baterai terbaca" obd
+  nilaiBila 'grep -q "OBD DAYA=-4.89" "$H/log-obd.txt"' "daya baterai terbaca" obd
+  nilaiBila 'grep -q "OBD BODI JALAN" "$H/log-obd.txt"' "cari data bodi ditolak saat mobil jalan" obd
+  nilaiBila 'grep "OBD BODI SELESAI" "$H/log-obd.txt" | sed -n 1p | grep -q "42F2=42(semua tertutup)"' "data bodi terbaca saat parkir" obd
+  nilaiBila 'grep "OBD BODI SELESAI" "$H/log-obd.txt" | sed -n 2p | grep -q "42F2=62(pintu pengemudi terbuka)"' "pintu yang dibuka terbaca pada baca kedua" obd
+  nilaiBila '[ -s "$H/obd-perintah.txt" ] && ! grep -vE "^(AT[A-Z0-9]+|01[0-9A-F]{2}|22[0-9A-F]{4})$" "$H/obd-perintah.txt"' "hanya perintah baca yang dikirim ke mobil" obd
+  S2=$(wc -l < "$K"); sleep 4; nilaiBila '[ "$(wc -l < "$H/obd-perintah.txt")" = "$S2" ]' "berhenti bertanya ke mobil setelah Android Auto putus" obd
+  kill $S; adb shell am force-stop $P; adb shell rm -f /data/data/$P/shared_prefs/obd.xml
+}
 . "$(dirname "$0")/uji-pengguna.sh"
 . "$(dirname "$0")/penutup/uji-penutup.sh"
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
@@ -263,7 +282,7 @@ ffmpeg -y -loglevel error -f lavfi -i "color=c=orange:size=1280x720:rate=25:dura
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push /tmp/VID_uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4 >/dev/null
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
-for u in ${*:-ikon cari higeely masukan layar jalan penutup mobil3d gms putus mendadak renderer mirror mirrorulang gantiikon remote lama acak1 acak2 perbarui daftar}; do
+for u in ${*:-ikon cari higeely masukan layar jalan penutup mobil3d obd gms putus mendadak renderer mirror mirrorulang gantiikon remote lama acak1 acak2 perbarui daftar}; do
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
@@ -277,6 +296,7 @@ for u in ${*:-ikon cari higeely masukan layar jalan penutup mobil3d gms putus me
     remote) ujiRemote ;;
     remoteruang) ujiRemoteRuang ;;
     jalan) jalankan jalan 120 ;;
+    obd) ujiObd ;;
     mobil3d) # OpenGL dengan GPU tiruan: dinyalakan hanya untuk uji ini
       adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 600; adb shell setprop log.tag.Mobil3D INFO ;;
     penutup) ujiPenutup ;;
