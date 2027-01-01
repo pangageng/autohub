@@ -258,7 +258,7 @@ for u in ${*:-ikon cari masukan layar jalan mobil3d putus mendadak renderer mirr
     lain) ujiLain ;;
     jalan) jalankan jalan 120 ;;
     mobil3d) # OpenGL dengan GPU tiruan: dinyalakan hanya untuk uji ini
-      adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 320; adb shell setprop log.tag.Mobil3D INFO ;;
+      adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 400; adb shell setprop log.tag.Mobil3D INFO ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
     mirrorulang) jalankan mirrorulang 300 --ei n 40 ;;

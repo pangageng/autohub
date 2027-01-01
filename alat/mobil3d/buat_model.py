@@ -308,6 +308,42 @@ def gagang_pintu():
         l.append(susun([(kotak((x, y - .010, z), (.208, .022, .040), .35, nu=10, nv=6), 0), (kotak((x, y - .035, z), (.15, .05, .022), .4, nu=8, nv=6), 1)]))
     return l
 
+def mesin():
+    """Ruang mesin EX5 bertenaga listrik: motor di depan, kotak daya di atasnya, aki 12 V, tabung air, menara suspensi. Susunannya perkiraan."""
+    b = lambda c, s, m, r=.35: (kotak(c, s, r), m)
+    l = [b((1.62, 0, .30), (1.15, 1.10, .05), 21), b((1.10, 0, .74), (.05, 1.30, .62), 6), b((1.22, 0, 1.035), (.16, 1.25, .035), 1),      # alas, sekat, talang kaca
+         b((2.10, 0, .845), (.16, 1.00, .045), 1), b((2.12, 0, .60), (.05, .95, .42), 1, .2),                                                # penutup depan dan radiator
+         b((1.62, .53, .78), (1.0, .10, .10), 6), b((1.62, -.53, .78), (1.0, .10, .10), 6),                                                  # rangka memanjang
+         b((1.66, 0, .56), (.42, .62, .34), 3, .45), b((1.66, .0, .755), (.44, .56, .11), 7, .25), b((1.66, 0, .822), (.40, .50, .05), 3, .22),   # motor dan kotak daya
+         b((1.66, 0, .850), (.24, .30, .012), 1, .25), b((1.90, -.10, .80), (.16, .46, .05), 7, .3),
+         b((1.38, .32, .80), (.24, .19, .20), 1, .2), b((1.38, .32, .905), (.245, .195, .02), 6, .2), b((1.31, .27, .925), (.03, .03, .035), 27, .8), b((1.45, .27, .925), (.03, .03, .03), 7, .8),   # aki 12 V
+         b((1.33, -.34, .82), (.26, .17, .12), 7, .5), b((1.28, -.34, .925), (.13, .09, .09), 26, .5), b((1.28, -.34, .978), (.06, .06, .025), 1, .8),                              # rem
+         b((1.92, .40, .78), (.17, .15, .17), 26, .5), b((1.92, .40, .880), (.065, .065, .03), 1, .8), b((1.98, -.42, .86), (.07, .07, .04), 25, .8), b((1.98, -.42, .74), (.05, .05, .24), 6, .8)]   # tabung pendingin, air wiper
+    for y in (.56, -.56): l += [b((1.378, y, .885), (.24, .20, .05), 7, .8), b((1.378, y, .915), (.10, .10, .03), 1, .8)]
+    for i in range(7): l.append(b((1.66, -.18 + .06 * i, .860), (.20, .010, .012), 7, .4))
+    for t, r, m in (([(1.50, .16, .83), (1.36, .12, .88), (1.20, .06, .80), (1.13, .05, .62)], .017, 24), ([(1.50, .08, .83), (1.38, .03, .87), (1.22, -.03, .80), (1.13, -.04, .62)], .017, 24),
+                    ([(1.82, .18, .80), (1.96, .22, .78), (2.02, .18, .66), (2.05, .10, .52)], .014, 24), ([(1.92, .33, .74), (1.98, .24, .70), (2.06, .10, .70)], .018, 1),
+                    ([(1.38, -.26, .80), (1.50, -.30, .72), (1.62, -.30, .62)], .013, 1), ([(1.31, .27, .935), (1.28, .10, .90), (1.40, -.06, .86)], .010, 1)):
+        l.append((pipa(t, r, 24), m))
+    return susun(l)
+
+def suspensi():
+    """Batang (sepanjang 1 m, direntangkan) dan pegas ulir (tinggi .30 m, ditekan) untuk memperlihatkan gerak suspensi."""
+    v, n, f = putar([(.017, 0), (.017, 1)], 12); batang = (v[:, [1, 0, 2]], n[:, [1, 0, 2]], f)
+    t = np.linspace(0, 1, 110); a = t * 2 * np.pi * 5.5; c = np.stack([.062 * np.cos(a), .062 * np.sin(a), t * .30], 1)
+    d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; r = np.stack([np.cos(a), np.sin(a), 0 * a], 1); q = np.cross(d, r); u = np.linspace(0, 2 * np.pi, 7)
+    N = r[:, None] * np.cos(u)[None, :, None] + q[:, None] * np.sin(u)[None, :, None]; V = c[:, None] + N * .0095
+    return susun([(batang, 3)]), susun([((V.reshape(-1, 3), N.reshape(-1, 3), kisi(109, 6)), 27)])
+
+def bilah():
+    """Karet wiper, sepanjang 1 m di sumbu x, direntangkan."""
+    return susun([(kotak((.5, 0, 0), (1.02, .016, .014), .4, nu=5, nv=4), 1)])
+
+def lubang():
+    """Lubang jalan untuk memperagakan suspensi; tepinya dibuat shader."""
+    u = np.linspace(-1, 1, 9); U, W = np.meshgrid(u, u, indexing="ij"); v = np.stack([U * .38, W * .29, 0 * U + .003], -1).reshape(-1, 3)
+    return susun([((v, np.tile([0., 0, 1], (len(v), 1)), kisi(8, 8)), 28)])
+
 def tirai():
     """Tirai (sunshade) di bawah kaca atap, sepanjang x = 0..1; direntangkan dari belakang saat digambar."""
     u = np.linspace(0, 1, 2); w = np.linspace(-.52, .52, 9); U, W = np.meshgrid(u, w, indexing="ij")
@@ -517,6 +553,9 @@ def peta():
     gx = np.array([1.005, 1.20, 1.40, 1.581, 1.716, 1.777]); gz = np.array([1.098, 1.088, 1.045, .992, .970, .957]); gy = cari_y(gx, gz)
     kap = k.garis([(x, y) for x, y in zip(gx, gy)], [(1.285, 0), (1.245, .25), (1.13, .45), (1.04, .70), (1.005, float(gy[0]))])
     L["atas1"] = paket(kd, surya, kap, panel)
+    # bidang kap mesin: dari celah belakang, menyusuri sisi dan tepi atas lampu, sampai melewati hidung (tepi depannya dipotong pada z = .863)
+    ls = np.array([1.28, 1.108, .891, .605, .430]); lz = np.array([.953, .919, .897, .870, .855]); lx, ly = cari_ujung(ls, lz, 1)
+    L["atas2"] = paket(k.poli([(1.285, -.1), (1.285, 0), (1.245, .25), (1.13, .45), (1.04, .70)] + [(x, float(y)) for x, y in zip(gx, gy)] + list(zip(lx, ly)) + [(2.4, .40), (2.4, -.1)]), None, None, None)
     return L
 
 def peta_normal():
@@ -541,10 +580,10 @@ def tulis(nama, v, n, f, m=None):
     return struct.pack("<8sII", nama.encode(), len(v), f.size) + a.tobytes() + i
 
 if __name__ == "__main__":
-    b = [tulis("kulit", *cermin(kulit())), tulis("roda", *susun(roda())), tulis("kabin", *kabin()), tulis("ceruk", *ceruk()),
+    b = [tulis("kulit", *kulit()), tulis("roda", *susun(roda())), tulis("kabin", *kabin()), tulis("ceruk", *ceruk()),
          tulis("spion", *spion()), tulis("rel", *rel()), tulis("sirip", *sirip()), tulis("setir", *setir()), tulis("orang", *orang()[0]), tulis("kaki", *orang()[1]), *[tulis(n, *j) for n, j in zip(("jok", "sandar", "sandar2l", "sandar2r"), jok())], tulis("kepala", *kepala()),
          tulis("lengan", *lengan()), tulis("ruas", *ruas()), tulis("sendi", *sendi()), tulis("tangan", *tangan()), tulis("sabuk", *sabuk_orang()),
-         tulis("lisd", *garis_pintu()[0]), tulis("lisb", *garis_pintu()[1]), tulis("port", *port()), tulis("tirai", *tirai()[0]), tulis("tiraib", *tirai()[1]), tulis("gagangd", *gagang_pintu()[0]), tulis("gagangb", *gagang_pintu()[1]), tulis("ccs2", *colok(False)), tulis("v2l", *colok(True)), tulis("polisi", *polisi())]
+         tulis("lisd", *garis_pintu()[0]), tulis("lisb", *garis_pintu()[1]), tulis("port", *port()), tulis("tirai", *tirai()[0]), tulis("tiraib", *tirai()[1]), tulis("gagangd", *gagang_pintu()[0]), tulis("gagangb", *gagang_pintu()[1]), tulis("ccs2", *colok(False)), tulis("v2l", *colok(True)), tulis("polisi", *polisi()), tulis("lubang", *lubang()), tulis("mesin", *mesin()), tulis("batang", *suspensi()[0]), tulis("pegas", *suspensi()[1]), tulis("bilah", *bilah())]
     p = {**peta(), **peta_normal()}           # nama berawalan "n" = RG16F, lainnya RGBA8; sama-sama 4 bait per titik
     with open(sys.argv[1], "wb") as o:
         o.write(b"EX5B" + struct.pack("<I", len(b)) + b"".join(b) + struct.pack("<I", len(p)))

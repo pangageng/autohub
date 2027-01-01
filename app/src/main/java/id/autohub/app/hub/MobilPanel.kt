@@ -47,7 +47,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private val wadah = FrameLayout(context)
     private val atas = FrameLayout(context)
     private val kendali = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val barisKelompok = LinearLayout(context)
+    private val barisKelompok = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val barisTombol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private var kelompok = Kelompok.PINTU
     /** Menyegarkan tulisan dan warna satu tombol. */
@@ -138,7 +138,10 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
 
     private fun pilih(k: Kelompok) {
         kelompok = k; penyegar.clear(); barisKelompok.removeAllViews(); barisTombol.removeAllViews()
-        Kelompok.entries.forEach { e -> barisKelompok.addView(tombol(14f, e == k, { e.label }, { 1f }, { e == kelompok }, garis = true) { pilih(e) }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }) }
+        // Layar tegak: dua baris berisi empat, supaya tulisannya tidak terpotong
+        Kelompok.entries.chunked(if (tegak) 4 else Kelompok.entries.size).forEach { l -> barisKelompok.addView(LinearLayout(context).apply {
+            l.forEach { e -> addView(tombol(14f, e == k, { e.label }, { 1f }, { e == kelompok }, garis = true) { pilih(e) }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }) }
+        }, LinearLayout.LayoutParams(-1, -2)) }
         val isi = ArrayList<TextView>()
         for (b in Bagian.entries) if (b.kelompok == k && b !in Bagian.SABUK && b != Bagian.JOK_PENGEMUDI_SANDAR && b != Bagian.JOK_DEPAN_SANDAR) isi += tombol(15f, false, { tulisan(b) }, { if (berjalan() && StatusMobil.nyata(b) == null) .4f else 1f }, { nyala(b) }) { mobil.ketuk(b) }
         if (k == Kelompok.DALAM) isi += tombol(15f, false, { "Tembus pandang" }, { 1f }, { mobil.peragaan.tembus }) { mobil.tembusPandang() }
@@ -152,7 +155,8 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
             Kelompok.JALAN -> "Saat mobil jalan: laju, rem, dan belok mengikuti data mobil atau GPS; guncangan mengikuti sensor gerak HP."
             Kelompok.DALAM -> "Peragaan. Ketuk kursi: duduk dengan sabuk, tanpa sabuk, kosong. Kursi dan sabuk tidak dibaca dari mobil."
             Kelompok.JOK -> "Peragaan. Ketuk jok: maju, mundur, rebah, biasa. Posisi jok tidak dibaca dari mobil."
-            Kelompok.DAYA -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan tutup charger, colokan, dan kisi udara."
+            Kelompok.DAYA -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan tutup charger dan colokan."
+            Kelompok.MESIN -> "Peragaan. Ruang mesin digambar perkiraan. Keadaan kap, wiper, dan grille shutter tidak dibaca dari mobil."
             else -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan pintu, kunci, kaca, dan lampu mobil."
         }
         segarkan()
@@ -165,7 +169,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
         val i = Bagian.KURSI.indexOf(b)
         return when {
             b == Bagian.KUNCI -> when (mobil.kunci()) { null -> "Kunci"; true -> "Terkunci"; else -> "Kunci terbuka" }
-            b == Bagian.KISI_UDARA -> "Kisi udara" + when (mobil.kisi()) { null -> ""; true -> ": buka"; else -> ": tutup" }
+            b == Bagian.KISI_UDARA -> "Grille shutter" + when (mobil.kisi()) { null -> ""; true -> ": buka"; else -> ": tutup" }
             b == Bagian.JOK_PENGEMUDI_MAJU || b == Bagian.JOK_DEPAN_MAJU -> b.label + listOf("", ": maju", ": mundur", ": rebah")[mobil.peragaan.jok[if (b == Bagian.JOK_DEPAN_MAJU) 1 else 0]]
             // Arus baterai tidak membedakan AC dan CCS2, jadi data dari mobil tidak menyebut jenis colokannya
             b == Bagian.COLOK_CCS2 && StatusMobil.nyata(b) != null -> "Mengisi"

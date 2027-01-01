@@ -5,8 +5,8 @@ in vec3 vObj, vN, vNo, vW;
 in vec2 vUV;
 flat in float vBahan;
 uniform int uMode;
-uniform int uBagian;                  // 0 bodi, 1-4 pintu (kiri dpn, kanan dpn, kiri blk, kanan blk), 5 bagasi, 6 panel sunroof, 7 tutup soket daya
-uniform float uBuka[8];               // indeks sama dengan uBagian; >0 = digambar terpisah
+uniform int uBagian;                  // 0 bodi, 1 pintu depan, 2 pintu belakang, 5 bagasi, 6 panel sunroof, 7 tutup soket daya, 8 kap mesin
+uniform float uBuka[9];               // indeks sama dengan uBagian, untuk sisi yang sedang digambar; >0 = digambar terpisah
 uniform float uMasuk, uCermin, uJalan, uGeser, uMalam;
 uniform float uKisi;                  // kisi udara depan: 0 tertutup, 1 terbuka
 uniform float uTirai;                 // tirai atap: 0 tertutup, 1 terbuka
@@ -15,10 +15,13 @@ uniform vec4 uLampu;                  // x DRL, y lampu dekat, z rem, w lampu be
 uniform vec4 uLampu2;                 // x lampu jauh, y mundur, z kabut belakang, w lampu kabin
 uniform vec3 uAmbien;                 // warna cahaya suasana kabin
 uniform vec2 uSein;                   // kiri, kanan
-uniform vec4 uJendela;                // kaca turun: kiri dpn, kanan dpn, kiri blk, kanan blk
+uniform vec2 uJendela;                // kaca turun di sisi yang sedang digambar: depan, belakang
+uniform float uKanan1;                // 1 = sisi kanan (hanya untuk garis tutup soket daya)
+uniform float uSeinSisi;              // sein di sisi yang sedang digambar
+uniform float uTembusRoda;            // spatbor tembus pandang supaya suspensi terlihat
 uniform vec3 uCat, uMata, uCahaya;
 uniform mat4 uModel;
-uniform sampler2D uSisi1, uSisi2, uSisi3, uDepan1, uDepan2, uDepan3, uBlkg1, uBlkg2, uBlkg3, uAtas1;
+uniform sampler2D uSisi1, uSisi2, uSisi3, uDepan1, uDepan2, uDepan3, uBlkg1, uBlkg2, uBlkg3, uAtas1, uAtas2;
 uniform sampler2D uNsisi, uNdepan, uNblkg;
 out vec4 keluar;
 
@@ -123,6 +126,11 @@ void main() {
     else if (b == 20) { alb = fract(vObj.y * 1.6 + vObj.x * .8) < .5 ? vec3(.75, .52, .03) : vec3(.03); k = .8; }
     else if (b == 23) { alb = vec3(.42, .40, .37); k = .95; }
     else if (b == 21) { alb = vec3(.004); k = 1.; }
+    else if (b == 24) { alb = vec3(.85, .24, .02); k = .5; }                    // kabel tegangan tinggi
+    else if (b == 25) { alb = vec3(.03, .16, .55); k = .4; }                    // tutup air wiper
+    else if (b == 26) { alb = vec3(.62, .60, .55); k = .5; }                    // tabung bening
+    else if (b == 27) { alb = vec3(.70, .04, .03); k = .4; }                    // kutub aki
+    else if (b == 28) { float q = length(vObj.xy / vec2(.33, .24)); q += .10 * sin(atan(vObj.y, vObj.x) * 7.) + .05 * sin(atan(vObj.y, vObj.x) * 13. + 1.); if (q > 1.) discard; alb = mix(vec3(.006), vec3(.11, .105, .10), smoothstep(.62, .98, q)); k = 1.; }
     else if (b == 22) { alb = vec3(.018); k = .3; }
     vec3 c = b == 2 || b == 21 ? alb * (.35 + max(dot(n, uCahaya), 0.)) * mix(1., .5, uMalam) + (b == 2 ? .010 * pow(1. - max(dot(n, v), 0.), 3.) : 0.) : terang(alb, n, v, k, m);
     // dalam kabin: lebih teduh, diterangi lampu kabin dan cahaya suasana
@@ -133,7 +141,7 @@ void main() {
   }
 
   // ---------- kulit bodi ----------
-  float ay = abs(vObj.y); vec3 no = normalize(vNo); float kiri = step(0., vObj.y), arah = kiri * 2. - 1.;
+  float ay = abs(vObj.y); vec3 no = normalize(vNo); 
   vec2 us = vec2((vObj.x + 2.4) / 4.8, (vObj.z - .1) / 1.6);
   vec4 s1 = ambil(texture(uSisi1, us)), s2 = ambil(texture(uSisi2, us)), s3 = ambil(texture(uSisi3, us));
   vec4 a1 = ambil(texture(uAtas1, vec2((vObj.x + 2.4) / 4.8, ay)));
@@ -157,24 +165,26 @@ void main() {
 
   if (ay > .52 && s3.x > 0. && vObj.z < .84) discard;              // lubang roda
 
-  // bagian yang bisa dibuka
+  // bagian yang bisa dibuka. Jala kulit hanya separuh (kiri) dan digambar dua kali, yang kanan dicerminkan lewat uModel:
+  // kedua sisi menjalankan perhitungan yang persis sama, tidak ada cabang kiri/kanan di sini
   float pd = ay > .5 && no.z < .8 ? ambil(texture(uSisi2, us).x) : -1., pb = ay > .5 && no.z < .8 ? ambil(texture(uSisi2, us).y) : -1.;
   float bg = vObj.x < -1.60 ? b1.w : -1.;
   float pn = vObj.z > 1.4 ? a1.w : -1.;
-  float pt = kiri < .5 && sisi ? s2.z : -1.;
+  float pt = sisi ? s2.z : -1.;
+  float kp = vObj.x > .95 && vObj.z > .84 && f1.x < 0. ? min(ambil(texture(uAtas2, vec2((vObj.x + 2.4) / 4.8, ay))).x, vObj.z - .863) : -1.;
   if (uBagian == 0) {
-    if (pd > 0. && (kiri > .5 ? uBuka[1] : uBuka[2]) > 0.) discard;
-    if (pb > 0. && (kiri > .5 ? uBuka[3] : uBuka[4]) > 0.) discard;
+    if (pd > 0. && uBuka[1] > 0.) discard;
+    if (pb > 0. && uBuka[2] > 0.) discard;
     if (bg > 0. && uBuka[5] > 0.) discard;
     if (pn > 0. && uBuka[6] > 0.) discard;
     if (pt > 0. && uBuka[7] > 0.) discard;
-  } else if (uBagian == 1) { if (pd < 0. || kiri < .5) discard; }
-  else if (uBagian == 2) { if (pd < 0. || kiri > .5) discard; }
-  else if (uBagian == 3) { if (pb < 0. || kiri < .5) discard; }
-  else if (uBagian == 4) { if (pb < 0. || kiri > .5) discard; }
+    if (kp > 0. && uBuka[8] > 0.) discard;
+  } else if (uBagian == 1) { if (pd < 0.) discard; }
+  else if (uBagian == 2) { if (pb < 0.) discard; }
   else if (uBagian == 5) { if (bg < 0.) discard; }
   else if (uBagian == 6) { if (pn < 0.) discard; }
   else if (uBagian == 7) { if (pt < 0.) discard; }
+  else if (uBagian == 8) { if (kp < 0.) discard; }
 
   // kaca
   float kc = -1.;
@@ -183,7 +193,7 @@ void main() {
   if (uMode == 1) {
     if (kc < 0.) discard;
     if (sisi && s1.x > 0.) {                                       // kaca pintu turun ke dalam pintu
-      float j = pd > 0. ? (kiri > .5 ? uJendela.x : uJendela.y) : pb > 0. && vObj.x > -.955 ? (kiri > .5 ? uJendela.z : uJendela.w) : 0.;
+      float j = pd > 0. ? uJendela.x : pb > 0. && vObj.x > -.955 ? uJendela.y : 0.;
       if (j > 0.) { kc = min(kc, ambil(texture(uSisi1, us + vec2(0., j * .46 / 1.6)).w)); if (kc < 0.) discard; }
     }
     bool depanKaca = atas && a1.x > 0.;
@@ -209,9 +219,9 @@ void main() {
   if (kc > 0.) discard;
   {                                                                // pakai arah permukaan halus
     vec3 m = no;
-    if (ws > 0.) m = mix(m, vec3(ns.x, arah * sqrt(max(0., 1. - dot(ns, ns))), ns.y), ws);
-    if (wd > 0.) m = mix(m, vec3(sqrt(max(0., 1. - dot(nd, nd))), arah * nd.x, nd.y), wd);
-    if (wb > 0.) m = mix(m, vec3(-sqrt(max(0., 1. - dot(nb, nb))), arah * nb.x, nb.y), wb);
+    if (ws > 0.) m = mix(m, vec3(ns.x, sqrt(max(0., 1. - dot(ns, ns))), ns.y), ws);
+    if (wd > 0.) m = mix(m, vec3(sqrt(max(0., 1. - dot(nd, nd))), nd.x, nd.y), wd);
+    if (wb > 0.) m = mix(m, vec3(-sqrt(max(0., 1. - dot(nb, nb))), nb.x, nb.y), wb);
     n = normalize(mat3(uModel) * m); if (dot(n, v) < .02) n = normalize(n + v * (.02 - dot(n, v)));
   }
 
@@ -222,7 +232,7 @@ void main() {
     hitam = isi(s1.y); float bingkai = isi(s1.w + .003); hitam = max(hitam, bingkai); kusam = mix(.6, .12, bingkai);
     garis = min(abs(s2.x), abs(s2.y)); if (s1.y > -.002) garis = min(abs(s2.y) + step(.9, vObj.x), 1e3);
     garis = min(garis, abs(s3.y)); alb = mix(alb, alb * .9, isi(s3.y));
-    if (kiri < .5) garis = min(garis, abs(s2.z));
+    if (uKanan1 > .5) garis = min(garis, abs(s2.z));
   }
   if (hitam < .5) garis = min(garis, abs(s1.z));
   if (vObj.x > .97 && vObj.z > .93) garis = min(garis, abs(a1.z));
@@ -260,7 +270,7 @@ void main() {
   float plat = dpn ? isi(f3.y) : blkg ? isi(b3.w) : 0.;
   alb = mix(alb, vec3(.012), plat); k = mix(k, .5, plat);
 
-  float ks = kiri > .5 ? uSein.x : uSein.y;
+  float ks = uSeinSisi;
   vec3 oranye = vec3(1., .25, .01);
   // lampu depan: pita DRL (juga sein), lampu dekat di sudut luar, lampu jauh di sebelahnya
   float il = isi(f1.x);
@@ -294,9 +304,13 @@ void main() {
   float F = (.045 + .955 * pow(1. - max(dot(n, v), 0.), 5.)) * (1. - k) * pantul;
   c += studio(reflect(-v, n), 0.) * F * (hitam > .5 ? .35 : 1.);
   c *= mix(.55, 1., smoothstep(.15, .55, vObj.z)) * mix(1., .06, smoothstep(-.45, -.85, no.z) * smoothstep(.45, .3, vObj.z));
-  if (uTembus > 0.) {
-    float tepi = pow(1. - max(dot(n, v), 0.), 2.), a = mix(1., clamp(.10 + .60 * tepi + .55 * celah + .35 * max(il, ib) + .12 * hitam + .25 * perak, 0., 1.), uTembus);
-    tulisP(mix(c, max(c, uCat * .5 + .06), uTembus) + pijar, a, pijar); return;
+  // hanya bagian yang menghalangi yang memudar: bodi di sekeliling kabin, atau spatbor di atas roda; hidung, ekor, dan ambang tetap bercat
+  float daerah = smoothstep(1.50, .95, vObj.x) * smoothstep(-2.10, -1.75, vObj.x) * smoothstep(.34, .58, vObj.z + .10 * step(vObj.x, -.9));
+  vec2 kr = vec2(min(abs(vObj.x - 1.378), abs(vObj.x + 1.372)), vObj.z - .66);
+  float tembus = max(uTembus * daerah, uTembusRoda * smoothstep(.62, .30, length(kr)) * smoothstep(.45, .62, ay));
+  if (tembus > .001) {
+    float tepi = pow(1. - max(dot(n, v), 0.), 2.), a = mix(1., clamp(.10 + .60 * tepi + .55 * celah + .35 * max(il, ib) + .12 * hitam + .25 * perak, 0., 1.), tembus);
+    tulisP(mix(c, max(c, uCat * .5 + .06), tembus) + pijar, a, pijar); return;
   }
   tulis(c + pijar, 1.);
 }
