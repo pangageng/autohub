@@ -24,6 +24,7 @@ class ObdPanel(context: Context) : LinearLayout(context) {
     /** Yang sedang tergambar, supaya layar hanya disusun ulang bila bentuknya berubah. */
     private var bentuk = ""
     private var memilih = false
+    private var lihatBodi = false
     private val kabar: () -> Unit = { segarkan() }
     private val detak = object : Runnable { override fun run() { segarkan(); postDelayed(this, 2000) } }
 
@@ -59,7 +60,7 @@ class ObdPanel(context: Context) : LinearLayout(context) {
         status.text = Obd.keterangan(context)
         val ada = Besaran.entries.filter { Obd.baca(it) != null || (it in kotak && !memilih && k == Obd.Keadaan.TERSAMBUNG) }
         val daftar = if (memilih || Obd.alamat(context) == null) Obd.terpasang(context) else null
-        val kini = "$k|$memilih|${daftar?.map { it.alamat }}|$ada"
+        val kini = "$k|$memilih|${daftar?.map { it.alamat }}|$ada|$lihatBodi|${Obd.bisaCariBodi()}|${if (lihatBodi) "${Obd.bodiKabar}|${Obd.mencariBodi}|${System.identityHashCode(Obd.bodi)}" else ""}"
         if (kini != bentuk) { bentuk = kini; susun(ada, daftar) }
         kotak.forEach { (b, t) ->
             val v = Obd.tulis(b); t.text = v ?: "––"
@@ -71,9 +72,11 @@ class ObdPanel(context: Context) : LinearLayout(context) {
         tombol.removeAllViews(); isi.removeAllViews(); kotak.clear()
         val k = Obd.keadaan
         if (daftar != null) { susunPilihan(daftar); return }
+        if (lihatBodi) { susunBodi(); return }
         if (k == Obd.Keadaan.GAGAL || k == Obd.Keadaan.MOBIL_DIAM) tombol("Coba lagi") { Obd.cobaLagi(context) }
         if (k == Obd.Keadaan.TANPA_IZIN) tombolIzin()
         tombol("Ganti alat") { memilih = true; segarkan() }
+        if (Obd.bisaCariBodi()) tombol("Cari data bodi") { lihatBodi = true; Obd.cariBodi(); segarkan() }
         ada.chunked(kolom).forEach { baris ->
             val r = LinearLayout(context)
             baris.forEach { b -> r.addView(petak(b), LayoutParams(0, dp(96), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }) }
@@ -82,6 +85,30 @@ class ObdPanel(context: Context) : LinearLayout(context) {
         }
         if (Besaran.DAYA in ada) catatan("Daya hijau dan minus berarti listrik masuk ke baterai: mengisi atau mengerem.")
         catatan("AutoHub hanya membaca. Tidak ada perintah yang mengubah apa pun di mobil.")
+    }
+
+    /** Percobaan: kode dari mobil lain, jadi jawaban mentahnya ikut ditulis dan pengguna yang mencocokkan. */
+    private fun susunBodi() {
+        tombol("Kembali") { lihatBodi = false; segarkan() }
+        if (Obd.bisaCariBodi() && !Obd.mencariBodi) tombol("Baca lagi") { Obd.cariBodi(); segarkan() }
+        catatan(Obd.bodiKabar)
+        catatan("Buka pintu pengemudi, lalu tekan Baca lagi. Yang berubah menjadi hijau.")
+        Obd.bodi.filter { it.hex.isNotEmpty() }.chunked(kolom).forEach { baris ->
+            val r = LinearLayout(context)
+            baris.forEach { h ->
+                val lama = Obd.bodiSebelum[h.alamat + h.kode]
+                r.addView(LinearLayout(context).apply {
+                    orientation = VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(4), dp(8), dp(4))
+                    background = latar(if (!lama.isNullOrEmpty() && lama != h.hex) 0xFF1F7A4D.toInt() else 0xFF1E2731.toInt())
+                    addView(teks(13f, 0xAAFFFFFF.toInt()).apply { text = h.label; maxLines = 1 })
+                    addView(teks(17f).apply { text = h.arti ?: "tidak dikenal"; maxLines = 2 })
+                    addView(teks(11f, 0x88FFFFFF.toInt()).apply { text = "${h.alamat} ${h.kode} = ${h.hex}"; maxLines = 1 })
+                }, LayoutParams(0, dp(84), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+            }
+            repeat(kolom - baris.size) { r.addView(View(context), LayoutParams(0, 1, 1f).apply { setMargins(dp(4), 0, dp(4), 0) }) }
+            isi.addView(r)
+        }
+        catatan("Kode ini dari mobil lain segrup Geely dan belum tentu benar di mobil Anda. AutoHub hanya membaca.")
     }
 
     private fun susunPilihan(daftar: List<Obd.Alat>) {

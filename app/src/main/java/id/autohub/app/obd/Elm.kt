@@ -47,10 +47,10 @@ private fun satu(p: String, n: Int, b: Besaran, arti: (IntArray) -> Double?) = S
 /**
  * Kode baca Geely EX5, dari proyek aciseau/geely-ex5-obd-mqtt-gateway (lisensi MIT, hak cipta 2026 aciseau),
  * yang mencobanya di EX5 pasar Australia. Mobil dengan perangkat lunak lain bisa menjawab berbeda, jadi nilai di luar
- * batas wajar dibuang ([wajar]). Belum ada kode pintu, lampu, sunroof, atau suhu baterai yang terbukti.
+ * batas wajar dibuang ([wajar]). Kode pintu dan lampu yang belum terbukti ada di [DaftarBodi].
  */
 object GeelyEx5 {
-    private fun arah(ecu: String, jawab: String) = listOf("ATAR", "ATCP18", "ATSP7", "ATSHD0$ecu", "ATCP1D", "ATCRA$jawab")
+    fun arah(ecu: String, jawab: String) = listOf("ATAR", "ATCP18", "ATSP7", "ATSHD0$ecu", "ATCP1D", "ATCRA$jawab")
 
     val BATERAI = Ecu("baterai", arah("1635", "1EC6AE80"), listOf(
         satu("224802", 2, Besaran.ARUS) { (u(it) - 0x4000) / 10.0 },
@@ -278,6 +278,36 @@ class PembacaObd(private val elm: Elm, private val jam: () -> Long, private val 
         return ada
     }
 
+    enum class AkhirCari { SELESAI, JALAN, LAJU_TIDAK_DIKETAHUI, TERGANGGU }
+
+    /**
+     * Mencoba [DaftarBodi] satu per satu, sekali. [diam]: true = mobil pasti berhenti, false = jalan, null = tidak tahu.
+     * Ditanya lagi sebelum setiap kode, dan pencarian berhenti begitu mobil tidak pasti berhenti atau jalur mobil terganggu.
+     */
+    fun cariBodi(diam: () -> Boolean?, hasil: (HasilBodi) -> Unit): AkhirCari {
+        val laju = umum.find { it.isi == listOf(Besaran.KECEPATAN) }
+        for ((alamat, daftar) in DaftarBodi.KOMPUTER) {
+            if (laju != null) { arahkan("umum", umumSiap); baca("umum", laju) }
+            var terjawab = false
+            for (a in alamat) {
+                for (k in daftar) {
+                    when (diam()) { false -> return AkhirCari.JALAN; null -> return AkhirCari.LAJU_TIDAK_DIKETAHUI; else -> {} }
+                    arahkan("bodi $a", DaftarBodi.arah(a))
+                    val p = "22" + k.kode
+                    val baris = tanya("bodi $a", p)
+                    if (baris.any { b -> GANGGUAN.any { it in b.uppercase() } }) return AkhirCari.TERGANGGU
+                    val ada = baris.any { b -> b.replace(" ", "").let { h -> h.length > 8 && h.all { it.isDigit() || it in 'A'..'F' } } }
+                    if (ada) terjawab = true else if (!terjawab) break // komputer ini tidak ada: sisanya tidak perlu ditanyakan
+                    val b = Elm.isi(baris, p).firstOrNull()
+                    hasil(HasilBodi(k.label, a, k.kode, b?.let { DaftarBodi.hex(it) } ?: "", b?.let { k.arti(it) }))
+                }
+                if (terjawab) break
+            }
+            if (!terjawab) daftar.forEach { hasil(HasilBodi(it.label, alamat.last(), it.kode, "", null)) }
+        }
+        return AkhirCari.SELESAI
+    }
+
     private fun arahkan(nama: String, perintah: List<String>) {
         if (ecuKini == nama) return
         perintah.forEach { elm.kirim(it) }
@@ -310,5 +340,8 @@ class PembacaObd(private val elm: Elm, private val jam: () -> Long, private val 
         }
     }
 
-    companion object { const val LAMBAT_MS = 30_000L }
+    companion object {
+        const val LAMBAT_MS = 30_000L
+        private val GANGGUAN = listOf("ERROR", "BUS", "FULL", "UNABLE")
+    }
 }

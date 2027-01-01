@@ -48,6 +48,12 @@ object Obd {
     @Volatile var mobil: PembacaObd.Mobil? = null; private set
     val pendengar = CopyOnWriteArrayList<() -> Unit>()
 
+    /** Hasil "Cari data bodi" terakhir, dan jawaban mentah sebelumnya per kode untuk menandai yang berubah. */
+    @Volatile var bodi: List<HasilBodi> = emptyList(); private set
+    @Volatile var bodiSebelum: Map<String, String> = emptyMap(); private set
+    @Volatile var bodiKabar = ""; private set
+    @Volatile var mencariBodi = false; private set
+
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("obd", Context.MODE_PRIVATE)
     fun alamat(c: Context): String? = prefs(c).getString("alamat", null)
     fun namaAlat(c: Context): String = prefs(c).getString("nama", null) ?: "Alat OBD"
@@ -78,6 +84,38 @@ object Obd {
     fun pakai(c: Context, siapa: Any) { pemakai += siapa; segarkan(c) }
     fun lepas(siapa: Any) { if (pemakai.remove(siapa) && pemakai.isEmpty()) { hentikan(); ubah(Keadaan.MATI) } }
 
+    fun bisaCariBodi() = keadaan == Keadaan.TERSAMBUNG && mobil == PembacaObd.Mobil.GEELY
+
+    /** Hanya dipanggil dari tombolnya: sekali tekan = sekali baca. */
+    fun cariBodi() {
+        if (!bisaCariBodi() || mencariBodi) return
+        bodiKabar = "Membaca…"; mencariBodi = true
+        synchronized(kunci) { kunci.notifyAll() }
+        kabari()
+    }
+
+    /** true = pasti berhenti, false = jalan, null = kecepatan tidak diketahui. */
+    private fun diam(): Boolean? = listOfNotNull(baca(Besaran.KECEPATAN), id.autohub.app.hub.Laju.sekarang()?.toDouble()).let { l -> if (l.isEmpty()) null else l.all { it < 1 } }
+
+    private fun jalankanCari(c: Context, p: PembacaObd) {
+        val lama = bodi.associate { it.alamat + it.kode to it.hex }
+        val baru = ArrayList<HasilBodi>()
+        val akhir = p.cariBodi(::diam) { baru += it }
+        bodiKabar = when (akhir) {
+            PembacaObd.AkhirCari.SELESAI -> "${baru.count { it.hex.isNotEmpty() }} dari ${baru.size} kode dijawab mobil"
+            PembacaObd.AkhirCari.JALAN -> "Hanya bisa saat parkir. Berhenti dulu, lalu tekan lagi."
+            PembacaObd.AkhirCari.LAJU_TIDAK_DIKETAHUI -> "Kecepatan mobil belum terbaca. Sambungkan Android Auto, lalu tekan lagi."
+            PembacaObd.AkhirCari.TERGANGGU -> "Jalur data mobil sedang sibuk, pencarian dihentikan."
+        }
+        Log.i(TAG, "OBD BODI $akhir " + baru.joinToString { it.alamat + it.kode + "=" + it.hex + (it.arti?.let { a -> "($a)" } ?: "") })
+        if (akhir == PembacaObd.AkhirCari.SELESAI) {
+            bodiSebelum = lama; bodi = baru
+            // Disimpan supaya laporan tetap memuatnya sesudah AutoHub ditutup; enam kali baca terakhir cukup untuk membandingkan
+            val catat = baru.filter { it.hex.isNotEmpty() }.joinToString(" ") { it.alamat + ":" + it.kode + "=" + it.hex }.ifEmpty { "tidak ada yang dijawab" }
+            prefs(c).edit().putString("bodi", ((prefs(c).getString("bodi", null)?.lines().orEmpty()) + catat).takeLast(6).joinToString("\n")).apply()
+        }
+    }
+
     /** Coba lagi sekarang, tanpa menunggu jeda. */
     fun cobaLagi(c: Context) { segarkan(c); synchronized(kunci) { kunci.notifyAll() } }
 
@@ -94,8 +132,10 @@ object Obd {
         synchronized(kunci) { kunci.notifyAll() }
         val e = elm; elm = null
         if (e != null) Thread { try { e.close() } catch (_: Throwable) {} }.start()
-        nilai.clear(); mobil = null; isi.lupakan()
+        nilai.clear(); mobil = null; isi.lupakan(); batalCari()
     }
+
+    private fun batalCari() { if (mencariBodi) { mencariBodi = false; bodiKabar = "Terputus dari mobil. Tekan lagi setelah tersambung." } }
 
     fun baca(b: Besaran): Double? {
         val (v, pada) = nilai[b] ?: return null
@@ -129,6 +169,7 @@ object Obd {
     fun laporan(c: Context): String = buildString {
         appendLine("keadaan=$keadaan mobil=$mobil alat=${namaAlat(c)} galat=$galat")
         Besaran.entries.forEach { b -> nilai[b]?.let { appendLine("${b.label}: ${it.first} ${b.satuan}") } }
+        prefs(c).getString("bodi", null)?.let { appendLine("cari data bodi, lama ke baru:"); appendLine(it) }
         appendLine("jawaban mentah:")
         val k = catatan; synchronized(k) { k.forEach { (p, j) -> appendLine("$p -> $j") } }
     }
@@ -182,8 +223,9 @@ object Obd {
                     }
                     if (p.putaran()) kosong = 0 else kosong++
                     if (p.mobil == PembacaObd.Mobil.UMUM && nilai[Besaran.AKI] == null) e.teganganColokan()?.let { if (wajar(Besaran.AKI, it)) nilai[Besaran.AKI] = it to SystemClock.elapsedRealtime() }
+                    if (mencariBodi) { jalankanCari(c, p); if (masih()) mencariBodi = false }
                     if (masih()) kabari()
-                    tidur(700)
+                    if (!mencariBodi) tidur(700)
                 }
             } catch (t: Throwable) {
                 // Alasan asli hanya untuk laporan; pengguna melihat langkah yang bisa dilakukan
@@ -193,7 +235,7 @@ object Obd {
                 if (elm === e) elm = null
             }
             if (!masih()) break
-            nilai.clear(); mobil = null; isi.lupakan(); status(Keadaan.GAGAL)
+            nilai.clear(); mobil = null; isi.lupakan(); batalCari(); status(Keadaan.GAGAL)
             tidur(jeda); jeda = (jeda * 2).coerceAtMost(60_000L)
         }
     }

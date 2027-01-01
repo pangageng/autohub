@@ -115,6 +115,60 @@ class ElmTest {
         p.catat(1.5); assertEquals(false, p.mengisi(1.5, 0.0))
     }
 
+    private val bodi = geely + mapOf(
+        "D01D01:2242F2" to "1FA02E80046242F262AAAAAA", // pintu pengemudi terbuka; 1A01 tidak menjawab
+        "D01D01:22EFF5" to "1FA02E80037F2231AAAAAAAA",
+        "D01D01:22421B" to "1FA02E800762421B00FF00FF",
+        "D01A12:224054" to "1F424E800462405407AAAAAA", // jawaban yang artinya tidak dikenal
+    )
+
+    private fun cari(a: AlatTiruan, diam: () -> Boolean?): Pair<PembacaObd.AkhirCari, List<HasilBodi>> {
+        val (p, _) = baca(a); a.diterima.clear()
+        val h = ArrayList<HasilBodi>()
+        return p.cariBodi(diam) { h += it } to h
+    }
+
+    @Test fun dataBodiDicari() {
+        val a = AlatTiruan(bodi)
+        val (akhir, h) = cari(a) { true }
+        assertEquals(PembacaObd.AkhirCari.SELESAI, akhir)
+        assertEquals(21, h.size)
+        assertEquals("pintu pengemudi", h.first { it.kode == "42F2" }.arti)
+        assertEquals("1D01", h.first { it.kode == "42F2" }.alamat)
+        assertEquals("", h.first { it.kode == "EFF5" }.hex)
+        assertEquals("kanan", h.first { it.kode == "421B" }.arti)
+        h.first { it.alamat == "1A12" && it.kode == "4054" }.let { assertEquals("07", it.hex); assertNull(it.arti) }
+        assertEquals("komputer yang diam hanya ditanya satu kode", 0, a.diterima.count { it == "224048" })
+        assertTrue(a.diterima.all { Elm.hanyaBaca(it) })
+        // Airbag, rem, setir, dan bantuan mengemudi tidak boleh pernah dituju
+        val boleh = setOf("1A01", "1D01", "1A12", "1A13", "1A21", "1A22", "1650")
+        assertTrue(DaftarBodi.KOMPUTER.flatMap { it.first }.all { it in boleh })
+        assertTrue(a.diterima.filter { it.startsWith("ATSHD0") }.all { it.drop(6) in boleh })
+    }
+
+    @Test fun dataBodiHanyaSaatParkir() {
+        for ((d, harap) in listOf(false to PembacaObd.AkhirCari.JALAN, null to PembacaObd.AkhirCari.LAJU_TIDAK_DIKETAHUI)) {
+            val a = AlatTiruan(bodi)
+            val (akhir, h) = cari(a) { d }
+            assertEquals(harap, akhir); assertTrue(h.isEmpty())
+            assertTrue("tidak ada kode bodi yang dikirim", a.diterima.none { it.startsWith("22") })
+        }
+        var n = 0
+        val a = AlatTiruan(bodi)
+        assertEquals(PembacaObd.AkhirCari.JALAN, cari(a) { ++n < 4 }.first)
+        assertEquals("berhenti begitu mobil jalan", 3, a.diterima.count { it.startsWith("22") })
+    }
+
+    @Test fun dataBodiBerhentiBilaJalurTerganggu() {
+        val a = AlatTiruan(bodi + ("D01A01:2242F2" to "CAN ERROR"))
+        assertEquals(PembacaObd.AkhirCari.TERGANGGU, cari(a) { true }.first)
+        assertEquals(1, a.diterima.count { it.startsWith("22") })
+    }
+
+    @Test fun alamatJawabanSesuaiYangTerbukti() {
+        assertEquals(GeelyEx5.BATERAI.siapkan, DaftarBodi.arah("1635")); assertEquals(GeelyEx5.PENGISI.siapkan, DaftarBodi.arah("1650"))
+    }
+
     @Test fun putusDiberitahukan() {
         val a = AlatTiruan(emptyMap()); a.elm.kirim("ATRV"); a.elm.close()
         try { repeat(4) { a.elm.kirim("ATRV", 300) }; fail() } catch (_: IOException) {}

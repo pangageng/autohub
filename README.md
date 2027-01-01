@@ -15,7 +15,7 @@ Gaya Dinamis (bawaan) menampilkan spedometer dan catatan perjalanan (data mobil,
 [Open-Meteo](https://open-meteo.com) (gratis untuk pemakaian nonkomersial). Tema (lima warna Dinamis, Tablet, AI Box) dipilih lewat ⋮ → Tema tampilan, di mobil
 atau di HP; keduanya ikut berubah.
 
-**Data OBD**: baterai, daya, tegangan, kesehatan baterai, selisih sel, aki 12 volt, dan odometer dari alat OBD Bluetooth ELM327 yang sudah dipasangkan di HP. Hanya membaca. Kode Geely EX5 dari [aciseau/geely-ex5-obd-mqtt-gateway](https://github.com/aciseau/geely-ex5-obd-mqtt-gateway) (MIT, © 2026 aciseau).
+**Data OBD**: baterai, daya, tegangan, kesehatan baterai, selisih sel, aki 12 volt, dan odometer dari alat OBD Bluetooth ELM327 yang sudah dipasangkan di HP. Hanya membaca. Kode Geely EX5 dari [aciseau/geely-ex5-obd-mqtt-gateway](https://github.com/aciseau/geely-ex5-obd-mqtt-gateway) (MIT, © 2026 aciseau). Tombol **Cari data bodi** (saat parkir saja) mencoba kode pintu, kunci, kaca, dan lampu dari [kylegordon/polestar4-doip](https://github.com/kylegordon/polestar4-doip) (MIT, © 2026 Kyle Gordon); belum terbukti di EX5.
 
 ## Struktur
 - `adb/` pairing Wireless debugging dan pemasangan dengan sumber Play Store
