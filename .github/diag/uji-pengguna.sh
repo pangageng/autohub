@@ -126,3 +126,63 @@ ujiLain() { # aplikasi yang sedang dipakai di HP harus tetap jalan selama AutoHu
   catat "  layar aplikasi HP dibuat ulang: $(grep wm_relaunch "$H/log-lain-kejadian.txt" | grep -vc "$P") kali, proses ditutup sistem: $(grep -c am_kill "$H/log-lain-kejadian.txt")"
   kirim selesai x 3; tunggu kendali 30; nilai lain
 }
+
+# --- HP jadi remote: tombol ditekan di layar HP sungguhan, hasilnya dilihat di mobil tiruan dan log
+T="01-01 00:00:00.000"
+tandai() { T=$(adb shell "date '+%m-%d %H:%M:%S.000'" </dev/null | tr -d '\r'); } # yang dinilai hanya log sesudah ini; log lama tetap ada untuk nilai()
+logRemote() { adb logcat -d -T "$T" -s AutoHub:I </dev/null | grep -E "REMOTE|CARI hasil"; }
+tekanR() { # tekanR NAMA-TOMBOL [detik]
+  local b; b=$(grep -E "(text|content-desc)=\"$1\"" "$H/remote.xml" | tengah)
+  [ -n "$b" ] || { catat "  tombol $1 tidak ditemukan"; return 1; }
+  adb shell input tap ${b/,/ } </dev/null; sleep "${2:-1}"
+}
+bacaR() { local i; for i in 1 2 3 4; do layarHp > "$H/remote.xml"; grep -q "Putar / Jeda" "$H/remote.xml" && return 0; sleep 1; done; return 1; }
+ketikR() { tekanR "Ketik di sini, tampil di layar mobil" 1 || return 1; adb shell input text "$1"; sleep 1; bacaR; fotoHp "remote-ketik-$1"; }
+adaR() { local i; for i in 1 2 3 4 5; do logRemote | grep -qE "$1" && return 0; sleep 1; done; return 1; }
+ujiRemote() {
+  local b n
+  catat "== remote"; adb shell am force-stop $P
+  adb shell am start -W -n $P/.hub.RemoteActivity >/dev/null; sleep 2; bacaR; fotoHp remote-belum
+  nilaiBila 'grep -q "belum tersambung" "$H/remote.xml"' "tanpa mobil: remote memberi tahu belum tersambung" remote
+  mulaiKendali; tandai; adb shell am start -W -n $P/.hub.RemoteActivity >/dev/null; sleep 2; bacaR; fotoHp remote-arah
+  nilaiBila 'grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "remote tersambung ke layar mobil" remote
+  # Arah memilih, OK membuka, Beranda kembali
+  tekanR Kanan; nilaiBila 'adaR "REMOTE arah KANAN dari [1-9][0-9]* sasaran: ."' "arah memilih ikon di layar mobil" remote
+  kirim simpan remote-pilih 0
+  tekanR Kiri; tekanR Atas; tekanR Bawah; kirim simpan remote-pilih2 0; tekanR OK 4; kirim simpan remote-ok 0
+  nilaiBila 'adaR "REMOTE tekan"' "OK menekan pilihan" remote
+  bacaR; nilaiBila '! grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "OK membuka yang dipilih ($(grep -oE 'Layar mobil[^"]*' "$H/remote.xml" | head -1))" remote
+  tekanR "⌂  Beranda" 2; bacaR; nilaiBila 'grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "tombol Beranda" remote
+  # Mengetik dari Beranda: kolom cari AutoHub terbuka dan terisi
+  tekanR "Tekan Enter sesudah dikirim"; ketikR kucing; sleep 1; tandai; tekanR Kirim 3
+  nilaiBila 'adaR "REMOTE tanpa kolom aktif, 6 huruf" && adaR "CARI hasil"' "teks dari Beranda masuk ke kolom cari" remote
+  kirim simpan remote-cari 0; bacaR
+  nilaiBila '! grep -q "text=\"kucing\"" "$H/remote.xml"' "kolom di HP dikosongkan sesudah terkirim" remote
+  sleep 1; tandai; tekanR "Hapus satu huruf di layar mobil"; nilaiBila 'adaR "REMOTE teks 0 huruf hapus=true"' "hapus satu huruf" remote
+  adb shell input keyevent KEYCODE_BACK; sleep 1; bacaR; tekanR "Tekan Enter sesudah dikirim"
+  tekanR "←  Kembali"; tekanR "⌂  Beranda" 2
+  # Kolom cari YouTube di mobil: keyboard HP terbuka sendiri, teks + Enter membuka hasil
+  kirim buka 0 9; bacaR; tekanR Bawah 2; kirim simpan remote-youtube-pilih 0
+  nilaiBila 'logRemote | tail -1 | grep -qE "arah BAWAH dari ([2-9]|[1-9][0-9]+) sasaran: ."' "arah memilih isi halaman YouTube" remote
+  kirim ketuk 640,266 4; fotoHp remote-keyboard-sendiri
+  nilaiBila 'adb shell dumpsys input_method | grep -q "mInputShown=true"' "kolom disentuh di mobil: keyboard HP terbuka sendiri" remote
+  adb shell input text jazz; sleep 1; bacaR; sleep 1; tandai; tekanR Kirim 7; kirim simpan remote-youtube-hasil 0
+  nilaiBila 'adaR "REMOTE teks 4 huruf hapus=false enter=true"' "teks HP masuk ke kolom cari YouTube di mobil" remote
+  adb shell input keyevent KEYCODE_BACK; sleep 1; bacaR; tekanR "⌂  Beranda" 2
+  # Video di Galeri: jeda, maju, mundur
+  kirim buka 5 3; kirim ketuk 120,200 4; bacaR; sleep 1; tandai; fotoHp remote-video
+  tekanR "Putar / Jeda" 2; kirim simpan remote-jeda-1 2; kirim simpan remote-jeda-2 0; tekanR "Maju 10 detik"; tekanR "Mundur 10 detik"
+  nilaiBila '[ $(logRemote | grep -c "REMOTE media .* di galeri") = 3 ]' "jeda, maju, dan mundur sampai ke video" remote
+  tekanR "⌂  Beranda" 2
+  # Touchpad
+  tekanR Touchpad; bacaR; fotoHp remote-touchpad; b=$(grep 'content-desc="Touchpad"' "$H/remote.xml" | tengah); set -- ${b/,/ }; sleep 1; tandai
+  adb shell input swipe $1 $2 $(($1-250)) $(($2-60)) 400; sleep 1; kirim simpan remote-penunjuk 0; adb shell input tap $1 $2; sleep 3; kirim simpan remote-penunjuk-tekan 0
+  nilaiBila 'adaR "REMOTE tekan"' "touchpad menggerakkan penunjuk dan menekan" remote
+  tekanR "Tombol arah"; bacaR; tekanR "⌂  Beranda" 2
+  # Mobil berjalan: mengetik terkunci, tulisan tidak hilang
+  kirim kecepatan 40; ketikR nanti; sleep 1; tandai; tekanR Kirim 1; bacaR; fotoHp remote-jalan
+  nilaiBila 'grep -q "Mengetik tersedia saat mobil berhenti" "$H/remote.xml" && grep -q "text=\"nanti\"" "$H/remote.xml"' "mobil jalan: mengetik terkunci dan tulisan tetap ada" remote
+  nilaiBila '! logRemote | grep -q "REMOTE t"' "mobil jalan: tidak ada teks yang sampai" remote
+  kirim kecepatan 0; tekanR Kirim 2; nilaiBila 'adaR "REMOTE tanpa kolom aktif, 5 huruf"' "mobil berhenti: bisa mengetik lagi" remote
+  kirim selesai x 3; tunggu kendali 30; nilai remote; adb shell input keyevent KEYCODE_HOME
+}

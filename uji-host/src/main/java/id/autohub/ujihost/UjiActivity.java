@@ -528,6 +528,7 @@ public final class UjiActivity extends Activity {
                     case "mirror": mirrorDari(k[1]); break;
                     case "pulang": pulang(k[1]); break;
                     case "simpan": mobil.simpan(k[1]); break;
+                    case "kecepatan": for (int i = 0; i < 4; i++) { mobil.kecepatan(Float.parseFloat(k[1])); Thread.sleep(400); } break;
                 }
                 Log.i(Mobil.TAG, "KENDALI-SUDAH " + k[0] + " " + k[1]);
             }

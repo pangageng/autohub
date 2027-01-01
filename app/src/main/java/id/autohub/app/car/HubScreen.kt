@@ -149,6 +149,9 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             presentation = p
             hub = view
             view.onMirrorRequest = { requestMirror() }
+            // Remote di HP menekan lewat jalur yang sama dengan jari di layar mobil
+            view.onRemoteKetuk = { x, y -> touch.click(x, y) }
+            view.onRemoteGeser = { dx, dy -> touch.scroll(dx, dy) }
             view.onMirrorStop = { MirrorController.stop() }
             view.onPhoneAppRequest = { pkg -> openPhoneApp(pkg) }
             view.onNavigate = { place ->

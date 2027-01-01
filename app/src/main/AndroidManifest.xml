@@ -78,6 +78,16 @@
             android:exported="false"
             android:theme="@style/Theme.AutoHub.Fullscreen" />
 
+        <!-- HP sebagai remote untuk AutoHub di layar mobil -->
+        <activity
+            android:name=".hub.RemoteActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
+            android:exported="false"
+            android:label="Remote layar mobil"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AutoHub.Fullscreen" />
+
         <!-- Uji otomatis (dipakai di emulator CI dan tombol Tes DRM) -->
         <activity
             android:name=".diag.DiagnosticActivity"

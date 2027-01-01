@@ -727,6 +727,22 @@ class RuangPanel(
         return true
     }
 
+    // ---------------- remote dari HP ----------------
+
+    /** Aplikasi sedang tampil, jadi remote mengirim tombol ke aplikasinya; selain itu remote memilih ikon di layar ruang. */
+    val remoteKeAplikasi: Boolean get() = terbuka && menu.visibility != VISIBLE && pilihan.visibility != VISIBLE
+    private val terkunci get() = inCar && mengemudi() && !aman
+    fun remoteTombol(vararg kode: Int) { if (!terkunci) jalankan(cepat) { kode.forEach { RuangLink.tombol(it) } } }
+    /** Kendali suara tetap boleh saat mobil berjalan, sama seperti tombol di penutup layar. */
+    fun remoteMedia(a: String) { if (a == "play" || a == "prev" || a == "next") aksiPenutup(a) }
+    fun remoteTulis(teks: String, enter: Boolean, selesai: (Boolean) -> Unit) = jalankan(lama) {
+        val r = if (teks.isEmpty()) "OK" else Ruang.ketik(RuangLink.idLayar, teks)
+        val ok = r.startsWith("OK")
+        if (ok && enter) RuangLink.tombol(KeyEvent.KEYCODE_ENTER)
+        Log.i("AutoHub", "REMOTE teks ke aplikasi Ruang: ${teks.length} huruf ok=$ok")
+        post { selesai(ok) }
+    }
+
     // ---------------- pindah aplikasi dan menu ----------------
 
     private fun potret() {
