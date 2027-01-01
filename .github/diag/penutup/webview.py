@@ -26,4 +26,4 @@ while True:
     j = json.loads(f.read(n))
     if j.get('id') == 1: break
 r = j.get('result', {}); print(r.get('result', {}).get('value', '') if cara == 'js' else r)
-sys.exit('error' in j or bool(r.get('errorText')))
+if 'error' in j or r.get('errorText') or r.get('exceptionDetails'): sys.exit(json.dumps(j)[:300])

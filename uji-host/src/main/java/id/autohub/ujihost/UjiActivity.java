@@ -515,6 +515,11 @@ public final class UjiActivity extends Activity {
         registerReceiver(r, new android.content.IntentFilter("id.autohub.ujihost.AKSI"), RECEIVER_EXPORTED);
         try {
             sambung();
+            // Mobil sungguhan terus mengirim kecepatan. Bila berhenti lebih dari 5 detik, AutoHub memakai GPS (di emulator: diam)
+            Thread t = new Thread(() -> {
+                try { while (kendaliJalan) { if (laju >= 0) mobil.kecepatan(laju); Thread.sleep(250); } } catch (Exception e) { Log.w(Mobil.TAG, "kecepatan berhenti dikirim", e); }
+            });
+            t.setDaemon(true); t.start();
             Log.i(Mobil.TAG, "KENDALI-SIAP");
             while (true) {
                 String[] k = antre.poll(180, java.util.concurrent.TimeUnit.SECONDS);
@@ -528,7 +533,7 @@ public final class UjiActivity extends Activity {
                     case "mirror": mirrorDari(k[1]); break;
                     case "pulang": pulang(k[1]); break;
                     case "simpan": mobil.simpan(k[1]); break;
-                    case "kecepatan": for (int i = 0; i < 5; i++) { mobil.kecepatan(Float.parseFloat(k[1])); Thread.sleep(200); } break;
+                    case "kecepatan": laju = Float.parseFloat(k[1]); Thread.sleep(1000); break;
                 }
                 Log.i(Mobil.TAG, "KENDALI-SUDAH " + k[0] + " " + k[1]);
             }

@@ -1,9 +1,14 @@
 # Dipakai oleh uji-nyata.sh. Penutup saat mobil jalan: video tertutup penuh, tetapi bagian halaman lain tetap terlihat.
 # Halaman contoh dibuka di browser AutoHub di layar mobil lewat sambungan pemeriksa WebView (hanya ada di emulator).
 PD=$(dirname "${BASH_SOURCE[0]}")
-webview() { # webview PERINTAH...: js KODE | buka ALAMAT
-  local s; s=$(adb shell cat /proc/net/unix </dev/null | tr -d '\r' | grep -oE "webview_devtools_remote_$(pid)" | head -1)
-  [ -n "$s" ] && adb forward tcp:9223 localabstract:$s >/dev/null && python3 "$PD/webview.py" "$@"
+webview() { # webview PERINTAH...: js KODE | buka ALAMAT. Diulang karena sambungannya kadang belum siap; sebabnya dicatat
+  local s i p k
+  for i in 1 2 3 4; do
+    p=$(pid); s=$(adb shell cat /proc/net/unix </dev/null | tr -d '\r' | grep -oE "webview_devtools_remote_[0-9]+" | sort -u | tr '\n' ' ')
+    case " $s" in *"remote_$p "*) adb forward tcp:9223 "localabstract:webview_devtools_remote_$p" >/dev/null 2>>"$H/webview.log" && python3 "$PD/webview.py" "$@" 2>>"$H/webview.log" && return 0; k=$?;; *) k=tanpa-soket;; esac
+    echo "$(date +%T) $1 ${2:0:80} gagal ($k), pid=$p, soket=$s" >> "$H/webview.log"; sleep 2
+  done
+  tail -2 "$H/webview.log" >&2; return 1
 }
 gambarMobil() { adb pull /sdcard/Android/data/$U/files/$1.png "$H/$1.png" >/dev/null 2>&1; }
 ujiPenutup() {
