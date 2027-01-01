@@ -13,7 +13,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sil = (a, b) => [
 
 // orang dan sabuk: pengemudi (kanan depan), penumpang depan, belakang kiri, tengah, kanan. raih: 0 tangan di setir, 1 tangan menyentuh titikRaih.
 export const keadaan = () => ({ pintu: [0, 0, 0, 0], jendela: [0, 0, 0, 0], bagasi: 0, sunroof: 0, jokMaju: [.5, .5], jokSandar: [0, 0], lipat2: [0, 0], tirai: 0, gagang: 0, lipat: 0, kisi: .6, tutup: 0, ccs2: 0, v2l: 0, drl: 0, dekat: 0, jauh: 0, rem: 0, belakang: 0, mundur: 0, kabut: 0, seinKiri: 0, seinKanan: 0,
-  kabin: 0, ambien: [0, 0, 0], tembus: 0, orang: [0, 0, 0, 0, 0], sabuk: [0, 0, 0, 0, 0], raih: 0, tanganRaih: 1, raihPintu: 0, titikRaih: [.585, -.06, 1.10], setir: 0, toleh: 0, putaran: 0, belok: 0, jalan: 0, geser: 0, angguk: 0, guling: 0, naik: 0, ayun: [0, 0, 0, 0], polisi: 99, lubang: 99, angin: 0, kap: 0, sapu: 0, semprot: 0, tembusRoda: 0, denyut: 0,
+  kabin: 0, ambien: [0, 0, 0], tembus: 0, orang: [0, 0, 0, 0, 0], sabuk: [0, 0, 0, 0, 0], raih: 0, tanganRaih: 1, raihPintu: 0, titikRaih: [.585, -.06, 1.10], setir: 0, toleh: 0, putaran: 0, belok: 0, jalan: 0, geser: 0, angguk: 0, guling: 0, naik: 0, ayun: [0, 0, 0, 0], polisi: 99, lubang: 99, angin: 0, kap: 0, sapu: 0, semprot: 0, tembusRoda: 0, denyut: 0, hazard: 0, alir: 1, visor: 0, legrest: 0, suara: 0, laju: 0,
   malam: 0, cat: [.60, .62, .64], yaw: 38, pitch: 14, jarak: 1, pusat: [0, 0], fokus: [0, 0, .66] })
 
 export async function buat(gl, ambil) {
@@ -21,7 +21,7 @@ export async function buat(gl, ambil) {
   const teks = b => new TextDecoder().decode(b), pr = gl.createProgram()
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, teks(s)); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(pr, h) }
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr)
-  const u = n => gl.getUniformLocation(pr, n), U = {}; for (const n of ['uVP', 'uModel', 'uMode', 'uMasuk', 'uCermin', 'uTitik', 'uKanan', 'uAtas', 'uBagian', 'uBuka', 'uJalan', 'uGeser', 'uMalam', 'uLampu', 'uSein', 'uCat', 'uMata', 'uCahaya', 'uUkur', 'uTembus', 'uTirai', 'uKisi', 'uLampu2', 'uAmbien', 'uJendela', 'uKanan1', 'uSeinSisi', 'uTembusRoda']) U[n] = u(n)
+  const u = n => gl.getUniformLocation(pr, n), U = {}; for (const n of ['uVP', 'uModel', 'uMode', 'uMasuk', 'uCermin', 'uTitik', 'uKanan', 'uAtas', 'uBagian', 'uBuka', 'uJalan', 'uGeser', 'uMalam', 'uLampu', 'uSein', 'uCat', 'uMata', 'uCahaya', 'uUkur', 'uTembus', 'uTirai', 'uKisi', 'uLampu2', 'uAmbien', 'uJendela', 'uKanan1', 'uSeinSisi', 'uTembusRoda', 'uLampu3', 'uAlir', 'uLaju']) U[n] = u(n)
   const d = new DataView(buf); let p = 4; const u32 = () => (p += 4, d.getUint32(p - 4, true)), nama = () => { let s = teks(new Uint8Array(buf, p, 8)).replace(/\0+$/, ''); p += 8; return s }
   const jala = {}
   for (let n = u32(); n--;) { const k = nama(), nv = u32(), ni = u32(), va = gl.createVertexArray(); gl.bindVertexArray(va)
@@ -32,6 +32,13 @@ export async function buat(gl, ambil) {
     if (k[0] == 'n') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.HALF_FLOAT, new Uint16Array(buf.slice(p, p + w * h * 4))); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(buf, p, w * h * 4)); p += w * h * 4
     for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b)
     gl.uniform1i(u('u' + k[0].toUpperCase() + k.slice(1)), i) }
+  // gambar mobil untuk kedua layar dasbor: kiri 640x448 layar tengah, kanan 384x448 layar spedometer
+  const LY = { w: 1024, h: 448 }, SATUAN = gl.TEXTURE15, pasang = t => { gl.activeTexture(SATUAN); gl.bindTexture(gl.TEXTURE_2D, t) }, buram = gl.createTexture(), tLayar = gl.createTexture(), fbo = gl.createFramebuffer(), dalam = gl.createRenderbuffer()
+  for (const [t, w, h] of [[buram, 1, 1], [tLayar, LY.w, LY.h]]) { pasang(t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b) }
+  gl.uniform1i(u('uLayar'), 15); gl.bindRenderbuffer(gl.RENDERBUFFER, dalam); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, LY.w, LY.h)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tLayar, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dalam); gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  let giliran = 0, catLayar = ''
   const KN = m4.skala(1, -1, 1), LUBANG = [[0, .80], [1.7, -.80], [3.1, .80]]
   // wiper mobil setir kanan: poros kanan (pengemudi) dan tengah; x, y, panjang, sudut parkir, sudut terjauh
   const WIPER = [[1.03, -.60, .64, -.20, 1.45], [1.19, .08, .46, .26, 1.70]], KACA = [[.28, 1.582], [.42, 1.524], [.61, 1.428], [.82, 1.302], [1, 1.187], [1.1, 1.125], [1.2, 1.108], [1.5, 1.082]]
@@ -49,11 +56,29 @@ export async function buat(gl, ambil) {
     const h = nor(kurang(tuju, e)), y = nor(sil([.01, .02, 1], h)), z = sil(h, y); gbr('tangan', new Float32Array([...h, 0, ...y, 0, ...z, 0, ...tuju, 1]))
   }
 
-  return function gambar(s, W, H) {
-    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+  // Speaker Flyme Sound: 4 woofer, 4 tweeter, 5 mid-range, 1 subwoofer, 2 di sandaran kepala pengemudi. Letaknya perkiraan.
+  // [x, y, z, jari-jari, arah x, y, z, ikut: 0 bodi, 1..4 pintu, 5 sandaran pengemudi]
+  const SPEAKER = [[.52, .815, .50, .082, 0, -1, 0, 1], [.52, -.815, .50, .082, 0, 1, 0, 2], [-.62, .815, .52, .075, 0, -1, 0, 3], [-.62, -.815, .52, .075, 0, 1, 0, 4],
+    [.84, .64, 1.10, .026, -.7, -.6, .4, 0], [.84, -.64, 1.10, .026, -.7, .6, .4, 0], [-.30, .80, 1.00, .024, 0, -1, 0, 3], [-.30, -.80, 1.00, .024, 0, 1, 0, 4],
+    [.84, 0, 1.085, .045, -.5, 0, .87, 0], [.66, .81, .80, .042, -.3, -1, 0, 1], [.66, -.81, .80, .042, -.3, 1, 0, 2], [-1.62, .60, 1.08, .045, .6, -.8, 0, 0], [-1.62, -.60, 1.08, .045, .6, .8, 0, 0],
+    [-1.72, -.575, .80, .11, 0, 1, 0, 0], [-.20, .10, .655, .028, 1, .25, 0, 5], [-.20, -.10, .655, .028, 1, -.25, 0, 5]]
+
+  const gambar = (s, W, H) => {
+    // layar dasbor digambar bergantian, hanya saat isi kabin terlihat (atau warna bodi berubah)
+    const baru = catLayar !== String(s.cat), perlu = s.tembus > .01 || s.pintu.some(x => x > 0) || s.sunroof > 0
+    if (baru || perlu) { catLayar = String(s.cat); pasang(buram); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); giliran ^= 1
+      const isi = { ...s, tembus: 0, tembusRoda: 0, jarak: 1, pusat: [0, 0], fokus: [0, 0, .66], orang: [0, 0, 0, 0, 0], angin: 0, malam: 0, vp: null, polisi: 99, lubang: 99 }
+      if (baru || giliran) lukis({ ...isi, yaw: 146, pitch: 24 }, 640, 448, 0); if (baru || !giliran) lukis({ ...isi, yaw: 40, pitch: 22 }, 384, 448, 640)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null) }
+    pasang(tLayar); lukis(s, W, H, -1)
+  }
+  // kiri < 0: gambar utama. Selain itu: gambar kecil untuk layar dasbor, mulai dari titik itu
+  const lukis = (s, W, H, kiri) => {
+    const kecil = kiri >= 0; gl.depthMask(true); gl.viewport(Math.max(0, kiri), 0, W, H); if (kecil) { gl.enable(gl.SCISSOR_TEST); gl.scissor(kiri, 0, W, H) } 
+    gl.clearColor(...(kecil ? [.15, .19, .29, 1] : [0, 0, 0, 0])); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST)
     const as = W / H, ya = s.yaw * Math.PI / 180, pi = s.pitch * Math.PI / 180, fov = 26 * Math.PI / 180
-    // jarak supaya lebar mobil pas pada layar tegak maupun mendatar
-    const lebar = .92 * (Math.abs(Math.sin(ya)) * 2.45 + Math.abs(Math.cos(ya)) * 1.1) + .25, tinggi = .92 * (Math.sin(pi) * (Math.abs(Math.cos(ya)) * (2.45 + s.bagasi * .5) + Math.abs(Math.sin(ya)) * 1.1) + Math.cos(pi) * .85), jr = Math.max(lebar / as, 1.18, tinggi) / Math.tan(fov / 2) * s.jarak + 1.2
+    // jarak supaya lebar mobil pas pada layar tegak maupun mendatar; dari dekat (jarak < .5) yang dilihat hanya satu bagian
+    const lebar = .92 * (Math.abs(Math.sin(ya)) * 2.45 + Math.abs(Math.cos(ya)) * 1.1) + .25, tinggi = .92 * (Math.sin(pi) * (Math.abs(Math.cos(ya)) * (2.45 + s.bagasi * .5) + Math.abs(Math.sin(ya)) * 1.1) + Math.cos(pi) * .85), jr = Math.max(lebar / as ** Math.min(1, Math.max(0, (s.jarak - .2) / .3)), 1.18, tinggi) / Math.tan(fov / 2) * s.jarak + 1.2
     const t = s.fokus; let e = [t[0] + jr * Math.cos(pi) * Math.cos(ya), t[1] + jr * Math.cos(pi) * Math.sin(ya), t[2] + jr * Math.sin(pi)]
     const k = m4.lihat(e, t), P = m4.proyeksi(fov, as, .4, 60); P[8] = -s.pusat[0]; P[9] = -s.pusat[1]; let vp = m4.kali(P, k.v)
     if (s.vp) { vp = new Float32Array(s.vp); e = s.mata }                        // hanya untuk dibandingkan dengan foto
@@ -62,7 +87,7 @@ export async function buat(gl, ambil) {
     gl.uniform1f(U.uJalan, s.jalan); gl.uniform1f(U.uGeser, s.geser); gl.uniform1f(U.uMalam, s.malam); gl.uniform1f(U.uTembus, s.tembus); gl.uniform1f(U.uTirai, s.tirai); gl.uniform1f(U.uKisi, s.kisi)
     gl.uniform4f(U.uLampu, s.drl, s.dekat, s.rem, s.belakang); gl.uniform4f(U.uLampu2, s.jauh, s.mundur, s.kabut, s.kabin); gl.uniform3fv(U.uAmbien, s.ambien)
     gl.uniform2f(U.uSein, s.seinKiri, s.seinKanan); gl.uniform3fv(U.uCat, s.cat)
-    gl.uniform1f(U.uTembusRoda, s.tembusRoda)
+    gl.uniform1f(U.uTembusRoda, s.tembusRoda); gl.uniform4f(U.uLampu3, s.visor, Math.min(1, s.bagasi * 6), s.hazard, s.suara); gl.uniform1f(U.uAlir, s.alir); gl.uniform1f(U.uLaju, s.laju)
 
     // badan mengangguk saat melambat atau dipercepat, naik dan miring mengikuti jalan
     const badan = m4.rantai(m4.geser(0, 0, .35 + s.naik), m4.putar(s.angguk, 0, 1, 0), m4.putar(s.guling, 1, 0, 0), m4.geser(0, 0, -.35))
@@ -78,6 +103,8 @@ export async function buat(gl, ambil) {
 
     const setir = m4.rantai(badan, m4.geser(.50, -.40, .965), m4.putar(-.42, 0, 1, 0), m4.putar(s.setir, 1, 0, 0))
     const jok = i => m4.kali(badan, m4.geser(.10 + (s.jokMaju[i] - .5) * .28, i ? .40 : -.40, 0))
+    const sandar = i => m4.rantai(jok(i), m4.geser(-.17, 0, .60), m4.putar(-s.jokSandar[i] * .95, 0, 1, 0))
+    const tempat = n => n == 5 ? sandar(0) : n ? mp[n - 1] : badan
     // kulit hanya separuh kiri; sisi kanan = jala yang sama dicerminkan, dengan keadaan sisi itu
     const kulitDua = (m, sisi) => { for (const t of [1, -1]) if (!sisi || sisi == t) { const k = t < 0 ? 1 : 0
       gl.uniform1fv(U.uBuka, [0, s.pintu[k], s.pintu[2 + k], 0, 0, s.bagasi, s.sunroof, k * s.tutup, s.kap]); gl.uniform2f(U.uJendela, s.jendela[k], s.jendela[2 + k])
@@ -86,7 +113,10 @@ export async function buat(gl, ambil) {
       gl.uniform1i(U.uMode, 2); gl.uniform1f(U.uMasuk, 0)
       gbr('kabin', badan); if (s.tembusRoda < .5) gbr('ceruk', badan); gbr('rel', badan); gbr('sirip', belakang); if (s.kap > 0) gbr('mesin', badan); if (s.tembus < .6) {
         const pj = .06 + 1.42 * (1 - Math.max(s.tirai, s.sunroof * .48)), dasar = m4.kali(badan, m4.geser(-1.29, 0, 0)); gl.uniform3f(U.uUkur, pj, 1, 1); gbr('tirai', dasar); gl.uniform3f(U.uUkur, 1, 1, 1); gbr('tiraib', m4.kali(dasar, m4.geser(pj, 0, 0))) } gbr('setir', setir)
-      for (const i of [0, 1]) { const j = jok(i); gbr('jok', j); gbr('sandar', m4.rantai(j, m4.geser(-.17, 0, .60), m4.putar(-s.jokSandar[i] * .95, 0, 1, 0))) }
+      for (const i of [0, 1]) { gbr('jok', jok(i)); gbr('sandar', sandar(i)); gbr('visor', m4.rantai(badan, m4.geser(.33, i ? .38 : -.38, 1.512), m4.putar(-s.visor * 1.75, 0, 1, 0))) }
+      gl.uniform3f(U.uUkur, 1, 1, 1 + .75 * s.legrest); gbr('legrest', m4.rantai(jok(1), m4.geser(.25, 0, .485), m4.putar(-s.legrest * 1.22, 0, 1, 0))); gl.uniform3f(U.uUkur, 1, 1, 1)
+      gbr('ambpintu', mp[0]); gbr('ambpintu', m4.kali(mp[1], KN))
+      if (s.tembus > .01 || s.suara > .01) for (const p of SPEAKER) { const z = nor(p.slice(4, 7)), x = nor(sil([.01, .02, 1], z)), y = sil(z, x), r = p[3]; gbr('speaker', m4.kali(tempat(p[7]), new Float32Array([...kali(x, r), 0, ...kali(y, r), 0, ...kali(z, r), 0, p[0], p[1], p[2], 1]))) }
       gbr('sandar2l', m4.rantai(badan, m4.geser(-1.05, 0, .66), m4.putar(s.lipat2[0] * 1.72, 0, 1, 0))); gbr('sandar2r', m4.rantai(badan, m4.geser(-1.05, 0, .66), m4.putar(s.lipat2[1] * 1.72, 0, 1, 0)))
       const kn = m4.skala(1, -1, 1), lp = m4.rantai(m4.geser(.70, .885, 0), m4.putar(s.lipat * 1.15, 0, 0, 1), m4.geser(-.70, -.885, 0)); gbr('spion', m4.kali(mp[0], lp)); gbr('spion', m4.rantai(mp[1], kn, lp));
       if (s.gagang > 0) { const g = m4.geser(0, .034 * s.gagang, 0); gbr('gagangd', m4.kali(mp[0], g)); gbr('gagangd', m4.rantai(mp[1], kn, g)); gbr('gagangb', m4.kali(mp[2], g)); gbr('gagangb', m4.rantai(mp[3], kn, g)) } gbr('lisd', mp[0]); gbr('lisd', m4.kali(mp[1], kn)); gbr('lisb', mp[2]); gbr('lisb', m4.kali(mp[3], kn))
@@ -105,7 +135,7 @@ export async function buat(gl, ambil) {
         gl.uniform3fv(U.uCat, s.v2l > 0 ? [.07, .28, .55] : [.70, .72, .74]); if (s.ccs2 > 0) gbr('ccs2', m4.kali(badan, m4.geser(1.145, -.845 - (1 - s.ccs2) * .45, .868))); if (s.v2l > 0) gbr('v2l', m4.kali(badan, m4.geser(1.145, -.845 - (1 - s.v2l) * .45, .868))) }
       s.orang.forEach((o, i) => { if (o < .01) return
         const [x, y, z] = KURSI[i], dasar = m4.kali(i < 2 ? jok(i) : m4.kali(badan, m4.geser(x, y, z)), m4.skala(o, o, o)), m = m4.rantai(dasar, m4.geser(-.10, 0, .70), m4.putar(i < 2 ? -s.jokSandar[i] * .95 : 0, 0, 1, 0), m4.geser(.10, 0, -.70), m4.putar(-s.guling * .8 + (i ? 0 : s.setir * .03), 1, 0, 0)); gl.uniform3fv(U.uCat, BAJU[i])
-        gbr('orang', m); gbr('kaki', dasar); gbr('kepala', m4.rantai(m, m4.geser(-.205, 0, 1.17), m4.putar(i ? 0 : s.toleh, 0, 0, 1)))
+        gbr('orang', m); gbr('paha', dasar); gbr('betis', m4.rantai(dasar, m4.geser(.33, 0, .73), m4.putar(i == 1 ? -s.legrest * .78 : 0, 0, 1, 0))); gbr('kepala', m4.rantai(m, m4.geser(-.205, 0, 1.17), m4.putar(i ? 0 : s.toleh, 0, 0, 1)))
         if (i) gbr('lengan', m); else if (o > .99) for (const sisi of [1, -1]) {
           const a = .28, pegang = titik(setir, -.02, sisi * .180 * Math.cos(a), .165 * Math.sin(a)), r = s.tanganRaih * sisi > 0 ? s.raih : 0
           lengan(titik(m, -.205, sisi * .20, 1.125), r ? campur(pegang, titik(s.raihPintu ? mp[s.raihPintu - 1] : badan, ...s.titikRaih), r) : pegang, [-.1, sisi * .55, -1]) }
@@ -120,19 +150,20 @@ export async function buat(gl, ambil) {
     const kaca = () => { gl.uniform1i(U.uMode, 1); for (const [b, m, sisi] of bagian) if (b < 7) { gl.uniform1i(U.uBagian, b); kulitDua(m, sisi) } }
 
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    gl.uniform1f(U.uCermin, 1); benda(); gl.enable(gl.BLEND); gl.depthMask(false); kaca(); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(U.uCermin, 0)
+    if (kecil) gl.uniform1f(U.uCermin, 0); else { gl.uniform1f(U.uCermin, 1); benda(); gl.enable(gl.BLEND); gl.depthMask(false); kaca(); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(U.uCermin, 0) }
     gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1i(U.uMode, 3); gl.bindVertexArray(kosong); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.depthMask(true); gl.disable(gl.BLEND); benda()
     gl.enable(gl.BLEND); gl.depthMask(false); kaca()
     // pendar lampu: arah (ax, ay) menentukan dari sisi mana cahayanya terlihat
-    gl.uniform1i(U.uMode, 4); gl.bindVertexArray(kosong)
+    gl.uniform1i(U.uMode, 4); gl.uniform1f(U.uMasuk, 0); gl.bindVertexArray(kosong)
     const pendar = (x, y, z, r, c, k, ax, ay) => { if (k <= .01) return; const q = titik(badan, x, y, z), h = nor(kurang(e, q)), a = ax || ay ? Math.max(0, h[0] * ax + h[1] * ay) : 1; if (a < .02) return
       gl.uniform4f(U.uTitik, q[0] + h[0] * .12, q[1] + h[1] * .12, q[2] + h[2] * .12, r); gl.uniform3f(U.uCat, c[0] * k * a, c[1] * k * a, c[2] * k * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) }
+    const cincin = (q, r, c, k) => { const h = nor(kurang(e, q)); gl.uniform4f(U.uTitik, q[0] + h[0] * .05, q[1] + h[1] * .05, q[2] + h[2] * .05, r); gl.uniform3f(U.uCat, c[0] * k, c[1] * k, c[2] * k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) }
     const MERAH = [1, .05, .05], ORANYE = [1, .45, .03], PUTIH = [1, .97, .9], BIRU = [.8, .9, 1]
     for (const y of [1, -1]) { const sn = y > 0 ? s.seinKiri : s.seinKanan
       pendar(1.994, y * .844, .86, .30, PUTIH, s.dekat * .6, .9, y * .4); pendar(2.04, y * .809, .858, .48, BIRU, s.jauh * .95, .95, y * .3); pendar(2.02, y * .74, .89, .30, BIRU, s.drl * .2, .9, y * .4)
       pendar(-2.02, y * .84, 1.03, .34, MERAH, s.rem * .55 * (s.bagasi ? .3 : 1), -.9, y * .4); pendar(-2.143, y * .70, 1.04, .30, BIRU, s.mundur * .6 * (s.bagasi ? .2 : 1), -1, 0); pendar(-2.236, y * .68, .675, .32, MERAH, s.kabut * .6, -1, 0)
-      pendar(1.95, y * .84, .91, .28, ORANYE, sn * .6, .8, y * .5); pendar(-1.97, y * .87, 1.05, .28, ORANYE, sn * .6, -.8, y * .5); if (!s.pintu[y > 0 ? 0 : 1] && s.lipat < .1) pendar(.70, y * 1.09, 1.165, .14, ORANYE, sn * .6, .5, y * .7) }
+      pendar(2.05, y * .78, .50, .36, ORANYE, sn * .55 * s.alir, .8, y * .5); pendar(2.05, y * .78, .50, .30, BIRU, s.drl * .16 * (1 - sn), .9, y * .4); pendar(-1.97, y * .87, 1.05, .28, ORANYE, sn * .6, -.8, y * .5); if (!s.pintu[y > 0 ? 0 : 1] && s.lipat < .1) pendar(.70, y * 1.09, 1.165, .14, ORANYE, sn * .6, .5, y * .7) }
     // aliran udara di depan grille: masuk ke radiator saat kisi terbuka, dibelokkan ke atas kap saat tertutup
     if (s.angin > .01) for (let j = -3; j <= 3; j++) for (let i = 0; i < 7; i++) { const d = (s.denyut + i / 7 + Math.abs(j) * .13) % 1, y = j * .13, t = Math.min(1, d / .55), n = Math.max(0, (d - .55) / .45)
       const a = [3.15 - .95 * t, y, .40], b = [2.20 - .10 * n, y, .385], c = [2.36 - .9 * n * n, y * (1 + n), .40 + .80 * Math.sqrt(n)]; pendar(...(n > 0 ? campur(c, b, s.kisi) : a), .035 + .02 * (1 - n), [.35, .75, 1], .7 * s.angin * Math.sin(Math.PI * Math.min(1, d * 1.02)) * (1 - n * s.kisi), 0, 0) }
@@ -142,6 +173,11 @@ export async function buat(gl, ambil) {
     if (s.ccs2 == 1 || s.v2l == 1) { const c = s.ccs2 == 1 ? [.1, 1, .45] : [.15, .6, 1], J = s.ccs2 == 1 ? [[1.145, -1.09, .81], [1.165, -1.225, .45], [1.205, -1.305, .17], [1.395, -1.545, .11]] : [[1.145, -1.085, .858], [1.145, -1.175, .668], [1.175, -1.245, .318], [1.165, -1.395, .113]]
       for (let i = 0; i < 3; i++) { let d = (s.denyut + i / 3) % 1; if (s.ccs2 == 1) d = 1 - d; const q = d * 3, n = Math.min(2, Math.floor(q)); pendar(...campur(J[n], J[n + 1], q - n), .11, c, .8 * Math.sin(Math.PI * d) ** .5, 0, 0) } }
     if (s.tembus > .5) s.orang.forEach((o, i) => { if (o > .9 && s.sabuk[i] < .01) pendar(KURSI[i][0] + .03, KURSI[i][1], .98, .16, MERAH, (.35 + .25 * Math.sin(s.denyut * 6.283 * 2)) * s.tembus, 0, 0) })
+    // gelombang suara keluar dari tiap speaker; lampu visor dan lampu bagasi
+    if (s.suara * s.tembus > .01) { gl.uniform1f(U.uMasuk, 1); gl.disable(gl.DEPTH_TEST); SPEAKER.forEach((p, i) => { const m = tempat(p[7]), q = titik(m, p[0], p[1], p[2]); for (let j = 0; j < 2; j++) { const d = (s.denyut * 2 + j / 2 + i * .13) % 1; cincin(q, p[3] * (1 + 2.2 * d) + .03 * d, [.30, .80, 1], 2.2 * s.suara * s.tembus * (1 - d)) } }); gl.uniform1f(U.uMasuk, 0); gl.enable(gl.DEPTH_TEST) }
+    for (const y of [.38, -.38]) pendar(.34, y + .05 * Math.sign(y), 1.40, .16, PUTIH, s.visor * .9 * Math.max(s.tembus, .25), 0, 0)
+    pendar(-1.80, .57, .90, .30, PUTIH, Math.min(1, s.bagasi * 6) * .7, -.9, -.5)
     gl.depthMask(true); gl.disable(gl.BLEND)
   }
+  return gambar
 }

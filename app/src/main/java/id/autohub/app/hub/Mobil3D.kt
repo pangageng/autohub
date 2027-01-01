@@ -101,6 +101,7 @@ class KeadaanMobil {
     var raih = 0f; var tanganRaih = 1; var raihPintu = 0; var titikRaih = floatArrayOf(.585f, -.06f, 1.10f); var setir = 0f; var toleh = 0f
     var putaran = 0f; var belok = 0f; var jalan = 0f; var geser = 0f; var angguk = 0f; var naik = 0f
     val ayun = FloatArray(4); var polisi = 99f; var lubang = 99f; var angin = 0f; var kap = 0f; var sapu = 0f; var semprot = 0f; var tembusRoda = 0f; var guling = 0f; var denyut = 0f
+    var hazard = 0f; var alir = 1f; var visor = 0f; var legrest = 0f; var suara = 0f; var laju = -1f   // alir: sein berurutan 0..1; laju: km/jam, -1 tidak diketahui
     var yaw = YAW_DIAM; var pitch = 14f; var jarak = 1f; var pusat = 0f; val fokus = floatArrayOf(0f, 0f, .66f); var malam = 0f
     var cat = floatArrayOf(.60f, .62f, .64f)
 
@@ -109,7 +110,7 @@ class KeadaanMobil {
         k.tirai = tirai; k.gagang = gagang; k.lipat = lipat; k.kisi = kisi; k.bagasi = bagasi; k.sunroof = sunroof; k.tutup = tutup; k.ccs2 = ccs2; k.v2l = v2l; k.drl = drl; k.dekat = dekat; k.jauh = jauh; k.rem = rem; k.belakang = belakang
         k.mundur = mundur; k.kabut = kabut; k.seinKiri = seinKiri; k.seinKanan = seinKanan; k.kabin = kabin; k.ambien = ambien.clone(); k.tembus = tembus
         k.raih = raih; k.tanganRaih = tanganRaih; k.raihPintu = raihPintu; k.titikRaih = titikRaih; k.setir = setir; k.toleh = toleh; k.putaran = putaran; k.belok = belok
-        k.jalan = jalan; k.geser = geser; k.angguk = angguk; k.naik = naik; k.polisi = polisi; k.lubang = lubang; k.angin = angin; k.kap = kap; k.sapu = sapu; k.semprot = semprot; k.tembusRoda = tembusRoda; k.guling = guling; k.denyut = denyut; k.yaw = yaw; k.pitch = pitch; k.jarak = jarak; k.pusat = pusat
+        k.jalan = jalan; k.geser = geser; k.angguk = angguk; k.naik = naik; k.polisi = polisi; k.lubang = lubang; k.angin = angin; k.kap = kap; k.sapu = sapu; k.semprot = semprot; k.tembusRoda = tembusRoda; k.guling = guling; k.denyut = denyut; k.hazard = hazard; k.alir = alir; k.visor = visor; k.legrest = legrest; k.suara = suara; k.laju = laju; k.yaw = yaw; k.pitch = pitch; k.jarak = jarak; k.pusat = pusat
         k.malam = malam; k.cat = cat
     }
     companion object { const val YAW_DIAM = 38f; const val YAW_JALAN = 150f }
@@ -178,6 +179,8 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
     private var fasaWiper = 0f; private var umurAir = 0f
     private var terakhir = 0L
     private var berjalan = false
+    /** HP sedang memutar suara dan tersambung ke mobil, jadi speaker mobil berbunyi. Diisi pemilik tampilan. */
+    var suaraHp = false; set(v) { if (field != v) { field = v; bangun() } }
     /** Bagian bawah layar yang tertutup tombol (0..1): mobil digeser ke atas supaya tetap utuh. */
     var tertutup = 0f; set(v) { field = v; bangun() }
 
@@ -404,16 +407,21 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
         s.dekat = lurus(s.dekat, dekat, .25f); s.jauh = lurus(s.jauh, jauh, .2f); s.drl = lurus(s.drl, aktif(Bagian.DRL) || dekat || jauh, .25f); s.belakang = lurus(s.belakang, dekat || jauh || aktif(Bagian.KABUT_BELAKANG), .25f)
         s.mundur = lurus(s.mundur, aktif(Bagian.MUNDUR), .15f); s.kabut = lurus(s.kabut, aktif(Bagian.KABUT_BELAKANG), .2f); s.rem = lurus(s.rem, aktif(Bagian.REM), 0.12f)
         val kedip = if (SystemClock.uptimeMillis() % 760 < 400) 1f else 0f
-        val kiri = aktif(Bagian.SEIN_KIRI) || a == Adegan.BELOK_KIRI; val kanan = aktif(Bagian.SEIN_KANAN) || a == Adegan.BELOK_KANAN
+        val hazard = aktif(Bagian.HAZARD) || (StatusMobil.nyata(Bagian.SEIN_KIRI) == true && StatusMobil.nyata(Bagian.SEIN_KANAN) == true)
+        val kiri = hazard || aktif(Bagian.SEIN_KIRI) || a == Adegan.BELOK_KIRI; val kanan = hazard || aktif(Bagian.SEIN_KANAN) || a == Adegan.BELOK_KANAN
         if (kiri || kanan) ada = true
         val k = if (kiri) kedip else 0f; val n = if (kanan) kedip else 0f
         val sejak = jam - kedipKunci; val kk = if (kunci != null && sejak < (if (kunci) 300 else 900)) { ada = true; if (sejak % 600 < 300) 1f else 0f } else 0f
         if (k != s.seinKiri || n != s.seinKanan) ada = true
-        s.seinKiri = max(k, kk); s.seinKanan = max(n, kk)
+        s.seinKiri = max(k, kk); s.seinKanan = max(n, kk); s.hazard = if (hazard) kedip else 0f
+        s.alir = if (kiri || kanan) min(1f, SystemClock.uptimeMillis() % 760 / 260f) else 1f       // DRL bawah menyala berurutan
+        s.laju = Laju.sekarang() ?: -1f
 
         // Isi kabin
         val kabin = aktif(Bagian.LAMPU_KABIN); val ambien = aktif(Bagian.AMBIENT)
         s.kabin = lurus(s.kabin, kabin, .4f)
+        val visor = aktif(Bagian.LAMPU_VISOR); val layar = aktif(Bagian.LAYAR_DASBOR); val speaker = aktif(Bagian.SPEAKER); val legrest = aktif(Bagian.LEG_REST)
+        s.visor = lurus(s.visor, visor, .7f); s.legrest = lurus(s.legrest, legrest, 1.8f); s.suara = lurus(s.suara, speaker || suaraHp, .4f)
         for (i in 0..2) s.ambien[i] = ke(s.ambien[i], if (ambien) AMBIEN[peragaan.ambien].second[i] else 0f, 4f, .01f)
         for (i in 0..1) {
             val mj = if (i == 0) Bagian.JOK_PENGEMUDI_MAJU else Bagian.JOK_DEPAN_MAJU; val sd = if (i == 0) Bagian.JOK_PENGEMUDI_SANDAR else Bagian.JOK_DEPAN_SANDAR
@@ -422,20 +430,20 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
             if (s.jokSandar[i] != ts) { ada = true; s.jokSandar[i] += (ts - s.jokSandar[i]).coerceIn(-dt / 2.4f, dt / 2.4f) }
             s.lipat2[i] = lurus(s.lipat2[i], aktif(if (i == 0) Bagian.LIPAT_KIRI else Bagian.LIPAT_KANAN), 1.1f)
         }
-        val berisi = Bagian.KURSI.any { aktif(it) } || peragaan.jok.any { it > 0 } || s.lipat2.any { it > 0 }
+        val berisi = Bagian.KURSI.any { aktif(it) } || peragaan.jok.any { it > 0 } || visor || layar || speaker || legrest || s.lipat2.any { it > 0 }
         if (abs(s.belok) > .05f && jalan) tembusSampai = jam + 1800
         // Bodi tembus pandang hanya saat ada yang perlu dilihat di dalam
         val lihatDalam = peragaan.tembus || kabin || ambien || berisi || jam < tembusSampai
-        if (jam < tembusSampai || jam < raihSampai) ada = true
+        if (jam < tembusSampai || jam < raihSampai || (s.suara > 0 && s.tembus > 0)) ada = true   // gelombang suara hanya digambar saat kabin terlihat
         s.tembus = lurus(s.tembus, lihatDalam, .6f)
         for (i in 0..4) {
-            val duduk = aktif(Bagian.KURSI[i]) || (i == 0 && StatusMobil.nyata(Bagian.KURSI_PENGEMUDI) == null && (jalan || jam < raihSampai + 400 || lihatDalam || s.tirai > 0))
+            val duduk = aktif(Bagian.KURSI[i]) || (i == 0 && StatusMobil.nyata(Bagian.KURSI_PENGEMUDI) == null && (jalan || jam < raihSampai + 400 || (lihatDalam && !layar) || s.tirai > 0))   // pengemudi tidak menutupi layar spedometer yang sedang dilihat
             s.orang[i] = lurus(s.orang[i], duduk, .35f)
             val b = Bagian.SABUK[i]; s.sabuk[i] = if (StatusMobil.nyata(b) != null || peragaan[Bagian.KURSI[i]]) (if (aktif(b)) 1f else 0f) else -1f
             if (s.sabuk[i] == 0f && s.tembus > .5f) ada = true  // tanda merah berdenyut
         }
         s.raih = lurus(s.raih, jam < raihSampai, .35f)
-        s.malam = ke(s.malam, max(if (HomeTheme.isDark(context)) .45f else 0f, if (kabin || ambien || jauh) .8f else 0f), 3f, .01f)
+        s.malam = ke(s.malam, max(if (HomeTheme.isDark(context)) .45f else 0f, if (kabin || ambien || jauh || visor || speaker) .8f else 0f), 3f, .01f)
 
         // Pengisian daya
         val ccs2 = aktif(Bagian.COLOK_CCS2); val v2l = aktif(Bagian.COLOK_V2L) && !ccs2
@@ -475,10 +483,10 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
     companion object {
         val AMBIEN = listOf("biru" to floatArrayOf(.08f, .42f, 1f), "ungu" to floatArrayOf(.55f, .12f, 1f), "merah" to floatArrayOf(1f, .07f, .05f), "hijau" to floatArrayOf(.08f, .9f, .35f), "putih" to floatArrayOf(.8f, .8f, .75f))
         private val KECIL get() = if (Log.isLoggable("Mobil3D", Log.DEBUG)) 3 else 1
-        private val LAYAR = Raih(1, 0, .575f, -.10f, 1.09f); private val TUAS_KIRI = Raih(1, 0, .47f, -.22f, .99f); private val KACA = Raih(-1, 0, .30f, -.76f, .87f); private val ATAP = Raih(1, 0, .44f, -.04f, 1.50f)
+        private val LAYAR = Raih(1, 0, .575f, -.10f, 1.09f); private val TUAS_KIRI = Raih(1, 0, .47f, -.22f, .99f); private val KACA = Raih(-1, 0, .30f, -.76f, .87f); private val ATAP = Raih(1, 0, .28f, -.04f, 1.49f)
         private val RAIH = mapOf(
             Bagian.PINTU_DEPAN_KANAN to Raih(-1, 2, .32f, -.80f, .88f), Bagian.JENDELA_DEPAN_KIRI to KACA, Bagian.JENDELA_DEPAN_KANAN to KACA, Bagian.JENDELA_BELAKANG_KIRI to KACA, Bagian.JENDELA_BELAKANG_KANAN to KACA,
-            Bagian.SUNROOF to ATAP, Bagian.SUNSHADE to ATAP, Bagian.LAMPU_KABIN to ATAP, Bagian.BAGASI to LAYAR, Bagian.AMBIENT to LAYAR, Bagian.TUTUP_CHARGER to LAYAR, Bagian.KABUT_BELAKANG to TUAS_KIRI,
+            Bagian.SUNROOF to ATAP, Bagian.SUNSHADE to ATAP, Bagian.LAMPU_KABIN to ATAP, Bagian.HAZARD to ATAP, Bagian.LAMPU_VISOR to Raih(1, 0, .30f, -.24f, 1.38f), Bagian.SPEAKER to LAYAR, Bagian.BAGASI to LAYAR, Bagian.AMBIENT to LAYAR, Bagian.TUTUP_CHARGER to LAYAR, Bagian.KABUT_BELAKANG to TUAS_KIRI,
             Bagian.DRL to TUAS_KIRI, Bagian.LAMPU to TUAS_KIRI, Bagian.LAMPU_JAUH to TUAS_KIRI, Bagian.SEIN_KIRI to TUAS_KIRI, Bagian.SEIN_KANAN to TUAS_KIRI, Bagian.MUNDUR to Raih(-1, 0, .47f, -.58f, .99f))
     }
 }
@@ -514,6 +522,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
     private val u = HashMap<String, Int>()
     private val jala = HashMap<String, IntArray>() // vao, jumlah indeks
     private var kosong = 0
+    private var buram = 0; private var tLayar = 0; private var fbo = 0; private var giliran = false; private var catLayar: FloatArray? = null
     private var rusak = false
     @Volatile private var menunggu = false
     @Volatile private var berhenti = false
@@ -533,7 +542,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         if (menunggu) return // HP sedang sibuk: lewati gambar ini, jangan menumpuk antrean
         menunggu = true
         val k = s.salin()
-        jalankan { menunggu = false; if (w > 0 && h > 0) { lukis(k, w, h); if (!EGL14.eglSwapBuffers(dpy, srf)) throw IllegalStateException("swap ${EGL14.eglGetError()}") } }
+        jalankan { menunggu = false; if (w > 0 && h > 0) { gambarSemua(k); if (!EGL14.eglSwapBuffers(dpy, srf)) throw IllegalStateException("swap ${EGL14.eglGetError()}") } }
     }
 
     fun selesai(lepas: SurfaceTexture? = null) {
@@ -612,6 +621,20 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
             for (p in intArrayOf(GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_TEXTURE_WRAP_T)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, p, GLES30.GL_CLAMP_TO_EDGE)
             GLES30.glUniform1i(id("u" + n.replaceFirstChar { it.uppercase() }), i)
         }
+        // gambar mobil untuk kedua layar dasbor: kiri 640x448 layar tengah, kanan 384x448 layar spedometer
+        val t = IntArray(2); GLES30.glGenTextures(2, t, 0); buram = t[0]; tLayar = t[1]
+        for (n in 0..1) {
+            pasang(t[n]); GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, if (n == 0) 1 else 1024, if (n == 0) 1 else 448, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+            for (p in intArrayOf(GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_TEXTURE_MAG_FILTER)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, p, GLES30.GL_LINEAR)
+            for (p in intArrayOf(GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_TEXTURE_WRAP_T)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, p, GLES30.GL_CLAMP_TO_EDGE)
+        }
+        i("uLayar", 15)
+        val rb = IntArray(1); GLES30.glGenRenderbuffers(1, rb, 0); GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, rb[0]); GLES30.glRenderbufferStorage(GLES30.GL_RENDERBUFFER, GLES30.GL_DEPTH_COMPONENT24, 1024, 448)
+        val fb = IntArray(1); GLES30.glGenFramebuffers(1, fb, 0); fbo = fb[0]; GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+        GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, tLayar, 0)
+        GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_DEPTH_ATTACHMENT, GLES30.GL_RENDERBUFFER, rb[0])
+        check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) { "layar dasbor" }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         val v = IntArray(1); GLES30.glGenVertexArrays(1, v, 0); kosong = v[0]
         val e = GLES30.glGetError(); check(e == 0) { "GL $e" }
         Log.i("AutoHub", "MOBIL3D siap ${w}x$h $gpu")
@@ -643,15 +666,33 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         benda("tangan", acuan(satuan(kurang(tuju, e)), tuju))
     }
 
-    private fun lukis(s: KeadaanMobil, w: Int, h: Int) {
-        GLES30.glViewport(0, 0, w, h)
-        GLES30.glDepthMask(true); GLES30.glClearColor(0f, 0f, 0f, 0f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+    private fun pasang(t: Int) { GLES30.glActiveTexture(GLES30.GL_TEXTURE15); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t) }
+
+    /** Layar dasbor digambar bergantian, hanya saat isi kabin terlihat (atau warna bodi berubah). */
+    private fun gambarSemua(s: KeadaanMobil) {
+        val baru = catLayar !== s.cat
+        if (baru || s.tembus > .01f || s.sunroof > 0 || s.pintu.any { it > 0 }) {
+            catLayar = s.cat; pasang(buram); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); giliran = !giliran
+            val k = s.salin().apply { tembus = 0f; tembusRoda = 0f; jarak = 1f; pusat = 0f; fokus[0] = 0f; fokus[1] = 0f; fokus[2] = .66f; orang.fill(0f); angin = 0f; malam = 0f; polisi = 99f; lubang = 99f }
+            if (baru || giliran) { k.yaw = 146f; k.pitch = 24f; lukis(k, 640, 448, 0) }
+            if (baru || !giliran) { k.yaw = 40f; k.pitch = 22f; lukis(k, 384, 448, 640) }
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        }
+        pasang(tLayar); lukis(s, w, h, -1)
+    }
+
+    /** kiri < 0: gambar utama. Selain itu: gambar kecil untuk layar dasbor, mulai dari titik itu. */
+    private fun lukis(s: KeadaanMobil, w: Int, h: Int, kiri: Int) {
+        val kecil = kiri >= 0
+        GLES30.glViewport(max(0, kiri), 0, w, h); if (kecil) { GLES30.glEnable(GLES30.GL_SCISSOR_TEST); GLES30.glScissor(kiri, 0, w, h) }
+        GLES30.glDepthMask(true); if (kecil) GLES30.glClearColor(.15f, .19f, .29f, 1f) else GLES30.glClearColor(0f, 0f, 0f, 0f)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT); GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
         val rad = PI.toFloat() / 180f
         val aspek = w.toFloat() / h; val ya = s.yaw * rad; val pi = s.pitch * rad; val fov = 26f * rad
-        // Jarak kamera supaya seluruh mobil muat di layar tegak maupun mendatar
+        // Jarak kamera supaya seluruh mobil muat di layar tegak maupun mendatar; dari dekat (jarak < .5) yang dilihat hanya satu bagian
         val lebar = .92f * (abs(sin(ya)) * 2.45f + abs(cos(ya)) * 1.1f) + .25f
         val tinggi = .92f * (sin(pi) * (abs(cos(ya)) * (2.45f + s.bagasi * .5f) + abs(sin(ya)) * 1.1f) + cos(pi) * .85f)
-        val jr = max(max(lebar / aspek, 1.18f), tinggi) / tan(fov / 2) * s.jarak + 1.2f
+        val jr = max(max(lebar / aspek.pow(((s.jarak - .2f) / .3f).coerceIn(0f, 1f)), 1.18f), tinggi) / tan(fov / 2) * s.jarak + 1.2f
         val mata = floatArrayOf(s.fokus[0] + jr * cos(pi) * cos(ya), s.fokus[1] + jr * cos(pi) * sin(ya), s.fokus[2] + jr * sin(pi))
         val dpn = satuan(kurang(s.fokus, mata)); val knn = satuan(silang(dpn, floatArrayOf(0f, 0f, 1f))); val ats = silang(knn, dpn)
         val pandang = floatArrayOf(knn[0], ats[0], -dpn[0], 0f, knn[1], ats[1], -dpn[1], 0f, knn[2], ats[2], -dpn[2], 0f, -titik(knn, mata), -titik(ats, mata), titik(dpn, mata), 1f)
@@ -663,7 +704,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         f("uJalan", s.jalan); f("uGeser", s.geser); f("uMalam", s.malam); f("uTembus", s.tembus); f("uKisi", s.kisi); f("uTirai", s.tirai)
         GLES30.glUniform4f(id("uLampu"), s.drl, s.dekat, s.rem, s.belakang); GLES30.glUniform4f(id("uLampu2"), s.jauh, s.mundur, s.kabut, s.kabin); v3("uAmbien", s.ambien)
         GLES30.glUniform2f(id("uSein"), s.seinKiri, s.seinKanan);
-        f("uTembusRoda", s.tembusRoda)
+        f("uTembusRoda", s.tembusRoda); GLES30.glUniform4f(id("uLampu3"), s.visor, min(1f, s.bagasi * 6), s.hazard, s.suara); f("uAlir", s.alir); f("uLaju", s.laju)
 
         // badan mengangguk saat melambat atau dipercepat, naik turun mengikuti jalan
         val badan = rantai(geser(0f, 0f, .35f + s.naik), putar(s.angguk, 0f, 1f, 0f), putar(s.guling, 1f, 0f, 0f), geser(0f, 0f, -.35f))
@@ -683,6 +724,8 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         val setir = rantai(badan, geser(.50f, -.40f, .965f), putar(-.42f, 0f, 1f, 0f), putar(s.setir, 1f, 0f, 0f))
 
         fun jok(n: Int) = kali(badan, geser(.10f + (s.jokMaju[n] - .5f) * .28f, if (n == 0) -.40f else .40f, 0f))
+        fun sandar(n: Int) = rantai(jok(n), geser(-.17f, 0f, .60f), putar(-s.jokSandar[n] * .95f, 0f, 1f, 0f))
+        fun tempat(n: Int) = if (n == 5) sandar(0) else if (n > 0) mp[n - 1] else badan
         /** Kulit hanya separuh kiri; sisi kanan = jala yang sama dicerminkan, dengan keadaan sisi itu. Kedua sisi jadi pasti sama di GPU mana pun. */
         fun kulitDua(m: FloatArray, sisi: Int) {
             for (k in 0..1) if (sisi == 0 || (sisi < 0) == (k == 1)) {
@@ -706,8 +749,14 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
                 val pj = .06f + 1.42f * (1 - max(s.tirai, s.sunroof * .48f)); val dasar = kali(badan, geser(-1.29f, 0f, 0f))
                 GLES30.glUniform3f(id("uUkur"), pj, 1f, 1f); benda("tirai", dasar); GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1f); benda("tiraib", kali(dasar, geser(pj, 0f, 0f))) }; benda("setir", setir)
             for (n in 0..1) {
-                val j = jok(n); benda("jok", j); benda("sandar", rantai(j, geser(-.17f, 0f, .60f), putar(-s.jokSandar[n] * .95f, 0f, 1f, 0f)))
+                benda("jok", jok(n)); benda("sandar", sandar(n)); benda("visor", rantai(badan, geser(.33f, if (n == 0) -.38f else .38f, 1.512f), putar(-s.visor * 1.75f, 0f, 1f, 0f)))
                 benda(if (n == 0) "sandar2l" else "sandar2r", rantai(badan, geser(-1.05f, 0f, .66f), putar(s.lipat2[n] * 1.72f, 0f, 1f, 0f)))
+            }
+            GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1 + .75f * s.legrest); benda("legrest", rantai(jok(1), geser(.25f, 0f, .485f), putar(-s.legrest * 1.22f, 0f, 1f, 0f))); GLES30.glUniform3f(id("uUkur"), 1f, 1f, 1f)
+            benda("ambpintu", mp[0]); benda("ambpintu", kali(mp[1], CERMIN))
+            if (s.tembus > .01f || s.suara > .01f) for (q in SPEAKER) {
+                val z = satuan(floatArrayOf(q[4], q[5], q[6])); val x = satuan(silang(floatArrayOf(.01f, .02f, 1f), z)); val y = silang(z, x); val r = q[3]
+                benda("speaker", kali(tempat(q[7].toInt()), floatArrayOf(x[0] * r, x[1] * r, x[2] * r, 0f, y[0] * r, y[1] * r, y[2] * r, 0f, z[0] * r, z[1] * r, z[2] * r, 0f, q[0], q[1], q[2], 1f)))
             }
             val m1 = kali(mp[1], CERMIN); val m3 = kali(mp[3], CERMIN); val lp = rantai(geser(.70f, .885f, 0f), putar(s.lipat * 1.15f, 0f, 0f, 1f), geser(-.70f, -.885f, 0f))
             benda("spion", kali(mp[0], lp)); benda("spion", kali(m1, lp))
@@ -742,7 +791,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
                 val o = s.orang[n]; if (o < .01f) continue
                 val k = KURSI[n]; val dasar = kali(if (n < 2) jok(n) else kali(badan, geser(k[0], k[1], k[2])), skala(o, o, o))
                 val m = rantai(dasar, geser(-.10f, 0f, .70f), putar(if (n < 2) -s.jokSandar[n] * .95f else 0f, 0f, 1f, 0f), geser(.10f, 0f, -.70f), putar(if (n == 0) s.setir * .03f else 0f, 1f, 0f, 0f))
-                v3("uCat", BAJU[n]); benda("orang", m); benda("kaki", dasar); benda("kepala", rantai(m, geser(-.205f, 0f, 1.17f), putar(if (n == 0) s.toleh else 0f, 0f, 0f, 1f)))
+                v3("uCat", BAJU[n]); benda("orang", m); benda("paha", dasar); benda("betis", rantai(dasar, geser(.33f, 0f, .73f), putar(if (n == 1) -s.legrest * .78f else 0f, 0f, 1f, 0f))); benda("kepala", rantai(m, geser(-.205f, 0f, 1.17f), putar(if (n == 0) s.toleh else 0f, 0f, 0f, 1f)))
                 if (n > 0) benda("lengan", m) else if (o > .99f) for (sisi in intArrayOf(1, -1)) {
                     val pegang = ubah(setir, -.02f, sisi * .173f, .0456f); val r = if (s.tanganRaih == sisi) s.raih else 0f
                     val tuju = if (r > 0) ubah(if (s.raihPintu > 0) mp[s.raihPintu - 1] else badan, s.titikRaih[0], s.titikRaih[1], s.titikRaih[2]).let { q -> FloatArray(3) { pegang[it] + (q[it] - pegang[it]) * r } } else pegang
@@ -759,14 +808,14 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         fun kaca() { i("uMode", 1); for ((b, m, sisi) in bagian) if (b < 7) { i("uBagian", b); kulitDua(m, sisi) } }
 
         GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-        f("uCermin", 1f); padat()
-        GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca(); GLES30.glDepthMask(true); GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT); f("uCermin", 0f)
+        if (!kecil) { f("uCermin", 1f); padat(); GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca(); GLES30.glDepthMask(true); GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT) }
+        f("uCermin", 0f); GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glDepthMask(false); i("uMode", 3); GLES30.glBindVertexArray(kosong); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glDepthMask(true); GLES30.glDisable(GLES30.GL_BLEND); padat()
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca()
 
         // pendar lampu: arah (ax, ay) menentukan dari sisi mana cahayanya terlihat
-        i("uMode", 4); GLES30.glBindVertexArray(kosong)
+        i("uMode", 4); f("uMasuk", 0f); GLES30.glBindVertexArray(kosong)
         fun pendar(x: Float, y: Float, z: Float, r: Float, c: FloatArray, k: Float, ax: Float = 0f, ay: Float = 0f) {
             if (k <= .01f) return
             val q = ubah(badan, x, y, z); val a = satuan(kurang(mata, q)); val kuat = if (ax != 0f || ay != 0f) max(0f, a[0] * ax + a[1] * ay) else 1f
@@ -780,7 +829,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
             pendar(1.994f, y * .844f, .86f, .30f, PUTIH, s.dekat * .6f, .9f, y * .4f); pendar(2.04f, y * .809f, .858f, .48f, BIRU, s.jauh * .95f, .95f, y * .3f); pendar(2.02f, y * .74f, .89f, .30f, BIRU, s.drl * .2f, .9f, y * .4f)
             pendar(-2.02f, y * .84f, 1.03f, .34f, MERAH, s.rem * .55f * if (s.bagasi > 0) .3f else 1f, -.9f, y * .4f); pendar(-2.143f, y * .70f, 1.04f, .30f, BIRU, s.mundur * .6f * if (s.bagasi > 0) .2f else 1f, -1f)
             pendar(-2.236f, y * .68f, .675f, .32f, MERAH, s.kabut * .6f, -1f)
-            pendar(1.95f, y * .84f, .91f, .28f, ORANYE, sein * .6f, .8f, y * .5f); pendar(-1.97f, y * .87f, 1.05f, .28f, ORANYE, sein * .6f, -.8f, y * .5f)
+            pendar(2.05f, y * .78f, .50f, .36f, ORANYE, sein * .55f * s.alir, .8f, y * .5f); pendar(2.05f, y * .78f, .50f, .30f, BIRU, s.drl * .16f * (1 - sein), .9f, y * .4f); pendar(-1.97f, y * .87f, 1.05f, .28f, ORANYE, sein * .6f, -.8f, y * .5f)
             if (s.pintu[if (y > 0) 0 else 1] == 0f && s.lipat < .1f) pendar(.70f, y * 1.09f, 1.165f, .14f, ORANYE, sein * .6f, .5f, y * .7f)
         }
         // aliran udara di depan grille: masuk ke radiator saat kisi terbuka, dibelokkan ke atas kap saat tertutup
@@ -806,6 +855,21 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         // kursi terisi yang sabuknya diketahui tidak terpasang
         if (s.tembus > .5f) for (n in 0..4) if (s.orang[n] > .9f && s.sabuk[n] == 0f)
             pendar(KURSI[n][0] + .03f, KURSI[n][1], .98f, .16f, MERAH, (.35f + .25f * sin(s.denyut * 4 * PI.toFloat())) * s.tembus)
+        // gelombang suara keluar dari tiap speaker; lampu visor dan lampu bagasi
+        if (s.suara * s.tembus > .01f) {
+            f("uMasuk", 1f); GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+            SPEAKER.forEachIndexed { n, p ->
+                val q = ubah(tempat(p[7].toInt()), p[0], p[1], p[2]); val a = satuan(kurang(mata, q))
+                for (j in 0..1) {
+                    val d = (s.denyut * 2 + j / 2f + n * .13f) % 1f; val k = 2.2f * s.suara * s.tembus * (1 - d)
+                    GLES30.glUniform4f(id("uTitik"), q[0] + a[0] * .05f, q[1] + a[1] * .05f, q[2] + a[2] * .05f, p[3] * (1 + 2.2f * d) + .03f * d)
+                    GLES30.glUniform3f(id("uCat"), .30f * k, .80f * k, k); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+                }
+            }
+            f("uMasuk", 0f); GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+        }
+        for (y in floatArrayOf(.43f, -.43f)) pendar(.34f, y, 1.40f, .16f, PUTIH, s.visor * .9f * max(s.tembus, .25f))
+        pendar(-1.80f, .57f, .90f, .30f, PUTIH, min(1f, s.bagasi * 6) * .7f, -.9f, -.5f)
         GLES30.glDepthMask(true); GLES30.glDisable(GLES30.GL_BLEND)
     }
 
@@ -819,6 +883,12 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         val KABEL_CCS2 = arrayOf(floatArrayOf(1.145f, -1.09f, .81f), floatArrayOf(1.165f, -1.225f, .45f), floatArrayOf(1.205f, -1.305f, .17f), floatArrayOf(1.395f, -1.545f, .11f))
         val KABEL_V2L = arrayOf(floatArrayOf(1.145f, -1.085f, .858f), floatArrayOf(1.145f, -1.175f, .668f), floatArrayOf(1.175f, -1.245f, .318f), floatArrayOf(1.165f, -1.395f, .113f))
         val CERMIN = skala(1f, -1f, 1f)
+        /** Speaker Flyme Sound: 4 woofer, 4 tweeter, 5 mid-range, 1 subwoofer, 2 di sandaran kepala pengemudi. Letaknya perkiraan. x, y, z, jari-jari, arah, ikut: 0 bodi, 1..4 pintu, 5 sandaran pengemudi. */
+        val SPEAKER = arrayOf(
+            floatArrayOf(.52f, .815f, .50f, .082f, 0f, -1f, 0f, 1f), floatArrayOf(.52f, -.815f, .50f, .082f, 0f, 1f, 0f, 2f), floatArrayOf(-.62f, .815f, .52f, .075f, 0f, -1f, 0f, 3f), floatArrayOf(-.62f, -.815f, .52f, .075f, 0f, 1f, 0f, 4f),
+            floatArrayOf(.84f, .64f, 1.10f, .026f, -.7f, -.6f, .4f, 0f), floatArrayOf(.84f, -.64f, 1.10f, .026f, -.7f, .6f, .4f, 0f), floatArrayOf(-.30f, .80f, 1.00f, .024f, 0f, -1f, 0f, 3f), floatArrayOf(-.30f, -.80f, 1.00f, .024f, 0f, 1f, 0f, 4f),
+            floatArrayOf(.84f, 0f, 1.085f, .045f, -.5f, 0f, .87f, 0f), floatArrayOf(.66f, .81f, .80f, .042f, -.3f, -1f, 0f, 1f), floatArrayOf(.66f, -.81f, .80f, .042f, -.3f, 1f, 0f, 2f), floatArrayOf(-1.62f, .60f, 1.08f, .045f, .6f, -.8f, 0f, 0f), floatArrayOf(-1.62f, -.60f, 1.08f, .045f, .6f, .8f, 0f, 0f),
+            floatArrayOf(-1.72f, -.575f, .80f, .11f, 0f, 1f, 0f, 0f), floatArrayOf(-.20f, .10f, .655f, .028f, 1f, .25f, 0f, 5f), floatArrayOf(-.20f, -.10f, .655f, .028f, 1f, -.25f, 0f, 5f))
         val UDARA = floatArrayOf(.35f, .75f, 1f)
         val AIR = floatArrayOf(.55f, .78f, 1f)
         /** Wiper mobil setir kanan: poros kanan (pengemudi) dan tengah; x, y, panjang, sudut parkir, sudut terjauh. */

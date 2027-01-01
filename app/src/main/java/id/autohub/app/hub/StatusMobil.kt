@@ -13,7 +13,7 @@ enum class Kelompok(val label: String) { PINTU("Pintu & kaca"), LAMPU("Lampu"), 
 enum class Bagian(val label: String, val kelompok: Kelompok, val yaw: Float, val pitch: Float, val jarak: Float = 1f, val x: Float = 0f, val y: Float = 0f, val z: Float = .66f) {
     PINTU_DEPAN_KIRI("Depan kiri", Kelompok.PINTU, 60f, 16f), PINTU_DEPAN_KANAN("Depan kanan", Kelompok.PINTU, -60f, 16f),
     PINTU_BELAKANG_KIRI("Belakang kiri", Kelompok.PINTU, 60f, 16f), PINTU_BELAKANG_KANAN("Belakang kanan", Kelompok.PINTU, -60f, 16f),
-    BAGASI("Bagasi", Kelompok.PINTU, 150f, 16f), SUNROOF("Sunroof", Kelompok.PINTU, 48f, 34f),
+    BAGASI("Bagasi", Kelompok.PINTU, 206f, 16f), SUNROOF("Sunroof", Kelompok.PINTU, 48f, 34f),
     SUNSHADE("Sunshade", Kelompok.PINTU, 62f, 64f, .95f, 0f, 0f, .8f),
     JENDELA_DEPAN_KIRI("Kaca depan kiri", Kelompok.PINTU, 64f, 12f, .85f, 0f, 0f, .8f), JENDELA_DEPAN_KANAN("Kaca depan kanan", Kelompok.PINTU, -64f, 12f, .85f, 0f, 0f, .8f),
     JENDELA_BELAKANG_KIRI("Kaca belakang kiri", Kelompok.PINTU, 76f, 12f, .85f, 0f, 0f, .8f), JENDELA_BELAKANG_KANAN("Kaca belakang kanan", Kelompok.PINTU, -76f, 12f, .85f, 0f, 0f, .8f),
@@ -21,7 +21,11 @@ enum class Bagian(val label: String, val kelompok: Kelompok, val yaw: Float, val
     DRL("DRL", Kelompok.LAMPU, 26f, 9f, .9f), LAMPU("Lampu dekat", Kelompok.LAMPU, 30f, 14f), LAMPU_JAUH("Lampu jauh", Kelompok.LAMPU, 34f, 18f, 1.15f, .8f),
     MUNDUR("Lampu mundur", Kelompok.LAMPU, 156f, 12f, .9f), KABUT_BELAKANG("Foglamp belakang", Kelompok.LAMPU, 156f, 10f, .9f), REM("Rem", Kelompok.LAMPU, 150f, 12f),
     SEIN_KIRI("Sein kiri", Kelompok.LAMPU, 48f, 12f), SEIN_KANAN("Sein kanan", Kelompok.LAMPU, -48f, 12f),
+    /** Dari mobil cukup isi SEIN_KIRI dan SEIN_KANAN bersamaan. */
+    HAZARD("Hazard", Kelompok.LAMPU, 30f, 11f, .85f, .5f),
     LAMPU_KABIN("Lampu kabin", Kelompok.DALAM, -48f, 24f, .88f, -.05f, 0f, .8f), AMBIENT("Ambient light", Kelompok.DALAM, 152f, 26f, .88f, 0f, 0f, .8f),
+    LAMPU_VISOR("Lampu sun visor", Kelompok.DALAM, 180f, 5f, .17f, .30f, .28f, 1.36f), LAYAR_DASBOR("Layar mobil", Kelompok.DALAM, 181f, 30f, .28f, .55f, -.18f, 1.02f),
+    SPEAKER("16 speaker", Kelompok.DALAM, 42f, 34f, .85f, 0f, 0f, .8f),
     KURSI_PENGEMUDI("Pengemudi", Kelompok.DALAM, -42f, 24f, .88f, -.05f, 0f, .8f), KURSI_DEPAN("Depan kiri", Kelompok.DALAM, 42f, 24f, .88f, -.05f, 0f, .8f),
     KURSI_BELAKANG_KIRI("Belakang kiri", Kelompok.DALAM, 42f, 26f, .88f, -.05f, 0f, .8f), KURSI_BELAKANG_TENGAH("Belakang tengah", Kelompok.DALAM, 42f, 26f, .88f, -.05f, 0f, .8f),
     KURSI_BELAKANG_KANAN("Belakang kanan", Kelompok.DALAM, -42f, 26f, .88f, -.05f, 0f, .8f),
@@ -31,6 +35,7 @@ enum class Bagian(val label: String, val kelompok: Kelompok, val yaw: Float, val
     /** Posisi 0..1 lewat [StatusMobil.catatPosisi]: maju (0 paling belakang, .5 tengah, 1 paling depan) dan sandaran (0 tegak, 1 rebah). */
     JOK_PENGEMUDI_MAJU("Jok pengemudi", Kelompok.JOK, -72f, 16f, .86f, 0f, 0f, .75f), JOK_PENGEMUDI_SANDAR("Sandaran pengemudi", Kelompok.JOK, -72f, 16f, .86f, 0f, 0f, .75f),
     JOK_DEPAN_MAJU("Jok samping pengemudi", Kelompok.JOK, 72f, 16f, .86f, 0f, 0f, .75f), JOK_DEPAN_SANDAR("Sandaran samping pengemudi", Kelompok.JOK, 72f, 16f, .86f, 0f, 0f, .75f),
+    LEG_REST("Leg rest", Kelompok.JOK, 66f, 18f, .7f, .2f, .2f, .75f),
     LIPAT_KIRI("Lipat baris 2 kiri", Kelompok.JOK, 128f, 30f, .88f, -.1f, 0f, .75f), LIPAT_KANAN("Lipat baris 2 kanan", Kelompok.JOK, -128f, 30f, .88f, -.1f, 0f, .75f),
     KAP_MESIN("Kap mesin", Kelompok.MESIN, 30f, 34f, .92f, .45f, 0f, .75f), KISI_UDARA("Active grille shutter", Kelompok.MESIN, 14f, 6f, .68f, 2.0f, 0f, .66f),
     /** aktif = bilah sedang menyapu; air sedang menyemprot. */

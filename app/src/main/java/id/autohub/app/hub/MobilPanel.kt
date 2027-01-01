@@ -55,6 +55,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private var ada3D = true
     /** Tombol sedang tampil (atau sedang dimunculkan). */
     private var tampil = true
+    private val suara = context.getSystemService(android.media.AudioManager::class.java)
     private val tegak = resources.displayMetrics.run { heightPixels > widthPixels }
     private val laju: () -> Unit = { tulisLaju() }
     private val detak = object : Runnable { override fun run() { tulisLaju(); postDelayed(this, 2000) } }
@@ -117,6 +118,8 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private fun tulisLaju() {
         angka.text = Laju.sekarang()?.let { "${it.roundToInt()} km/j" } ?: "––"
         sumber.text = Laju.keterangan(context, diMobil)
+        // Tersambung ke mobil dan HP memutar suara: speaker mobil memang sedang berbunyi
+        mobil.suaraHp = diMobil && suara.isMusicActive
     }
 
     /** OpenGL tidak tersedia: gerak mobil tetap tampil dari gambar jadi, peragaan disembunyikan. */
@@ -153,7 +156,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
         }) }
         catatan.text = when (k) {
             Kelompok.JALAN -> "Saat mobil jalan: laju, rem, dan belok mengikuti data mobil atau GPS; guncangan mengikuti sensor gerak HP."
-            Kelompok.DALAM -> "Peragaan. Ketuk kursi: duduk dengan sabuk, tanpa sabuk, kosong. Kursi dan sabuk tidak dibaca dari mobil."
+            Kelompok.DALAM -> "Peragaan. Ketuk kursi: duduk dengan sabuk, tanpa sabuk, kosong. Yang nyata di sini hanya speaker saat HP memutar suara. Letak speaker perkiraan."
             Kelompok.JOK -> "Peragaan. Ketuk jok: maju, mundur, rebah, biasa. Posisi jok tidak dibaca dari mobil."
             Kelompok.DAYA -> "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan tutup charger dan colokan."
             Kelompok.MESIN -> "Peragaan. Ruang mesin digambar perkiraan. Keadaan kap, wiper, dan grille shutter tidak dibaca dari mobil."

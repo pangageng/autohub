@@ -156,24 +156,31 @@ public final class UjiActivity extends Activity {
         int[] terbuka = mobil.contoh();
         hasil(buka >= 0 && beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
         // Kelompok lain hanya punya satu baris tombol, jadi baris kelompok turun ke 613
-        boolean menyala = peragakan(461, 559, 249, 562);
+        // Kabin, lampu, dan pintu punya dua baris tombol (kelompok di 559), lainnya satu baris (613)
+        boolean menyala = peragakan(461, 559, 327, 611, 118, 665);
         Thread.sleep(16000);
         mobil.simpan("mobil3d-kabin");
         hasil(menyala && beda(terbuka, mobil.contoh(), 0, 75) > 0.02, "kabin, penumpang, dan ambient light tampil");
-        hasil(peragakan(640, 613, 483, 796), "jok digerakkan");
+        hasil(peragakan(461, 559, 536, 611, 953, 611, 744, 611), "lampu visor, speaker, dan layar mobil diperagakan");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-layar");
+        hasil(peragakan(282, 559, 890, 665), "hazard menyala");
+        Thread.sleep(12000);
+        mobil.simpan("mobil3d-hazard");
+        hasil(peragakan(640, 559, 390, 665, 640, 665, 890, 665), "jok dan leg rest digerakkan");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-jok");
-        hasil(peragakan(819, 613, 640), "charger dicolok");
+        hasil(peragakan(819, 613, 640, 665), "charger dicolok");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-charger");
-        hasil(peragakan(998, 613, 170), "kap mesin dibuka");
+        hasil(peragakan(998, 613, 170, 665), "kap mesin dibuka");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-kap");
-        hasil(peragakan(1177, 613, 170), "peragaan belok berjalan");
+        hasil(peragakan(1177, 613, 170, 665), "peragaan belok berjalan");
         Thread.sleep(3000);
         mobil.simpan("mobil3d-belok");
         Thread.sleep(16000);
-        hasil(peragakan(1177, 613, 1109), "peragaan jalan berlubang berjalan");
+        hasil(peragakan(1177, 613, 1109, 665), "peragaan jalan berlubang berjalan");
         Thread.sleep(3000);
         mobil.simpan("mobil3d-lubang");
         Thread.sleep(10000);
@@ -188,23 +195,24 @@ public final class UjiActivity extends Activity {
     }
 
     /**
-     * Memilih kelompok di layar Mobil lalu menekan tombol-tombolnya (x, baris y 665). Benar bila tiap tombol menjadi biru.
+     * Memilih kelompok di layar Mobil lalu menekan tombol-tombolnya (x, y bergantian). Benar bila tiap tombol menjadi biru.
      * Emulator tanpa GPU lambat menata tombol baru, jadi tombol ditekan setelah jeda; kalau tidak, ketukannya tidak kena apa pun.
      */
     private boolean peragakan(int kelompokX, int kelompokY, int... tombol) throws Exception {
         ketukMobil(kelompokX, kelompokY);
         boolean semua = true;
-        for (int x : tombol) {
+        for (int i = 0; i < tombol.length; i += 2) {
+            int x = tombol[i], y = tombol[i + 1];
             Thread.sleep(4000);
-            mobil.ketuk(x, 665);
+            mobil.ketuk(x, y);
             // Yang diperiksa akibat ketukannya, bukan kecepatannya: tanpa GPU, gambar 3D pertama tiap keadaan bisa
             // menahan seluruh emulator (System UI ikut berhenti) sampai setengah menit
-            boolean biru = tungguBiru(x, 649, 40000);
+            boolean biru = tungguBiru(x, y - 16, 40000);
             if (!biru) {
                 // Selama tertahan, tombol sudah hilang sendiri (8 detik) dan ketukan tadi hanya memunculkannya atau jatuh
                 // ke mobil. Sekarang pasti tersembunyi lagi: ketukan pertama memunculkan, ketukan kedua menekan tombolnya.
-                mobil.ketuk(x, 665);
-                if (!(biru = tungguBiru(x, 649, 4000))) { mobil.ketuk(x, 665); biru = tungguBiru(x, 649, 40000); }
+                mobil.ketuk(x, y);
+                if (!(biru = tungguBiru(x, y - 16, 4000))) { mobil.ketuk(x, y); biru = tungguBiru(x, y - 16, 40000); }
             }
             semua &= biru;
         }
