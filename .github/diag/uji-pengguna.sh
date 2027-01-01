@@ -226,7 +226,7 @@ ujiGms() { # layanan Google di HP kadang dimulai ulang sendiri: AutoHub yang sed
   catat "== gms"; mulaiKendali; kirim buka 0 6; a=$(pid)
   adb shell dumpsys activity providers > "$H/gms-providers.txt" </dev/null
   adb shell dumpsys activity processes $P > "$H/gms-proses.txt" </dev/null
-  nilaiBila "grep -q 'ProcessRecord' '$H/gms-proses.txt' && ! grep -q 'FontsProvider.*$P' '$H/gms-proses.txt'" "AutoHub tidak terikat ke FontsProvider milik layanan Google" gms
+  nilaiBila "grep -q 'ProcessRecord' '$H/gms-proses.txt' && ! grep -qE 'FontsProvider->[0-9]+:$P[^ ]* s[1-9]' '$H/gms-proses.txt'" "AutoHub tidak memegang rujukan stabil ke FontsProvider (s0 tidak berbahaya: terbukti selamat)" gms
   for k in 1 2 3; do
     g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r'); [ -z "$g" ] && break
     adb shell kill -9 $g </dev/null; mati=$((mati+1)); sleep 6
@@ -256,6 +256,7 @@ ujiGmsBaru() { # seperti di mobil: AutoHub baru dinyalakan Android Auto, YouTube
     done
     catat "  rujukan FontsProvider per detik (putaran $k):$t"
     adb logcat -d -v time | grep -E "GC-HURUF|KENDALI-SUDAH buka" | cut -c1-120 | sed 's/^/  /' | tee -a "$R"
+    [ $k -gt 1 ] && nilaiBila "! tr ' ' '\n' <<<'$t' | grep -E '^([7-9]|[12][0-9])=s[1-9]' | grep -q ." "rujukan stabil sudah lepas 7 detik sesudah YouTube dibuka, putaran $k" gmsbaru
     g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r')
     [ -n "$a" ] && [ -n "$g" ] || { catat "GAGAL [gmsbaru] persiapan uji (AutoHub $a, layanan Google $g)"; continue; }
     adb shell kill -9 $g </dev/null; sleep 6; i=$(pid)
