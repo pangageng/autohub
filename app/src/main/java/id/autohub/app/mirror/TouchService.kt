@@ -37,12 +37,28 @@ class TouchService : AccessibilityService() {
     }
     override fun onInterrupt() {}
 
-    fun tap(x: Float, y: Float) {
+    /**
+     * Sistem kadang memutus layanan ini tanpa mematikannya: ia masih tampak aktif, tetapi semua sentuhan ditolak
+     * (uji mobil tiruan 1 Jan 2027: satu putaran penuh). Anggap mati lalu sambungkan ulang.
+     */
+    private fun terputus() {
+        if (instance !== this) return
+        instance = null; reset()
+        Log.w(TAG, "layanan sentuh terputus dari sistem, disambungkan ulang")
+        TouchHelp.ensure(applicationContext)
+    }
+
+    fun tap(x: Float, y: Float, ulangi: Boolean = true) {
         if (stroke != null) { handler.removeCallbacks(endDrag); finishDrag() }
         val p = Path().apply { moveTo(x, y) }
         val ok = dispatchGesture(GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(p, 0, 40)).build(), null, null)
         Log.i(TAG, "ketuk $x,$y terkirim=$ok")
+        if (!ok) {
+            terputus()
+            // Ketukan yang hilang dikirim sekali lagi begitu layanan tersambung
+            if (ulangi) handler.postDelayed({ instance?.tap(x, y, false) ?: TouchHelp.warn(applicationContext) }, 1200)
+        }
     }
 
     /** Potongan geser dari mobil (dx, dy = jarak jari bergerak ke arah sebaliknya, seperti onScroll). */
@@ -74,7 +90,7 @@ class TouchService : AccessibilityService() {
             }
             override fun onCancelled(g: GestureDescription?) { reset() }
         }, handler)
-        if (!sent) reset()
+        if (!sent) terputus()
     }
 
     private fun finishDrag() {
@@ -180,7 +196,7 @@ class TouchService : AccessibilityService() {
             override fun onCompleted(g: GestureDescription?) { multiBusy = false; pump() }
             override fun onCancelled(g: GestureDescription?) { multiBusy = false; sent.clear(); Log.w(TAG, "sentuhan banyak jari dibatalkan sistem"); pump() }
         }, handler)
-        if (!ok) { multiBusy = false; sent.clear() }
+        if (!ok) { multiBusy = false; sent.clear(); terputus() }
     }
 
     fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
