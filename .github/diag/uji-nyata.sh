@@ -15,16 +15,18 @@ layarVirtual() { adb shell dumpsys display | grep -cE 'mBaseDisplayInfo=DisplayI
 # Emulator sendiri bisa macet total (adb tidak menjawab selamanya). Tanpa penjaga, uji menunggu sampai batas job dan tidak
 # meninggalkan bukti. Penjaga mencatat memori emulator, lalu merekam keadaannya dan menghentikannya; uji tetap dinyatakan GAGAL.
 penjaga() {
-  local q diam=0
-  while sleep 20; do
-    q=$(pgrep -f qemu-system | head -1); [ -n "$q" ] || continue
-    echo "$(date +%T) emulator $(awk '/VmRSS/{print int($2/1024)}' /proc/$q/status) MB, bebas $(free -m | awk 'NR==2{print $7}') MB, beban $(cut -d' ' -f1 /proc/loadavg)" >> "$H/emulator.txt"
-    if timeout 100 adb shell true >/dev/null 2>&1; then diam=0; continue; fi
-    diam=$((diam+1)); echo "$(date +%T) adb tidak menjawab ($diam)" >> "$H/emulator.txt"; [ $diam -ge 3 ] || continue
-    { top -H -b -n 1 -p "$q" | head -40; sudo dmesg | tail -20
-      command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1
-      sudo timeout 120 gdb -p "$q" -batch -ex "thread apply all bt 12"; } > "$H/emulator-macet.txt" 2>&1
-    touch "$H/macet"; sudo kill -9 "$q"; return
+  local q="" diam=0
+  { uname -r; cat /sys/kernel/mm/transparent_hugepage/enabled; } >> "$H/emulator.txt"
+  while sleep 15; do
+    # nomor proses dicari sekali saja: membaca /proc/*/cmdline milik proses yang macet ikut macet
+    [ -n "$q" ] || q=$(pgrep -f qemu-system | head -1); [ -n "$q" ] || continue
+    echo "$(date +%T) bebas $(free -m | awk 'NR==2{print $7}') MB, beban $(cut -d' ' -f1 /proc/loadavg)" >> "$H/emulator.txt"
+    if timeout -k 5 60 adb shell true; then diam=0; continue; fi
+    diam=$((diam+1)); echo "$(date +%T) adb tidak menjawab ($diam)" >> "$H/emulator.txt"
+    { echo "=== $(date +%T)"; for t in $(ls "/proc/$q/task"); do
+        echo "--- $t $(cat "/proc/$q/task/$t/comm") $(grep State "/proc/$q/task/$t/status")"; sudo timeout 5 cat "/proc/$q/task/$t/stack" | head -14; done; sudo dmesg | tail -60; } >> "$H/emulator-macet.txt" 2>&1
+    [ $diam -ge 3 ] || continue
+    touch "$H/macet"; sudo kill -9 "$q"; pkill -9 -x adb; return
   done
 }
 periksaMacet() { [ -f "$H/macet" ] || return 0; catat "GAGAL emulator macet total dan dihentikan, uji berikutnya tidak dijalankan (lihat emulator-macet.txt)"; exit 1; }
@@ -261,6 +263,7 @@ ujiDaftar() {
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
+[ $((${GITHUB_RUN_NUMBER:-1} % 2)) = 1 ] || echo never | sudo tee /sys/kernel/mm/transparent_hugepage/enabled >/dev/null # sementara: dibandingkan
 rm -f "$H/macet"; penjaga >/dev/null 2>&1 & PENJAGA=$!; trap 'kill $PENJAGA 2>/dev/null' EXIT
 # Jam tetap siang: tema layar utama berganti pukul 18 dan membuat perbandingan gambar keliru
 adb shell settings put global auto_time 0; adb shell "date $(date +%m%d)1000 >/dev/null"
