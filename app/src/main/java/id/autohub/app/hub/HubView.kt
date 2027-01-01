@@ -1157,6 +1157,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun onPageFinished(view: WebView, url: String) {
                 // Mobil: kolom teks halaman disentuh -> keyboard AutoHub muncul sendiri (seperti di Chrome komputer)
                 if (inCar) view.evaluateJavascript(FIELD_JS, null)
+                if (inCar) lepasRujukanHuruf()
                 if (!editingAddress) addressText.text = url
                 remember(url)
                 CookieManager.getInstance().flush()
@@ -1824,6 +1825,21 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     init { HomeTheme.prefs(context).registerOnSharedPreferenceChangeListener(pantauTema) }
 
     /** Dipanggil dari halaman web lewat PLAY_GUARD. */
+    /**
+     * Saat halaman memuat huruf (mis. "Google Sans" di YouTube), WebView membuka berkas huruf dari penyedia huruf
+     * layanan Google. Selama berkas itu belum dibebaskan, AutoHub memegang rujukan stabil ke penyedia itu, dan bila
+     * layanan Google dimulai ulang, Android ikut mematikan AutoHub (layar mobil putus). Rujukan yang tidak dipakai
+     * lagi baru dilepas saat GC; dugaan (cocok dengan uji s1/s0 yang berganti-ganti): GC dipercepat setelah halaman dimuat.
+     */
+    private val gcHuruf = Runnable {
+        System.gc(); System.runFinalization(); System.gc()
+        Log.i("AutoHub", "GC-HURUF rujukan berkas huruf dilepas")
+    }
+    private fun lepasRujukanHuruf() {
+        removeCallbacks(gcHuruf)
+        postDelayed(gcHuruf, 3000); postDelayed({ post(gcHuruf) }, 12000)
+    }
+
     private val FIELD_JS = """(() => { if (window.__ahKolom) return; window.__ahKolom = 1;
         const isi = t => t && (t.isContentEditable || t.tagName == 'TEXTAREA' || (t.tagName == 'INPUT' && !/^(button|checkbox|radio|submit|reset|range|file|color|image|hidden)${'$'}/i.test(t.type || '')));
         document.addEventListener('focusin', e => { if (isi(e.target)) AutoHubMedia.field(true); }, true);
