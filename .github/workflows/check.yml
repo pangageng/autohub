@@ -32,8 +32,8 @@ jobs:
             process.exit(0);
           })();
           JS
-          for h in KompasTVNews tvOneNews metrotvnews; do
-            curl -s -L --max-time 20 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" -H "Accept-Language: id" "https://www.youtube.com/@$h/live" > /tmp/y
-            echo "HALAMAN @$h: $(grep -oE '<title>[^<]*|<link rel="canonical" href="[^"]*|"isLiveNow":[a-z]*|"ownerChannelName":"[^"]*' /tmp/y | sort -u | tr '\n' ' ')"
-          done
-          curl -s -L --max-time 20 -A "Mozilla/5.0" "https://www.tvonenews.com/live?s=tvone" | grep -nE "ytimg|yt-lite|lite-youtube|videoid|data-id=" | cut -c1-250 | sed 's/^/HALAMAN /'
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          echo HALAMAN; curl -s -L --max-time 20 -A "$UA" https://www.kompas.tv/live > /tmp/k; wc -c < /tmp/k
+          sed -n '1180,1215p;1880,1935p' /tmp/k | cut -c1-400
+          grep -noE "[^ ]{0,60}(videoId|youtu\.be|watch\?v=|/embed/|ytimg)[^ ]{0,80}" /tmp/k | head -20
+          for h in user/KompasTVNews @kompastv @KompasTV; do curl -s -L --max-time 20 -A "$UA" "https://www.youtube.com/$h/live" > /tmp/y; echo "$h $(grep -oE '<title>[^<]*|"videoId":"[^"]*|"isLive[a-zA-Z]*":[a-z]*' /tmp/y | awk '!a[$0]++' | head -5 | tr '\n' ' ')"; done
