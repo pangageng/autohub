@@ -13,7 +13,7 @@ jobs:
           const js = require('fs').readFileSync('app/src/main/java/id/autohub/app/hub/HubView.kt', 'utf8').match(/TV_JS = """([\s\S]*?)"""/)[1];
           (async () => {
             spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9333', '--user-data-dir=/tmp/prof', '--window-size=1280,720', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
-            await wait(4000);
+            for (let i = 0; i < 40; i++) { await wait(500); if (await fetch('http://127.0.0.1:9333/json/version').then(r => r.ok, () => false)) break; }
             await Promise.all(process.argv.slice(2).map(async u => {
               const t = await (await fetch('http://127.0.0.1:9333/json/new?' + encodeURIComponent(u), { method: 'PUT' })).json();
               const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
