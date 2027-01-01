@@ -69,8 +69,9 @@ void tulis(vec3 c, float a) { tulisP(c, a, vec3(0.)); }
 // angka tujuh ruas di kotak 0..1
 float angka(vec2 p, int n) {
   if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || n < 0) return 0.;
-  const int R[10] = int[10](119, 36, 93, 109, 46, 107, 123, 37, 127, 111);
-  int r = R[n]; float t = .0;
+  // Ruas tiap angka dipadatkan 7 bit per angka. Jangan pakai larik dengan nomor yang dihitung (R[n]): di GPU tiruan, titik yang tidak
+  // aktif memakai nomor sembarang, membaca di luar larik, dan menjatuhkan seluruh emulator
+  int r = ((n < 4 ? 230118007 : n < 8 ? 79623598 : 14335) >> ((n & 3) * 7)) & 127; float t = .0;
   vec2 q = abs(p - vec2(.5, 1.)); if ((r & 1) != 0) t = max(t, step(q.y, .16) * step(q.x, .5));
   q = abs(p - vec2(.5, .5)); if ((r & 8) != 0) t = max(t, step(q.y, .08) * step(q.x, .5));
   q = abs(p - vec2(.5, 0.)); if ((r & 64) != 0) t = max(t, step(q.y, .16) * step(q.x, .5));
