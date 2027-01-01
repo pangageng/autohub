@@ -30,7 +30,7 @@ class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
 /**
  * Mobil 3D sepenuh layar. Gerak jalan, melambat, berhenti, dan belok mengikuti data mobil atau GPS HP.
  * Pintu, bagasi, sunroof, dan lampu adalah peragaan: Android Auto tidak memberikan keadaannya ke aplikasi HP,
- * jadi layar ini selalu menuliskannya dan tidak pernah menampilkannya seolah data mobil.
+ * jadi layar ini menuliskannya dan tidak menampilkannya seolah data mobil. Sumber lain bisa mengisi [StatusMobil].
  */
 @SuppressLint("ViewConstructor")
 class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(context) {
@@ -42,35 +42,23 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
         text = "PERAGAAN, bukan keadaan mobil"; setPadding(dp(12), dp(5), dp(12), dp(5)); visibility = GONE
         background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFFB26A00.toInt()) }
     }
-    private val tombol = ArrayList<Pair<TextView, () -> Boolean>>()
+    private val tombol = ArrayList<Pair<TextView, Bagian>>()
     private val laju: () -> Unit = { tulisLaju() }
     private val detak = object : Runnable { override fun run() { tulisLaju(); postDelayed(this, 2000) } }
 
     init {
         setBackgroundColor(0xFF0B1018.toInt())
-        val p = mobil.peragaan
         val tegak = resources.displayMetrics.run { heightPixels > widthPixels }
         val bawah = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(14), dp(10)) }
         fun baris(vararg t: TextView) = bawah.addView(LinearLayout(context).apply {
             t.forEach { addView(it, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }) }
         })
-        val pintu = arrayOf("Depan kiri", "Depan kanan", "Belakang kiri", "Belakang kanan").mapIndexed { i, n ->
-            tombol(n, { p.pintu[i] }) { p.pintu[i] = it; if (it) mobil.lihatKe(if (i % 2 == 0) 52f else -52f, 16f) }
-        }
-        val lain = listOf(
-            tombol("Bagasi", { p.bagasi }) { p.bagasi = it; if (it) mobil.lihatKe(150f, 16f) },
-            tombol("Sunroof", { p.sunroof }) { p.sunroof = it; if (it) mobil.lihatKe(48f, 34f) },
-            tombol("Lampu", { p.lampu }) { p.lampu = it; if (it) mobil.lihatKe(30f, 10f) },
-            tombol("Rem", { p.rem }) { p.rem = it; if (it) mobil.lihatKe(150f, 12f) },
-            tombol("Sein kiri", { p.seinKiri }) { p.seinKiri = it; if (it) mobil.lihatKe(40f, 12f) },
-            tombol("Sein kanan", { p.seinKanan }) { p.seinKanan = it; if (it) mobil.lihatKe(-40f, 12f) },
-        )
+        val semua = Bagian.entries.map { b -> tombol(b) }
         bawah.addView(teks(14f, 0xCCFFFFFF.toInt()).apply {
             text = "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan pintu, sunroof, dan lampu mobil."
             setPadding(dp(4), 0, dp(4), dp(2))
         })
-        if (tegak) { baris(pintu[0], pintu[1]); baris(pintu[2], pintu[3]); baris(lain[0], lain[1], lain[2]); baris(lain[3], lain[4], lain[5]) }
-        else { baris(*pintu.toTypedArray(), lain[0]); baris(*lain.drop(1).toTypedArray()) }
+        (if (tegak) listOf(semua.take(2), semua.subList(2, 4), semua.subList(4, 7), semua.drop(7)) else semua.chunked(5)).forEach { baris(*it.toTypedArray()) }
 
         val susun = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val atas = FrameLayout(context)
@@ -112,16 +100,23 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     private fun segarkan() {
         status.text = mobil.status.label
         lencana.visibility = if (mobil.peragaan.ada) VISIBLE else GONE
-        tombol.forEach { (t, nyala) ->
-            t.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (nyala()) 0xFF2D6BE0.toInt() else 0xFF1E2731.toInt()) }
-            t.alpha = if (berjalan()) 0.4f else 1f
+        tombol.forEach { (t, b) ->
+            t.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (mobil.aktif(b)) 0xFF2D6BE0.toInt() else 0xFF1E2731.toInt()) }
+            t.alpha = if (berjalan() && StatusMobil.nyata(b) == null) 0.4f else 1f
         }
     }
 
-    private fun tombol(nama: String, nyala: () -> Boolean, ubah: (Boolean) -> Unit) = teks(15f).apply {
-        text = nama; gravity = Gravity.CENTER; maxLines = 1
-        setOnClickListener { if (!berjalan()) { ubah(!nyala()); mobil.bangun(); segarkan() } }
-        tombol += this to nyala
+    private fun tombol(b: Bagian) = teks(15f).apply {
+        text = b.label; gravity = Gravity.CENTER; maxLines = 1
+        setOnClickListener {
+            // Bagian yang keadaannya dibaca dari mobil tidak bisa diperagakan
+            if (!berjalan() && StatusMobil.nyata(b) == null) {
+                mobil.peragaan[b] = !mobil.peragaan[b]
+                if (mobil.peragaan[b]) SUDUT.getValue(b).let { (yaw, pitch) -> mobil.lihatKe(yaw, pitch) }
+                mobil.bangun(); segarkan()
+            }
+        }
+        tombol += this to b
     }
 
     private fun bulat(c: PilihanMobil.Cat) = GradientDrawable().apply {
@@ -132,4 +127,11 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
 
     private fun teks(ukuran: Float, warna: Int = Color.WHITE) = TextView(context).apply { textSize = ukuran; setTextColor(warna) }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        /** Arah kamera yang memperlihatkan bagian itu. */
+        val SUDUT = mapOf(
+            Bagian.PINTU_DEPAN_KIRI to (52f to 16f), Bagian.PINTU_DEPAN_KANAN to (-52f to 16f), Bagian.PINTU_BELAKANG_KIRI to (52f to 16f), Bagian.PINTU_BELAKANG_KANAN to (-52f to 16f),
+            Bagian.BAGASI to (150f to 16f), Bagian.SUNROOF to (48f to 34f), Bagian.LAMPU to (30f to 10f), Bagian.REM to (150f to 12f), Bagian.SEIN_KIRI to (40f to 12f), Bagian.SEIN_KANAN to (-40f to 12f))
+    }
 }

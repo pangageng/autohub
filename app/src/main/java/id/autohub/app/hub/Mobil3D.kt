@@ -58,7 +58,7 @@ object Arah {
     fun sudutRoda() = if (SystemClock.elapsedRealtime() - pada > BASI_MS) 0f else roda
 }
 
-/** Semua yang digambar pada satu saat. Peragaan (pintu, lampu, sunroof) selalu datang dari ketukan, bukan dari mobil. */
+/** Semua yang digambar pada satu saat. */
 class KeadaanMobil {
     val pintu = FloatArray(4)           // kiri depan, kanan depan, kiri belakang, kanan belakang; 0 tertutup, 1 terbuka
     var bagasi = 0f; var sunroof = 0f
@@ -76,12 +76,17 @@ class KeadaanMobil {
  */
 @SuppressLint("ViewConstructor")
 class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, private val onGagal: () -> Unit = {}) : TextureView(context), TextureView.SurfaceTextureListener {
-    /** Sasaran peragaan; gambar bergerak halus ke sana. */
+    /** Yang diketuk pengguna. Keadaan nyata dari [StatusMobil], bila ada, selalu didahulukan. */
     class Peragaan {
-        val pintu = BooleanArray(4); var bagasi = false; var sunroof = false; var lampu = false; var rem = false; var seinKiri = false; var seinKanan = false
-        val ada get() = pintu.any { it } || bagasi || sunroof || lampu || rem || seinKiri || seinKanan
-        fun tutup() { pintu.fill(false); bagasi = false; sunroof = false; lampu = false; rem = false; seinKiri = false; seinKanan = false }
+        private val nyala = BooleanArray(Bagian.entries.size)
+        operator fun get(b: Bagian) = nyala[b.ordinal]
+        operator fun set(b: Bagian, v: Boolean) { nyala[b.ordinal] = v }
+        fun tutup() = nyala.fill(false)
+        /** Ada yang sedang tampil terbuka atau menyala hanya karena diketuk. */
+        val ada get() = Bagian.entries.any { this[it] && StatusMobil.nyata(it) == null }
     }
+
+    fun aktif(b: Bagian) = StatusMobil.nyata(b) ?: peragaan[b]
 
     enum class Status(val label: String) { TANPA_DATA("Menunggu data kecepatan"), BERHENTI("Berhenti"), MELAJU("Melaju"), MELAMBAT("Melambat") }
 
@@ -103,6 +108,7 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
     private var berjalan = false
 
     private val lajuBaru: () -> Unit = { bacaLaju(); bangun() }
+    private val statusBaru: () -> Unit = { onStatus?.invoke(status); bangun() }
     /** Bacaan yang berhenti datang juga harus terlihat: mobil kembali diam, bukan melaju terus. */
     private val periksa = object : Runnable { override fun run() { perbaruiStatus(); bangun(); utama.postDelayed(this, 2000) } }
     private val bingkai = Runnable { langkah() }
@@ -117,11 +123,11 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        Laju.pendengar.add(lajuBaru); bacaLaju(); periksa.run()
+        Laju.pendengar.add(lajuBaru); StatusMobil.pendengar.add(statusBaru); bacaLaju(); periksa.run()
     }
 
     override fun onDetachedFromWindow() {
-        Laju.pendengar.remove(lajuBaru); utama.removeCallbacks(periksa); tidur()
+        Laju.pendengar.remove(lajuBaru); StatusMobil.pendengar.remove(statusBaru); utama.removeCallbacks(periksa); tidur()
         pelukis?.selesai(); pelukis = null
         super.onDetachedFromWindow()
     }
@@ -235,12 +241,13 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
         val beda = ((yawTujuan - s.yaw + 540f) % 360f + 360f) % 360f - 180f
         s.yaw = ke(s.yaw, s.yaw + beda, 2.2f, 0.2f); s.pitch = ke(s.pitch, pitchTujuan, 2.2f, 0.1f)
 
-        for (i in 0..3) s.pintu[i] = lurus(s.pintu[i], peragaan.pintu[i], 0.9f)
-        s.bagasi = lurus(s.bagasi, peragaan.bagasi, 1.6f); s.sunroof = lurus(s.sunroof, peragaan.sunroof, 2.2f)
-        s.lampu = lurus(s.lampu, peragaan.lampu, 0.25f); s.rem = lurus(s.rem, peragaan.rem, 0.12f)
+        for (i in 0..3) s.pintu[i] = lurus(s.pintu[i], aktif(Bagian.entries[i]), 0.9f)
+        s.bagasi = lurus(s.bagasi, aktif(Bagian.BAGASI), 1.6f); s.sunroof = lurus(s.sunroof, aktif(Bagian.SUNROOF), 2.2f)
+        s.lampu = lurus(s.lampu, aktif(Bagian.LAMPU), 0.25f); s.rem = lurus(s.rem, aktif(Bagian.REM), 0.12f)
         val kedip = if (SystemClock.uptimeMillis() % 760 < 400) 1f else 0f
-        if (peragaan.seinKiri || peragaan.seinKanan) gerak = true
-        val k = if (peragaan.seinKiri) kedip else 0f; val n = if (peragaan.seinKanan) kedip else 0f
+        val kiri = aktif(Bagian.SEIN_KIRI); val kanan = aktif(Bagian.SEIN_KANAN)
+        if (kiri || kanan) gerak = true
+        val k = if (kiri) kedip else 0f; val n = if (kanan) kedip else 0f
         if (k != s.seinKiri || n != s.seinKanan) gerak = true
         s.seinKiri = k; s.seinKanan = n
         return gerak
