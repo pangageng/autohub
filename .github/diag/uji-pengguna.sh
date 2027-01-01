@@ -190,8 +190,8 @@ ujiRemote() {
 }
 ujiRemoteRuang() { # mengetik, menghapus, dan kembali di aplikasi Ruang Virtual lewat remote
   local D i; catat "== remote ruang"; siapkanRuang; mulaiKendali
-  # Maps, bukan Play Store: Play Store memperbarui dirinya di emulator baru, lalu AutoHub membukanya lagi di tengah uji
-  kirim buka 9 5; kirim ketuk 679,614 10; kirim simpan remote-ruang-awal 0
+  # Ikon AutoHub di ruang, bukan Play Store atau Maps: di emulator baru keduanya bisa ditutup sistem saat Google memperbarui diri
+  kirim buka 9 5; kirim ketuk 62,302 8; kirim simpan remote-ruang-awal 0
   for i in $(seq 1 10); do D=$(idRuang); [ -n "$D" ] && break; sleep 2; done
   catat "  terbuka di Ruang: $(atasLayar "$D")"
   adb shell am start --user "$N" --display "$D" -f 0x10000000 -n $P/.diag.UjiKetikActivity </dev/null >/dev/null 2>&1; sleep 4; kirim ketuk 640,40 3
