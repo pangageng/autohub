@@ -218,13 +218,15 @@ public final class UjiActivity extends Activity {
             mobil.ketuk(x, y);
             // Yang diperiksa akibat ketukannya, bukan kecepatannya: tanpa GPU, gambar 3D pertama tiap keadaan bisa
             // menahan seluruh emulator (System UI ikut berhenti) sampai setengah menit
-            boolean biru = tungguBiru(x, y - 16, 40000);
-            if (!biru) {
-                // Selama tertahan, tombol sudah hilang sendiri (8 detik) dan ketukan tadi hanya memunculkannya atau jatuh
-                // ke mobil. Sekarang pasti tersembunyi lagi: ketukan pertama memunculkan, ketukan kedua menekan tombolnya.
+            boolean biru = tungguBiru(x, y - 16, 25000);
+            // Selama tertahan, tombol hilang sendiri (8 detik): ketukan tadi hanya memunculkannya, atau bagiannya sudah
+            // menyala tetapi tombol birunya hilang sebelum sempat tergambar. Ketukan pertama memunculkan tombol (yang sudah
+            // menyala langsung terlihat biru), ketukan kedua menekannya bila belum. Gagal bila tidak pernah biru.
+            for (int ulang = 0; !biru && ulang < 4; ulang++) {
                 mobil.ketuk(x, y);
-                if (!(biru = tungguBiru(x, y - 16, 4000))) { mobil.ketuk(x, y); biru = tungguBiru(x, y - 16, 40000); }
+                if (!(biru = tungguBiru(x, y - 16, 6000))) { mobil.ketuk(x, y); biru = tungguBiru(x, y - 16, 25000); }
             }
+            if (!biru) Log.w(Mobil.TAG, "tombol " + x + "," + y + " tidak menjadi biru");
             semua &= biru;
         }
         return semua;

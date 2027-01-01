@@ -278,7 +278,7 @@ for u in ${*:-ikon cari higeely masukan layar jalan penutup mobil3d gms putus me
     remoteruang) ujiRemoteRuang ;;
     jalan) jalankan jalan 120 ;;
     mobil3d) # OpenGL dengan GPU tiruan: dinyalakan hanya untuk uji ini
-      adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 1000; adb shell setprop log.tag.Mobil3D INFO ;;
+      adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 1300; adb shell setprop log.tag.Mobil3D INFO ;;
     penutup) ujiPenutup ;;
     gms) ujiGms; ujiGmsBaru ;;
     renderer) jalankan renderer 120 ;;
