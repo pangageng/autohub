@@ -19,19 +19,19 @@ jobs:
           (async () => {
             spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9333', '--user-data-dir=/tmp/prof', '--window-size=1280,720', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
             await wait(4000);
-            for (const u of process.argv.slice(2)) {
+            await Promise.all(process.argv.slice(2).map(async u => {
               const t = await (await fetch('http://127.0.0.1:9333/json/new?' + encodeURIComponent(u), { method: 'PUT' })).json();
               const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
               await wait(20000);
               const ans = new Promise(r => { ws.onmessage = m => r(m.data); setTimeout(() => r('diam'), 15000); });
-              ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { returnByValue: true, expression: `JSON.stringify({url: location.href, video: [...document.querySelectorAll('video')].map(v => [v.clientWidth, v.clientHeight, v.paused, v.readyState, v.currentTime, (v.currentSrc || '').slice(0, 120), v.error && v.error.message, v.parentElement.className]), bingkai: [...document.querySelectorAll('iframe')].filter(f => f.clientWidth > 200 && f.clientHeight > 100).map(f => [f.clientWidth, f.clientHeight, f.src.slice(0, 200), f.id || f.className]), tombol: [...document.querySelectorAll('[class*=play i],[id*=player i]')].slice(0, 12).map(e => e.tagName + '#' + e.id + '.' + String(e.className.baseVal ?? e.className).slice(0, 60) + ' ' + e.clientWidth + 'x' + e.clientHeight)})` } }));
+              ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { returnByValue: true, expression: `JSON.stringify({url: location.href, video: [...document.querySelectorAll('video')].map(v => [v.clientWidth, v.clientHeight, v.paused, v.readyState, v.currentTime, (v.currentSrc || '').slice(0, 120), v.error && v.error.message, v.parentElement.className]), bingkai: [...document.querySelectorAll('iframe')].filter(f => f.clientWidth > 200 && f.clientHeight > 100).map(f => [f.clientWidth, f.clientHeight, f.src.slice(0, 200), f.id || f.className]), isi: (document.querySelector('.video-player,[class*=live] [class*=video],[id*=live i]') || document.body).outerHTML.replace(/\\s+/g, ' ').slice(0, 1500), tombol: [...document.querySelectorAll('[class*=play i],[id*=player i]')].slice(0, 12).map(e => e.tagName + '#' + e.id + '.' + String(e.className.baseVal ?? e.className).slice(0, 60) + ' ' + e.clientWidth + 'x' + e.clientHeight)})` } }));
               const d = await ans; let o = d; try { o = JSON.stringify(JSON.parse(JSON.parse(d).result.result.value), null, 1); } catch (e) {}
               console.log('HALAMAN ' + u + '\n' + o);
               ws.close(); await fetch('http://127.0.0.1:9333/json/close/' + t.id);
-            }
+            }));
             process.exit(0);
           })();
           JS
-          node /tmp/p.js https://www.tvonenews.com/live https://www.kompas.tv/live https://www.metrotvnews.com/live https://www.transtv.co.id/live https://www.transtv.co.id/live/trans7 https://20.detik.com/live
-          curl -s -L -A "Mozilla/5.0" https://www.tvonenews.com/live | grep -inE "player|embed|youtube|m3u8|dailymotion" | cut -c1-300 | head -30
-          echo ---; curl -s -L -A "Mozilla/5.0" https://www.kompas.tv/live | grep -inE "player|embed|youtube|m3u8|dailymotion" | cut -c1-300 | head -30
+          node /tmp/p.js https://www.tvonenews.com/live https://www.kompas.tv/live https://20.detik.com/watch/livestreaming-transtv
+          curl -s -L --max-time 20 -A "Mozilla/5.0" https://www.tvonenews.com/live | sed -n '/base-container video-player/,+45p' | cut -c1-300
+          echo ---; curl -s -L --max-time 20 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" https://www.kompas.tv/live > /tmp/k; wc -c /tmp/k; grep -inE "iframe|embed|youtu|m3u8|dailymotion|jixie|live-streaming|livestream" /tmp/k | cut -c1-400 | head -40
