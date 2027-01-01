@@ -61,6 +61,12 @@ siapkanRuang() {
   N=$(adb shell pm list users | grep RuangAutoHub | grep -oE '\{[0-9]+' | tr -d '{')
   for i in $P com.google.android.apps.maps com.android.chrome; do adb shell pm install-existing --user "$N" $i >/dev/null; done
   if [ -n "$N" ] && logRuang | grep -qE 'RUANG beranda [1-9]'; then catat "LULUS [ruang] Ruang Virtual dibuat"; else catat "GAGAL [ruang] Ruang Virtual tidak bisa dibuat"; logRuang | tail -20 | cut -c1-250 | tee -a "$R"; fi
+  # Emulator baru (gambar Play Store = build user) memperbarui Play Store sendiri di menit pertama. Di tengah uji, sistem mematikannya
+  # dan AutoHub membukanya lagi, sehingga langkah berikutnya gagal. Ditunggu paling lama 2 menit; hasilnya dicatat.
+  if [ "$(adb shell getprop ro.build.type | tr -d '\r')" = user ]; then
+    for i in $(seq 1 24); do adb shell pm path com.android.vending | grep -q /data/app && break; sleep 5; done
+    catat "  Play Store: $(adb shell pm path com.android.vending | head -1 | tr -d '\r') sesudah $i kali tunggu"; sleep 5
+  fi
   adb exec-out screencap -p > "$H/hp-ruang-siap.png"
   adb shell input keyevent KEYCODE_HOME; sleep 2
 }
