@@ -11,14 +11,17 @@ const m4 = {
 }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sil = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nor = a => { const l = Math.hypot(...a); return a.map(x => x / l) }
 
-export const keadaan = () => ({ pintu: [0, 0, 0, 0], bagasi: 0, sunroof: 0, drl: 0, utama: 0, rem: 0, belakang: 0, seinKiri: 0, seinKanan: 0, putaran: 0, belok: 0, jalan: 0, geser: 0, angguk: 0, malam: 0, cat: [.60, .62, .64], yaw: 38, pitch: 14, jarak: 1 })
+// orang dan sabuk: pengemudi (kanan depan), penumpang depan, belakang kiri, tengah, kanan. raih: 0 tangan di setir, 1 tangan menyentuh titikRaih.
+export const keadaan = () => ({ pintu: [0, 0, 0, 0], jendela: [0, 0, 0, 0], bagasi: 0, sunroof: 0, jokMaju: [.5, .5], jokSandar: [0, 0], lipat2: [0, 0], tirai: 0, gagang: 0, lipat: 0, kisi: .6, tutup: 0, ccs2: 0, v2l: 0, drl: 0, dekat: 0, jauh: 0, rem: 0, belakang: 0, mundur: 0, kabut: 0, seinKiri: 0, seinKanan: 0,
+  kabin: 0, ambien: [0, 0, 0], tembus: 0, orang: [0, 0, 0, 0, 0], sabuk: [0, 0, 0, 0, 0], raih: 0, tanganRaih: 1, raihPintu: 0, titikRaih: [.585, -.06, 1.10], setir: 0, toleh: 0, putaran: 0, belok: 0, jalan: 0, geser: 0, angguk: 0, guling: 0, naik: 0, ayun: [0, 0, 0, 0], polisi: 99, denyut: 0,
+  malam: 0, cat: [.60, .62, .64], yaw: 38, pitch: 14, jarak: 1, pusat: [0, 0], fokus: [0, 0, .66] })
 
 export async function buat(gl, ambil) {
   const [buf, vs, fs] = await Promise.all([ambil('ex5.bin'), ambil('mobil.vert'), ambil('mobil.frag')])
   const teks = b => new TextDecoder().decode(b), pr = gl.createProgram()
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, teks(s)); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(pr, h) }
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr)
-  const u = n => gl.getUniformLocation(pr, n), U = {}; for (const n of ['uVP', 'uModel', 'uMode', 'uMasuk', 'uCermin', 'uTitik', 'uKanan', 'uAtas', 'uBagian', 'uBuka', 'uJalan', 'uGeser', 'uMalam', 'uLampu', 'uSein', 'uCat', 'uMata', 'uCahaya']) U[n] = u(n)
+  const u = n => gl.getUniformLocation(pr, n), U = {}; for (const n of ['uVP', 'uModel', 'uMode', 'uMasuk', 'uCermin', 'uTitik', 'uKanan', 'uAtas', 'uBagian', 'uBuka', 'uJalan', 'uGeser', 'uMalam', 'uLampu', 'uSein', 'uCat', 'uMata', 'uCahaya', 'uUkur', 'uTembus', 'uTirai', 'uKisi', 'uLampu2', 'uAmbien', 'uJendela']) U[n] = u(n)
   const d = new DataView(buf); let p = 4; const u32 = () => (p += 4, d.getUint32(p - 4, true)), nama = () => { let s = teks(new Uint8Array(buf, p, 8)).replace(/\0+$/, ''); p += 8; return s }
   const jala = {}
   for (let n = u32(); n--;) { const k = nama(), nv = u32(), ni = u32(), va = gl.createVertexArray(); gl.bindVertexArray(va)
@@ -26,60 +29,95 @@ export async function buat(gl, ambil) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(buf, p, ni * 2), gl.STATIC_DRAW); p += ni * 2; p = (p + 3) & ~3
     gl.vertexAttribPointer(0, 3, gl.SHORT, false, 12, 0); gl.vertexAttribPointer(1, 1, gl.SHORT, false, 12, 6); gl.vertexAttribPointer(2, 3, gl.BYTE, true, 12, 8); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i); jala[k] = [va, ni] }
   for (let n = u32(), i = 0; i < n; i++) { const k = nama(), w = u32(), h = u32(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(buf, p, w * h * 4)); p += w * h * 4
+    if (k[0] == 'n') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.HALF_FLOAT, new Uint16Array(buf.slice(p, p + w * h * 4))); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(buf, p, w * h * 4)); p += w * h * 4
     for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b)
     gl.uniform1i(u('u' + k[0].toUpperCase() + k.slice(1)), i) }
-  const kosong = gl.createVertexArray(), I = m4.satu()
+  const kosong = gl.createVertexArray(), BAJU = [[.16, .30, .52], [.55, .24, .22], [.22, .42, .33], [.58, .46, .20], [.40, .30, .50]], KURSI = [[.10, -.40, 0], [.10, .40, 0], [-.83, .42, .025], [-.83, 0, .025], [-.83, -.42, .025]]
   const gbr = (k, m) => { gl.uniformMatrix4fv(U.uModel, false, m); gl.bindVertexArray(jala[k][0]); gl.drawElements(gl.TRIANGLES, jala[k][1], gl.UNSIGNED_SHORT, 0) }
+  const titik = (m, x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]
+  const kali = (a, k) => a.map(x => x * k), tambah = (a, b) => a.map((x, i) => x + b[i]), kurang = (a, b) => a.map((x, i) => x - b[i]), campur = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t)
+  // lengan dua ruas dari bahu ke tangan; siku ditarik ke arah "siku"
+  const LENGAN = .30, rentang = (a, b) => { const d = kurang(b, a), l = Math.hypot(...d), x = kali(d, 1 / l), y = nor(sil([.01, .02, 1], x)), z = sil(x, y); gl.uniform3f(U.uUkur, l, 1, 1); gbr('ruas', new Float32Array([...x, 0, ...y, 0, ...z, 0, ...a, 1])); gl.uniform3f(U.uUkur, 1, 1, 1) }
+  const lengan = (bahu, tuju, siku) => {
+    let d = kurang(tuju, bahu), l = Math.hypot(...d); const x = kali(d, 1 / l); if (l > LENGAN * 1.98) { l = LENGAN * 1.98; tuju = tambah(bahu, kali(x, l)) }
+    let t = kurang(siku, kali(x, dot(siku, x))); t = nor(t); const e = tambah(tambah(bahu, kali(x, l / 2)), kali(t, Math.sqrt(Math.max(0, LENGAN * LENGAN - l * l / 4))))
+    rentang(bahu, e); rentang(e, tuju); gbr('sendi', m4.geser(...bahu)); gbr('sendi', m4.rantai(m4.geser(...e), m4.skala(.92, .92, .92)))
+    const h = nor(kurang(tuju, e)), y = nor(sil([.01, .02, 1], h)), z = sil(h, y); gbr('tangan', new Float32Array([...h, 0, ...y, 0, ...z, 0, ...tuju, 1]))
+  }
 
   return function gambar(s, W, H) {
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const as = W / H, ya = s.yaw * Math.PI / 180, pi = s.pitch * Math.PI / 180, fov = 26 * Math.PI / 180
     // jarak supaya lebar mobil pas pada layar tegak maupun mendatar
     const lebar = .92 * (Math.abs(Math.sin(ya)) * 2.45 + Math.abs(Math.cos(ya)) * 1.1) + .25, jr = Math.max(lebar / as, 1.18) / Math.tan(fov / 2) * s.jarak + 1.2
-    const t = [0, 0, .62], e = [t[0] + jr * Math.cos(pi) * Math.cos(ya), t[1] + jr * Math.cos(pi) * Math.sin(ya), t[2] + jr * Math.sin(pi)]
-    const k = m4.lihat(e, t); gl.uniformMatrix4fv(U.uVP, false, m4.kali(m4.proyeksi(fov, as, 1, 60), k.v))
-    gl.uniform3fv(U.uMata, e); gl.uniform3fv(U.uCahaya, nor([.35, e[1] > 0 ? .45 : -.45, .85])); gl.uniform3fv(U.uKanan, k.s); gl.uniform3fv(U.uAtas, k.u)
-    gl.uniform1f(U.uJalan, s.jalan); gl.uniform1f(U.uGeser, s.geser); gl.uniform1f(U.uMalam, s.malam);
-    gl.uniform4f(U.uLampu, s.drl, s.utama, s.rem, s.belakang); gl.uniform2f(U.uSein, s.seinKiri, s.seinKanan); gl.uniform3fv(U.uCat, s.cat)
-    gl.uniform1fv(U.uBuka, [0, ...s.pintu, s.bagasi, s.sunroof])
+    const t = s.fokus; let e = [t[0] + jr * Math.cos(pi) * Math.cos(ya), t[1] + jr * Math.cos(pi) * Math.sin(ya), t[2] + jr * Math.sin(pi)]
+    const k = m4.lihat(e, t), P = m4.proyeksi(fov, as, .4, 60); P[8] = -s.pusat[0]; P[9] = -s.pusat[1]; let vp = m4.kali(P, k.v)
+    if (s.vp) { vp = new Float32Array(s.vp); e = s.mata }                        // hanya untuk dibandingkan dengan foto
+    gl.uniformMatrix4fv(U.uVP, false, vp)
+    gl.uniform3fv(U.uMata, e); gl.uniform3fv(U.uCahaya, nor([.35, e[1] > 0 ? .45 : -.45, .85])); gl.uniform3fv(U.uKanan, k.s); gl.uniform3fv(U.uAtas, k.u); gl.uniform3f(U.uUkur, 1, 1, 1)
+    gl.uniform1f(U.uJalan, s.jalan); gl.uniform1f(U.uGeser, s.geser); gl.uniform1f(U.uMalam, s.malam); gl.uniform1f(U.uTembus, s.tembus); gl.uniform1f(U.uTirai, s.tirai); gl.uniform1f(U.uKisi, s.kisi)
+    gl.uniform4f(U.uLampu, s.drl, s.dekat, s.rem, s.belakang); gl.uniform4f(U.uLampu2, s.jauh, s.mundur, s.kabut, s.kabin); gl.uniform3fv(U.uAmbien, s.ambien)
+    gl.uniform2f(U.uSein, s.seinKiri, s.seinKanan); gl.uniform4fv(U.uJendela, s.jendela); gl.uniform3fv(U.uCat, s.cat)
+    gl.uniform1fv(U.uBuka, [0, ...s.pintu, s.bagasi, s.sunroof, s.tutup])
 
-    // badan mengangguk saat melambat atau dipercepat
-    const badan = m4.rantai(m4.geser(0, 0, .35), m4.putar(s.angguk, 0, 1, 0), m4.geser(0, 0, -.35))
+    // badan mengangguk saat melambat atau dipercepat, naik dan miring mengikuti jalan
+    const badan = m4.rantai(m4.geser(0, 0, .35 + s.naik), m4.putar(s.angguk, 0, 1, 0), m4.putar(s.guling, 1, 0, 0), m4.geser(0, 0, -.35))
     const engsel = (x, y, a) => m4.rantai(badan, m4.geser(x, y, 0), m4.putar(a, 0, 0, 1), m4.geser(-x, -y, 0))
-    const mp = [engsel(.95, .90, -s.pintu[0] * 1.1), engsel(.95, -.90, s.pintu[1] * 1.1), engsel(-.085, .92, -s.pintu[2] * 1.15), engsel(-.085, -.92, s.pintu[3] * 1.15)]
-    const bagian = [[0, badan]]
+    const mp = [engsel(.87, .90, -s.pintu[0] * 1.1), engsel(.87, -.90, s.pintu[1] * 1.1), engsel(-.172, .91, -s.pintu[2] * 1.15), engsel(-.172, -.91, s.pintu[3] * 1.15)]
+    const bagian = [[0, badan]], ada = s.tembus > .01
     s.pintu.forEach((b, i) => { if (b > 0) bagian.push([i + 1, mp[i]]) })
-    if (s.bagasi > 0) bagian.push([5, m4.rantai(badan, m4.geser(-1.80, 0, 1.505), m4.putar(s.bagasi * 1.35, 0, 1, 0), m4.geser(1.80, 0, -1.505))])
-    if (s.sunroof > 0) { const b = s.sunroof, n = Math.min(1, b * 4); bagian.push([6, m4.rantai(badan, m4.geser(-.60 * Math.max(0, (b - .15) / .85), 0, .030 * n), m4.geser(-.05, 0, 1.6), m4.putar(.010 * n, 0, 1, 0), m4.geser(.05, 0, -1.6))]) }
+    const belakang = m4.rantai(badan, m4.geser(-1.68, 0, 1.56), m4.putar(s.bagasi * 1.30, 0, 1, 0), m4.geser(1.68, 0, -1.56)); if (s.bagasi > 0) bagian.push([5, belakang])
+    if (s.sunroof > 0) { const b = s.sunroof, n = Math.min(1, b * 4); bagian.push([6, m4.rantai(badan, m4.geser(-.62 * Math.max(0, (b - .15) / .85), 0, .034 * n), m4.geser(.16, 0, 1.6), m4.putar(.010 * n, 0, 1, 0), m4.geser(-.16, 0, -1.6))]) }
+    if (s.tutup > 0) bagian.push([7, engsel(1.315, -.925, s.tutup * 1.6)])
 
+    const setir = m4.rantai(badan, m4.geser(.50, -.40, .965), m4.putar(-.42, 0, 1, 0), m4.putar(s.setir, 1, 0, 0))
+    const jok = i => m4.kali(badan, m4.geser(.10 + (s.jokMaju[i] - .5) * .28, i ? .40 : -.40, 0))
     const benda = () => {
       gl.uniform1i(U.uMode, 2); gl.uniform1f(U.uMasuk, 0)
-      gbr('kabin', badan); gbr('ceruk', badan); gbr('rel', badan)
-      gbr('spion', mp[0]); gbr('spion', m4.kali(mp[1], m4.skala(1, -1, 1)))
-      for (const [x, y] of [[1.378, .815], [1.378, -.815], [-1.372, .81], [-1.372, -.81]]) {
-        const st = x > 0 ? s.belok : 0
-        gbr('roda', m4.rantai(m4.geser(x, y, .364), m4.putar(st, 0, 0, 1), m4.putar(s.putaran, 0, 1, 0), m4.skala(1, Math.sign(y), 1)))
-      }
-      gl.uniform1i(U.uMode, 0)
-      for (const [b, m] of bagian) { gl.uniform1i(U.uBagian, b)
-        const lapis = b == 6 ? [0] : (b > 0 || bagian.length > 1) ? [0, .008, .018, .030, .045] : [0, .03]
-        for (const l of lapis) { gl.uniform1f(U.uMasuk, l); gbr('kulit', m) } }
-      gl.uniform1f(U.uMasuk, 0)
+      gbr('kabin', badan); if (s.tembus < .6) { gbr('ceruk', badan); gbr('rel', badan); gbr('sirip', belakang)
+        const pj = .06 + 1.42 * (1 - s.tirai), dasar = m4.kali(badan, m4.geser(-1.29, 0, 0)); gl.uniform3f(U.uUkur, pj, 1, 1); gbr('tirai', dasar); gl.uniform3f(U.uUkur, 1, 1, 1); gbr('tiraib', m4.kali(dasar, m4.geser(pj, 0, 0))) } gbr('setir', setir)
+      for (const i of [0, 1]) { const j = jok(i); gbr('jok', j); gbr('sandar', m4.rantai(j, m4.geser(-.17, 0, .60), m4.putar(-s.jokSandar[i] * .95, 0, 1, 0))) }
+      gbr('sandar2l', m4.rantai(badan, m4.geser(-1.05, 0, .66), m4.putar(s.lipat2[0] * 1.72, 0, 1, 0))); gbr('sandar2r', m4.rantai(badan, m4.geser(-1.05, 0, .66), m4.putar(s.lipat2[1] * 1.72, 0, 1, 0)))
+      const kn = m4.skala(1, -1, 1), lp = m4.rantai(m4.geser(.70, .885, 0), m4.putar(s.lipat * 1.15, 0, 0, 1), m4.geser(-.70, -.885, 0)); gbr('spion', m4.kali(mp[0], lp)); gbr('spion', m4.rantai(mp[1], kn, lp));
+      if (s.gagang > 0) { const g = m4.geser(0, .034 * s.gagang, 0); gbr('gagangd', m4.kali(mp[0], g)); gbr('gagangd', m4.rantai(mp[1], kn, g)); gbr('gagangb', m4.kali(mp[2], g)); gbr('gagangb', m4.rantai(mp[3], kn, g)) } gbr('lisd', mp[0]); gbr('lisd', m4.kali(mp[1], kn)); gbr('lisb', mp[2]); gbr('lisb', m4.kali(mp[3], kn))
+      const roda = [[1.378, .815], [1.378, -.815], [-1.372, .81], [-1.372, -.81]]
+      roda.forEach(([x, y], i) => { const r = y > 0 ? s.putaran : -s.putaran; gbr('roda', m4.rantai(m4.geser(x, y, .350 + s.ayun[i]), m4.putar((x > 0 ? s.belok : 0) + (y > 0 ? 0 : Math.PI), 0, 0, 1), m4.putar(r, 0, 1, 0))) })
+      if (Math.abs(s.polisi) < 7) gbr('polisi', m4.geser(s.polisi, 0, 0))
+      if (s.tutup > 0) { gbr('port', m4.kali(badan, m4.geser(1.145, -.845, .868)))
+        gl.uniform3fv(U.uCat, s.v2l > 0 ? [.07, .28, .55] : [.70, .72, .74]); if (s.ccs2 > 0) gbr('ccs2', m4.kali(badan, m4.geser(1.145, -.845 - (1 - s.ccs2) * .45, .868))); if (s.v2l > 0) gbr('v2l', m4.kali(badan, m4.geser(1.145, -.845 - (1 - s.v2l) * .45, .868))) }
+      s.orang.forEach((o, i) => { if (o < .01) return
+        const [x, y, z] = KURSI[i], dasar = m4.kali(i < 2 ? jok(i) : m4.kali(badan, m4.geser(x, y, z)), m4.skala(o, o, o)), m = m4.rantai(dasar, m4.geser(-.10, 0, .70), m4.putar(i < 2 ? -s.jokSandar[i] * .95 : 0, 0, 1, 0), m4.geser(.10, 0, -.70), m4.putar(-s.guling * .8 + (i ? 0 : s.setir * .03), 1, 0, 0)); gl.uniform3fv(U.uCat, BAJU[i])
+        gbr('orang', m); gbr('kaki', dasar); gbr('kepala', m4.rantai(m, m4.geser(-.205, 0, 1.17), m4.putar(i ? 0 : s.toleh, 0, 0, 1)))
+        if (i) gbr('lengan', m); else if (o > .99) for (const sisi of [1, -1]) {
+          const a = .28, pegang = titik(setir, -.02, sisi * .180 * Math.cos(a), .165 * Math.sin(a)), r = s.tanganRaih * sisi > 0 ? s.raih : 0
+          lengan(titik(m, -.205, sisi * .20, 1.125), r ? campur(pegang, titik(s.raihPintu ? mp[s.raihPintu - 1] : badan, ...s.titikRaih), r) : pegang, [-.1, sisi * .55, -1]) }
+        if (s.sabuk[i] > .01) { gl.uniform3fv(U.uCat, [.06, .62, .34]); gbr('sabuk', m4.kali(m, m4.skala(1, y < 0 ? -1 : 1, 1))) } })
+      gl.uniform3fv(U.uCat, s.cat); gl.uniform1i(U.uMode, 0)
+      const kulit = luar => { for (const [b, m] of bagian) { gl.uniform1i(U.uBagian, b)
+        const lapis = luar || b == 6 ? [0] : b == 7 ? [0, .008] : (b > 0 || bagian.length > 1) ? [0, .008, .018, .030, .045] : [0, .03]
+        for (const l of lapis) { gl.uniform1f(U.uMasuk, l); gbr('kulit', m) } } gl.uniform1f(U.uMasuk, 0) }
+      if (!ada) kulit(false); else {                                            // tembus pandang: hanya lapisan terdepan yang terlihat
+        gl.colorMask(false, false, false, false); kulit(true); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); kulit(true); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS) }
     }
-    const kaca = () => { gl.uniform1i(U.uMode, 1); for (const [b, m] of bagian) { gl.uniform1i(U.uBagian, b); gbr('kulit', m) } }
+    const kaca = () => { gl.uniform1i(U.uMode, 1); for (const [b, m] of bagian) if (b != 7) { gl.uniform1i(U.uBagian, b); gbr('kulit', m) } }
 
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.uniform1f(U.uCermin, 1); benda(); gl.enable(gl.BLEND); gl.depthMask(false); kaca(); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(U.uCermin, 0)
     gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1i(U.uMode, 3); gl.bindVertexArray(kosong); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.depthMask(true); gl.disable(gl.BLEND); benda()
     gl.enable(gl.BLEND); gl.depthMask(false); kaca()
-    // pendar lampu
+    // pendar lampu: arah (ax, ay) menentukan dari sisi mana cahayanya terlihat
     gl.uniform1i(U.uMode, 4); gl.bindVertexArray(kosong)
-    const pendar = (x, y, z, r, c, k) => { if (k <= .01) return; const q = [badan[0] * x + badan[8] * z + badan[12], y, badan[2] * x + badan[10] * z + badan[14]]; const h = nor([e[0] - q[0], e[1] - q[1], e[2] - q[2]]); const a = Math.max(0, h[0] * Math.sign(x)) ; if (a < .02) return
+    const pendar = (x, y, z, r, c, k, ax, ay) => { if (k <= .01) return; const q = titik(badan, x, y, z), h = nor(kurang(e, q)), a = ax || ay ? Math.max(0, h[0] * ax + h[1] * ay) : 1; if (a < .02) return
       gl.uniform4f(U.uTitik, q[0] + h[0] * .12, q[1] + h[1] * .12, q[2] + h[2] * .12, r); gl.uniform3f(U.uCat, c[0] * k * a, c[1] * k * a, c[2] * k * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) }
-    for (const y of [.74, -.74]) { pendar(2.15, y, .81, .34, [1, .96, .88], s.utama * .6); pendar(2.13, y, .84, .30, [.8, .9, 1], s.drl * .25)
-      pendar(-2.20, y, .99, .36, [1, .05, .05], s.rem * .55 * (s.bagasi ? .3 : 1)); pendar(2.08, y * 1.1, .84, .30, [1, .45, .03], (y > 0 ? s.seinKiri : s.seinKanan) * .7); pendar(-2.16, y * 1.1, .99, .30, [1, .45, .03], (y > 0 ? s.seinKiri : s.seinKanan) * .7) }
+    const MERAH = [1, .05, .05], ORANYE = [1, .45, .03], PUTIH = [1, .97, .9], BIRU = [.8, .9, 1]
+    for (const y of [1, -1]) { const sn = y > 0 ? s.seinKiri : s.seinKanan
+      pendar(1.994, y * .844, .86, .30, PUTIH, s.dekat * .6, .9, y * .4); pendar(2.04, y * .809, .858, .48, BIRU, s.jauh * .95, .95, y * .3); pendar(2.02, y * .74, .89, .30, BIRU, s.drl * .2, .9, y * .4)
+      pendar(-2.02, y * .84, 1.03, .34, MERAH, s.rem * .55 * (s.bagasi ? .3 : 1), -.9, y * .4); pendar(-2.143, y * .70, 1.04, .30, BIRU, s.mundur * .6 * (s.bagasi ? .2 : 1), -1, 0); pendar(-2.236, y * .68, .675, .32, MERAH, s.kabut * .6, -1, 0)
+      pendar(1.95, y * .84, .91, .28, ORANYE, sn * .6, .8, y * .5); pendar(-1.97, y * .87, 1.05, .28, ORANYE, sn * .6, -.8, y * .5); if (!s.pintu[y > 0 ? 0 : 1] && s.lipat < .1) pendar(.70, y * 1.09, 1.165, .14, ORANYE, sn * .6, .5, y * .7) }
+    if (s.ccs2 == 1 || s.v2l == 1) { const c = s.ccs2 == 1 ? [.1, 1, .45] : [.15, .6, 1], J = s.ccs2 == 1 ? [[1.145, -1.09, .81], [1.165, -1.225, .45], [1.205, -1.305, .17], [1.395, -1.545, .11]] : [[1.145, -1.085, .858], [1.145, -1.175, .668], [1.175, -1.245, .318], [1.165, -1.395, .113]]
+      for (let i = 0; i < 3; i++) { let d = (s.denyut + i / 3) % 1; if (s.ccs2 == 1) d = 1 - d; const q = d * 3, n = Math.min(2, Math.floor(q)); pendar(...campur(J[n], J[n + 1], q - n), .11, c, .8 * Math.sin(Math.PI * d) ** .5, 0, 0) } }
+    if (s.tembus > .5) s.orang.forEach((o, i) => { if (o > .9 && s.sabuk[i] < .01) pendar(KURSI[i][0] + .03, KURSI[i][1], .98, .16, MERAH, (.35 + .25 * Math.sin(s.denyut * 6.283 * 2)) * s.tembus, 0, 0) })
     gl.depthMask(true); gl.disable(gl.BLEND)
   }
 }
