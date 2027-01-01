@@ -148,10 +148,10 @@ public final class UjiActivity extends Activity {
         int[] tertutup = mobil.contoh();
         // Tombolnya hilang sendiri setelah 8 detik; ketukan pertama di mobil memunculkannya lagi. Baris tombol: 7 kolom, 2 baris
         ketukMobil(103, 611, 998, 611);
-        Thread.sleep(20000);
+        long buka = tungguBeda(tertutup, 0.02, 30000); Thread.sleep(8000);
         mobil.simpan("mobil3d-terbuka");
         int[] terbuka = mobil.contoh();
-        hasil(beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
+        hasil(buka >= 0 && beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
         // Kelompok lain hanya punya satu baris tombol, jadi baris kelompok turun ke 613
         ketukMobil(461, 559, 249, 665, 562, 665);
         Thread.sleep(16000);

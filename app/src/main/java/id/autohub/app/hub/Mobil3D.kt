@@ -455,10 +455,13 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
     private val siapkan = Runnable {
         val t = surfaceTexture
         if (t == null || !isAttachedToWindow || pelukis != null) return@Runnable
-        pelukis = Pelukis(context.applicationContext, t, width, height) { utama.post { pelukis?.selesai(); pelukis = null; tidur(); onGagal() } }
+        ukuranGambar(t, width, height)
+        pelukis = Pelukis(context.applicationContext, t, width / KECIL, height / KECIL) { utama.post { pelukis?.selesai(); pelukis = null; tidur(); onGagal() } }
         bangun(paksa = true)
     }
-    override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) { pelukis?.ukuran(w, h); bangun(paksa = true) }
+    /** Emulator tanpa GPU (hanya untuk uji) menggambar sepertiga ukuran; HP sungguhan selalu ukuran penuh. */
+    private fun ukuranGambar(t: SurfaceTexture, w: Int, h: Int) { if (KECIL > 1) t.setDefaultBufferSize(w / KECIL, h / KECIL) }
+    override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) { ukuranGambar(t, w, h); pelukis?.ukuran(w / KECIL, h / KECIL); bangun(paksa = true) }
     override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean {
         tidur(); utama.removeCallbacks(siapkan)
         val p = pelukis ?: return true
@@ -471,6 +474,7 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
     private class Raih(val tangan: Int, val pintu: Int, vararg val titik: Float)
     companion object {
         val AMBIEN = listOf("biru" to floatArrayOf(.08f, .42f, 1f), "ungu" to floatArrayOf(.55f, .12f, 1f), "merah" to floatArrayOf(1f, .07f, .05f), "hijau" to floatArrayOf(.08f, .9f, .35f), "putih" to floatArrayOf(.8f, .8f, .75f))
+        private val KECIL get() = if (Log.isLoggable("Mobil3D", Log.DEBUG)) 3 else 1
         private val LAYAR = Raih(1, 0, .575f, -.10f, 1.09f); private val TUAS_KIRI = Raih(1, 0, .47f, -.22f, .99f); private val KACA = Raih(-1, 0, .30f, -.76f, .87f); private val ATAP = Raih(1, 0, .44f, -.04f, 1.50f)
         private val RAIH = mapOf(
             Bagian.PINTU_DEPAN_KANAN to Raih(-1, 2, .32f, -.80f, .88f), Bagian.JENDELA_DEPAN_KIRI to KACA, Bagian.JENDELA_DEPAN_KANAN to KACA, Bagian.JENDELA_BELAKANG_KIRI to KACA, Bagian.JENDELA_BELAKANG_KANAN to KACA,
@@ -557,7 +561,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
             val o = arrayOfNulls<EGLConfig>(1); val n = IntArray(1)
             return if (EGL14.eglChooseConfig(dpy, a, 0, o, 0, 1, n, 0) && n[0] > 0) o[0] else null
         }
-        val cfg = pilih(4) ?: pilih(0) ?: error("tanpa OpenGL ES 3")
+        val cfg = (if (PAKSA) null else pilih(4)) ?: pilih(0) ?: error("tanpa OpenGL ES 3")
         ctx = EGL14.eglCreateContext(dpy, cfg, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)
         check(ctx != EGL14.EGL_NO_CONTEXT) { "konteks" }
         srf = EGL14.eglCreateWindowSurface(dpy, cfg, tekstur, intArrayOf(EGL14.EGL_NONE), 0)
