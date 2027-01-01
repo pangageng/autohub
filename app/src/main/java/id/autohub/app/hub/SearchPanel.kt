@@ -23,6 +23,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import id.autohub.app.asisten.Aksi
+import id.autohub.app.asisten.AsistenAi
+import id.autohub.app.asisten.Paham
+import id.autohub.app.asisten.SetelanAsisten
+import id.autohub.app.asisten.SuaraMobil
 import id.autohub.app.music.MusicLibrary
 import id.autohub.app.ruang.Ruang
 
@@ -51,6 +56,9 @@ class SearchPanel(
         fun media(cmd: String)
         fun navigate(place: String)
         fun home()
+        fun putar(a: Aksi.Putar)
+        fun tv(saluran: String)
+        fun tutupPapan()
     }
 
     private class Result(val icon: Drawable?, val glyph: String, val title: String, val sub: String, val go: () -> Unit)
@@ -233,13 +241,102 @@ class SearchPanel(
             override fun sebagian(teks: String) { input.hint = teks }
             override fun selesai(teks: String) {
                 done()
-                if (command(teks)) return
-                input.setText(teks); input.setSelection(teks.length)
+                paham(teks)
             }
             override fun gagal(pesan: String) { done(); actions.notice(pesan) }
         })
     }
 
+
+    private val saluran by lazy { TvPanel.daftar(context).map { it.name } }
+    private var giliranAi = 0
+    private var dilepas = false
+
+    /** Ucapan bebas: perintah yang dikenal HP, lalu AI (bila ada kuncinya), lalu pencarian biasa. */
+    fun paham(teks: String) {
+        if (command(teks)) return
+        fun tanpaAi() {
+            val a = Paham.putarBebas(teks)
+            if (a != null) { jalankan(a); return }
+            input.setText(teks); input.setSelection(teks.length)
+        }
+        if (!SetelanAsisten.adaKunci(context)) { tanpaAi(); return }
+        val ini = ++giliranAi
+        input.hint = "Memahami: $teks"
+        pesan("🤔  Memahami…", "“$teks”")
+        diLatar {
+            var gagal: String? = null
+            val a = try {
+                AsistenAi(SetelanAsisten.kunci(context) ?: throw AsistenAi.Gagal("Kunci Gemini tidak terbaca, isi lagi di Setelan")).tanya(teks, saluran)
+            } catch (e: Exception) { gagal = (e as? AsistenAi.Gagal)?.message ?: "Gemini gagal"; Log.i("AutoHub", "ASISTEN gagal: ${e.javaClass.simpleName}"); null }
+            post {
+                if (ini != giliranAi || dilepas) return@post
+                done()
+                gagal?.let { actions.notice(it) }
+                if (a == null || !jalankan(a)) tanpaAi()
+            }
+        }
+    }
+
+    /** false = bukan perintah yang bisa dijalankan. */
+    private fun jalankan(a: Aksi, depth: Int = 0): Boolean {
+        Log.i("AutoHub", "ASISTEN aksi=${a.javaClass.simpleName}")
+        when (a) {
+            is Aksi.Mobil -> mintaMobil(a)
+            is Aksi.Putar -> actions.putar(a)
+            is Aksi.Tv -> actions.tv(a.saluran)
+            is Aksi.Baku -> return runCommand(a.kalimat, depth + 1, baku = true)
+            is Aksi.Jawab -> pesan(a.teks, null)
+        }
+        return true
+    }
+
+    private fun mintaMobil(a: Aksi.Mobil) {
+        val p = a.perintah
+        val judul = p.judul(a.suhu)
+        fun boleh() = !(p.hanyaDiam && actions.driving())
+        Log.i("AutoHub", "ASISTEN mobil=$p konfirmasi=${p.konfirmasi != null}")
+        if (!boleh()) { pesan("$judul tidak dijalankan", "Perintah ini hanya saat mobil berhenti."); return }
+        if (p.konfirmasi != null) pesan("$judul?", "⚠ ${p.konfirmasi}", "Ya, jalankan" to { ucapMobil(a) }, "Batal" to { actions.close() })
+        else ucapMobil(a)
+    }
+
+    private fun ucapMobil(a: Aksi.Mobil) {
+        val p = a.perintah
+        val kalimat = p.kalimat(a.suhu)
+        val boleh = { !(p.hanyaDiam && actions.driving()) }
+        if (!boleh()) { pesan("${p.judul(a.suhu)} tidak dijalankan", "Perintah ini hanya saat mobil berhenti."); return }
+        pesan("🗣  ${p.judul(a.suhu)}", "AutoHub sedang meminta mobil: “Hi Geely, $kalimat”", "Hentikan" to { SuaraMobil.berhenti(); actions.close() })
+        SuaraMobil.ucapkan(context, kalimat, boleh) { gagal ->
+            if (dilepas) return@ucapkan
+            // AutoHub tidak bisa membaca keadaan AC, sunroof, dan lainnya: jangan mengaku sudah berhasil
+            pesan(gagal ?: "Permintaan sudah diucapkan", "Kalau mobil belum menjalankannya, ucapkan sendiri:\n“Hi Geely, $kalimat”",
+                "Ulangi" to { mintaMobil(a) }, "Selesai" to { actions.close() })
+        }
+    }
+
+    /** Kartu besar di tempat hasil pencarian: judul, keterangan, dan paling banyak dua tombol. */
+    private fun pesan(judul: String, ket: String?, vararg tombol: Pair<String, () -> Unit>) {
+        hideKeys(); actions.tutupPapan()
+        removeCallbacks(jalankanCari); putaran++
+        hasilUntuk = "\u0000"; results = emptyList()
+        list.removeAllViews()
+        list.addView(LinearLayout(context).apply {
+            orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(24), dp(28), dp(24), dp(24))
+            addView(TextView(context).apply { text = judul; textSize = 28f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
+            if (ket != null) addView(TextView(context).apply { text = ket; textSize = 20f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(20)) })
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER
+                tombol.forEachIndexed { i, (label, aksi) ->
+                    addView(TextView(context).apply {
+                        text = label; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(32), 0, dp(32), 0)
+                        background = GradientDrawable().apply { cornerRadius = dp(34).toFloat(); setColor(if (i == 0) 0xFF2D6BE0.toInt() else 0xFF3A4656.toInt()) }
+                        setOnClickListener { aksi() }
+                    }, LayoutParams(-2, dp(68)).apply { setMargins(dp(8), 0, dp(8), 0) })
+                }
+            })
+        }, LayoutParams(-1, -2))
+    }
 
     /**
      * Perintah suara tanpa AI (seperti perintah suara bawaan mobil): kata kunci tetap, jalan walau tanpa internet
@@ -261,13 +358,15 @@ class SearchPanel(
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
     }
 
-    private fun runCommand(raw: String, depth: Int = 0): Boolean {
+    private fun runCommand(raw: String, depth: Int = 0, baku: Boolean = false): Boolean {
         var t = raw.trim().lowercase().replace(Regex("[.,!?]"), "").replace(Regex("\\s+"), " ")
         // Kata pembuka/penutup yang wajar diucapkan
         t = t.removePrefix("ok autohub ").removePrefix("hai autohub ").removePrefix("autohub ").removePrefix("tolong ").removePrefix("coba ")
             .removeSuffix(" dong").removeSuffix(" ya").removeSuffix(" sekarang").trim()
         // Perintah buatan pengguna (dicek paling awal)
         if (depth < 3) VoiceCommands.custom(context)[t]?.let { return command(it, depth + 1) }
+        // Kalimat sehari-hari: mobil, film, lagu, saluran TV. Hasil AI (baku) tidak dibaca ulang supaya tidak berputar
+        if (!baku) Paham.baca(raw, saluran)?.let { return jalankan(it, depth) }
         // Daftar perintah untuk dipelajari
         if (t in setOf("sebutkan voice command", "voice command", "daftar perintah", "perintah apa saja", "bantuan", "sebutkan perintah", "help")) { showHelp(); return true }
         // Tambah perintah sendiri: "buat perintah <ucapan> untuk <perintah>"
@@ -340,6 +439,8 @@ class SearchPanel(
     private fun done() { mic.text = "🎤"; input.hint = "Cari aplikasi, lagu, video, situs…" }
 
     fun release() {
+        dilepas = true; giliranAi++
+        SuaraMobil.berhenti()
         Ucapkan.berhenti()
         latar.shutdownNow()
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
@@ -355,6 +456,10 @@ object VoiceCommands {
         "putar lagu separuh aku" to "Memutar lagu di HP; kalau tidak ada, mencarinya di YouTube",
         "putar upin ipin di youtube" to "Mencari video di YouTube",
         "navigasi ke monas" to "Membuka petunjuk arah di Google Maps",
+        "panas nih dinginkan ac" to "Meminta mobil lewat suara (juga: suhu 24 derajat, buka sunroof, tutup bagasi, nyalakan lampu)",
+        "putar stranger things season 2 episode 3 di netflix" to "Memutar film, season, dan episode tertentu di Netflix",
+        "putar lagu tulus di spotify" to "Memutar lagu di Spotify, YouTube Music, atau YouTube",
+        "nonton rcti" to "Membuka saluran TV",
         "jeda" to "Menjeda musik atau video",
         "lanjut" to "Melanjutkan musik",
         "lagu berikutnya" to "Lagu berikutnya (juga: lagu sebelumnya)",

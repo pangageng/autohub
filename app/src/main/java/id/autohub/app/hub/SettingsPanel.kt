@@ -1,5 +1,9 @@
 package id.autohub.app.hub
 
+import id.autohub.app.asisten.AsistenAi
+import id.autohub.app.asisten.PerintahMobil
+import id.autohub.app.asisten.SetelanAsisten
+import id.autohub.app.asisten.SuaraMobil
 import id.autohub.app.ruang.bukaLangkahPemasangan
 import id.autohub.app.car.MirrorIcons
 import id.autohub.app.ruang.Ruang
@@ -58,6 +62,7 @@ class SettingsPanel(
     /** Halaman pertama: "utama", atau "tema" bila dibuka langsung dari menu ⋮. */
     private val awal: String = "utama",
     private val onKembali: () -> Unit = {},
+    private val diMobil: Boolean = false,
 ) : LinearLayout(context) {
     private val body = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(40)) }
     private var page = awal
@@ -94,6 +99,16 @@ class SettingsPanel(
             hint("Play Store dan akun Google terpisah. Aplikasi yang diunduh di sana tersimpan di ruang itu dan terbuka di dalam layar AutoHub. Aplikasi film yang gambarnya hitam di sana dibuka lewat ikonnya di layar utama AutoHub. Selama ikon ini tampil, AutoHub menjaga USB debugging HP tetap menyala supaya ruang tidak terputus saat Wi-Fi mati.")
             if (Ruang.aktif(context)) row("🗑  Hapus Ruang Virtual dan semua isinya") { onHapusRuang() }
         }
+        section("Asisten suara")
+        hint("Ketuk 🎤 di layar utama, lalu bicara biasa: \"panas nih, dinginkan AC\", \"putar Stranger Things season 2 episode 3\", \"nonton RCTI\".")
+        val adaKunci = SetelanAsisten.adaKunci(context)
+        row(if (adaKunci) "✅  Gemini aktif untuk kalimat rumit  ›" else "✨  Aktifkan Gemini untuk kalimat rumit (gratis)  ›") { aturGemini() }
+        hint("Tanpa Gemini, kalimat umum tetap dipahami. Dengan Gemini, teks ucapan yang rumit dikirim ke Google dan boleh dipakai Google untuk mengembangkan produknya.")
+        choices(listOf("hp" to "📱 Suara dari HP", "mobil" to "🔊 Suara dari speaker mobil"), SetelanAsisten.lewat(context)) { SetelanAsisten.setLewat(context, it); render() }
+        row("🚘  Coba: minta mobil menyalakan AC") {
+            SuaraMobil.ucapkan(context, PerintahMobil.AC_NYALA.kalimat(null)) { g -> android.widget.Toast.makeText(context.applicationContext, g ?: "Sudah diucapkan. Apakah AC menyala?", android.widget.Toast.LENGTH_LONG).show() }
+        }
+        hint("Percobaan: AutoHub mengucapkan \"Hi Geely\" dan perintahnya dalam bahasa Inggris supaya didengar mobil. Bila mobil tidak merespons, coba pilihan suara yang lain.")
         section("Android Auto")
         choices(listOf("multi" to "🖐 Mirroring multi-sentuh", "standar" to "📱 Mirroring standar", "off" to "Tanpa ikon Mirroring"),
             MirrorIcons.mode(context)) {
@@ -148,6 +163,37 @@ class SettingsPanel(
         choices(listOf("kotak" to "▢ Kotak", "bulat" to "◯ Bulat"), if (HomeTheme.roundIcons(context)) "bulat" else "kotak") {
             HomeTheme.prefs(context).edit().putBoolean("round", it == "bulat").apply(); render()
         }
+    }
+
+    /** Kunci hanya diisi di HP: terlalu panjang untuk diketik di layar mobil. */
+    private fun aturGemini() {
+        if (diMobil) { android.widget.Toast.makeText(context.applicationContext, "Buka AutoHub di HP, Setelan, Asisten suara", android.widget.Toast.LENGTH_LONG).show(); return }
+        val isian = android.widget.EditText(context).apply {
+            hint = "Tempel kunci di sini"; isSingleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val kotak = android.widget.FrameLayout(context).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(isian) }
+        val b = android.app.AlertDialog.Builder(context).setTitle("Gemini gratis")
+            .setMessage("1. Ketuk Ambil kunci, masuk dengan akun Google.\n2. Ketuk Create API key, lalu salin.\n3. Kembali ke sini, tempel, ketuk Simpan.")
+            .setView(kotak)
+            .setPositiveButton("Simpan") { _, _ ->
+                val k = isian.text.toString().trim()
+                if (k.isNotEmpty()) { if (!SetelanAsisten.simpanKunci(context, k)) android.widget.Toast.makeText(context, "Kunci tidak bisa disimpan di HP ini", android.widget.Toast.LENGTH_LONG).show(); render(); if (k.isNotEmpty()) ujiKunci() }
+            }
+            .setNeutralButton("Ambil kunci") { _, _ ->
+                try { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/apikey")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) {}
+            }
+        if (SetelanAsisten.adaKunci(context)) b.setNegativeButton("Hapus kunci") { _, _ -> SetelanAsisten.simpanKunci(context, null); render() }
+        else b.setNegativeButton("Batal", null)
+        b.show()
+    }
+
+    private fun ujiKunci() {
+        val app = context.applicationContext
+        Thread {
+            val hasil = try { AsistenAi(SetelanAsisten.kunci(app) ?: "").tanya("nyalakan ac", emptyList()); "Gemini siap dipakai" } catch (e: Exception) { (e as? AsistenAi.Gagal)?.message ?: "Gemini gagal dihubungi" }
+            post { android.widget.Toast.makeText(app, hasil, android.widget.Toast.LENGTH_LONG).show() }
+        }.start()
     }
 
     private fun renderIcons() {

@@ -30,6 +30,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.webkit.WebSettingsCompat
+import id.autohub.app.asisten.Aksi
+import id.autohub.app.asisten.Layanan
+import id.autohub.app.asisten.PutarJs
 import id.autohub.app.gecko.GeckoBrowser
 import id.autohub.app.mirror.ChromeLauncher
 import id.autohub.app.linux.ChromePanel
@@ -326,6 +329,46 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         postDelayed(step, 4000)
     }
     private var tvToken: Any? = null
+
+    // ---------------- putar judul tertentu (perintah suara) ----------------
+
+    /** Membuka pencarian layanan itu, lalu memilih judul yang cocok. Bila ragu, hasil pencariannya dibiarkan untuk dipilih sendiri. */
+    private fun putarJudul(a: Aksi.Putar) {
+        tvToken = null
+        val url = a.layanan.alamat(Uri.encode(a.judul))
+        val diWeb = a.layanan == Layanan.YOUTUBE
+        if (diWeb) open(url, desktop = false) else openChannel(url)
+        val js = if (a.langsung) PutarJs.untuk(a) else null
+        if (js == null) { if (a.langsung) notice("Pilih judulnya di hasil pencarian ${a.layanan.nama}", 5000); return }
+        notice("Mencari “${a.judul}” di ${a.layanan.nama}…", 5000)
+        val token = Any(); tvToken = token
+        val batas = android.os.SystemClock.uptimeMillis() + 90_000
+        var terakhir = ""; var sama = 0; var sudahCari = false
+        val langkah = object : Runnable {
+            override fun run() {
+                if (tvToken !== token || (if (diWeb) web?.visibility != VISIBLE else chromePanel == null)) return
+                val terima = { r0: String? -> post {
+                    if (tvToken !== token) return@post
+                    val r = r0?.trim('"') ?: ""
+                    if (r != terakhir) Log.i("AutoHub", "PUTAR ${a.layanan}: $r")
+                    sama = if (r == terakhir) sama + 1 else 0
+                    val baru = r != terakhir; terakhir = r
+                    if (r == "cari" || r == "pilih") sudahCari = true
+                    when {
+                        r == "main" -> { tvToken = null; if (a.layanan == Layanan.NETFLIX) chromePanel?.setFull(true) }
+                        r == "masuk" && sama >= 2 -> { tvToken = null; notice("Masuk akun ${a.layanan.nama} dulu, lalu ulangi perintahnya", 6000) }
+                        r == "takcocok" && sama >= 5 -> { tvToken = null; notice("Judul yang persis sama tidak ditemukan. Pilih dari hasil pencarian", 6000) }
+                        r == "takepisode" && sama >= 8 -> { tvToken = null; notice("Season atau episode itu tidak ditemukan. Pilih dari daftar", 6000) }
+                        android.os.SystemClock.uptimeMillis() > batas -> { tvToken = null; notice("Belum bisa diputar otomatis. Pilih judulnya di layar", 6000) }
+                        else -> { if (r == "profil" && baru) notice("Pilih profil Netflix dulu", 6000); postDelayed(this, 1500) }
+                    }
+                }; Unit }
+                val s = js.replace("SUDAH_CARI", sudahCari.toString())
+                if (diWeb) web?.evaluateJavascript(s, terima) else LinuxSession.evaluate(s, terima)
+            }
+        }
+        postDelayed(langkah, 2500)
+    }
 
     private fun openChannel(url: String) {
         val running = LinuxSession.running
@@ -662,7 +705,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun openSettings(awal: String = "utama") {
-        showPanel(SettingsPanel(context, awal = awal, onKembali = { goBack() }, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onHapusRuang = { hapusRuang() }, onReport = {
+        showPanel(SettingsPanel(context, diMobil = inCar, awal = awal, onKembali = { goBack() }, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onHapusRuang = { hapusRuang() }, onReport = {
             notice("Membuat laporan…")
             Thread {
                 val r = try { "Laporan tersimpan: Download/" + Report.save(context) } catch (t: Throwable) { "Gagal: ${t.message}" }
@@ -850,6 +893,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 else try { context.startActivity(i) } catch (_: Throwable) { notice("Google Maps tidak ditemukan") }
             }
             override fun home() { closeSearch(); showHome() }
+            override fun putar(a: Aksi.Putar) { closeSearch(); putarJudul(a) }
+            override fun tv(saluran: String) { closeSearch(); TvPanel.daftar(context).firstOrNull { it.name == saluran }?.let { playTv(it.url) } }
+            override fun tutupPapan() { keyboard.visibility = GONE }
         })
         searchPanel = p
         showPanel(p)
@@ -1043,14 +1089,14 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     /** Pesan singkat di dalam tampilan (Toast tidak tampil di layar mobil). */
-    fun notice(msg: String) {
+    fun notice(msg: String, ms: Long = 2500) {
         if (noticeView.parent == null) addView(noticeView, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(24) })
         noticeView.text = msg
         noticeView.setOnClickListener(null)
         noticeView.visibility = VISIBLE
         noticeView.bringToFront()
         removeCallbacks(hideNotice)
-        postDelayed(hideNotice, 2500)
+        postDelayed(hideNotice, ms)
     }
 
     // ---------------- browser ----------------

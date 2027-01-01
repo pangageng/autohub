@@ -131,3 +131,37 @@ ujiLain() { # aplikasi yang sedang dipakai di HP harus tetap jalan selama AutoHu
   catat "  layar aplikasi HP dibuat ulang: $(grep wm_relaunch "$H/log-lain-kejadian.txt" | grep -vc "$P") kali, proses ditutup sistem: $(grep -c am_kill "$H/log-lain-kejadian.txt")"
   kirim selesai x 3; tunggu kendali 30; nilai lain
 }
+
+# --- Asisten suara: kalimat sehari-hari. Mikrofon emulator mati, jadi kalimatnya diberikan sebagai teks; AI dan mobil asli tidak diuji di sini.
+ucapHp() { # ucapHp KALIMAT: seolah diucapkan di layar HP
+  adb shell am force-stop $P; adb logcat -c
+  adb shell "am start -W -n $P/.hub.PhoneHubActivity --es cmd '$1'" >/dev/null; sleep "${2:-9}"
+}
+catatan() { adb logcat -d -s AutoHub:V | grep -q "$1"; }
+tungguCatatan() { local i; for i in $(seq 1 "$2"); do catatan "$1" && return 0; sleep 1; done; return 1; }
+ujiAsisten() {
+  catat "== asisten"; local h
+  ucapHp "panas nih dinginkan ac"; tungguCatatan "MOBIL ucap selesai" 20; fotoHp asisten-ac
+  nilaiBila 'catatan "ASISTEN mobil=LEBIH_DINGIN konfirmasi=false"' "\"panas nih, dinginkan AC\" dipahami" asisten
+  nilaiBila 'catatan "MOBIL ucap bagian 1, keluar di 2 "' "\"Hi Geely\" dan perintahnya keluar dari speaker HP" asisten
+  adb logcat -d -s AutoHub:V | grep -E "MOBIL ucap" | cut -c1-200 | tee -a "$R"
+  ucapHp "tolong bukain sunroof dong"; fotoHp asisten-sunroof
+  nilaiBila 'catatan "ASISTEN mobil=SUNROOF_BUKA konfirmasi=true" && ! catatan "MOBIL ucap"' "sunroof menunggu konfirmasi, belum diucapkan" asisten
+  ketukTeks "Ya, jalankan"; tungguCatatan "MOBIL ucap bagian 1" 20; fotoHp asisten-sunroof-ya
+  nilaiBila 'catatan "MOBIL ucap bagian 1"' "sunroof diucapkan setelah Ya" asisten
+  ucapHp "nonton metro tv"; nilaiBila 'catatan "ASISTEN aksi=Tv"' "\"nonton Metro TV\" membuka saluran" asisten
+  ucapHp "putar stranger things season 2 episode 3"; nilaiBila 'catatan "ASISTEN aksi=Putar"' "season dan episode dipahami" asisten; fotoHp asisten-netflix
+  ucapHp "putar upin ipin di youtube" 5; tungguCatatan "PUTAR YOUTUBE: main" 60; h=$?; fotoHp asisten-youtube
+  adb logcat -d -s AutoHub:V | grep "PUTAR " | cut -c1-200 | tee -a "$R"
+  nilaiBila "[ $h = 0 ]" "video YouTube terbuka langsung dari perintah" asisten
+  ucapHp "buka file"; nilaiBila 'catatan "PERINTAH .*dijalankan=true"' "perintah lama tetap jalan" asisten
+  adb shell am force-stop $P
+  # Layar mobil: diketik di keyboard AutoHub, kartu konfirmasi harus tampil utuh
+  mulaiKendali; kirim ketuk 950,671 2
+  local k; for k in 765,650 828,561 1088,605 70,605 640,693 212,605 828,561 892,650 447,561 1209,561 1209,561 495,605; do kirim ketuk $k 0; done
+  kirim simpan asisten-mobil-ketik 0; kirim ketuk 1056,693 3; kirim simpan asisten-mobil-sunroof
+  nilaiBila 'catatan "ASISTEN mobil=SUNROOF_BUKA"' "layar mobil: kartu konfirmasi sunroof" asisten
+  k=$(xmlSemua | grep 'text="Ya, jalankan"' | tengah); catat "  tombol Ya: ${k:-tidak terbaca}"
+  if [ -n "$k" ]; then kirim ketuk "$k" 12; kirim simpan asisten-mobil-ya; nilaiBila 'catatan "MOBIL ucap bagian 1"' "layar mobil: diucapkan setelah Ya" asisten; fi
+  nilai kendali
+}

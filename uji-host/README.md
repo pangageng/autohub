@@ -13,6 +13,7 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Menyambung, putus, mobil mati mendadak, ganti ukuran layar | `putus`, `mendadak`, `layar` |
 | Layar utama, semua ikon bawaan, pindah cepat | `ikon` |
 | Cari: mengetik cepat, Enter, mikrofon tidak menunggu selamanya | `cari` |
+| Asisten suara: kalimat sehari-hari, konfirmasi sunroof, suara ke mobil lewat speaker HP, putar video (tanpa AI, tanpa mikrofon) | `asisten` |
 | Mobil jalan: video ditutup, kembali saat berhenti, jalan-berhenti | `jalan` |
 | Masukan: mengetik di YouTube dan kolom alamat, menggulir situs dan aplikasi HP, navigasi di layar mobil | `masukan` |
 | Login Google di Ruang Virtual sampai kolom email: keyboard, bertahan 40 detik, keluar lalu kembali (tanpa mengirim akun) | `login` |
