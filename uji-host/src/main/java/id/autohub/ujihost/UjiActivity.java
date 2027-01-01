@@ -290,7 +290,9 @@ public final class UjiActivity extends Activity {
             // Layar virtual baru ada setelah satu aplikasi dibuka, jadi Play Store dulu seperti pengguna
             int[] daftar = mobil.contoh();
             mobil.ketuk(523, 614);
-            hasil(tungguBeda(daftar, 0.05, BATAS) >= 0, "Play Store di Ruang bereaksi, " + saat);
+            // Tidak berubah = ikonnya tidak bereaksi, atau Play Store memang sudah di depan. Yang mana, skrip memeriksanya di log.
+            if (tungguBeda(daftar, 0.05, BATAS) >= 0) hasil(true, "Play Store di Ruang bereaksi, " + saat);
+            else Log.i(Mobil.TAG, "TOKO-DIAM " + saat);
             Thread.sleep(4000);
             mobil.simpan("ruang-playstore-" + saat.replace(' ', '-'));
             Log.i(Mobil.TAG, "BUKA-GAME " + saat);

@@ -70,6 +70,15 @@ bukaGame() {
   catat "  membuka game uji di layar $D"
   adb shell am start --user "$N" --display "$D" -f 0x10000000 -n $P/.diag.UjiKunciActivity 2>&1 | grep -iE 'error|exception' | tee -a "$R"
 }
+# Ketukan pada ikon Play Store tidak mengubah layar. Benar hanya bila Play Store sudah di depan: layanan Google di emulator
+# memperbarui diri, sistem menutup Play Store, dan AutoHub membukanya lagi. Selain itu ikonnya memang tidak bereaksi.
+nilaiToko() { # nilaiToko LOG
+  awk '/BUKA-GAME/ {lagi=0} /RUANG Play Store tertutup sendiri, dibuka lagi/ {lagi=1}
+    /RUANG terlihat/ {depan = ($0 ~ /terlihat \[com\.android\.vending/)}
+    /TOKO-DIAM/ {saat=$0; sub(/.*TOKO-DIAM /, "", saat); sub(/\r$/, "", saat)
+      if (lagi && depan) print "LULUS [ruang] Play Store di Ruang sudah dibuka lagi oleh AutoHub, " saat
+      else print "GAGAL [ruang] Play Store di Ruang bereaksi, " saat}' "$1" | tee -a "$R"
+}
 nilaiKetuk() { # ketukan yang diharapkan sampai, dibandingkan dengan yang dicatat game uji
   adb logcat -d | grep -E 'UjiMobil.*KETUK-|RUANG TITIK' | awk '
     /KETUK-MULAI/ { sub(/.*KETUK-MULAI /,""); mau=$1; sub(/^[0-9]+ /,""); nama=$0; n=0; di=1; next }
@@ -250,7 +259,7 @@ for u in ${*:-ikon cari mobil masukan layar jalan putus mendadak renderer mirror
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
-    ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
+    ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; nilaiToko "$H/log-ruang.txt"; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
     cari) jalankan cari 120 ;;
     mobil) jalankan mobil 120 ;;
     masukan) jalankan masukan 150 ;;
