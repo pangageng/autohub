@@ -43,6 +43,7 @@ public final class UjiActivity extends Activity {
                     case "putus": putus(n > 0 ? n : 6); break;
                     case "sambung": sambungSaja(); break;
                     case "jalan": jalan(); break;
+                    case "mobil3d": mobil3d(); break;
                     case "renderer": renderer(); break;
                     case "mirror": mirror(); break;
                     case "mirrorulang": mirrorUlang(n > 0 ? n : 40); break;
@@ -57,7 +58,7 @@ public final class UjiActivity extends Activity {
                     default: gagal("uji tidak dikenal: " + uji);
                 }
                 if (mobil != null) {
-                    hasil(mobil.macetTerlama < BATAS_BEKU, "AutoHub tidak membeku (terlama " + mobil.macetTerlama + " ms saat: " + mobil.macetSaat + ")");
+                    if (!"mobil3d".equals(uji)) hasil(mobil.macetTerlama < BATAS_BEKU, "AutoHub tidak membeku (terlama " + mobil.macetTerlama + " ms saat: " + mobil.macetSaat + ")");
                     hasil(!mobil.putusSendiri, "proses AutoHub tetap hidup");
                 }
             } catch (Throwable e) {
@@ -134,6 +135,89 @@ public final class UjiActivity extends Activity {
 
     private void sambungSaja() throws Exception { sambung(); buka(0); Thread.sleep(3000); }
 
+    /**
+     * Model 3D penuh (OpenGL) dengan GPU tiruan, hanya untuk memastikan gambarnya benar: pintu dan sunroof terbuka, lalu
+     * menutup sendiri saat melaju. GPU tiruan sangat lambat, jadi lamanya membeku tidak dinilai di sini.
+     */
+    private void mobil3d() throws Exception {
+        sambung();
+        int[] a = mobil.contoh();
+        mobil.langkah = "mobil 3D";
+        mobil.ketuk(175, 430);
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "layar Mobil terbuka");
+        Thread.sleep(25000);
+        mobil.simpan("mobil3d-diam");
+        int[] tertutup = mobil.contoh();
+        // Tombolnya hilang sendiri setelah 8 detik; ketukan pertama di mobil memunculkannya lagi. Baris tombol: 7 kolom, 2 baris
+        ketukMobil(103, 611, 998, 611);
+        long buka = tungguBeda(tertutup, 0.02, 30000); Thread.sleep(8000);
+        mobil.simpan("mobil3d-terbuka");
+        int[] terbuka = mobil.contoh();
+        hasil(buka >= 0 && beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
+        // Kelompok lain hanya punya satu baris tombol, jadi baris kelompok turun ke 613
+        boolean menyala = peragakan(461, 559, 249, 562);
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-kabin");
+        hasil(menyala && beda(terbuka, mobil.contoh(), 0, 75) > 0.02, "kabin, penumpang, dan ambient light tampil");
+        hasil(peragakan(640, 613, 483, 796), "jok digerakkan");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-jok");
+        hasil(peragakan(819, 613, 640), "charger dicolok");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-charger");
+        hasil(peragakan(998, 613, 170), "kap mesin dibuka");
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-kap");
+        hasil(peragakan(1177, 613, 170), "peragaan belok berjalan");
+        Thread.sleep(3000);
+        mobil.simpan("mobil3d-belok");
+        Thread.sleep(16000);
+        hasil(peragakan(1177, 613, 1109), "peragaan jalan berlubang berjalan");
+        Thread.sleep(3000);
+        mobil.simpan("mobil3d-lubang");
+        Thread.sleep(10000);
+        for (int i = 0; i < 40; i++) { mobil.kecepatan(60); Thread.sleep(500); }
+        mobil.simpan("mobil3d-melaju");
+    }
+
+    /** Memunculkan tombol layar Mobil, lalu menekan letak-letak ini (x, y bergantian). */
+    private void ketukMobil(int... letak) throws Exception {
+        mobil.ketuk(640, 300);
+        for (int i = 0; i < letak.length; i += 2) { Thread.sleep(1200); mobil.ketuk(letak[i], letak[i + 1]); }
+    }
+
+    /**
+     * Memilih kelompok di layar Mobil lalu menekan tombol-tombolnya (x, baris y 665). Benar bila tiap tombol menjadi biru.
+     * Emulator tanpa GPU lambat menata tombol baru, jadi tombol ditekan setelah jeda; kalau tidak, ketukannya tidak kena apa pun.
+     */
+    private boolean peragakan(int kelompokX, int kelompokY, int... tombol) throws Exception {
+        ketukMobil(kelompokX, kelompokY);
+        boolean semua = true;
+        for (int x : tombol) {
+            Thread.sleep(4000);
+            mobil.ketuk(x, 665);
+            // Yang diperiksa akibat ketukannya, bukan kecepatannya: tanpa GPU, gambar 3D pertama tiap keadaan bisa
+            // menahan seluruh emulator (System UI ikut berhenti) sampai setengah menit
+            boolean biru = tungguBiru(x, 649, 40000);
+            if (!biru) {
+                // Selama tertahan, tombol sudah hilang sendiri (8 detik) dan ketukan tadi hanya memunculkannya atau jatuh
+                // ke mobil. Sekarang pasti tersembunyi lagi: ketukan pertama memunculkan, ketukan kedua menekan tombolnya.
+                mobil.ketuk(x, 665);
+                if (!(biru = tungguBiru(x, 649, 4000))) { mobil.ketuk(x, 665); biru = tungguBiru(x, 649, 40000); }
+            }
+            semua &= biru;
+        }
+        return semua;
+    }
+
+    private boolean tungguBiru(int x, int y, long ms) throws Exception {
+        for (long t0 = now(); now() - t0 < ms; Thread.sleep(40)) {
+            int w = mobil.warna(x, y);
+            if ((w & 255) > 140 && (w & 255) - (w >> 16) > 70) return true;
+        }
+        return false;
+    }
+
     /** Kunci saat jalan lewat kecepatan mobil: menyala setelah 3 bacaan, mati saat berhenti. */
     private void jalan() throws Exception {
         sambung();
@@ -148,6 +232,15 @@ public final class UjiActivity extends Activity {
         for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
         mobil.simpan("jalan-spedometer-0");
         hasil(bedaSpedometer(laju, mobil.contoh()) > 0.02, "spedometer kembali saat mobil berhenti");
+        // Layar Mobil dari kartu di kiri; emulator tanpa GPU memakai gambar jadi, model penuhnya diuji di "mobil3d"
+        int[] beranda = mobil.contoh();
+        mobil.langkah = "layar Mobil";
+        mobil.ketuk(175, 430);
+        hasil(tungguBeda(beranda, 0.05, BATAS) >= 0, "layar Mobil terbuka dari layar utama");
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(60); Thread.sleep(500); }
+        mobil.simpan("jalan-layar-mobil");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+        pulang("layar Mobil");
         // Video di Galeri (dibuat skrip), jadi hasilnya tidak bergantung pada YouTube
         buka(GALERI);
         Thread.sleep(3000);

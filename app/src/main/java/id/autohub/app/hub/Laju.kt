@@ -47,6 +47,8 @@ object Laju {
         val jeda = kini - pada
         if (pada > 0 && jeda > PERJALANAN_BARU_MS) { meter = 0.0; jalanMs = 0 }
         val baru = abs(kecepatan) // mundur dilaporkan negatif
+        // Hanya mobil yang pernah mengirim angka negatif yang dianggap memberi tahu gigi mundur
+        if (dari == Sumber.MOBIL) { if (kecepatan < -0.5f) StatusMobil.catat(Bagian.MUNDUR, true) else if (StatusMobil.nyata(Bagian.MUNDUR) == true) StatusMobil.catat(Bagian.MUNDUR, null) }
         // Jarak = rata-rata dua bacaan x selang waktunya; selang yang terlalu panjang (sinyal hilang) tidak ditebak
         if (pada > 0 && jeda in 1..5_000 && (baru + kmh) / 2 >= GERAK_KMH) {
             meter += (baru + kmh) / 2 / 3.6 * jeda / 1000.0

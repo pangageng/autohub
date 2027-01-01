@@ -154,6 +154,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     override fun carGame() = (panels.lastOrNull() as? RuangPanel)?.game == true
 
     override fun carDrag(dx: Float, dy: Float, first: Boolean): Boolean {
+        (panels.lastOrNull() as? MobilPanel)?.let { it.putar(dx, dy); seekDx = Float.NaN; return true }
         if (carSteer && !driving && (panels.lastOrNull() is ChromePanel || (panels.isEmpty() && WebKunci.aktif()))) { steerDrag(dx, dy, first); seekDx = Float.NaN; return true }
         if (first) {
             if (!inCar || abs(dx) <= abs(dy) || watchUrl() == null) return false
@@ -423,6 +424,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             onAddApp = { openApps() },
             onCheckUpdate = { checkUpdateNow() },
             diMobil = inCar,
+            onMobil = { showPanel(MobilPanel(context, inCar)) },
             onTema = { openSettings("tema") })
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
