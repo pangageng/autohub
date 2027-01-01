@@ -4,7 +4,7 @@ import android.os.SystemClock
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Pengelompokan tombol di layar Mobil. */
-enum class Kelompok(val label: String) { PINTU("Pintu & kaca"), LAMPU("Lampu"), DALAM("Kabin"), JOK("Jok"), DAYA("Charger"), JALAN("Di jalan") }
+enum class Kelompok(val label: String) { PINTU("Pintu & kaca"), LAMPU("Lampu"), DALAM("Kabin"), JOK("Jok"), DAYA("Charger"), MESIN("Kap & wiper"), JALAN("Di jalan") }
 
 /**
  * Bagian mobil yang bisa ditampilkan mobil 3D. Kiri dan kanan dilihat dari kursi pengemudi (setir di kanan).
@@ -14,25 +14,28 @@ enum class Bagian(val label: String, val kelompok: Kelompok, val yaw: Float, val
     PINTU_DEPAN_KIRI("Depan kiri", Kelompok.PINTU, 60f, 16f), PINTU_DEPAN_KANAN("Depan kanan", Kelompok.PINTU, -60f, 16f),
     PINTU_BELAKANG_KIRI("Belakang kiri", Kelompok.PINTU, 60f, 16f), PINTU_BELAKANG_KANAN("Belakang kanan", Kelompok.PINTU, -60f, 16f),
     BAGASI("Bagasi", Kelompok.PINTU, 150f, 16f), SUNROOF("Sunroof", Kelompok.PINTU, 48f, 34f),
-    SUNSHADE("Sunshade", Kelompok.PINTU, 62f, 64f, .72f, -.35f, 0f, .9f),
+    SUNSHADE("Sunshade", Kelompok.PINTU, 62f, 64f, .95f, 0f, 0f, .8f),
     JENDELA_DEPAN_KIRI("Kaca depan kiri", Kelompok.PINTU, 64f, 12f, .85f, 0f, 0f, .8f), JENDELA_DEPAN_KANAN("Kaca depan kanan", Kelompok.PINTU, -64f, 12f, .85f, 0f, 0f, .8f),
     JENDELA_BELAKANG_KIRI("Kaca belakang kiri", Kelompok.PINTU, 76f, 12f, .85f, 0f, 0f, .8f), JENDELA_BELAKANG_KANAN("Kaca belakang kanan", Kelompok.PINTU, -76f, 12f, .85f, 0f, 0f, .8f),
     KUNCI("Kunci", Kelompok.PINTU, 62f, 14f, .8f, 0f, 0f, .75f), SPION_TERLIPAT("Lipat spion", Kelompok.PINTU, 34f, 12f, .7f, .6f, 0f, .85f),
     DRL("DRL", Kelompok.LAMPU, 26f, 9f, .9f), LAMPU("Lampu dekat", Kelompok.LAMPU, 30f, 14f), LAMPU_JAUH("Lampu jauh", Kelompok.LAMPU, 34f, 18f, 1.15f, .8f),
     MUNDUR("Lampu mundur", Kelompok.LAMPU, 156f, 12f, .9f), KABUT_BELAKANG("Foglamp belakang", Kelompok.LAMPU, 156f, 10f, .9f), REM("Rem", Kelompok.LAMPU, 150f, 12f),
     SEIN_KIRI("Sein kiri", Kelompok.LAMPU, 48f, 12f), SEIN_KANAN("Sein kanan", Kelompok.LAMPU, -48f, 12f),
-    LAMPU_KABIN("Lampu kabin", Kelompok.DALAM, -48f, 24f, .74f, -.15f, 0f, .9f), AMBIENT("Ambient light", Kelompok.DALAM, 152f, 26f, .74f, .1f, 0f, .9f),
-    KURSI_PENGEMUDI("Pengemudi", Kelompok.DALAM, -42f, 24f, .74f, -.15f, 0f, .9f), KURSI_DEPAN("Depan kiri", Kelompok.DALAM, 42f, 24f, .74f, -.15f, 0f, .9f),
-    KURSI_BELAKANG_KIRI("Belakang kiri", Kelompok.DALAM, 42f, 26f, .74f, -.2f, 0f, .9f), KURSI_BELAKANG_TENGAH("Belakang tengah", Kelompok.DALAM, 42f, 26f, .74f, -.2f, 0f, .9f),
-    KURSI_BELAKANG_KANAN("Belakang kanan", Kelompok.DALAM, -42f, 26f, .74f, -.2f, 0f, .9f),
-    SABUK_PENGEMUDI("Sabuk pengemudi", Kelompok.DALAM, -42f, 24f, .74f, -.15f, 0f, .9f), SABUK_DEPAN("Sabuk depan kiri", Kelompok.DALAM, 42f, 24f, .74f, -.15f, 0f, .9f),
-    SABUK_BELAKANG_KIRI("Sabuk belakang kiri", Kelompok.DALAM, 42f, 26f, .74f, -.2f, 0f, .9f), SABUK_BELAKANG_TENGAH("Sabuk belakang tengah", Kelompok.DALAM, 42f, 26f, .74f, -.2f, 0f, .9f),
-    SABUK_BELAKANG_KANAN("Sabuk belakang kanan", Kelompok.DALAM, -42f, 26f, .74f, -.2f, 0f, .9f),
+    LAMPU_KABIN("Lampu kabin", Kelompok.DALAM, -48f, 24f, .88f, -.05f, 0f, .8f), AMBIENT("Ambient light", Kelompok.DALAM, 152f, 26f, .88f, 0f, 0f, .8f),
+    KURSI_PENGEMUDI("Pengemudi", Kelompok.DALAM, -42f, 24f, .88f, -.05f, 0f, .8f), KURSI_DEPAN("Depan kiri", Kelompok.DALAM, 42f, 24f, .88f, -.05f, 0f, .8f),
+    KURSI_BELAKANG_KIRI("Belakang kiri", Kelompok.DALAM, 42f, 26f, .88f, -.05f, 0f, .8f), KURSI_BELAKANG_TENGAH("Belakang tengah", Kelompok.DALAM, 42f, 26f, .88f, -.05f, 0f, .8f),
+    KURSI_BELAKANG_KANAN("Belakang kanan", Kelompok.DALAM, -42f, 26f, .88f, -.05f, 0f, .8f),
+    SABUK_PENGEMUDI("Sabuk pengemudi", Kelompok.DALAM, -42f, 24f, .88f, -.05f, 0f, .8f), SABUK_DEPAN("Sabuk depan kiri", Kelompok.DALAM, 42f, 24f, .88f, -.05f, 0f, .8f),
+    SABUK_BELAKANG_KIRI("Sabuk belakang kiri", Kelompok.DALAM, 42f, 26f, .88f, -.05f, 0f, .8f), SABUK_BELAKANG_TENGAH("Sabuk belakang tengah", Kelompok.DALAM, 42f, 26f, .88f, -.05f, 0f, .8f),
+    SABUK_BELAKANG_KANAN("Sabuk belakang kanan", Kelompok.DALAM, -42f, 26f, .88f, -.05f, 0f, .8f),
     /** Posisi 0..1 lewat [StatusMobil.catatPosisi]: maju (0 paling belakang, .5 tengah, 1 paling depan) dan sandaran (0 tegak, 1 rebah). */
-    JOK_PENGEMUDI_MAJU("Jok pengemudi", Kelompok.JOK, -72f, 16f, .72f, -.2f, 0f, .85f), JOK_PENGEMUDI_SANDAR("Sandaran pengemudi", Kelompok.JOK, -72f, 16f, .72f, -.2f, 0f, .85f),
-    JOK_DEPAN_MAJU("Jok samping pengemudi", Kelompok.JOK, 72f, 16f, .72f, -.2f, 0f, .85f), JOK_DEPAN_SANDAR("Sandaran samping pengemudi", Kelompok.JOK, 72f, 16f, .72f, -.2f, 0f, .85f),
-    LIPAT_KIRI("Lipat baris 2 kiri", Kelompok.JOK, 128f, 30f, .74f, -.5f, 0f, .8f), LIPAT_KANAN("Lipat baris 2 kanan", Kelompok.JOK, -128f, 30f, .74f, -.5f, 0f, .8f),
-    KISI_UDARA("Kisi udara depan", Kelompok.DAYA, 14f, 6f, .55f, 1.6f, 0f, .5f), TUTUP_CHARGER("Tutup charger", Kelompok.DAYA, -58f, 14f, .62f, .9f, -.5f, .66f), COLOK_CCS2("Mengisi (CCS2)", Kelompok.DAYA, -58f, 14f, .62f, .9f, -.5f, .62f), COLOK_V2L("V2L", Kelompok.DAYA, -62f, 16f, .62f, .9f, -.6f, .60f);
+    JOK_PENGEMUDI_MAJU("Jok pengemudi", Kelompok.JOK, -72f, 16f, .86f, 0f, 0f, .75f), JOK_PENGEMUDI_SANDAR("Sandaran pengemudi", Kelompok.JOK, -72f, 16f, .86f, 0f, 0f, .75f),
+    JOK_DEPAN_MAJU("Jok samping pengemudi", Kelompok.JOK, 72f, 16f, .86f, 0f, 0f, .75f), JOK_DEPAN_SANDAR("Sandaran samping pengemudi", Kelompok.JOK, 72f, 16f, .86f, 0f, 0f, .75f),
+    LIPAT_KIRI("Lipat baris 2 kiri", Kelompok.JOK, 128f, 30f, .88f, -.1f, 0f, .75f), LIPAT_KANAN("Lipat baris 2 kanan", Kelompok.JOK, -128f, 30f, .88f, -.1f, 0f, .75f),
+    KAP_MESIN("Kap mesin", Kelompok.MESIN, 30f, 34f, .92f, .45f, 0f, .75f), KISI_UDARA("Active grille shutter", Kelompok.MESIN, 14f, 6f, .68f, 2.0f, 0f, .66f),
+    /** aktif = bilah sedang menyapu; air sedang menyemprot. */
+    WIPER("Wiper", Kelompok.MESIN, 20f, 26f, .7f, .8f, 0f, 1f), WASHER("Semprot air kaca", Kelompok.MESIN, 20f, 26f, .7f, .8f, 0f, 1f),
+    TUTUP_CHARGER("Tutup charger", Kelompok.DAYA, -58f, 14f, .8f, .5f, -.3f, .66f), COLOK_CCS2("Mengisi (CCS2)", Kelompok.DAYA, -58f, 14f, .8f, .5f, -.3f, .62f), COLOK_V2L("V2L", Kelompok.DAYA, -62f, 16f, .8f, .5f, -.3f, .60f);
 
     companion object {
         val KURSI = listOf(KURSI_PENGEMUDI, KURSI_DEPAN, KURSI_BELAKANG_KIRI, KURSI_BELAKANG_TENGAH, KURSI_BELAKANG_KANAN)

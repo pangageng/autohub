@@ -149,25 +149,32 @@ public final class UjiActivity extends Activity {
         int[] tertutup = mobil.contoh();
         // Tombolnya hilang sendiri setelah 8 detik; ketukan pertama di mobil memunculkannya lagi. Baris tombol: 7 kolom, 2 baris
         ketukMobil(103, 611, 998, 611);
-        Thread.sleep(20000);
+        long buka = tungguBeda(tertutup, 0.02, 30000); Thread.sleep(8000);
         mobil.simpan("mobil3d-terbuka");
         int[] terbuka = mobil.contoh();
-        hasil(beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
+        hasil(buka >= 0 && beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
         // Kelompok lain hanya punya satu baris tombol, jadi baris kelompok turun ke 613
-        ketukMobil(536, 559, 249, 665, 562, 665);
+        ketukMobil(461, 559, 249, 665, 562, 665);
         Thread.sleep(16000);
         mobil.simpan("mobil3d-kabin");
         hasil(beda(terbuka, mobil.contoh(), 0, 75) > 0.02, "kabin, penumpang, dan ambient light tampil");
-        ketukMobil(745, 613, 483, 665, 796, 665);
+        ketukMobil(640, 613, 483, 665, 796, 665);
         Thread.sleep(16000);
         mobil.simpan("mobil3d-jok");
-        ketukMobil(953, 613, 796, 665);
+        ketukMobil(819, 613, 640, 665);
         Thread.sleep(16000);
         mobil.simpan("mobil3d-charger");
-        ketukMobil(1162, 613, 222, 665);
+        ketukMobil(998, 613, 170, 665);
+        Thread.sleep(16000);
+        mobil.simpan("mobil3d-kap");
+        ketukMobil(1177, 613, 170, 665);
         Thread.sleep(5000);
         mobil.simpan("mobil3d-belok");
-        Thread.sleep(8000);
+        Thread.sleep(14000);
+        ketukMobil(1109, 665);
+        Thread.sleep(5000);
+        mobil.simpan("mobil3d-lubang");
+        Thread.sleep(10000);
         for (int i = 0; i < 40; i++) { mobil.kecepatan(60); Thread.sleep(500); }
         mobil.simpan("mobil3d-melaju");
     }
