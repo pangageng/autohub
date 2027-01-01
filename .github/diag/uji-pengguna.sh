@@ -126,3 +126,19 @@ ujiLain() { # aplikasi yang sedang dipakai di HP harus tetap jalan selama AutoHu
   catat "  layar aplikasi HP dibuat ulang: $(grep wm_relaunch "$H/log-lain-kejadian.txt" | grep -vc "$P") kali, proses ditutup sistem: $(grep -c am_kill "$H/log-lain-kejadian.txt")"
   kirim selesai x 3; tunggu kendali 30; nilai lain
 }
+
+ujiGms() { # layanan Google di HP kadang dimulai ulang sendiri: AutoHub yang sedang tampil di mobil tidak boleh ikut mati
+  local a g i k mati=0
+  catat "== gms"; mulaiKendali; kirim buka 0 6; a=$(pid)
+  adb shell dumpsys activity providers > "$H/gms-providers.txt" </dev/null
+  adb shell dumpsys activity processes $P > "$H/gms-proses.txt" </dev/null
+  for k in 1 2 3; do
+    g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r'); [ -z "$g" ] && break
+    adb shell kill -9 $g </dev/null; mati=$((mati+1)); sleep 6
+  done
+  nilaiBila "[ $mati = 3 ]" "layanan Google dimatikan $mati kali" gms
+  adb logcat -d | grep -E "depends on provider|Killing .*$P" | cut -c1-260 | tee "$H/gms-mati.txt" | sed 's/^/  /' | tee -a "$R"
+  nilaiBila "! grep -q '$P' '$H/gms-mati.txt'" "Android tidak menutup AutoHub karena layanan Google" gms
+  i=$(pid); nilaiBila "[ -n '$a' ] && [ '$a' = '$i' ]" "proses AutoHub tetap sama ($a -> $i)" gms
+  kirim simpan gms-sesudah 0; kirim pulang gms 1; kirim selesai x 3; tunggu kendali 30; nilai kendali
+}
