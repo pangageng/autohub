@@ -253,7 +253,7 @@ ffmpeg -y -loglevel error -f lavfi -i "color=c=orange:size=1280x720:rate=25:dura
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push /tmp/VID_uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4 >/dev/null
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
-for u in ${*:-ikon cari masukan layar jalan penutup putus mendadak renderer mirror mirrorulang gantiikon remote lama acak1 acak2 perbarui daftar}; do
+for u in ${*:-ikon cari masukan layar jalan penutup gms putus mendadak renderer mirror mirrorulang gantiikon remote lama acak1 acak2 perbarui daftar}; do
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
@@ -267,6 +267,7 @@ for u in ${*:-ikon cari masukan layar jalan penutup putus mendadak renderer mirr
     remoteruang) ujiRemoteRuang ;;
     jalan) jalankan jalan 120 ;;
     penutup) ujiPenutup ;;
+    gms) ujiGms ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
     mirrorulang) jalankan mirrorulang 300 --ei n 40 ;;
