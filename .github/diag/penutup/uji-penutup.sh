@@ -1,0 +1,33 @@
+# Dipakai oleh uji-nyata.sh. Penutup saat mobil jalan: video tertutup penuh, tetapi bagian halaman lain tetap terlihat.
+# Halaman contoh dibuka di browser AutoHub di layar mobil lewat sambungan pemeriksa WebView (hanya ada di emulator).
+PD=$(dirname "${BASH_SOURCE[0]}")
+webview() { # webview PERINTAH...: js KODE | buka ALAMAT
+  local s; s=$(adb shell cat /proc/net/unix </dev/null | tr -d '\r' | grep -oE "webview_devtools_remote_$(pid)" | head -1)
+  [ -n "$s" ] && adb forward tcp:9223 localabstract:$s >/dev/null && python3 "$PD/webview.py" "$@"
+}
+gambarMobil() { adb pull /sdcard/Android/data/$U/files/$1.png "$H/$1.png" >/dev/null 2>&1; }
+ujiPenutup() {
+  local k i buruk A S W=/tmp/penutup
+  catat "== penutup"; mkdir -p $W; cp "$PD/mobil.html" $W/
+  ffmpeg -y -loglevel error -f lavfi -i "color=c=magenta:size=480x270:rate=25:duration=20" -c:v libx264 -pix_fmt yuv420p -movflags +faststart $W/video.mp4
+  (cd $W && exec python3 -m http.server 8098 >/tmp/penutup.log 2>&1) & S=$!
+  mulaiKendali; kirim kecepatan 0 0; kirim buka 0 6
+  for k in kecil potong iklan sematan gulir melayang komponen penuh; do
+    webview buka "http://10.0.2.2:8098/mobil.html?$k#$k" >/dev/null || { catat "GAGAL [penutup] halaman $k tidak bisa dibuka"; continue; }
+    sleep 4
+    [ $k = penuh ] && { webview js "document.querySelector('video').requestFullscreen().then(()=>'penuh',e=>''+e)" | sed 's/^/  layar penuh: /' | tee -a "$R"; sleep 3; }
+    kirim simpan "penutup-$k-parkir" 0
+    # Keluhan pengguna hanya kadang muncul, jadi diambil beberapa kali selama jalan
+    kirim kecepatan 40 2; for i in 1 2 3; do kirim simpan "penutup-$k-jalan-$i" 1; done
+    kirim kecepatan 0 2; kirim simpan "penutup-$k-berhenti" 0
+    for i in parkir jalan-1 jalan-2 jalan-3 berhenti; do gambarMobil "penutup-$k-$i"; done
+    python3 "$PD/ukur.py" "$k" "$H/penutup-$k" | tee -a "$R"
+  done
+  # Halaman YouTube sungguhan: di CI videonya bisa ditolak, tetapi letak pemutarnya tetap ada
+  webview buka "https://m.youtube.com/watch?v=aqz-KE-bpKQ" >/dev/null; sleep 12; kirim simpan penutup-youtube-parkir 0
+  A=$(webview js "(()=>{const v=document.querySelector('#movie_player,#player,video');if(!v)return '';const r=v.getBoundingClientRect();return [r.width*r.height/innerWidth/innerHeight].join()})()")
+  kirim kecepatan 40 2; kirim simpan penutup-youtube-jalan-1 0; kirim kecepatan 0 1
+  gambarMobil penutup-youtube-parkir; gambarMobil penutup-youtube-jalan-1
+  python3 "$PD/ukur.py" youtube "$H/penutup-youtube" "${A:-0}" | tee -a "$R"
+  kirim selesai x 3; tunggu kendali 30; nilai kendali; kill $S; adb forward --remove tcp:9223 >/dev/null 2>&1
+}
