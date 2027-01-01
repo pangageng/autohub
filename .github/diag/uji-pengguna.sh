@@ -63,6 +63,10 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   done
   fotoHp login-pembanding; catat "  pembanding HP: kolom email $([ -n "$b" ] && echo tampil || echo tidak tampil)"
   adb shell input keyevent KEYCODE_HOME
+  # Halaman masuk pembanding ini kedaluwarsa beberapa menit kemudian dan muncul sendiri di atas aplikasi lain di HP
+  # ("Something went wrong"), sehingga uji berikutnya gagal. Hanya milik HP (uid 5 angka), bukan yang di Ruang
+  for i in $(adb shell dumpsys activity activities </dev/null | tr -d '\r' | grep -oE '#[0-9]+ type=standard A=[0-9]{5}:com\.(google\.android\.gms|android\.vending)' | grep -oE '^#[0-9]+' | tr -d '#' | sort -u); do adb shell am stack remove "$i" </dev/null; done
+  sleep 1; nilaiBila "! adb shell dumpsys activity activities | grep -qE 'u0 com.google.android.gms/[^ ]*(MinuteMaid|AddAccount)'" "halaman masuk pembanding di HP sudah ditutup" login
 }
 
 cariHp() { # cariHp KATA TEKS-BARIS PAKET
