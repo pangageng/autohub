@@ -138,6 +138,16 @@ public final class UjiActivity extends Activity {
     private void jalan() throws Exception {
         sambung();
         hasil(mobil.kecepatanDidengar(), "AutoHub mendengarkan kecepatan mobil");
+        // Spedometer di Beranda mengikuti kecepatan mobil, naik dan kembali ke nol
+        int[] diam = mobil.contoh();
+        mobil.langkah = "spedometer";
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(72); Thread.sleep(500); }
+        mobil.simpan("jalan-spedometer-72");
+        int[] laju = mobil.contoh();
+        hasil(bedaSpedometer(diam, laju) > 0.02, "spedometer berubah saat mobil melaju");
+        for (int i = 0; i < 4; i++) { mobil.kecepatan(0); Thread.sleep(500); }
+        mobil.simpan("jalan-spedometer-0");
+        hasil(bedaSpedometer(laju, mobil.contoh()) > 0.02, "spedometer kembali saat mobil berhenti");
         // Video di Galeri (dibuat skrip), jadi hasilnya tidak bergantung pada YouTube
         buka(GALERI);
         Thread.sleep(3000);
@@ -371,11 +381,12 @@ public final class UjiActivity extends Activity {
     /** Kolom cari dan mikrofonnya: harus terbuka cepat dan tidak menunggu selamanya. */
     private void cari() throws Exception {
         sambung();
-        for (int x : new int[]{230, 459}) {
-            String apa = x == 230 ? "kolom cari" : "mikrofon cari";
+        for (int[] titik : new int[][]{CARI, MIKROFON}) {
+            int x = titik[0];
+            String apa = titik == CARI ? "kolom cari" : "mikrofon cari";
             int[] a = mobil.contoh();
             mobil.langkah = "buka " + apa;
-            mobil.ketuk(x, 315);
+            mobil.ketuk(x, titik[1]);
             long ms = tungguBeda(a, 0.05, BATAS);
             hasil(ms >= 0, apa + " bereaksi (" + ms + " ms)");
             Thread.sleep(3000);
@@ -385,7 +396,7 @@ public final class UjiActivity extends Activity {
             pulang(apa);
         }
         // Mengetik cepat "netflix" di keyboard layar mobil lalu Enter
-        mobil.ketuk(230, 315);
+        mobil.ketuk(CARI[0], CARI[1]);
         Thread.sleep(1500);
         mobil.langkah = "mengetik netflix";
         int[][] huruf = {{892, 650}, {320, 561}, {574, 561}, {495, 605}, {1203, 605}, {955, 561}, {382, 650}};
@@ -482,7 +493,7 @@ public final class UjiActivity extends Activity {
         // Navigasi harus terbuka di layar mobil, bukan sebagai aplikasi HP
         a = mobil.contoh();
         mobil.langkah = "navigasi dari kolom cari";
-        mobil.ketuk(230, 315);
+        mobil.ketuk(CARI[0], CARI[1]);
         tungguBeda(a, 0.05, BATAS);
         Thread.sleep(1200);
         ketik("navigasi ke monas");
@@ -638,8 +649,10 @@ public final class UjiActivity extends Activity {
         Thread.sleep(600);
     }
 
-    /** Titik tengah ikon gaya Tablet di layar 1280x720 kepadatan 160: 4 kolom di 60% kanan. */
-    private void ketukIkon(int i) throws Exception { mobil.ketuk(517.6f + 183.6f * (i % 4 + 0.5f), 98 + 117 * (i / 4)); }
+    /** Kotak tiap ikon (urutan IKON) gaya Dinamis di layar 1280x720 kepadatan 160; di bawahnya masih ada satu baris pintasan. */
+    private static final int[][] LETAK = {{436, 180}, {627, 180}, {818, 180}, {1009, 105}, {1175, 105}, {1009, 253}, {1175, 253}, {457, 406}, {689, 406}, {921, 406}};
+    private static final int[] CARI = {950, 671}, MIKROFON = {1236, 671};
+    private void ketukIkon(int i) throws Exception { mobil.ketuk(LETAK[i][0], LETAK[i][1]); }
 
     // ---------------- membandingkan gambar ----------------
 
@@ -678,6 +691,18 @@ public final class UjiActivity extends Activity {
             int p = a[y * Mobil.GX + x], q = b[y * Mobil.GX + x];
             n++;
             if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > 20 || Math.abs((p >> 8 & 255) - (q >> 8 & 255)) > 20 || Math.abs((p & 255) - (q & 255)) > 20) s++;
+        }
+        return (double) s / n;
+    }
+
+    /** Seberapa banyak daerah spedometer (kiri atas layar utama) berubah. */
+    private static double bedaSpedometer(int[] a, int[] b) {
+        if (a == null || b == null) return 0;
+        int n = 0, s = 0;
+        for (int y = 12; y < 42; y++) for (int x = 3; x < 41; x++) {
+            int p = a[y * Mobil.GX + x], q = b[y * Mobil.GX + x];
+            n++;
+            if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 60) s++;
         }
         return (double) s / n;
     }

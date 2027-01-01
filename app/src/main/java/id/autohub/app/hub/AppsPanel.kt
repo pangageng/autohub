@@ -18,7 +18,20 @@ data class WebApp(val name: String, val url: String, var chrome: Boolean)
 object WebApps {
     private const val PREFS = "apps"
 
+    /** Layanan film yang langsung ada di layar utama; bisa dihapus seperti pintasan lain. Ditambahkan sekali saja. */
+    private val BAWAAN = listOf(WebApp("WeTV", "https://wetv.vip", true), WebApp("HBO Max", "https://www.hbomax.com", true), WebApp("Viu", "https://www.viu.com", true))
+
     fun load(ctx: Context): MutableList<WebApp> {
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val l = muat(ctx)
+        if (p.getBoolean("bawaan1", false)) return l
+        p.edit().putBoolean("bawaan1", true).apply()
+        l += BAWAAN.filter { b -> l.none { AppWeb.host(it.url) == AppWeb.host(b.url) } }.map { it.copy() }
+        save(ctx, l)
+        return l
+    }
+
+    private fun muat(ctx: Context): MutableList<WebApp> {
         val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("list", null) ?: return mutableListOf()
         return try {
             val a = JSONArray(raw)
@@ -56,6 +69,8 @@ object WebApps {
         "disney" to ("Disney+ Hotstar" to "https://www.hotstar.com/id"),
         "hotstar" to ("Disney+ Hotstar" to "https://www.hotstar.com/id"),
         "viu" to ("Viu" to "https://www.viu.com"),
+        "hbo" to ("HBO Max" to "https://www.hbomax.com"),
+        "hbomax" to ("HBO Max" to "https://www.hbomax.com"),
         "wetv" to ("WeTV" to "https://wetv.vip"),
         "googlemaps" to ("Google Maps" to "https://www.google.com/maps"),
         "maps" to ("Google Maps" to "https://www.google.com/maps"),
@@ -86,6 +101,7 @@ object WebApps {
         WebApp("Disney+ Hotstar", "https://www.hotstar.com/id", true),
         WebApp("Viu", "https://www.viu.com", true),
         WebApp("WeTV", "https://wetv.vip", true),
+        WebApp("HBO Max", "https://www.hbomax.com", true),
         WebApp("Google Maps", "https://www.google.com/maps", true),
     )
 }

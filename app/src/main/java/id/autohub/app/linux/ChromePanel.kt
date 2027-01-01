@@ -14,6 +14,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import id.autohub.app.hub.DriveCover
 import id.autohub.app.hub.HubView
+import id.autohub.app.hub.LaciSaluran
+import id.autohub.app.hub.TvPanel
 import id.autohub.app.hub.Ucapkan
 import kotlin.math.abs
 
@@ -56,6 +58,15 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
     private var bar: View? = null
     private val exitFull = TextView(context)
     var full = false; private set
+
+    private var laci: LaciSaluran? = null
+    /** Sedang menonton TV: daftar saluran bisa dibuka di sisi kiri. null = bukan TV lagi. */
+    fun modeTv(url: String?, onPilih: (TvPanel.Channel) -> Unit = {}) {
+        if (url == null) { laci?.let { holder.removeView(it) }; laci = null; return }
+        val l = laci ?: LaciSaluran(context, onPilih).also { laci = it; holder.addView(it, FrameLayout.LayoutParams(-1, -1)) }
+        l.pada(url)
+        exitFull.bringToFront()
+    }
 
     /** Layar penuh: bar AutoHub & batas aman disembunyikan, Netflix memenuhi layar. */
     fun setFull(on: Boolean) {

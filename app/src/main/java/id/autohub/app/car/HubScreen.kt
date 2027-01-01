@@ -28,6 +28,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import id.autohub.app.R
 import id.autohub.app.hub.HubView
+import id.autohub.app.hub.Laju
 import id.autohub.app.mirror.MirrorController
 import id.autohub.app.mirror.MirrorPermissionActivity
 import id.autohub.app.mirror.TouchService
@@ -287,6 +288,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
                 val raw = speed.rawSpeedMetersPerSecond
                 if (raw.status == CarValue.STATUS_SUCCESS) {
                     lastCarSpeedAt = System.currentTimeMillis()
+                    Laju.catat(carContext, (raw.value ?: 0f) * 3.6f, Laju.Sumber.MOBIL)
                     onSpeed(raw.value ?: 0f)
                 }
             }
@@ -302,7 +304,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
                 val fresh = System.currentTimeMillis() - lastCarSpeedAt < 5000
                 // GPS saat parkir bisa melompat-lompat: abaikan bacaan yang tidak akurat
                 val accurate = !loc.hasSpeedAccuracy() || loc.speedAccuracyMetersPerSecond < 2f
-                if (!fresh && loc.hasSpeed() && accurate) onSpeed(loc.speed)
+                if (!fresh && loc.hasSpeed() && accurate) { Laju.catat(carContext, loc.speed * 3.6f, Laju.Sumber.GPS); onSpeed(loc.speed) }
             }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, l)
             locationListener = l
@@ -347,6 +349,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     }
 
     private fun release() {
+        Laju.simpan(carContext)
         if (TouchService.onForeground === onDepan) TouchService.onForeground = null
         if (MirrorController.canvas === this) {
             MirrorController.stop()
