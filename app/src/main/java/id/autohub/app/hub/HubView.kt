@@ -1060,7 +1060,11 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** Pesan singkat di dalam tampilan (Toast tidak tampil di layar mobil). */
     fun notice(msg: String) {
-        if (noticeView.parent == null) addView(noticeView, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(24) })
+        if (noticeView.parent == null) addView(noticeView, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        // Di atas keyboard, supaya tidak menutupi (dan menelan ketukan) tombol spasi
+        noticeView.layoutParams = (noticeView.layoutParams as LayoutParams).apply {
+            bottomMargin = if (keyboard.visibility == VISIBLE) (if (keyboard.height > 0) keyboard.height else dp(232)) + dp(12) else dp(24)
+        }
         noticeView.text = msg
         noticeView.setOnClickListener(null)
         noticeView.visibility = VISIBLE

@@ -385,11 +385,12 @@ public final class UjiActivity extends Activity {
         mobil.simpan("mobil-keyboard");
         hasil(bedaBawah(a, mobil.contoh()) > 0.6, "keyboard muncul untuk menambah ucapan");
         ketik("open the sunshade");
-        mobil.ketuk(1203, 605);
-        Thread.sleep(4000);
-        mobil.geser(0, 400);
-        Thread.sleep(1500);
+        mobil.simpan("mobil-diketik");
+        mobil.ketuk(1056, 693); // Enter
+        Thread.sleep(3500);
+        double tambahan = bedaBawah(a, mobil.contoh());
         mobil.simpan("mobil-ditambah");
+        hasil(tambahan > 0.002 && tambahan < 0.5, "ucapan yang ditambah tampil dan keyboard tertutup (" + tambahan + ")");
         for (int i = 0; i < 6; i++) { mobil.kecepatan(40); Thread.sleep(500); }
         mobil.simpan("mobil-jalan");
         hasil(!kosong(), "Mobil tetap tampil saat mobil jalan");
