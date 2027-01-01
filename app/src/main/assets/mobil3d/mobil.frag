@@ -104,34 +104,35 @@ void main() {
   if (uMode == 2) {
     int b = int(vBahan + .5);
     vec3 alb = vec3(.03); float k = .6, m = 0.; vec3 pijar = vec3(0.);
+    // if terpisah, bukan rantai else if: penyusun shader di sebagian perangkat kehabisan tumpukan pada rantai sepanjang ini
     if (b == 0) { alb = uCat; k = .1; m = .12; }
-    else if (b == 2) { alb = vec3(.012); k = .9; }
-    else if (b == 3) { alb = vec3(.62, .64, .67); k = .28; m = .8; }
-    else if (b == 4) { alb = vec3(.34, .33, .32); k = .95; }
-    else if (b == 5) { alb = vec3(.01); k = .1; pijar = mix(vec3(.05, .22, .40), vec3(.10, .45, .62), smoothstep(-.3, .3, sin(vObj.y * 24.) * sin(vObj.z * 40.))) * .9; }
-    else if (b == 6) { alb = vec3(.035, .036, .04); k = .9; }
-    else if (b == 7) { alb = vec3(.085, .088, .095); k = .35; m = .6; }
-    else if (b == 8) { alb = vec3(.05); k = .0; m = .9; }
-    else if (b == 9) { alb = vec3(.88, .89, .90); k = .22; m = .25; }
-    else if (b == 10) { alb = vec3(.26, .26, .27); k = .5; m = .7; }
-    else if (b == 11) { float kn = uModel[1][1] > 0. ? uSein.x : uSein.y; alb = mix(vec3(.6), vec3(.9, .4, .05), kn); k = .15; pijar = vec3(1., .27, .01) * 3.4 * kn; }
-    else if (b == 12) { alb = vec3(.08); pijar = uAmbien * 3.; }
-    else if (b == 13) { alb = vec3(.55); pijar = vec3(1., .90, .72) * 4. * uLampu2.w; }
-    else if (b == 14) { alb = uCat; k = .95; }
-    else if (b == 15) { alb = vec3(.50, .32, .23); k = .7; }
-    else if (b == 16) { alb = vec3(.055, .065, .095); k = .95; }
-    else if (b == 17) { alb = uCat; k = .8; }
-    else if (b == 18) { alb = vec3(.035); k = .25; }
-    else if (b == 19) { alb = vec3(.02); k = .5; }
-    else if (b == 20) { alb = fract(vObj.y * 1.6 + vObj.x * .8) < .5 ? vec3(.75, .52, .03) : vec3(.03); k = .8; }
-    else if (b == 23) { alb = vec3(.42, .40, .37); k = .95; }
-    else if (b == 21) { alb = vec3(.004); k = 1.; }
-    else if (b == 24) { alb = vec3(.85, .24, .02); k = .5; }                    // kabel tegangan tinggi
-    else if (b == 25) { alb = vec3(.03, .16, .55); k = .4; }                    // tutup air wiper
-    else if (b == 26) { alb = vec3(.62, .60, .55); k = .5; }                    // tabung bening
-    else if (b == 27) { alb = vec3(.70, .04, .03); k = .4; }                    // kutub aki
-    else if (b == 28) { float q = length(vObj.xy / vec2(.33, .24)); q += .10 * sin(atan(vObj.y, vObj.x) * 7.) + .05 * sin(atan(vObj.y, vObj.x) * 13. + 1.); if (q > 1.) discard; alb = mix(vec3(.006), vec3(.11, .105, .10), smoothstep(.62, .98, q)); k = 1.; }
-    else if (b == 22) { alb = vec3(.018); k = .3; }
+    if (b == 2) { alb = vec3(.012); k = .9; }
+    if (b == 3) { alb = vec3(.62, .64, .67); k = .28; m = .8; }
+    if (b == 4) { alb = vec3(.34, .33, .32); k = .95; }
+    if (b == 5) { alb = vec3(.01); k = .1; pijar = mix(vec3(.05, .22, .40), vec3(.10, .45, .62), smoothstep(-.3, .3, sin(vObj.y * 24.) * sin(vObj.z * 40.))) * .9; }
+    if (b == 6) { alb = vec3(.035, .036, .04); k = .9; }
+    if (b == 7) { alb = vec3(.085, .088, .095); k = .35; m = .6; }
+    if (b == 8) { alb = vec3(.05); k = .0; m = .9; }
+    if (b == 9) { alb = vec3(.88, .89, .90); k = .22; m = .25; }
+    if (b == 10) { alb = vec3(.26, .26, .27); k = .5; m = .7; }
+    if (b == 11) { float kn = uModel[1][1] > 0. ? uSein.x : uSein.y; alb = mix(vec3(.6), vec3(.9, .4, .05), kn); k = .15; pijar = vec3(1., .27, .01) * 3.4 * kn; }
+    if (b == 12) { alb = vec3(.08); pijar = uAmbien * 3.; }
+    if (b == 13) { alb = vec3(.55); pijar = vec3(1., .90, .72) * 4. * uLampu2.w; }
+    if (b == 14) { alb = uCat; k = .95; }
+    if (b == 15) { alb = vec3(.50, .32, .23); k = .7; }
+    if (b == 16) { alb = vec3(.055, .065, .095); k = .95; }
+    if (b == 17) { alb = uCat; k = .8; }
+    if (b == 18) { alb = vec3(.035); k = .25; }
+    if (b == 19) { alb = vec3(.02); k = .5; }
+    if (b == 20) { alb = fract(vObj.y * 1.6 + vObj.x * .8) < .5 ? vec3(.75, .52, .03) : vec3(.03); k = .8; }
+    if (b == 23) { alb = vec3(.42, .40, .37); k = .95; }
+    if (b == 21) { alb = vec3(.004); k = 1.; }
+    if (b == 24) { alb = vec3(.85, .24, .02); k = .5; }                    // kabel tegangan tinggi
+    if (b == 25) { alb = vec3(.03, .16, .55); k = .4; }                    // tutup air wiper
+    if (b == 26) { alb = vec3(.62, .60, .55); k = .5; }                    // tabung bening
+    if (b == 27) { alb = vec3(.70, .04, .03); k = .4; }                    // kutub aki
+    if (b == 28) { float q = length(vObj.xy / vec2(.33, .24)); q += .10 * sin(atan(vObj.y, vObj.x) * 7.) + .05 * sin(atan(vObj.y, vObj.x) * 13. + 1.); if (q > 1.) discard; alb = mix(vec3(.006), vec3(.11, .105, .10), smoothstep(.62, .98, q)); k = 1.; }
+    if (b == 22) { alb = vec3(.018); k = .3; }
     vec3 c = b == 2 || b == 21 ? alb * (.35 + max(dot(n, uCahaya), 0.)) * mix(1., .5, uMalam) + (b == 2 ? .010 * pow(1. - max(dot(n, v), 0.), 3.) : 0.) : terang(alb, n, v, k, m);
     // dalam kabin: lebih teduh, diterangi lampu kabin dan cahaya suasana
     float dalam = step(abs(vW.y), .86) * step(.24, vW.z) * smoothstep(-1.64, -1.55, vW.x) * step(vW.z, 1.60) * smoothstep(1.15, 1.0, vW.x) * (b == 2 || b == 3 || b == 9 || b == 10 || b == 21 ? 0. : 1.);
