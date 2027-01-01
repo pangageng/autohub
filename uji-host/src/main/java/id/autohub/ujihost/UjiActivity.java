@@ -641,11 +641,8 @@ public final class UjiActivity extends Activity {
         Thread.sleep(600);
     }
 
-    /**
-     * Kotak tiap ikon (urutan IKON) gaya Dinamis di layar 1280x720 kepadatan 160. Titik baris bawah dipilih supaya kena,
-     * baik saat isinya tiga kotak maupun empat (Ruang Virtual aktif).
-     */
-    private static final int[][] LETAK = {{436, 180}, {627, 180}, {818, 180}, {1009, 110}, {1175, 110}, {1009, 260}, {1175, 260}, {450, 531}, {720, 531}, {920, 531}};
+    /** Kotak tiap ikon (urutan IKON) gaya Dinamis di layar 1280x720 kepadatan 160; di bawahnya masih ada satu baris pintasan. */
+    private static final int[][] LETAK = {{436, 180}, {627, 180}, {818, 180}, {1009, 105}, {1175, 105}, {1009, 253}, {1175, 253}, {457, 406}, {689, 406}, {921, 406}};
     private static final int[] CARI = {950, 671}, MIKROFON = {1236, 671};
     private void ketukIkon(int i) throws Exception { mobil.ketuk(LETAK[i][0], LETAK[i][1]); }
 

@@ -37,7 +37,6 @@ object HomeTheme {
     const val STYLE_DINAMIS = "dinamis"; const val STYLE_TABLET = "tablet"; const val STYLE_AIBOX = "aibox"
     /** Kunci "gaya" (dulu "style"): semua orang mendapat gaya Dinamis lebih dulu, lalu bisa memilih gaya lama di Setelan. */
     fun style(c: Context) = prefs(c).getString("gaya", STYLE_DINAMIS)!!
-    fun setStyle(c: Context, v: String) = prefs(c).edit().putString("gaya", v).apply()
 
     /** Aplikasi yang terakhir dibuka dari layar utama (untuk dok/pintasan "lanjutkan"). */
     fun recentIds(c: Context): List<String> = prefs(c).getString("recent", "")!!.split('\n').filter { it.isNotBlank() }
@@ -95,6 +94,7 @@ class HomeScreen(
     private val onAddApp: () -> Unit = {},
     private val onCheckUpdate: () -> Unit = {},
     private val diMobil: Boolean = false,
+    private val onTema: () -> Unit = {},
 ) : FrameLayout(context) {
     private val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     /** Pemberitahuan: tampil sebagai chip kecil di baris atas; diketuk baru terbuka kartu lengkapnya di atas layar. */
@@ -192,6 +192,7 @@ class HomeScreen(
             setPadding(dp(20), 0, dp(24), 0)
             setOnClickListener { closeOverlay(); act() }
         }, LinearLayout.LayoutParams(-1, dp(52)))
+        item("🎨   Tema tampilan") { onTema() }
         item("⚙️   Setelan") { onSettings() }
         item("⬆️   Periksa pembaruan") { onCheckUpdate() }
         overlay.removeAllViews()
@@ -230,7 +231,7 @@ class HomeScreen(
     }
 
     init {
-        background = if (dinamis && HomeTheme.mode(context) != HomeTheme.LIGHT) LatarDinamis(malam = HomeTheme.isDark(context))
+        background = if (dinamis && HomeTheme.mode(context) != HomeTheme.LIGHT) LatarDinamis(malam = HomeTheme.isDark(context), Tema.palet(context))
             else if (aiBox) GradientDrawable().apply { setColor(0xFF0D1117.toInt()) } else HomeTheme.background(context)
         if (!dark && HomeTheme.wallpaper(context) == "galeri") // gelapkan foto sedikit supaya tulisan terbaca
             addView(View(context).apply { setBackgroundColor(0x55000000) }, LayoutParams(-1, -1))
@@ -364,7 +365,7 @@ class HomeScreen(
         })
     }
 
-    private fun kotak(isi: IntArray = intArrayOf(0xB3182030.toInt(), 0xB30C111A.toInt()), tepi: IntArray = TEPI) =
+    private fun kotak(isi: IntArray = intArrayOf(0xB3182030.toInt(), 0xB30C111A.toInt()), tepi: IntArray = Tema.palet(context).tepi) =
         KotakCahaya(isi, tepi, dp(18).toFloat(), dp(1) * 1.5f)
 
     private fun kartuLaju() = FrameLayout(context).apply {
@@ -563,8 +564,5 @@ class HomeScreen(
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    companion object {
-        private const val BAR_DP = 40
-        private val TEPI = intArrayOf(0xFF3DDCC8.toInt(), 0x66FFFFFF, 0xFFB06BFF.toInt(), 0xFFFFC857.toInt())
-    }
+    companion object { private const val BAR_DP = 40 }
 }

@@ -47,20 +47,20 @@ class KotakCahaya(private val isi: IntArray, private val tepi: IntArray, private
 }
 
 /** Latar gelap dengan semburat hijau laut dan ungu. Diam: tidak ada animasi terus-menerus yang membebani HP. */
-class LatarDinamis(private val malam: Boolean) : Drawable() {
+class LatarDinamis(private val malam: Boolean, private val palet: Palet) : Drawable() {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     override fun draw(c: Canvas) {
         val w = bounds.width().toFloat(); val h = bounds.height().toFloat()
         if (w <= 0 || h <= 0) return
-        c.drawColor(if (malam) 0xFF090C12.toInt() else 0xFF111A2B.toInt())
+        c.drawColor(if (malam) palet.malam else palet.siang)
         fun cahaya(x: Float, y: Float, r: Float, warna: Int) {
             p.shader = RadialGradient(x, y, r, warna, warna and 0xFFFFFF, Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, w, h, p)
         }
         val a = if (malam) 0x55000000 else 0x80000000.toInt()
-        cahaya(w * 0.45f, 0f, w * 0.5f, a or 0x1F6F78)
-        cahaya(w, h * 0.55f, w * 0.55f, a or 0x5B2A86)
-        cahaya(0f, h, w * 0.4f, a or 0x1E3F7A)
+        cahaya(w * 0.45f, 0f, w * 0.5f, a or palet.cahaya[0])
+        cahaya(w, h * 0.55f, w * 0.55f, a or palet.cahaya[1])
+        cahaya(0f, h, w * 0.4f, a or palet.cahaya[2])
     }
     override fun setAlpha(a: Int) {}
     override fun setColorFilter(f: ColorFilter?) {}
@@ -98,7 +98,7 @@ object WarnaIkon {
     }
 }
 
-/** Spedometer: jarum angka dan lengkung berwarna, status, dan catatan perjalanan. */
+/** Spedometer: angka dan lengkung berwarna, status, dan catatan perjalanan. */
 @SuppressLint("ViewConstructor")
 class Spedometer(context: Context, private val diMobil: Boolean) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -108,6 +108,7 @@ class Spedometer(context: Context, private val diMobil: Boolean) : View(context)
     private var tampil = 0f
     private var tujuan = 0f
     private var gerak: ValueAnimator? = null
+    private val aksen = Tema.palet(context).aksen
 
     private val ubah: () -> Unit = { segarkan() }
     /** Tanpa bacaan baru pun tampilan diperiksa, supaya angka lama tidak tertinggal di layar. */
@@ -148,7 +149,7 @@ class Spedometer(context: Context, private val diMobil: Boolean) : View(context)
         return String.format(java.util.Locale("id", "ID"), "%.1f km  ·  %s", Laju.meter / 1000, waktu) + (Laju.rataRata().let { if (it > 0) "  ·  rata-rata $it" else "" })
     }
 
-    private fun warna(k: Float) = when { k < 60 -> 0xFF3DDCC8.toInt(); k < 100 -> 0xFF5BE07A.toInt(); k < 120 -> 0xFFFFC857.toInt(); else -> 0xFFFF5A5A.toInt() }
+    private fun warna(k: Float) = when { k < 100 -> aksen[1]; k < 120 -> 0xFFFFC857.toInt(); else -> 0xFFFF5A5A.toInt() }
 
     private fun tulis(c: Canvas, s: String, x: Float, y: Float, ukuran: Float, warna: Int, lebarMaks: Float, huruf: Typeface = Typeface.DEFAULT) {
         teks.typeface = huruf; teks.textSize = ukuran; teks.color = warna
@@ -173,7 +174,7 @@ class Spedometer(context: Context, private val diMobil: Boolean) : View(context)
         c.drawArc(busur, AWAL, SAPU, false, p)
         if (ada && k > 0.5f) {
             p.color = Color.WHITE // gradasi ikut pudar bila warna dasarnya tembus pandang
-            p.shader = SweepGradient(cx, cy, intArrayOf(0xFF3DA9FC.toInt(), warna(k)), floatArrayOf(0f, (SAPU * k / MAKS / 360f).coerceAtLeast(0.02f))).apply {
+            p.shader = SweepGradient(cx, cy, intArrayOf(aksen[0], warna(k)), floatArrayOf(0f, (SAPU * k / MAKS / 360f).coerceAtLeast(0.02f))).apply {
                 setLocalMatrix(android.graphics.Matrix().apply { setRotate(AWAL - 4, cx, cy) })
             }
             c.drawArc(busur, AWAL, SAPU * k / MAKS, false, p)

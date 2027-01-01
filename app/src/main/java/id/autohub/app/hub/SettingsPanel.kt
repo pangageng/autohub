@@ -55,9 +55,12 @@ class SettingsPanel(
     private val onReport: () -> Unit,
     private val onCheckUpdate: () -> Unit = {},
     private val onHapusRuang: () -> Unit = {},
+    /** Halaman pertama: "utama", atau "tema" bila dibuka langsung dari menu ⋮. */
+    private val awal: String = "utama",
+    private val onKembali: () -> Unit = {},
 ) : LinearLayout(context) {
     private val body = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(40)) }
-    private var page = "utama"
+    private var page = awal
 
     init {
         orientation = VERTICAL
@@ -66,39 +69,17 @@ class SettingsPanel(
         render()
     }
 
-    fun back(): Boolean { if (page == "utama") return false; page = "utama"; render(); return true }
+    fun back(): Boolean { if (page == awal) return false; page = "utama"; render(); return true }
 
     fun refresh() = render()
 
     private fun render() {
         body.removeAllViews()
         if (page == "ikon") { renderIcons(); return }
+        if (page == "tema") { renderTema(); return }
         title("⚙️  Setelan")
-        section("Gaya layar utama")
-        choices(listOf(HomeTheme.STYLE_DINAMIS to "🏁 Dinamis", HomeTheme.STYLE_TABLET to "📱 Tablet", HomeTheme.STYLE_AIBOX to "🚗 AI Box"), HomeTheme.style(context)) {
-            HomeTheme.setStyle(context, it); render()
-        }
-        hint("Dinamis: spedometer, cuaca, dan kotak aplikasi berwarna. Tablet: wallpaper, dok aplikasi terakhir. AI Box: latar gelap, ikon dan tombol lebih besar.")
-        if (HomeTheme.style(context) == HomeTheme.STYLE_DINAMIS) {
-            section("Cuaca dan kualitas udara")
-            choices(listOf("on" to "⛅ Tampilkan", "off" to "Tanpa cuaca"), if (Cuaca.aktif(context)) "on" else "off") {
-                Cuaca.setAktif(context, it == "on"); render()
-            }
-            hint("Data dari Open-Meteo.com. AutoHub mengirim perkiraan lokasi (dibulatkan ±11 km) ke layanan itu, tanpa akun.")
-        }
-        section("Tema")
-        choices(listOf(HomeTheme.AUTO to "🌗 Otomatis siang/malam", HomeTheme.LIGHT to "☀️ Selalu terang", HomeTheme.DARK to "🌙 Selalu gelap"),
-            HomeTheme.mode(context)) { HomeTheme.prefs(context).edit().putString("theme", it).apply(); render() }
-        section("Wallpaper (dipakai saat tema terang)")
-        choices(HomeTheme.WALLS.keys.map { it to it.replaceFirstChar { c -> c.uppercase() } } + ("galeri" to "🖼 Dari Galeri…"),
-            HomeTheme.wallpaper(context)) {
-            if (it == "galeri") onPickWallpaper() else { HomeTheme.prefs(context).edit().putString("wall", it).apply(); render() }
-        }
-        section("Bentuk ikon")
-        choices(listOf("kotak" to "▢ Kotak", "bulat" to "◯ Bulat"), if (HomeTheme.roundIcons(context)) "bulat" else "kotak") {
-            HomeTheme.prefs(context).edit().putBoolean("round", it == "bulat").apply(); render()
-        }
         section("Layar utama")
+        row("🎨  Tema tampilan  ›") { page = "tema"; render() }
         row("☰  Atur urutan dan ikon yang tampil  ›") { page = "ikon"; render() }
         section("Chrome komputer (Netflix, TV, Chrome)")
         val chrome = context.getSharedPreferences("chrome", Context.MODE_PRIVATE)
@@ -124,6 +105,49 @@ class SettingsPanel(
         row("🧾  Buat laporan diagnosa (disimpan di folder Download HP)") { onReport() }
         section("Tentang")
         hint("AutoHub versi ${Updater.currentName(context)}. Periksa pembaruan lewat ⋮ di baris atas layar utama.")
+    }
+
+    private fun renderTema() {
+        title("‹  Tema tampilan") { if (!back()) onKembali() }
+        hint("Ketuk salah satu. Layar mobil dan HP ikut berubah bersama.")
+        val pilihan = Tema.terpilih(context)
+        val kolom = if (resources.displayMetrics.run { widthPixels > heightPixels }) 4 else 2
+        Tema.PILIHAN.chunked(kolom).forEach { baris ->
+            val r = LinearLayout(context)
+            baris.forEach { (id, nama) ->
+                val on = id == pilihan
+                r.addView(LinearLayout(context).apply {
+                    orientation = VERTICAL; setPadding(dp(6), dp(6), dp(6), dp(6))
+                    background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(if (on) 0xFF2D6BE0.toInt() else 0xFF1E2731.toInt()) }
+                    setOnClickListener { Tema.pilih(context, id); render() }
+                    addView(ContohTema(context, id), LayoutParams(-1, dp(if (kolom == 4) 130 else 100)))
+                    addView(TextView(context).apply {
+                        text = if (on) "✓ $nama" else nama; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                    }, LayoutParams(-1, dp(36)))
+                }, LayoutParams(0, -2, 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
+            }
+            for (i in baris.size until kolom) r.addView(android.view.View(context), LayoutParams(0, 1, 1f).apply { setMargins(dp(5), 0, dp(5), 0) })
+            body.addView(r)
+        }
+        if (HomeTheme.style(context) == HomeTheme.STYLE_DINAMIS) {
+            section("Cuaca dan kualitas udara")
+            choices(listOf("on" to "⛅ Tampilkan", "off" to "Tanpa cuaca"), if (Cuaca.aktif(context)) "on" else "off") {
+                Cuaca.setAktif(context, it == "on"); render()
+            }
+            hint("Data dari Open-Meteo.com. AutoHub mengirim perkiraan lokasi (dibulatkan ±11 km) ke layanan itu, tanpa akun.")
+        }
+        section("Siang dan malam")
+        choices(listOf(HomeTheme.AUTO to "🌗 Otomatis siang/malam", HomeTheme.LIGHT to "☀️ Selalu terang", HomeTheme.DARK to "🌙 Selalu gelap"),
+            HomeTheme.mode(context)) { HomeTheme.prefs(context).edit().putString("theme", it).apply(); render() }
+        section("Wallpaper (Tablet saat siang; Dinamis bila Selalu terang)")
+        choices(HomeTheme.WALLS.keys.map { it to it.replaceFirstChar { c -> c.uppercase() } } + ("galeri" to "🖼 Dari Galeri…"),
+            HomeTheme.wallpaper(context)) {
+            if (it == "galeri") onPickWallpaper() else { HomeTheme.prefs(context).edit().putString("wall", it).apply(); render() }
+        }
+        section("Bentuk ikon")
+        choices(listOf("kotak" to "▢ Kotak", "bulat" to "◯ Bulat"), if (HomeTheme.roundIcons(context)) "bulat" else "kotak") {
+            HomeTheme.prefs(context).edit().putBoolean("round", it == "bulat").apply(); render()
+        }
     }
 
     private fun renderIcons() {

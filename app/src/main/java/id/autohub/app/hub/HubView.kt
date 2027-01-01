@@ -253,6 +253,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 ruangAda = pakaiRuang(),
                 onGamepad = { if (inCar) toggleCarSteer() else openGamepad() },
                 onGameSite = { u -> bukaGameWeb(u) })
+        panel.modeTv(null)
         showPanel(panel)
         setChromeMode(true)
     }
@@ -299,6 +300,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** TV: buka siaran lalu langsung tampilkan videonya penuh layar (tanpa halaman web di sekitarnya). */
     fun playTv(url: String) {
         openChannel(url)
+        chromePanel?.modeTv(url) { c -> playTv(c.url) }
         val token = Any()
         tvToken = token
         var tries = 0
@@ -306,7 +308,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun run() {
                 if (tvToken !== token || chromePanel == null) return
                 tries++
-                LinuxSession.evaluate(TV_JS) { r ->
+                LinuxSession.evaluate(TV_JS.replace("BINGKAI", (tries >= 3).toString())) { r ->
                     post {
                         Log.i("AutoHub", "TV coba #$tries: $r")
                         if (r == "penuh") {
@@ -416,7 +418,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             onMusic = { openMusic() },
             onAddApp = { openApps() },
             onCheckUpdate = { checkUpdateNow() },
-            diMobil = inCar)
+            diMobil = inCar,
+            onTema = { openSettings("tema") })
         content.addView(home, LayoutParams(-1, -1))
         setChromeMode(true)
         offerUpdate()
@@ -658,8 +661,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         }
     }
 
-    private fun openSettings() {
-        showPanel(SettingsPanel(context, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onHapusRuang = { hapusRuang() }, onReport = {
+    private fun openSettings(awal: String = "utama") {
+        showPanel(SettingsPanel(context, awal = awal, onKembali = { goBack() }, allApps = { homeApps() }, onCheckUpdate = { checkUpdateNow() }, onPickWallpaper = { pickWallpaper() }, onHapusRuang = { hapusRuang() }, onReport = {
             notice("Membuat laporan…")
             Thread {
                 val r = try { "Laporan tersimpan: Download/" + Report.save(context) } catch (t: Throwable) { "Gagal: ${t.message}" }
@@ -991,6 +994,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "gallery" -> openGallery()
         "files" -> openFiles()
         "settings" -> openSettings()
+        "tema" -> openSettings("tema")
         "search" -> openSearch()
         "gamepad" -> openGamepad()
         "ruang" -> openRuang()
@@ -1619,6 +1623,13 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private var focus: android.media.AudioFocusRequest? = null
     init { semuaHub += this }
 
+    /** Tema dan susunan ikon diubah di HP atau di mobil: layar utama yang sedang tampil di sini ikut digambar ulang. */
+    private val gambarUlang = Runnable { if (home != null && panels.isEmpty() && web?.visibility != VISIBLE && !geckoVisible) showHome() }
+    private val pantauTema = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
+        if (k in Tema.KUNCI) { removeCallbacks(gambarUlang); postDelayed(gambarUlang, 100) }
+    }
+    init { HomeTheme.prefs(context).registerOnSharedPreferenceChangeListener(pantauTema) }
+
     /** Dipanggil dari halaman web lewat PLAY_GUARD. */
     private val FIELD_JS = """(() => { if (window.__ahKolom) return; window.__ahKolom = 1;
         const isi = t => t && (t.isContentEditable || t.tagName == 'TEXTAREA' || (t.tagName == 'INPUT' && !/^(button|checkbox|radio|submit|reset|range|file|color|image|hidden)${'$'}/i.test(t.type || '')));
@@ -1690,7 +1701,15 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
         const val TV_JS = """(() => {
   const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
-  if (!vs.length) return 'tanpa-video';
+  if (!vs.length) {
+    // Siaran di dalam bingkai (Trans7, CNN, Metro TV): buka pemutar resminya langsung supaya bisa layar penuh
+    const f = [...document.querySelectorAll('iframe')].filter(f => f.clientWidth > 300 && f.clientHeight > 150 && /^https:/.test(f.src))
+      .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+    if (!f || !BINGKAI) return 'tanpa-video';
+    const yt = f.src.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})/);
+    location.href = yt ? 'https://www.youtube.com/watch?v=' + yt[1] : f.src;
+    return 'bingkai';
+  }
   const v = vs.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   v.muted = false; v.volume = 1;
   if (v.paused) v.play().catch(() => {});
@@ -1744,6 +1763,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     fun destroy() {
+        HomeTheme.prefs(context).unregisterOnSharedPreferenceChangeListener(pantauTema)
+        removeCallbacks(gambarUlang)
         focus?.let { audio.abandonAudioFocusRequest(it) }
         focus = null
         gecko?.close()
