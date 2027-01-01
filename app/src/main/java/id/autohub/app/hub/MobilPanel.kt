@@ -20,7 +20,7 @@ class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
     init {
         val d = resources.displayMetrics.density
         val ket = TextView(context).apply { textSize = 13f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; maxLines = 1 }
-        val mobil = Mobil3D(context, onGagal = { ket.text = "Mobil 3D tidak didukung HP ini" })
+        val mobil = Mobil3D(context, hemat = true, onGagal = { ket.text = "Mobil 3D tidak didukung HP ini" })
         tulis = { ket.text = listOfNotNull(mobil.status.label, Obd.ringkas()).joinToString("  ·  ") }
         mobil.onStatus = { tulis() }; tulis()
         addView(mobil, LayoutParams(-1, -1).apply { setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (16 * d).toInt()) })

@@ -383,7 +383,7 @@ class HomeScreen(
         }, LayoutParams(dp(52), dp(48), Gravity.TOP or Gravity.END))
     }
 
-    private val adaMobil3D = PilihanMobil.tampil(context)
+    private val adaMobil3D get() = PilihanMobil.tampil(context) // bukan nilai tetap: dipakai saat init, sebelum nilai di sini terisi
     private fun kartuMobil() = KartuMobil(context) { onMobil() }.apply { background = kotak() }
 
     private fun kartuUdara() = LinearLayout(context).apply {

@@ -72,10 +72,11 @@ class KeadaanMobil {
 /**
  * Mobil 3D yang mengikuti mobil sungguhan: melaju, melambat, berhenti, dan belok. Digambar dengan OpenGL ES 3 di utas
  * sendiri, hanya saat ada yang bergerak. Model dan shader dibuat di alat/mobil3d; gagal menyiapkan gambar tidak
- * mengganggu layar utama, hanya [onGagal] yang dipanggil.
+ * mengganggu layar utama, hanya [onGagal] yang dipanggil. [hemat] = untuk kartu kecil: pantulan lebih sederhana, gerak
+ * 20 gambar per detik, dan baru disiapkan setelah layar utama selesai tampil supaya sambungan ke mobil tidak tertahan.
  */
 @SuppressLint("ViewConstructor")
-class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, private val onGagal: () -> Unit = {}) : TextureView(context), TextureView.SurfaceTextureListener {
+class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, private val hemat: Boolean = false, private val onGagal: () -> Unit = {}) : TextureView(context), TextureView.SurfaceTextureListener {
     /** Yang diketuk pengguna. Keadaan nyata dari [StatusMobil], bila ada, selalu didahulukan. */
     class Peragaan {
         private val nyala = BooleanArray(Bagian.entries.size)
@@ -208,7 +209,7 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
         terakhir = kini
         val bergerak = maju(dt)
         if (bergerak || perluGambar) { perluGambar = false; p.gambar(s) }
-        if (bergerak) utama.postDelayed(bingkai, max(1L, BINGKAI_MS - (SystemClock.uptimeMillis() - kini))) else tidur()
+        if (bergerak) utama.postDelayed(bingkai, max(1L, (if (hemat) 50L else 33L) - (SystemClock.uptimeMillis() - kini))) else tidur()
     }
 
     /** Memajukan semua gerakan sebanyak dt detik. false = semuanya sudah diam, jadi tidak perlu menggambar lagi. */
@@ -256,20 +257,23 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
     // ---------------- permukaan gambar ----------------
 
     override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) {
-        pelukis?.selesai()
-        pelukis = Pelukis(context.applicationContext, t, w, h) { utama.post { pelukis?.selesai(); pelukis = null; tidur(); onGagal() } }
+        utama.removeCallbacks(siapkan)
+        utama.postDelayed(siapkan, if (hemat) 1500L else 0L)
+    }
+    private val siapkan = Runnable {
+        val t = surfaceTexture
+        if (t == null || !isAttachedToWindow || pelukis != null) return@Runnable
+        pelukis = Pelukis(context.applicationContext, t, width, height, hemat) { utama.post { pelukis?.selesai(); pelukis = null; tidur(); onGagal() } }
         bangun(paksa = true)
     }
     override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) { pelukis?.ukuran(w, h); bangun(paksa = true) }
     override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean {
-        tidur()
+        tidur(); utama.removeCallbacks(siapkan)
         val p = pelukis ?: return true
         pelukis = null; p.selesai(t) // dilepas oleh utas gambar setelah gambar terakhir selesai
         return false
     }
     override fun onSurfaceTextureUpdated(t: SurfaceTexture) {}
-
-    private companion object { const val BINGKAI_MS = 33L }
 }
 
 /** Warna bodi yang dijual untuk EX5 Max, dan pilihan tampil atau tidaknya mobil di layar utama. */
@@ -290,8 +294,8 @@ object PilihanMobil {
 }
 
 /** Utas OpenGL milik satu tampilan. Urutan gambar dan rumusnya sama dengan alat/mobil3d/mobil.js. */
-private class Pelukis(private val c: Context, private val tekstur: SurfaceTexture, @Volatile private var w: Int, @Volatile private var h: Int, private val gagal: () -> Unit) {
-    private val utas = HandlerThread("mobil3d").apply { start() }
+private class Pelukis(private val c: Context, private val tekstur: SurfaceTexture, @Volatile private var w: Int, @Volatile private var h: Int, private val hemat: Boolean, private val gagal: () -> Unit) {
+    private val utas = HandlerThread("mobil3d", android.os.Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     private val tangan = Handler(utas.looper)
     private var dpy: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var ctx: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -441,26 +445,26 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
             bagian += 6 to rantai(badan, geser(-.60f * max(0f, (s.sunroof - .15f) / .85f), 0f, .030f * naik), geser(-.05f, 0f, 1.6f), putar(.010f * naik, 0f, 1f, 0f), geser(.05f, 0f, -1.6f))
         }
 
-        fun padat() {
+        fun padat(ringkas: Boolean) {
             i("uMode", 2); f("uMasuk", 0f)
-            benda("kabin", badan); benda("ceruk", badan); benda("rel", badan)
+            if (!ringkas) { benda("kabin", badan); benda("ceruk", badan); benda("rel", badan) }
             benda("spion", mp[0]); benda("spion", kali(mp[1], skala(1f, -1f, 1f)))
             for ((x, y) in RODA) benda("roda", rantai(geser(x, y, .364f), putar(if (x > 0) s.belok else 0f, 0f, 0f, 1f), putar(s.putaran, 0f, 1f, 0f), skala(1f, sign(y), 1f)))
             i("uMode", 0)
             for ((b, m) in bagian) {
                 i("uBagian", b)
                 // Beberapa lapis ke dalam memberi tebal pada pintu dan kusen; hanya perlu saat ada yang terbuka
-                for (l in if (b == 6) TIPIS else if (bagian.size > 1) TEBAL else BIASA) { f("uMasuk", l); benda("kulit", m) }
+                for (l in if (b == 6 || ringkas) TIPIS else if (bagian.size > 1) TEBAL else BIASA) { f("uMasuk", l); benda("kulit", m) }
             }
             f("uMasuk", 0f)
         }
         fun kaca() { i("uMode", 1); for ((b, m) in bagian) { i("uBagian", b); benda("kulit", m) } }
 
         GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-        f("uCermin", 1f); padat()
+        f("uCermin", 1f); padat(hemat)
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca(); GLES30.glDepthMask(true); GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT); f("uCermin", 0f)
         GLES30.glDepthMask(false); i("uMode", 3); GLES30.glBindVertexArray(kosong); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
-        GLES30.glDepthMask(true); GLES30.glDisable(GLES30.GL_BLEND); padat()
+        GLES30.glDepthMask(true); GLES30.glDisable(GLES30.GL_BLEND); padat(false)
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca()
 
         i("uMode", 4); GLES30.glBindVertexArray(kosong)
