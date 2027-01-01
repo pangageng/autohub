@@ -57,6 +57,8 @@ object GeelyEx5 {
         satu("224803", 2, Besaran.TEGANGAN) { u(it) / 100.0 },
         satu("224801", 2, Besaran.BATERAI) { u(it) / 500.0 },
         satu("22EE06", 2, Besaran.KESEHATAN) { u(it) / 50.0 },
+        // Angka kesehatan yang sama dengan alat bengkel Geely (lebih teliti), menang atas yang di atas bila mobil memilikinya
+        satu("22496D", 4, Besaran.KESEHATAN) { u(it, 0, 4) / 100.0 },
         satu("22DD01", 3, Besaran.ODOMETER) { u(it, 0, 3).toDouble() },
         satu("22DD02", 1, Besaran.AKI) { it[0] / 4.0 },
         satu("224907", 3, Besaran.SEL_TINGGI) { u(it, it.size - 2) / 1000.0 },
@@ -85,6 +87,26 @@ object Umum {
         satu("0105", 1, Besaran.SUHU_PENDINGIN) { suhu(it[0]) },
     )
     val DI_GEELY = listOf("ATAR", "ATCP18", "ATSP7", "ATSHDB33F1")
+}
+
+/**
+ * Sedang diisi? Tidak ada kode status colokan yang terbukti untuk EX5, jadi disimpulkan: listrik terus masuk ke baterai
+ * selama mobil diam. Mengerem juga memasukkan listrik, maka harus bertahan [TAHAN_MS] dan mobil harus diketahui diam.
+ */
+class PengenalIsi(private val jam: () -> Long) {
+    @Volatile private var sejak = -1L
+
+    fun catat(dayaKw: Double) { if (dayaKw > -MASUK_KW) sejak = -1L else if (sejak < 0) sejak = jam() }
+    fun lupakan() { sejak = -1L }
+
+    /** null = tidak bisa dipastikan, termasuk bila kecepatan tidak diketahui. */
+    fun mengisi(dayaKw: Double?, kmh: Double?): Boolean? = when {
+        dayaKw == null || kmh == null -> null
+        kmh >= 1 || sejak < 0 -> false
+        else -> jam() - sejak >= TAHAN_MS
+    }
+
+    companion object { const val MASUK_KW = 0.5; const val TAHAN_MS = 10_000L }
 }
 
 /** Nilai yang tidak masuk akal (mobil lain, kode berubah, data kosong) tidak ditampilkan. */

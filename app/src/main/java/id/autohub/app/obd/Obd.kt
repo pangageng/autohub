@@ -36,6 +36,7 @@ object Obd {
     private val pemakai = HashSet<Any>()
     private val nilai = ConcurrentHashMap<Besaran, Pair<Double, Long>>()
     private val kunci = Object()
+    private val isi = PengenalIsi { SystemClock.elapsedRealtime() }
     private var utas: Thread? = null
     @Volatile private var giliran = 0
     @Volatile private var elm: Elm? = null
@@ -91,7 +92,7 @@ object Obd {
         synchronized(kunci) { kunci.notifyAll() }
         val e = elm; elm = null
         if (e != null) Thread { try { e.close() } catch (_: Throwable) {} }.start()
-        nilai.clear(); mobil = null
+        nilai.clear(); mobil = null; isi.lupakan()
     }
 
     fun baca(b: Besaran): Double? {
@@ -100,6 +101,12 @@ object Obd {
     }
 
     fun tulis(b: Besaran): String? = baca(b)?.let { String.format(Locale("id"), "%,.${b.desimal}f", it) + (if (b.satuan == "%") "" else " ") + b.satuan }
+
+    /**
+     * true = mobil sedang diisi (colokan pasti terpasang dan tutupnya terbuka), false = tidak, null = tidak diketahui.
+     * false tidak berarti colokan terlepas. Dipanggil di utas utama.
+     */
+    fun mengisi(): Boolean? = isi.mengisi(baca(Besaran.DAYA), baca(Besaran.KECEPATAN) ?: id.autohub.app.hub.Laju.sekarang()?.toDouble())
 
     /** Ringkasan satu baris untuk layar lain, null bila belum ada data. */
     fun ringkas(): String? = listOfNotNull(tulis(Besaran.BATERAI)?.let { "🔋 $it" }, tulis(Besaran.DAYA)).joinToString(" · ").ifEmpty { null }
@@ -113,7 +120,7 @@ object Obd {
         Keadaan.GAGAL -> "${namaAlat(c)} belum tersambung. Tutup Car Scanner dan Infocar, karena alat ini hanya melayani satu aplikasi. AutoHub mencoba lagi sendiri."
         Keadaan.MENGENALI -> "Tersambung ke ${namaAlat(c)}, mengenali mobil…"
         Keadaan.MOBIL_DIAM -> "Alat tersambung, tetapi mobil tidak menjawab. Nyalakan mobil."
-        Keadaan.TERSAMBUNG -> "Membaca dari mobil (${mobil?.label ?: ""}) lewat ${namaAlat(c)}"
+        Keadaan.TERSAMBUNG -> "Membaca dari mobil (${mobil?.label ?: ""}) lewat ${namaAlat(c)}" + if (mengisi() == true) "  ·  ⚡ Sedang diisi" else ""
     }
 
     /** Untuk laporan diagnosa: jawaban mentah terakhir. Nomor rangka tidak pernah ditanyakan. */
@@ -151,7 +158,7 @@ object Obd {
                 elm = e; catatan = e.catatan
                 status(Keadaan.MENGENALI)
                 val p = PembacaObd(e, { SystemClock.elapsedRealtime() }) { b, v ->
-                    if (masih()) { nilai[b] = v to SystemClock.elapsedRealtime(); Log.d(TAG, "OBD ${b.name}=$v") }
+                    if (masih()) { if (b == Besaran.DAYA) isi.catat(v); nilai[b] = v to SystemClock.elapsedRealtime(); Log.d(TAG, "OBD ${b.name}=$v") }
                 }
                 p.siapkanAlat()
                 jeda = 5_000L
@@ -178,7 +185,7 @@ object Obd {
                 if (elm === e) elm = null
             }
             if (!masih()) break
-            nilai.clear(); mobil = null; status(Keadaan.GAGAL)
+            nilai.clear(); mobil = null; isi.lupakan(); status(Keadaan.GAGAL)
             tidur(jeda); jeda = (jeda * 2).coerceAtMost(60_000L)
         }
     }

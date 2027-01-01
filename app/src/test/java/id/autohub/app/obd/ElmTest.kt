@@ -40,6 +40,7 @@ class ElmTest {
         "D01635:22DD01" to "1EC6AE800662DD01003039AA", // 12345 km
         "D01635:22DD02" to "1EC6AE800462DD0235AAAAAA", // 13,25 V
         "D01635:22EE06" to "1EC6AE800562EE061388AAAA", // 100 %
+        "D01635:22496D" to "1EC6AE800762496D000025AC", // 96,44 %
         "D01635:224907" to "1EC6AE80066249070C0D02AA", // 3,330 V
         "D01635:224908" to "1EC6AE80066249082A0CFDAA", // 3,325 V
         "D01635:22489C" to "1EC6AE80037F2231AAAAAAAA", // tidak ada di mobil ini
@@ -67,7 +68,7 @@ class ElmTest {
             assertEquals(-4.895, n[Besaran.DAYA]!!, 0.01)
             assertEquals(12345.0, n[Besaran.ODOMETER]!!, 0.0)
             assertEquals(13.25, n[Besaran.AKI]!!, 0.0)
-            assertEquals(100.0, n[Besaran.KESEHATAN]!!, 0.0)
+            assertEquals(96.44, n[Besaran.KESEHATAN]!!, 0.001)
             assertEquals(5.0, n[Besaran.SEL_SELISIH]!!, 0.001)
             assertEquals(30.0, n[Besaran.SUHU_CHARGER]!!, 0.0)
             assertEquals(12.0, n[Besaran.ARUS_DCDC]!!, 0.0)
@@ -101,6 +102,17 @@ class ElmTest {
         val a = AlatTiruan(emptyMap())
         try { a.elm.kirim("1101"); fail() } catch (_: IllegalArgumentException) {}
         assertTrue(a.diterima.isEmpty())
+    }
+
+    @Test fun pengisianDikenali() {
+        var t = 0L
+        val p = PengenalIsi { t }
+        p.catat(-7.0); assertEquals(false, p.mengisi(-7.0, 0.0))
+        t = 11_000; p.catat(-7.0)
+        assertEquals(true, p.mengisi(-7.0, 0.0))
+        assertEquals("mengerem panjang", false, p.mengisi(-7.0, 40.0))
+        assertNull(p.mengisi(-7.0, null)); assertNull(p.mengisi(null, 0.0))
+        p.catat(1.5); assertEquals(false, p.mengisi(1.5, 0.0))
     }
 
     @Test fun putusDiberitahukan() {
