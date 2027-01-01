@@ -48,6 +48,7 @@ public final class UjiActivity extends Activity {
                     case "lama": lama(n > 0 ? n : 40); break;
                     case "ruang": ruang(); break;
                     case "cari": cari(); break;
+                    case "mobil": mobilPanel(); break;
                     case "perbarui": perbarui(); break;
                     case "masukan": masukan(); break;
                     case "kendali": kendali(); break;
@@ -364,6 +365,36 @@ public final class UjiActivity extends Activity {
         Thread.sleep(1000);
         mirrorDari("Dashboard sesudah ganti ikon");
         pulang("Mirroring sesudah ganti ikon");
+    }
+
+    /** Contekan perintah suara mobil: terbuka, bisa ditambah lewat keyboard, tetap tampil saat mobil jalan. */
+    private void mobilPanel() throws Exception {
+        sambung();
+        int[] a = mobil.contoh();
+        mobil.langkah = "buka Mobil";
+        ketukIkon(9); // sesudah File, selama Ruang Virtual belum dinyalakan
+        hasil(tungguBeda(a, 0.05, BATAS) >= 0, "ikon Mobil bereaksi");
+        Thread.sleep(1500);
+        mobil.simpan("mobil");
+        hasil(!kosong(), "isi Mobil tampil");
+        a = mobil.contoh();
+        mobil.langkah = "tambah ucapan";
+        mobil.ketuk(1210, 75);
+        tungguBeda(a, 0.05, BATAS);
+        Thread.sleep(800);
+        mobil.simpan("mobil-keyboard");
+        hasil(bedaBawah(a, mobil.contoh()) > 0.6, "keyboard muncul untuk menambah ucapan");
+        ketik("open the sunshade");
+        mobil.ketuk(1203, 605);
+        Thread.sleep(4000);
+        mobil.geser(0, 400);
+        Thread.sleep(1500);
+        mobil.simpan("mobil-ditambah");
+        for (int i = 0; i < 6; i++) { mobil.kecepatan(40); Thread.sleep(500); }
+        mobil.simpan("mobil-jalan");
+        hasil(!kosong(), "Mobil tetap tampil saat mobil jalan");
+        mobil.kecepatan(0);
+        pulang("Mobil");
     }
 
     /** Kolom cari dan mikrofonnya: harus terbuka cepat dan tidak menunggu selamanya. */

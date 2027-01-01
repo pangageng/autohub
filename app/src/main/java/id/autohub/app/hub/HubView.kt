@@ -270,6 +270,25 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         showPanel(p)
     }
 
+    // ---------------- Mobil: perintah suara bawaan mobil ----------------
+
+    private var mobilPanel: MobilPanel? = null
+    private var addingMobil = false
+
+    private fun openMobil() {
+        val p = MobilPanel(context, MobilPerintah.aplikasiGeely(context), onGeely = { pkg ->
+            // Selalu aplikasi di HP, bukan di Ruang Virtual: di sana harus login lagi dengan akun Geely yang sama
+            if (inCar) onPhoneAppRequest?.invoke(pkg) ?: notice("Mirroring hanya tersedia di layar mobil")
+            else try { PhoneApps.launch(context, pkg)?.let { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                catch (_: Throwable) { notice("Aplikasi tidak bisa dibuka") }
+        }, onAdd = {
+            startAddressEdit()
+            if (editingAddress) { addingMobil = true; notice("Ketik kalimat yang dimengerti mobil, lalu Enter") }
+        })
+        mobilPanel = p
+        showPanel(p)
+    }
+
     // ---------------- Tambah Aplikasi ----------------
 
     private var appsPanel: AppsPanel? = null
@@ -565,6 +584,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
     ) + (if (Ruang.aktif(context)) listOf(HomeApp("ruang", "Ruang Virtual", "📦", 0xFF5B6CFF.toInt(), 0xFF2FA8C9.toInt()) { openRuang() }) else emptyList()) +
+        HomeApp("mobil", "Mobil", "🚘", 0xFF2F80ED.toInt(), 0xFF1B4F9C.toInt()) { openMobil() } +
         webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
 
     /**
@@ -987,6 +1007,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         "apps" -> openApps()
         "music" -> openMusic()
         "tv" -> openTv()
+        "mobil" -> openMobil()
         "gallery" -> openGallery()
         "files" -> openFiles()
         "settings" -> openSettings()
@@ -1354,6 +1375,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         syncKeyboardSpace()
         addingTv = false
         addingApp = false
+        addingMobil = false
         if (editingAddress) {
             editingAddress = false
             addressText.text = web?.url ?: "Cari atau ketik alamat"
@@ -1371,8 +1393,10 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                     val q = addressDraft.toString().trim()
                     val tv = addingTv
                     val app = addingApp
+                    val mobil = addingMobil
                     hideKeyboard()
                     if (tv) { tvPanel?.add(q); return }
+                    if (mobil) { mobilPanel?.tambah(q); return }
                     if (app) { if (appsPanel?.add(q) == false) notice("Tulis alamat situs, mis. vidio.com, atau nama seperti Play Store"); return }
                     homeApps().firstOrNull { it.id != "add" && it.label.equals(q, ignoreCase = true) }?.let { it.action(); return }
                     if (q.isNotEmpty()) open(toUrl(q), desktop = null)
