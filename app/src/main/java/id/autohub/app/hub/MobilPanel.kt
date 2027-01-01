@@ -35,7 +35,7 @@ class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
  */
 @SuppressLint("ViewConstructor")
 class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(context) {
-    private val mobil = Mobil3D(context, bisaDiputar = true, onKetuk = { if (kendali.alpha < .5f) munculkan() else sembunyikan() }, onGagal = { tanpa3D() })
+    private val mobil = Mobil3D(context, bisaDiputar = true, onKetuk = { if (tampil) sembunyikan() else munculkan() }, onGagal = { tanpa3D() })
     private val angka = teks(54f).apply { typeface = Typeface.DEFAULT_BOLD }
     private val status = teks(18f)
     private val sumber = teks(13f, 0x99FFFFFF.toInt())
@@ -53,6 +53,8 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
     /** Menyegarkan tulisan dan warna satu tombol. */
     private val penyegar = ArrayList<() -> Unit>()
     private var ada3D = true
+    /** Tombol sedang tampil (atau sedang dimunculkan). */
+    private var tampil = true
     private val tegak = resources.displayMetrics.run { heightPixels > widthPixels }
     private val laju: () -> Unit = { tulisLaju() }
     private val detak = object : Runnable { override fun run() { tulisLaju(); postDelayed(this, 2000) } }
@@ -78,7 +80,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
 
         kendali.setPadding(dp(14), 0, dp(14), dp(8))
         kendali.addView(barisKelompok); kendali.addView(barisTombol); kendali.addView(catatan.apply { setPadding(dp(6), dp(2), dp(6), 0); maxLines = if (tegak) 3 else 1 })
-        kendali.addOnLayoutChangeListener { _, _, t, _, b, _, _, _, _ -> if (kendali.alpha > .5f) mobil.tertutup = (b - t) / height.coerceAtLeast(1).toFloat() }
+        kendali.addOnLayoutChangeListener { _, _, t, _, b, _, _, _, _ -> if (tampil) mobil.tertutup = (b - t) / height.coerceAtLeast(1).toFloat() }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             addView(lencana, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(6) }); addView(kendali, LinearLayout.LayoutParams(-1, -2))
@@ -98,14 +100,16 @@ class MobilPanel(context: Context, private val diMobil: Boolean) : FrameLayout(c
 
     private fun munculkan() {
         removeCallbacks(hilang); postDelayed(hilang, 8000)
-        if (kendali.alpha > .5f && kendali.visibility == VISIBLE) return
+        if (tampil) return
+        tampil = true; lencana.animate().translationY(0f).setDuration(200).start()
         for (v in listOf(kendali, atas)) { v.visibility = VISIBLE; v.animate().alpha(1f).setDuration(200).withEndAction(null).start() }
         mobil.tertutup = kendali.height / height.coerceAtLeast(1).toFloat()
     }
 
     private fun sembunyikan() {
         removeCallbacks(hilang)
-        if (!ada3D) return
+        if (!ada3D || !tampil) return
+        tampil = false; lencana.animate().translationY(kendali.height.toFloat()).setDuration(350).start()   // turun supaya tidak menutupi mobil
         for (v in listOf(kendali, atas)) v.animate().alpha(0f).setDuration(350).withEndAction { v.visibility = INVISIBLE }.start()
         mobil.tertutup = 0f
     }
