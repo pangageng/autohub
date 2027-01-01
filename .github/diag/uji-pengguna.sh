@@ -141,6 +141,8 @@ catatan() { adb logcat -d -s AutoHub:V | grep -q "$1"; }
 tungguCatatan() { local i; for i in $(seq 1 "$2"); do catatan "$1" && return 0; sleep 1; done; return 1; }
 ujiAsisten() {
   catat "== asisten"; local h
+  # Mesin suara emulator yang baru pertama dinyalakan bisa lebih dari 15 detik: dipanaskan dulu
+  ucapHp "nyalakan ac"; tungguCatatan "MOBIL ucap selesai" 20
   ucapHp "panas nih dinginkan ac"; tungguCatatan "MOBIL ucap selesai" 20; fotoHp asisten-ac
   nilaiBila 'catatan "ASISTEN mobil=LEBIH_DINGIN konfirmasi=false"' "\"panas nih, dinginkan AC\" dipahami" asisten
   nilaiBila 'catatan "MOBIL ucap bagian 1, keluar di 2 "' "\"Hi Geely\" dan perintahnya keluar dari speaker HP" asisten
@@ -158,7 +160,7 @@ ujiAsisten() {
   adb shell am force-stop $P
   # Layar mobil: diketik di keyboard AutoHub, kartu konfirmasi harus tampil utuh
   mulaiKendali; kirim ketuk 950,671 2
-  local k; for k in 765,650 828,561 1088,605 70,605 640,693 212,605 828,561 892,650 447,561 1209,561 1209,561 495,605; do kirim ketuk $k 0; done
+  local k; for k in 765,650 828,561 1088,605 70,605 640,693 212,605 828,561 892,650 447,561 1082,561 1082,561 495,605; do kirim ketuk $k 0; done
   kirim simpan asisten-mobil-ketik 0; kirim ketuk 1056,693 3; kirim simpan asisten-mobil-sunroof
   nilaiBila 'catatan "ASISTEN mobil=SUNROOF_BUKA"' "layar mobil: kartu konfirmasi sunroof" asisten
   k=$(xmlSemua | grep 'text="Ya, jalankan"' | tengah); catat "  tombol Ya: ${k:-tidak terbaca}"
