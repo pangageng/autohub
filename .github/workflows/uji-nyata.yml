@@ -11,6 +11,7 @@ on:
       versi: { description: "Tag rilis, misal v0.1.139 (kosong = terbaru)", type: string, default: "" }
       uji: { description: "Nama uji dipisah spasi (kosong = semua)", type: string, default: "" }
       cabang: { description: "Bangun dan uji AutoHub dari cabang ini, bukan APK terbit", type: string, default: "" }
+      gpu: { description: "GPU tiruan emulator", type: string, default: "" }
   workflow_call:
     inputs:
       versi: { type: string, required: true }
@@ -71,6 +72,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Bila emulator sendiri jatuh, keadaannya disimpan ke berkas untuk dibaca uji-nyata.sh. Pencatat bawaan Ubuntu membuatnya
+      # menggantung, sehingga uji menunggu sampai batas job.
+      - name: Siapkan perekam jatuhnya emulator
+        run: |
+          sudo sysctl -w kernel.core_pattern=/tmp/inti.%p
+          sudo prlimit --pid $PPID --core=unlimited:unlimited
       - name: Uji di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -80,7 +87,7 @@ jobs:
           ram-size: 4096M
           disk-size: 6G
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
           script: |
             adb install -r -g apk/AutoHub-emulator-x86_64.apk
             adb install -r -g uji-host/build/outputs/apk/debug/uji-host-debug.apk

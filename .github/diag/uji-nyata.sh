@@ -23,9 +23,10 @@ penjaga() {
     echo "$(date +%T) bebas $(free -m | awk 'NR==2{print $7}') MB, beban $(cut -d' ' -f1 /proc/loadavg)" >> "$H/emulator.txt"
     if timeout -k 5 60 adb shell true; then diam=0; continue; fi
     diam=$((diam+1)); echo "$(date +%T) adb tidak menjawab ($diam)" >> "$H/emulator.txt"
-    { echo "=== $(date +%T)"; for t in $(ls "/proc/$q/task"); do
-        echo "--- $t $(cat "/proc/$q/task/$t/comm") $(grep State "/proc/$q/task/$t/status")"; sudo timeout 5 cat "/proc/$q/task/$t/stack" | head -14; done; sudo dmesg | tail -60; } >> "$H/emulator-macet.txt" 2>&1
-    [ $diam -ge 3 ] || continue
+    [ $diam -ge 2 ] || continue
+    { ls -la /tmp/inti.*; sudo dmesg | tail -15; for f in /tmp/inti.*; do
+        command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null
+        sudo timeout 300 gdb -batch -ex "info registers" -ex "x/24i \$pc-40" -ex "bt 30" -ex "x/40gx \$sp" -ex "info sharedlibrary" "$(readlink -f "/proc/$q/exe" || ls /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless)" "$f"; sudo rm -f "$f"; done; } > "$H/emulator-macet.txt" 2>&1
     touch "$H/macet"; sudo kill -9 "$q"; pkill -9 -x adb; return
   done
 }
@@ -263,7 +264,6 @@ ujiDaftar() {
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
-[ $((${GITHUB_RUN_NUMBER:-1} % 2)) = 1 ] || echo never | sudo tee /sys/kernel/mm/transparent_hugepage/enabled >/dev/null # sementara: dibandingkan
 rm -f "$H/macet"; penjaga >/dev/null 2>&1 & PENJAGA=$!; trap 'kill $PENJAGA 2>/dev/null' EXIT
 # Jam tetap siang: tema layar utama berganti pukul 18 dan membuat perbandingan gambar keliru
 adb shell settings put global auto_time 0; adb shell "date $(date +%m%d)1000 >/dev/null"
