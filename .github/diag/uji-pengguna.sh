@@ -132,6 +132,7 @@ ujiGms() { # layanan Google di HP kadang dimulai ulang sendiri: AutoHub yang sed
   catat "== gms"; mulaiKendali; kirim buka 0 6; a=$(pid)
   adb shell dumpsys activity providers > "$H/gms-providers.txt" </dev/null
   adb shell dumpsys activity processes $P > "$H/gms-proses.txt" </dev/null
+  nilaiBila "grep -q 'ProcessRecord' '$H/gms-proses.txt' && ! grep -q 'FontsProvider.*$P' '$H/gms-proses.txt'" "AutoHub tidak terikat ke FontsProvider milik layanan Google" gms
   for k in 1 2 3; do
     g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r'); [ -z "$g" ] && break
     adb shell kill -9 $g </dev/null; mati=$((mati+1)); sleep 6
