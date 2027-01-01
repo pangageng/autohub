@@ -19,7 +19,7 @@ import org.json.JSONArray
  * mobilnya sendiri; AutoHub hanya menampilkan kalimatnya.
  */
 @SuppressLint("ViewConstructor")
-class MobilPanel(
+class HiGeelyPanel(
     context: Context,
     /** Paket aplikasi Geely di HP, null bila tidak terpasang. */
     geely: String?,
@@ -29,14 +29,14 @@ class MobilPanel(
     private class Grup(val lambang: String, val nama: String, val ucapan: List<String>, val awas: String? = null)
 
     private val isi = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(12), 0, dp(12), dp(16)) }
-    private val sendiri = MobilPerintah.daftar(context).toMutableList()
+    private val sendiri = HiGeelyUcapan.daftar(context).toMutableList()
     private var kolom = 0
 
     init {
         orientation = VERTICAL
         setBackgroundColor(0xFF101418.toInt())
         val kepala = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(4)) }
-        kepala.addView(teks("🚘  Mobil", 20f), LayoutParams(0, -2, 1f))
+        kepala.addView(teks("🚘  Hi Geely", 20f), LayoutParams(0, -2, 1f))
         if (geely != null) kepala.addView(tombol("📱 Aplikasi Geely", 0xFF3A4656.toInt()) { onGeely(geely) }, LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         kepala.addView(tombol("+ Tambah", 0xFF2D6BE0.toInt()) { onAdd() })
         addView(kepala)
@@ -56,7 +56,7 @@ class MobilPanel(
         sendiri += s; simpan()
     }
 
-    private fun simpan() { MobilPerintah.simpan(context, sendiri); susun() }
+    private fun simpan() { HiGeelyUcapan.simpan(context, sendiri); susun() }
 
     private fun susun() {
         isi.removeAllViews()
@@ -110,8 +110,8 @@ class MobilPanel(
 }
 
 /** Ucapan tambahan pengguna dan pencarian aplikasi Geely di HP. */
-object MobilPerintah {
-    private fun prefs(c: Context) = c.getSharedPreferences("mobil", Context.MODE_PRIVATE)
+object HiGeelyUcapan {
+    private fun prefs(c: Context) = c.getSharedPreferences("higeely", Context.MODE_PRIVATE)
 
     fun daftar(c: Context): List<String> = try {
         JSONArray(prefs(c).getString("ucapan", "[]")).let { a -> List(a.length()) { a.getString(it) } }

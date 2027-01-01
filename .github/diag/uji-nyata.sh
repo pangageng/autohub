@@ -61,6 +61,12 @@ siapkanRuang() {
   N=$(adb shell pm list users | grep RuangAutoHub | grep -oE '\{[0-9]+' | tr -d '{')
   for i in $P com.google.android.apps.maps com.android.chrome; do adb shell pm install-existing --user "$N" $i >/dev/null; done
   if [ -n "$N" ] && logRuang | grep -qE 'RUANG beranda [1-9]'; then catat "LULUS [ruang] Ruang Virtual dibuat"; else catat "GAGAL [ruang] Ruang Virtual tidak bisa dibuat"; logRuang | tail -20 | cut -c1-250 | tee -a "$R"; fi
+  # Emulator baru (gambar Play Store = build user) memperbarui Play Store sendiri di menit pertama. Di tengah uji, sistem mematikannya
+  # dan AutoHub membukanya lagi, sehingga langkah berikutnya gagal. Ditunggu paling lama 2 menit; hasilnya dicatat.
+  if [ "$(adb shell getprop ro.build.type | tr -d '\r')" = user ]; then
+    for i in $(seq 1 24); do adb shell pm path com.android.vending | grep -q /data/app && break; sleep 5; done
+    catat "  Play Store: $(adb shell pm path com.android.vending | head -1 | tr -d '\r') sesudah $i kali tunggu"; sleep 5
+  fi
   adb exec-out screencap -p > "$H/hp-ruang-siap.png"
   adb shell input keyevent KEYCODE_HOME; sleep 2
 }
@@ -233,6 +239,7 @@ ujiDaftar() {
   adb shell svc wifi enable
 }
 . "$(dirname "$0")/uji-pengguna.sh"
+. "$(dirname "$0")/penutup/uji-penutup.sh"
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
@@ -255,18 +262,22 @@ ffmpeg -y -loglevel error -f lavfi -i "color=c=orange:size=1280x720:rate=25:dura
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push /tmp/VID_uji.mp4 /sdcard/DCIM/Camera/VID_uji.mp4 >/dev/null
 adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null; sleep 4
 
-for u in ${*:-ikon cari mobil masukan layar jalan putus mendadak renderer mirror mirrorulang gantiikon lama acak1 acak2 perbarui daftar}; do
+for u in ${*:-ikon cari higeely masukan layar jalan penutup gms putus mendadak renderer mirror mirrorulang gantiikon remote lama acak1 acak2 perbarui daftar}; do
   case $u in
     ikon) jalankan ikon 200 ;;
     layar) jalankan layar 150 ;;
     ruang) siapkanRuang; jalankan ruang 330; nilaiKetuk; nilaiToko "$H/log-ruang.txt"; logRuang | cut -c1-300 > "$H/log-ruang-saja.txt" ;;
     cari) jalankan cari 120 ;;
-    mobil) jalankan mobil 120 ;;
+    higeely) jalankan higeely 120 ;;
     masukan) jalankan masukan 150 ;;
     login) ujiLogin ;;
     lempar) ujiLempar ;;
     lain) ujiLain ;;
+    remote) ujiRemote ;;
+    remoteruang) ujiRemoteRuang ;;
     jalan) jalankan jalan 120 ;;
+    penutup) ujiPenutup ;;
+    gms) ujiGms ;;
     renderer) jalankan renderer 120 ;;
     mirror) jalankan mirror 200 ;;
     mirrorulang) jalankan mirrorulang 300 --ei n 40 ;;

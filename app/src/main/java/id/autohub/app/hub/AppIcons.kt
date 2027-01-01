@@ -32,6 +32,7 @@ object AppWeb {
         "com.disney.disneyplus" to "https://www.disneyplus.com",
         "com.viu.phone" to "https://www.viu.com",
         "com.tencent.qqlivei18n" to "https://wetv.vip",
+        "com.wbd.stream" to "https://www.hbomax.com",
         "com.iqiyi.i18n" to "https://www.iq.com",
         "com.rctiplus" to "https://www.rctiplus.com",
         "com.google.android.apps.maps" to "https://www.google.com/maps",

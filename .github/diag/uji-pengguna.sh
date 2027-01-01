@@ -10,6 +10,9 @@ fotoHp() { adb exec-out screencap -p > "$H/hp-$1.png" </dev/null; }
 xmlSemua() { adb shell uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; adb shell cat /sdcard/w.xml | tr -d '\r' | tr '>' '\n'; }
 tengah() { grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1 | tr -c '0-9\n' ' ' | awk '{printf "%d,%d",($1+$3)/2,($2+$4)/2}'; }
 
+# Letak tombol Sign in di Play Store berubah-ubah (tengah layar, atau kanan bawah saat Play Store memperbarui diri), jadi dicari dulu
+ketukMasuk() { local t; t=$(xmlSemua | grep -iE 'text="sign in"' | tengah); catat "  tombol Sign in: ${t:-tidak terbaca, dipakai tengah layar}"; kirim ketuk "${t:-640,448}" "${1:-0}"; }
+
 ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu mengetik di kolom email. Tidak mengirim akun apa pun.
   local D A i b hp0 hp1 k s
   catat "== login"; siapkanRuang; mulaiKendali; hp0=$(atasLayar 0)
@@ -17,10 +20,12 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   for i in $(seq 1 15); do D=$(idRuang); case "$(atasLayar "$D")" in *vending*) break;; esac; sleep 2; done
   sleep 10; kirim simpan login-playstore
   for k in 1 2 3; do # pengguna akan menekan lagi bila kembali ke Play Store; itu dicatat sebagai gangguan
-    kirim ketuk 640,448 0; i=$(date +%s); A=""; b=""
+    ketukMasuk; i=$(date +%s); A=""; b=""
     while [ $(( $(date +%s) - i )) -lt 45 ]; do
       s=$(atasLayar "$D"); [ "$s" != "$A" ] && { A=$s; catat "  tekan $k, detik $(( $(date +%s) - i )): $A"; kirim simpan "login-$k-$(( $(date +%s) - i ))" 0; }
-      case "$A" in *MinuteMaid*) xmlSemua > "$H/login.xml"; b=$(grep 'class="android.widget.EditText"' "$H/login.xml" | tengah); [ -n "$b" ] && break;; esac; sleep 1
+      case "$A" in *MinuteMaid*) xmlSemua > "$H/login.xml"; b=$(grep 'class="android.widget.EditText"' "$H/login.xml" | tengah); [ -n "$b" ] && break
+        # Halaman tawaran nomor SIM dari Google ("Sign in with ease") dilewati, seperti yang dilakukan pengguna
+        s=$(grep -iE 'text="skip"' "$H/login.xml" | tengah); [ -n "$s" ] && { catat "  halaman nomor SIM dilewati"; kirim ketuk "$s" 2; };; esac; sleep 1
     done
     kirim simpan "login-halaman-$k" 0; [ -n "$b" ] && break
   done
@@ -42,7 +47,7 @@ ujiLogin() { # dari layar mobil: Ruang Virtual, Play Store, Sign in, lalu menget
   if adb logcat -d -b events | grep -q "wm_finish_activity.*MinuteMaid.*proc died"; then
     # Layanan Google di ruang yang baru dibuat memulai ulang dirinya sekali sekitar satu menit kemudian; bukan AutoHub
     catat "  layanan Google memulai ulang dirinya, Sign in ditekan lagi"; adb logcat -b events -c
-    kirim ketuk 640,448 8; sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik-lagi 0
+    ketukMasuk 8; sleep 40; s=$(atasLayar "$D"); kirim simpan login-40-detik-lagi 0
   fi
   nilaiBila "grep -q MinuteMaid <<<'$s'" "halaman login tetap terbuka 40 detik kemudian ($s)" login
   # Keluar sebentar di tengah login (melihat sandi, mengganti lagu), lalu kembali
@@ -125,4 +130,106 @@ ujiLain() { # aplikasi yang sedang dipakai di HP harus tetap jalan selama AutoHu
   nilaiBila '! grep -E "am_crash|am_anr" "$H/log-lain-kejadian.txt" | grep -qv "$P"' "tidak ada aplikasi lain yang crash atau macet" lain
   catat "  layar aplikasi HP dibuat ulang: $(grep wm_relaunch "$H/log-lain-kejadian.txt" | grep -vc "$P") kali, proses ditutup sistem: $(grep -c am_kill "$H/log-lain-kejadian.txt")"
   kirim selesai x 3; tunggu kendali 30; nilai lain
+}
+
+# --- HP jadi remote: tombol ditekan di layar HP sungguhan, hasilnya dilihat di mobil tiruan dan log
+T="01-01 00:00:00.000"
+tandai() { T=$(adb shell "date '+%m-%d %H:%M:%S.000'" </dev/null | tr -d '\r'); } # yang dinilai hanya log sesudah ini; log lama tetap ada untuk nilai()
+logRemote() { adb logcat -d -T "$T" -s AutoHub:I </dev/null | grep -E "REMOTE|CARI hasil"; }
+tekanR() { # tekanR NAMA-TOMBOL [detik]
+  local b; b=$(grep -E "(text|content-desc)=\"$1\"" "$H/remote.xml" | tengah)
+  [ -n "$b" ] || { catat "  tombol $1 tidak ditemukan"; return 1; }
+  adb shell input tap ${b/,/ } </dev/null; sleep "${2:-1}"
+}
+bacaR() { local i; for i in 1 2 3 4; do layarHp > "$H/remote.xml"; grep -q "Putar / Jeda" "$H/remote.xml" && return 0; sleep 1; done; return 1; }
+ketikR() { tekanR "Ketik untuk layar mobil" 1 || return 1; adb shell input text "$1"; sleep 1; bacaR; fotoHp "remote-ketik-$1"; }
+adaR() { local i; for i in 1 2 3 4 5; do logRemote | grep -qE "$1" && return 0; sleep 1; done; return 1; }
+ujiRemote() {
+  local b n
+  catat "== remote"; adb shell am force-stop $P
+  adb shell am start -W -n $P/.hub.RemoteActivity >/dev/null; sleep 2; bacaR; fotoHp remote-belum
+  nilaiBila 'grep -q "belum tersambung" "$H/remote.xml"' "tanpa mobil: remote memberi tahu belum tersambung" remote
+  mulaiKendali; tandai; adb shell am start -W -n $P/.hub.RemoteActivity >/dev/null; sleep 2; bacaR; fotoHp remote-arah
+  nilaiBila 'grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "remote tersambung ke layar mobil" remote
+  # Arah memilih, OK membuka, Beranda kembali
+  tekanR Kanan; nilaiBila 'adaR "REMOTE arah KANAN dari [1-9][0-9]* sasaran: ."' "arah memilih ikon di layar mobil" remote
+  kirim simpan remote-pilih 0
+  tekanR Kiri; tekanR Atas; tekanR Bawah; kirim simpan remote-pilih2 0; tekanR OK 4; kirim simpan remote-ok 0
+  nilaiBila 'adaR "REMOTE tekan"' "OK menekan pilihan" remote
+  bacaR; nilaiBila '! grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "OK membuka yang dipilih ($(grep -oE 'Layar mobil[^"]*' "$H/remote.xml" | head -1))" remote
+  tekanR "⌂  Beranda" 2; bacaR; nilaiBila 'grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "tombol Beranda" remote
+  # Mengetik dari Beranda: kolom cari AutoHub terbuka dan terisi
+  tekanR "Tekan Enter sesudah dikirim"; ketikR kucing; sleep 1; tandai; tekanR Kirim 3
+  nilaiBila 'adaR "REMOTE tanpa kolom aktif, 6 huruf" && adaR "CARI hasil"' "teks dari Beranda masuk ke kolom cari" remote
+  kirim simpan remote-cari 0; bacaR
+  nilaiBila '! grep -q "text=\"kucing\"" "$H/remote.xml"' "kolom di HP dikosongkan sesudah terkirim" remote
+  sleep 1; tandai; tekanR "Hapus satu huruf di layar mobil"; nilaiBila 'adaR "REMOTE teks 0 huruf hapus=true"' "hapus satu huruf" remote
+  adb shell input keyevent KEYCODE_BACK; sleep 1; bacaR; tekanR "Tekan Enter sesudah dikirim"
+  tekanR "←  Kembali"; tekanR "⌂  Beranda" 2
+  # Kolom cari YouTube di mobil: keyboard HP terbuka sendiri, teks + Enter membuka hasil
+  kirim buka 0 9; bacaR; tekanR Bawah 2; kirim simpan remote-youtube-pilih 0
+  nilaiBila 'logRemote | tail -1 | grep -qE "arah BAWAH dari ([2-9]|[1-9][0-9]+) sasaran: ."' "arah memilih isi halaman YouTube" remote
+  kirim ketuk 640,266 4; fotoHp remote-keyboard-sendiri
+  nilaiBila 'adb shell dumpsys input_method | grep -q "mInputShown=true"' "kolom disentuh di mobil: keyboard HP terbuka sendiri" remote
+  adb shell input text jazz; sleep 1; bacaR; sleep 1; tandai; tekanR Kirim 7; kirim simpan remote-youtube-hasil 0
+  nilaiBila 'adaR "REMOTE teks 4 huruf hapus=false enter=true"' "teks HP masuk ke kolom cari YouTube di mobil" remote
+  bacaR; nilaiBila 'grep -q "content-desc=\"Atas\"" "$H/remote.xml"' "sesudah Enter keyboard HP tertutup, tombol arah tampil lagi" remote
+  tekanR "⌂  Beranda" 2
+  # Video di Galeri: jeda, maju, mundur
+  kirim buka 5 3; kirim ketuk 120,200 4; bacaR; sleep 1; tandai; fotoHp remote-video
+  tekanR "Putar / Jeda" 2; kirim simpan remote-jeda-1 2; kirim simpan remote-jeda-2 0; tekanR "Maju 10 detik"; tekanR "Mundur 10 detik"
+  nilaiBila '[ $(logRemote | grep -c "REMOTE media .* di galeri") = 3 ]' "jeda, maju, dan mundur sampai ke video" remote
+  tekanR "⌂  Beranda" 2
+  # Touchpad
+  tekanR Touchpad; bacaR; fotoHp remote-touchpad; b=$(grep 'content-desc="Touchpad"' "$H/remote.xml" | tengah); set -- ${b/,/ }; sleep 1; tandai
+  adb shell input swipe $1 $2 $(($1-250)) $(($2-32)) 400; sleep 1; kirim simpan remote-penunjuk 0; adb shell input tap $1 $2; sleep 3; kirim simpan remote-penunjuk-tekan 0
+  nilaiBila 'adaR "REMOTE tekan"' "touchpad menggerakkan penunjuk dan menekan" remote
+  tekanR "Tombol arah"; bacaR; tekanR "⌂  Beranda" 2
+  # Mobil berjalan: mengetik terkunci, tulisan tidak hilang
+  # Ditekan segera: tanpa kabar baru dari mobil tiruan, GPS emulator (diam) dianggap berhenti sesudah 5 detik
+  bacaR; ketikR nanti; tandai; kirim kecepatan 40 0; tekanR Kirim 0; bacaR; fotoHp remote-jalan
+  nilaiBila 'grep -q "Mengetik tersedia saat mobil berhenti" "$H/remote.xml" && grep -q "text=\"nanti\"" "$H/remote.xml"' "mobil jalan: mengetik terkunci dan tulisan tetap ada" remote
+  nilaiBila '! logRemote | grep -q "REMOTE t"' "mobil jalan: tidak ada teks yang sampai" remote
+  kirim kecepatan 0; bacaR; tandai; tekanR Kirim 2; nilaiBila 'adaR "REMOTE tanpa kolom aktif, 5 huruf"' "mobil berhenti: bisa mengetik lagi" remote
+  kirim selesai x 3; tunggu kendali 30; nilai remote; adb shell input keyevent KEYCODE_HOME
+}
+ujiRemoteRuang() { # mengetik, menghapus, dan kembali di aplikasi Ruang Virtual lewat remote
+  local D i; catat "== remote ruang"; siapkanRuang; mulaiKendali
+  # Ikon AutoHub di ruang, bukan Play Store atau Maps: di emulator baru keduanya bisa ditutup sistem saat Google memperbarui diri
+  kirim buka 9 5; kirim ketuk 62,302 8; kirim simpan remote-ruang-awal 0
+  for i in $(seq 1 10); do D=$(idRuang); [ -n "$D" ] && break; sleep 2; done
+  catat "  terbuka di Ruang: $(atasLayar "$D")"
+  adb shell am start --user "$N" --display "$D" -f 0x10000000 -n $P/.diag.UjiKetikActivity </dev/null >/dev/null 2>&1; sleep 4; kirim ketuk 640,40 3
+  # Dari tombolnya, seperti pengguna (emulator Play Store tidak punya root). HP disentuh dulu: uiautomator membaca layar yang terakhir dipakai
+  adb shell am start -W --display 0 -n $P/.setup.MainActivity >/dev/null; sleep 3; adb shell input -d 0 tap 540 180; sleep 1
+  ketukTeks "Remote layar mobil"; sleep 2; bacaR; fotoHp remote-ruang
+  nilaiBila 'grep -q "Layar mobil.*Ruang Virtual" "$H/remote.xml"' "remote mengenali Ruang Virtual" remoteruang
+  panjang() { adb logcat -d | grep -oE "RUANG KETIK panjang=[0-9]+" | tail -1 | grep -oE '[0-9]+$'; }
+  tekanR "Ketik untuk layar mobil" 1; adb shell "input -d 0 text \"it's%sa@b.id\""; sleep 1; bacaR; tandai; tekanR Kirim 4; kirim simpan remote-ruang-ketik 0
+  # 12 = 11 huruf + Enter sesudah kirim, yang di kolom banyak baris ini menjadi baris baru
+  nilaiBila 'adaR "REMOTE teks ke aplikasi Ruang: 11 huruf ok=true" && [ "$(panjang)" = 12 ]' "teks dengan spasi, petik, dan @ masuk utuh ke aplikasi, lalu Enter ($(panjang) dari 12)" remoteruang
+  bacaR; tekanR "Hapus satu huruf di layar mobil" 2
+  nilaiBila '[ "$(panjang)" = 11 ]' "hapus satu huruf di aplikasi ($(panjang))" remoteruang
+  bacaR; tekanR Kiri 1; tekanR "Hapus satu huruf di layar mobil" 2
+  nilaiBila '[ "$(panjang)" = 10 ]' "tombol arah lalu hapus di aplikasi ($(panjang))" remoteruang
+  tekanR "←  Kembali" 2; tekanR "←  Kembali" 3; i=$(atasLayar "$D"); nilaiBila "! grep -q UjiKetik <<<'$i'" "Kembali menutup aplikasi ($i)" remoteruang
+  tekanR "⌂  Beranda" 2; bacaR; nilaiBila 'grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "Beranda dari Ruang Virtual" remoteruang
+  kirim selesai x 3; tunggu kendali 30; nilai remoteruang; adb shell input keyevent KEYCODE_HOME
+}
+
+ujiGms() { # layanan Google di HP kadang dimulai ulang sendiri: AutoHub yang sedang tampil di mobil tidak boleh ikut mati
+  local a g i k mati=0
+  catat "== gms"; mulaiKendali; kirim buka 0 6; a=$(pid)
+  adb shell dumpsys activity providers > "$H/gms-providers.txt" </dev/null
+  adb shell dumpsys activity processes $P > "$H/gms-proses.txt" </dev/null
+  nilaiBila "grep -q 'ProcessRecord' '$H/gms-proses.txt' && ! grep -q 'FontsProvider.*$P' '$H/gms-proses.txt'" "AutoHub tidak terikat ke FontsProvider milik layanan Google" gms
+  for k in 1 2 3; do
+    g=$(adb shell pidof com.google.android.gms.persistent </dev/null | tr -d '\r'); [ -z "$g" ] && break
+    adb shell kill -9 $g </dev/null; mati=$((mati+1)); sleep 6
+  done
+  nilaiBila "[ $mati = 3 ]" "layanan Google dimatikan $mati kali" gms
+  adb logcat -d | grep -E "depends on provider|Killing .*$P" | cut -c1-260 | tee "$H/gms-mati.txt" | sed 's/^/  /' | tee -a "$R"
+  nilaiBila "! grep -q '$P' '$H/gms-mati.txt'" "Android tidak menutup AutoHub karena layanan Google" gms
+  i=$(pid); nilaiBila "[ -n '$a' ] && [ '$a' = '$i' ]" "proses AutoHub tetap sama ($a -> $i)" gms
+  kirim simpan gms-sesudah 0; kirim pulang gms 1; kirim selesai x 3; tunggu kendali 30; nilai kendali
 }

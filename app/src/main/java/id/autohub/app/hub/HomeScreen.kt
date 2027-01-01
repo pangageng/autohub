@@ -34,8 +34,9 @@ object HomeTheme {
         else -> java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY).let { it < 6 || it >= 18 }
     }
     fun roundIcons(c: Context) = prefs(c).getBoolean("round", false)
-    const val STYLE_TABLET = "tablet"; const val STYLE_AIBOX = "aibox"
-    fun style(c: Context) = prefs(c).getString("style", STYLE_TABLET)!!
+    const val STYLE_DINAMIS = "dinamis"; const val STYLE_TABLET = "tablet"; const val STYLE_AIBOX = "aibox"
+    /** Kunci "gaya" (dulu "style"): semua orang mendapat gaya Dinamis lebih dulu, lalu bisa memilih gaya lama di Setelan. */
+    fun style(c: Context) = prefs(c).getString("gaya", STYLE_DINAMIS)!!
 
     /** Aplikasi yang terakhir dibuka dari layar utama (untuk dok/pintasan "lanjutkan"). */
     fun recentIds(c: Context): List<String> = prefs(c).getString("recent", "")!!.split('\n').filter { it.isNotBlank() }
@@ -70,8 +71,9 @@ object HomeTheme {
 }
 
 /**
- * Layar utama, dua gaya yang bisa dipilih di ⚙️ Setelan:
- * - Tablet (bawaan): wallpaper penuh, jam dan kartu musik di kiri, ikon di kanan, dok aplikasi terakhir dibuka di bawah.
+ * Layar utama, tiga gaya yang bisa dipilih di ⚙️ Setelan:
+ * - Dinamis (bawaan): spedometer dan perjalanan, cuaca dan kualitas udara, kotak aplikasi berwarna sesuai ikonnya.
+ * - Tablet: wallpaper penuh, jam dan kartu musik di kiri, ikon di kanan, dok aplikasi terakhir dibuka di bawah.
  * - AI Box: latar gelap, menu samping pintasan cepat (lanjutkan, musik, cari, setelan), kartu jam/musik, panel ikon besar.
  * Tidak ada ikon yang tampil dua kali: dok/menu samping berisi aplikasi terakhir dan pintasan, bukan salinan kisi ikon.
  * Di HP posisi tegak semuanya disusun ke bawah.
@@ -91,6 +93,8 @@ class HomeScreen(
     private val onMusic: () -> Unit = {},
     private val onAddApp: () -> Unit = {},
     private val onCheckUpdate: () -> Unit = {},
+    private val diMobil: Boolean = false,
+    private val onTema: () -> Unit = {},
 ) : FrameLayout(context) {
     private val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     /** Pemberitahuan: tampil sebagai chip kecil di baris atas; diketuk baru terbuka kartu lengkapnya di atas layar. */
@@ -98,7 +102,20 @@ class HomeScreen(
     private val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val overlay = FrameLayout(context).apply { visibility = View.GONE }
     private val statusText = TextView(context)
+    // Dipakai saat layar disusun di init, jadi harus dibuat sebelum itu
+    private val cuacaBaris by lazy {
+        TextView(context).apply {
+            textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; maxLines = 1; setPadding(dp(14), 0, dp(14), 0)
+            background = GradientDrawable().apply { cornerRadius = dp(15).toFloat(); setColor(0x33000000); setStroke(dp(1), 0x40FFFFFF) }
+        }
+    }
+    private val udaraNilai = TextView(context)
+    private val udaraKet = TextView(context)
+    private val hujanNilai = TextView(context)
+    private val hujanKet = TextView(context)
+    private val cuacaBaru: () -> Unit = { tampilkanCuaca() }
     private val aiBox = HomeTheme.style(context) == HomeTheme.STYLE_AIBOX
+    private val dinamis = HomeTheme.style(context) == HomeTheme.STYLE_DINAMIS
     private val dark = aiBox || HomeTheme.isDark(context)
     private val round = HomeTheme.roundIcons(context)
     private val portrait = tegak ?: (resources.displayMetrics.heightPixels > resources.displayMetrics.widthPixels &&
@@ -152,6 +169,10 @@ class HomeScreen(
         gravity = Gravity.CENTER_VERTICAL; setPadding(dp(18), 0, dp(4), 0)
         if (aiBox) setBackgroundColor(0xFF151B23.toInt())
         statusText.apply { textSize = 13f; setTextColor(0xDDFFFFFF.toInt()); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        if (dinamis) {
+            addView(jamBaris(), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(16) })
+            if (!portrait && Cuaca.aktif(context)) addView(cuacaBaris, LinearLayout.LayoutParams(-2, dp(30)).apply { marginEnd = dp(16) })
+        }
         addView(statusText, LinearLayout.LayoutParams(0, -2, 1f))
         addView(chips, LinearLayout.LayoutParams(-2, -1))
         addView(TextView(context).apply {
@@ -171,6 +192,7 @@ class HomeScreen(
             setPadding(dp(20), 0, dp(24), 0)
             setOnClickListener { closeOverlay(); act() }
         }, LinearLayout.LayoutParams(-1, dp(52)))
+        item("🎨   Tema tampilan") { onTema() }
         item("⚙️   Setelan") { onSettings() }
         item("⬆️   Periksa pembaruan") { onCheckUpdate() }
         overlay.removeAllViews()
@@ -180,10 +202,11 @@ class HomeScreen(
     }
 
     private val statusTick = object : Runnable {
-        override fun run() { statusText.text = phoneStatus(); postDelayed(this, 30_000) }
+        override fun run() { statusText.text = phoneStatus(); if (dinamis && isShown) Cuaca.perbarui(context); postDelayed(this, 30_000) }
     }
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); removeCallbacks(statusTick); statusTick.run() }
-    override fun onDetachedFromWindow() { removeCallbacks(statusTick); super.onDetachedFromWindow() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); removeCallbacks(statusTick); statusTick.run()
+        if (dinamis) { Cuaca.pendengar.add(cuacaBaru); tampilkanCuaca(); post { Cuaca.perbarui(context) } } }
+    override fun onDetachedFromWindow() { removeCallbacks(statusTick); Cuaca.pendengar.remove(cuacaBaru); super.onDetachedFromWindow() }
 
     private fun phoneStatus(): String {
         val net = try {
@@ -201,13 +224,15 @@ class HomeScreen(
             val lvl = i?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val sc = i?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100) ?: 100
             val ch = (i?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-            if (lvl >= 0) "HP ${lvl * 100 / sc}%" + (if (ch) " ⚡" else "") else ""
+            if (lvl >= 0) "HP ${lvl * 100 / sc}%" + (if (ch) " ⚡" else "") +
+                (if (dinamis) (i?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0).let { t -> if (t > 0) "  ·  ${t / 10}°C" else "" } else "") else ""
         } catch (_: Throwable) { "" }
         return listOf(net, bat).filter { it.isNotBlank() }.joinToString("  ·  ")
     }
 
     init {
-        background = if (aiBox) GradientDrawable().apply { setColor(0xFF0D1117.toInt()) } else HomeTheme.background(context)
+        background = if (dinamis && HomeTheme.mode(context) != HomeTheme.LIGHT) LatarDinamis(malam = HomeTheme.isDark(context), Tema.palet(context))
+            else if (aiBox) GradientDrawable().apply { setColor(0xFF0D1117.toInt()) } else HomeTheme.background(context)
         if (!dark && HomeTheme.wallpaper(context) == "galeri") // gelapkan foto sedikit supaya tulisan terbaca
             addView(View(context).apply { setBackgroundColor(0x55000000) }, LayoutParams(-1, -1))
         val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -215,7 +240,7 @@ class HomeScreen(
         val body = FrameLayout(context)
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         addView(root, LayoutParams(-1, -1))
-        if (aiBox) buildAiBox(body) else buildTablet(body)
+        if (dinamis) buildDinamis(body) else if (aiBox) buildAiBox(body) else buildTablet(body)
         addView(overlay, LayoutParams(-1, -1))
     }
 
@@ -305,6 +330,149 @@ class HomeScreen(
             root.addView(ScrollView(context).apply { addView(col); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(0, -1, 1f))
             body.addView(root, LayoutParams(-1, -1))
         }
+    }
+
+    // ---------------- gaya Dinamis ----------------
+
+    private fun tampilkanCuaca() {
+        val d = Cuaca.data(context)
+        cuacaBaris.visibility = if (d == null) GONE else VISIBLE
+        if (d == null) {
+            udaraNilai.text = "–"; hujanNilai.text = "–"
+            udaraKet.text = ""; hujanKet.text = Cuaca.alasan.ifEmpty { "Memuat cuaca…" }
+            udaraKet.setTextColor(0xB3FFFFFF.toInt())
+            return
+        }
+        val (lambang, nama) = Cuaca.sebutan(d.kode)
+        cuacaBaris.text = "$lambang ${d.suhu}°  $nama  ·  angin ${d.angin} km/j"
+        udaraNilai.text = d.pm25?.toString() ?: "–"
+        val (kategori, warna) = d.pm25?.let { Cuaca.udara(it) } ?: ("Belum ada data" to 0xB3FFFFFF.toInt())
+        udaraKet.text = if (d.pm25 == null) kategori else "µg/m³ · $kategori"; udaraKet.setTextColor(warna)
+        hujanNilai.text = d.hujan?.let { "$it%" } ?: "–"
+        // Di HP tegak baris atas tidak muat untuk cuaca, jadi suhunya ikut di sini
+        hujanKet.text = if (portrait) "$lambang ${d.suhu}° $nama" else "peluang hujan"
+    }
+
+    private fun jamBaris() = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(TextClock(context).apply {
+            format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 24f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+        })
+        addView(TextClock(context).apply {
+            val f = if (portrait) "EEE, d MMM" else "EEEE, d MMMM"
+            format24Hour = f; format12Hour = f; textSize = 14f; setTextColor(0xDDFFFFFF.toInt()); maxLines = 1
+            textLocale = java.util.Locale("id", "ID"); setPadding(dp(10), dp(3), 0, 0)
+        })
+    }
+
+    private fun kotak(isi: IntArray = intArrayOf(0xB3182030.toInt(), 0xB30C111A.toInt()), tepi: IntArray = Tema.palet(context).tepi) =
+        KotakCahaya(isi, tepi, dp(18).toFloat(), dp(1) * 1.5f)
+
+    private fun kartuLaju() = FrameLayout(context).apply {
+        background = kotak()
+        addView(Spedometer(context, diMobil), LayoutParams(-1, -1).apply { setMargins(dp(8), dp(8), dp(8), dp(4)) })
+        addView(TextView(context).apply {
+            text = "↺"; textSize = 20f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER
+            contentDescription = "Mulai catatan perjalanan dari nol"
+            setOnClickListener {
+                // Ketukan kedua yang menghapus, supaya catatan tidak hilang karena tersentuh
+                if (text == "↺") { text = "Nol?"; textSize = 15f; postDelayed({ text = "↺"; textSize = 20f }, 4000) }
+                else { Laju.nolkan(context); text = "↺"; textSize = 20f }
+            }
+        }, LayoutParams(dp(52), dp(48), Gravity.TOP or Gravity.END))
+    }
+
+    private fun kartuUdara() = LinearLayout(context).apply {
+        background = kotak(); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8))
+        fun kolom(judul: String, nilai: TextView, ket: TextView) = addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            addView(TextView(context).apply { text = judul; textSize = 14f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER })
+            addView(nilai.apply { textSize = 30f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER })
+            addView(ket.apply { textSize = 13f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER; maxLines = 2 })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        kolom("Udara PM2.5", udaraNilai, udaraKet)
+        addView(View(context).apply { setBackgroundColor(0x33FFFFFF) }, LinearLayout.LayoutParams(dp(1), -1).apply { setMargins(0, dp(14), 0, dp(14)) })
+        kolom("Hujan", hujanNilai, hujanKet)
+    }
+
+    private fun warnaCerah(c: Int) = FloatArray(3).also { Color.colorToHSV(c, it) }.let { it[1] > 0.25f && it[2] > 0.15f }
+
+    /** Satu aplikasi sebagai kotak berwarna sesuai ikonnya. mendatar = ikon di kiri tulisan. */
+    private fun kotakAplikasi(a: HomeApp, ikonDp: Int, mendatar: Boolean, kecil: Boolean = false) = LinearLayout(context).apply {
+        val dasar = a.image?.let { WarnaIkon.khas(it) } ?: listOf(a.c1, a.glyphColor).firstOrNull { Color.alpha(it) == 255 && warnaCerah(it) } ?: 0xFF4A5568.toInt()
+        background = if (kecil) GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(WarnaIkon.gelap(dasar, 0.34f)) }
+            else kotak(intArrayOf(WarnaIkon.gelap(dasar, 0.52f), WarnaIkon.gelap(dasar, 0.24f)), intArrayOf(WarnaIkon.gelap(dasar, 1f), 0xB3FFFFFF.toInt(), WarnaIkon.gelap(dasar, 1f)))
+        orientation = if (mendatar) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        gravity = Gravity.CENTER; if (kecil) setPadding(dp(4), dp(4), dp(4), dp(4)) else setPadding(dp(8), dp(8), dp(8), dp(8))
+        setOnClickListener { a.action() }
+        addView(icon(a, ikonDp), LinearLayout.LayoutParams(dp(ikonDp), dp(ikonDp)))
+        addView(TextView(context).apply {
+            text = a.label; textSize = if (kecil) 14f else 17f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
+            if (mendatar) setPadding(dp(10), 0, 0, 0) else setPadding(0, dp(if (kecil) 4 else 8), 0, 0)
+        }, LinearLayout.LayoutParams(-2, -2))
+    }
+
+    private fun buildDinamis(body: FrameLayout) {
+        val jarak = dp(10)
+        fun baris(tinggi: Int, bobot: Float, isi: List<View>, kolom: Int, lebar: (Int) -> Float = { 1f }) {
+            val b = LinearLayout(context).apply { minimumHeight = dp(tinggi) }
+            isi.forEachIndexed { i, v -> b.addView(v, LinearLayout.LayoutParams(0, -1, lebar(i)).apply { if (i > 0) marginStart = jarak }) }
+            for (i in isi.size until kolom) b.addView(View(context), LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = jarak })
+            col.addView(b, if (bobot > 0) LinearLayout.LayoutParams(-1, 0, bobot).apply { bottomMargin = jarak }
+                else LinearLayout.LayoutParams(-1, dp(tinggi)).apply { bottomMargin = jarak })
+        }
+        val cuaca = Cuaca.aktif(context)
+        val gulir = ScrollView(context).apply { addView(col, LayoutParams(-1, -2)); isVerticalScrollBarEnabled = false; isFillViewport = true }
+
+        if (portrait) {
+            col.setPadding(dp(14), dp(6), dp(14), dp(4))
+            baris(210, 0f, listOfNotNull(kartuLaju(), if (cuaca) kartuUdara() else null), 1) { if (it == 0) 1.1f else 1f }
+            col.addView(musicCard(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = jarak })
+            col.addView(searchPill(), LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = jarak })
+            apps.chunked(3).forEach { k -> baris(112, 0f, k.map { kotakAplikasi(it, 52, mendatar = false) }, 3) }
+            body.addView(gulir, LayoutParams(-1, -1))
+            return
+        }
+
+        // Tiga aplikasi pertama besar, empat berikutnya berkelompok, sisanya kotak lebar. Urutannya mengikuti Setelan.
+        // Layar pendek (HP mendatar, head unit kecil): ikon diperkecil supaya namanya tidak terpotong
+        val pendek = resources.displayMetrics.run { heightPixels / density } < 520
+        val besar = apps.take(3); val kelompok = apps.drop(3).take(4); val sisa = apps.drop(7)
+        val atas = ArrayList<View>()
+        besar.forEach { atas += kotakAplikasi(it, if (pendek) 60 else 72, mendatar = false) }
+        if (kelompok.isNotEmpty()) atas += LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; background = kotak(); setPadding(dp(6), dp(6), dp(6), dp(6))
+            kelompok.chunked(2).forEach { dua ->
+                addView(LinearLayout(context).apply {
+                    dua.forEach { a -> addView(kotakAplikasi(a, if (pendek) 30 else 44, mendatar = false, kecil = true), LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }) }
+                }, LinearLayout.LayoutParams(-1, 0, 1f))
+            }
+        }
+        baris(200, 2f, atas, atas.size) { if (it == 3) 1.9f else 1f }
+        // Satu baris saja: dibagi rata, tanpa ruang kosong di kanan
+        sisa.chunked(4).forEach { k -> baris(if (pendek) 64 else 84, 1f, k.map { kotakAplikasi(it, if (pendek) 32 else 48, mendatar = true) }, if (sisa.size <= 4) k.size else 4) }
+
+        val kiri = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(kartuLaju(), LinearLayout.LayoutParams(-1, 0, 1.7f).apply { bottomMargin = if (cuaca) jarak else 0 })
+            if (cuaca) addView(kartuUdara(), LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        val bawah = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(musicCard(), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = jarak })
+            addView(searchPill(), LinearLayout.LayoutParams(0, dp(56), 1f))
+        }
+        val kanan = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(gulir, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(bawah, LinearLayout.LayoutParams(-1, -2))
+        }
+        body.addView(LinearLayout(context).apply {
+            setPadding(dp(14), dp(6), dp(14), dp(12))
+            addView(kiri, LinearLayout.LayoutParams(0, -1, 0.26f).apply { marginEnd = jarak })
+            addView(kanan, LinearLayout.LayoutParams(0, -1, 0.74f))
+        }, LayoutParams(-1, -1))
     }
 
     // ---------------- bagian bersama ----------------
