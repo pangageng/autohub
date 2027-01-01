@@ -201,11 +201,12 @@ ujiRemoteRuang() { # mengetik, menghapus, dan kembali di aplikasi Ruang Virtual 
   nilaiBila 'grep -q "Layar mobil.*Ruang Virtual" "$H/remote.xml"' "remote mengenali Ruang Virtual" remoteruang
   panjang() { adb logcat -d | grep -oE "RUANG KETIK panjang=[0-9]+" | tail -1 | grep -oE '[0-9]+$'; }
   tekanR "Ketik untuk layar mobil" 1; adb shell "input -d 0 text \"it's%sa@b.id\""; sleep 1; bacaR; tandai; tekanR Kirim 4; kirim simpan remote-ruang-ketik 0
-  nilaiBila 'adaR "REMOTE teks ke aplikasi Ruang: 11 huruf ok=true" && [ "$(panjang)" = 11 ]' "teks dengan spasi, petik, dan @ masuk utuh ke aplikasi ($(panjang) dari 11 huruf)" remoteruang
+  # 12 = 11 huruf + Enter sesudah kirim, yang di kolom banyak baris ini menjadi baris baru
+  nilaiBila 'adaR "REMOTE teks ke aplikasi Ruang: 11 huruf ok=true" && [ "$(panjang)" = 12 ]' "teks dengan spasi, petik, dan @ masuk utuh ke aplikasi, lalu Enter ($(panjang) dari 12)" remoteruang
   bacaR; tekanR "Hapus satu huruf di layar mobil" 2
-  nilaiBila '[ "$(panjang)" = 10 ]' "hapus satu huruf di aplikasi ($(panjang))" remoteruang
+  nilaiBila '[ "$(panjang)" = 11 ]' "hapus satu huruf di aplikasi ($(panjang))" remoteruang
   bacaR; tekanR Kiri 1; tekanR "Hapus satu huruf di layar mobil" 2
-  nilaiBila '[ "$(panjang)" = 9 ]' "tombol arah lalu hapus di aplikasi ($(panjang))" remoteruang
+  nilaiBila '[ "$(panjang)" = 10 ]' "tombol arah lalu hapus di aplikasi ($(panjang))" remoteruang
   tekanR "←  Kembali" 2; tekanR "←  Kembali" 3; i=$(atasLayar "$D"); nilaiBila "! grep -q UjiKetik <<<'$i'" "Kembali menutup aplikasi ($i)" remoteruang
   tekanR "⌂  Beranda" 2; bacaR; nilaiBila 'grep -q "Layar mobil.*Beranda" "$H/remote.xml"' "Beranda dari Ruang Virtual" remoteruang
   kirim selesai x 3; tunggu kendali 30; nilai remoteruang; adb shell input keyevent KEYCODE_HOME
