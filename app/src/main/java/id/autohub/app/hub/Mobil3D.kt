@@ -72,11 +72,11 @@ class KeadaanMobil {
 /**
  * Mobil 3D yang mengikuti mobil sungguhan: melaju, melambat, berhenti, dan belok. Digambar dengan OpenGL ES 3 di utas
  * sendiri, hanya saat ada yang bergerak. Model dan shader dibuat di alat/mobil3d; gagal menyiapkan gambar tidak
- * mengganggu layar utama, hanya [onGagal] yang dipanggil. [hemat] = untuk kartu kecil: pantulan lebih sederhana, gerak
- * 20 gambar per detik, dan baru disiapkan setelah layar utama selesai tampil supaya sambungan ke mobil tidak tertahan.
+ * mengganggu layar utama, hanya [onGagal] yang dipanggil.
+ * Kartu kecil di layar utama memakai [MobilGambar], yang tidak butuh OpenGL.
  */
 @SuppressLint("ViewConstructor")
-class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, private val hemat: Boolean = false, private val onGagal: () -> Unit = {}) : TextureView(context), TextureView.SurfaceTextureListener {
+class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, private val onGagal: () -> Unit = {}) : TextureView(context), TextureView.SurfaceTextureListener {
     /** Yang diketuk pengguna. Keadaan nyata dari [StatusMobil], bila ada, selalu didahulukan. */
     class Peragaan {
         private val nyala = BooleanArray(Bagian.entries.size)
@@ -89,29 +89,29 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
 
     fun aktif(b: Bagian) = StatusMobil.nyata(b) ?: peragaan[b]
 
-    enum class Status(val label: String) { TANPA_DATA("Menunggu data kecepatan"), BERHENTI("Berhenti"), MELAJU("Melaju"), MELAMBAT("Melambat") }
-
     val peragaan = Peragaan()
-    var onStatus: ((Status) -> Unit)? = null
-    var status = Status.TANPA_DATA; private set
+    var onStatus: ((Gerak.Status) -> Unit)? = null
+    private val gerak = Gerak {
+        // Mobil berjalan: peragaan pintu terbuka bisa disangka sungguhan, jadi selalu ditutup
+        if (it.berjalan) peragaan.tutup()
+        onStatus?.invoke(it)
+    }
+    val status get() = gerak.status
 
     private val s = KeadaanMobil()
     private val utama = Handler(Looper.getMainLooper())
     private var pelukis: Pelukis? = null
     private var kmh = 0f
-    private var bacaanKmh = 0f
-    private var bacaanPada = 0L
-    private var percepatan = 0f        // m/s2 dari dua bacaan terakhir
     private var yawTujuan = KeadaanMobil.YAW_DIAM
     private var pitchTujuan = 14f
     private var bebasSampai = 0L       // kamera tetap di sudut pilihan pengguna sampai saat ini
     private var terakhir = 0L
     private var berjalan = false
 
-    private val lajuBaru: () -> Unit = { bacaLaju(); bangun() }
+    private val lajuBaru: () -> Unit = { gerak.baca(); bangun() }
     private val statusBaru: () -> Unit = { onStatus?.invoke(status); bangun() }
     /** Bacaan yang berhenti datang juga harus terlihat: mobil kembali diam, bukan melaju terus. */
-    private val periksa = object : Runnable { override fun run() { perbaruiStatus(); bangun(); utama.postDelayed(this, 2000) } }
+    private val periksa = object : Runnable { override fun run() { gerak.periksa(); bangun(); utama.postDelayed(this, 2000) } }
     private val bingkai = Runnable { langkah() }
 
     init { isOpaque = false; surfaceTextureListener = this; warnai() }
@@ -124,7 +124,7 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        Laju.pendengar.add(lajuBaru); StatusMobil.pendengar.add(statusBaru); bacaLaju(); periksa.run()
+        Laju.pendengar.add(lajuBaru); StatusMobil.pendengar.add(statusBaru); gerak.baca(); periksa.run()
     }
 
     override fun onDetachedFromWindow() {
@@ -136,37 +136,6 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         if (isVisible) bangun(paksa = true) else tidur()
-    }
-
-    // ---------------- data mobil ----------------
-
-    private fun bacaLaju() {
-        val v = Laju.sekarang() ?: return
-        val kini = SystemClock.elapsedRealtime()
-        val jeda = (kini - bacaanPada) / 1000f
-        if (bacaanPada == 0L || jeda > 4f) { percepatan = 0f; bacaanKmh = v; bacaanPada = kini }
-        else if (jeda >= 0.4f) { // mobil bisa mengirim banyak bacaan per detik; selisih yang terlalu rapat hanya derau
-            percepatan = percepatan * 0.3f + (v - bacaanKmh) / 3.6f / jeda * 0.7f
-            bacaanKmh = v; bacaanPada = kini
-        }
-        perbaruiStatus()
-    }
-
-    private fun perbaruiStatus() {
-        val v = Laju.sekarang()
-        if (SystemClock.elapsedRealtime() - bacaanPada > 4000) percepatan = 0f
-        val baru = when {
-            v == null -> Status.TANPA_DATA
-            v < 1f -> Status.BERHENTI
-            percepatan < -0.9f || (status == Status.MELAMBAT && percepatan < -0.4f) -> Status.MELAMBAT
-            else -> Status.MELAJU
-        }
-        if (baru == status) return
-        status = baru
-        // Mobil berjalan: peragaan pintu terbuka bisa disangka sungguhan, jadi selalu ditutup
-        if (baru == Status.MELAJU || baru == Status.MELAMBAT) peragaan.tutup()
-        onStatus?.invoke(baru)
-        Log.i("AutoHub", "MOBIL3D status $baru")
     }
 
     // ---------------- kamera ----------------
@@ -209,20 +178,20 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
         terakhir = kini
         val bergerak = maju(dt)
         if (bergerak || perluGambar) { perluGambar = false; p.gambar(s) }
-        if (bergerak) utama.postDelayed(bingkai, max(1L, (if (hemat) 50L else 33L) - (SystemClock.uptimeMillis() - kini))) else tidur()
+        if (bergerak) utama.postDelayed(bingkai, max(1L, 33L - (SystemClock.uptimeMillis() - kini))) else tidur()
     }
 
     /** Memajukan semua gerakan sebanyak dt detik. false = semuanya sudah diam, jadi tidak perlu menggambar lagi. */
     private fun maju(dt: Float): Boolean {
-        var gerak = false
+        var ada = false
         fun ke(kini: Float, tujuan: Float, cepat: Float, halus: Float): Float {
-            if (abs(tujuan - kini) < halus) { if (kini != tujuan) gerak = true; return tujuan }
-            gerak = true; return kini + (tujuan - kini) * (1 - exp(-cepat * dt))
+            if (abs(tujuan - kini) < halus) { if (kini != tujuan) ada = true; return tujuan }
+            ada = true; return kini + (tujuan - kini) * (1 - exp(-cepat * dt))
         }
         fun lurus(kini: Float, buka: Boolean, detik: Float): Float {
             val t = if (buka) 1f else 0f
             if (kini == t) return t
-            gerak = true; return if (t > kini) min(t, kini + dt / detik) else max(t, kini - dt / detik)
+            ada = true; return if (t > kini) min(t, kini + dt / detik) else max(t, kini - dt / detik)
         }
         kmh = ke(kmh, Laju.sekarang() ?: 0f, 2.5f, 0.15f)
         val jalan = kmh > 0.5f
@@ -232,10 +201,10 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
             val ms = min(kmh / 3.6f, 3.4f)
             s.putaran = (s.putaran + ms / 0.364f * dt) % (2 * PI.toFloat())
             s.geser = (s.geser + min(kmh / 3.6f * 0.6f, 14f) * dt) % 3f
-            gerak = true
+            ada = true
         }
         s.belok = ke(s.belok, if (jalan) Arah.sudutRoda() else 0f, 3f, 0.004f)
-        s.angguk = ke(s.angguk, if (jalan) (-percepatan * 0.009f).coerceIn(-0.022f, 0.03f) else 0f, 4f, 0.0006f)
+        s.angguk = ke(s.angguk, if (jalan) (-gerak.percepatan * 0.009f).coerceIn(-0.022f, 0.03f) else 0f, 4f, 0.0006f)
         if (SystemClock.elapsedRealtime() > bebasSampai) {
             yawTujuan = if (jalan) KeadaanMobil.YAW_JALAN else KeadaanMobil.YAW_DIAM; pitchTujuan = 14f
         }
@@ -247,23 +216,23 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
         s.lampu = lurus(s.lampu, aktif(Bagian.LAMPU), 0.25f); s.rem = lurus(s.rem, aktif(Bagian.REM), 0.12f)
         val kedip = if (SystemClock.uptimeMillis() % 760 < 400) 1f else 0f
         val kiri = aktif(Bagian.SEIN_KIRI); val kanan = aktif(Bagian.SEIN_KANAN)
-        if (kiri || kanan) gerak = true
+        if (kiri || kanan) ada = true
         val k = if (kiri) kedip else 0f; val n = if (kanan) kedip else 0f
-        if (k != s.seinKiri || n != s.seinKanan) gerak = true
+        if (k != s.seinKiri || n != s.seinKanan) ada = true
         s.seinKiri = k; s.seinKanan = n
-        return gerak
+        return ada
     }
 
     // ---------------- permukaan gambar ----------------
 
     override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) {
         utama.removeCallbacks(siapkan)
-        utama.postDelayed(siapkan, if (hemat) 1500L else 0L)
+        utama.post(siapkan)
     }
     private val siapkan = Runnable {
         val t = surfaceTexture
         if (t == null || !isAttachedToWindow || pelukis != null) return@Runnable
-        pelukis = Pelukis(context.applicationContext, t, width, height, hemat) { utama.post { pelukis?.selesai(); pelukis = null; tidur(); onGagal() } }
+        pelukis = Pelukis(context.applicationContext, t, width, height) { utama.post { pelukis?.selesai(); pelukis = null; tidur(); onGagal() } }
         bangun(paksa = true)
     }
     override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) { pelukis?.ukuran(w, h); bangun(paksa = true) }
@@ -294,7 +263,7 @@ object PilihanMobil {
 }
 
 /** Utas OpenGL milik satu tampilan. Urutan gambar dan rumusnya sama dengan alat/mobil3d/mobil.js. */
-private class Pelukis(private val c: Context, private val tekstur: SurfaceTexture, @Volatile private var w: Int, @Volatile private var h: Int, private val hemat: Boolean, private val gagal: () -> Unit) {
+private class Pelukis(private val c: Context, private val tekstur: SurfaceTexture, @Volatile private var w: Int, @Volatile private var h: Int, private val gagal: () -> Unit) {
     private val utas = HandlerThread("mobil3d", android.os.Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     private val tangan = Handler(utas.looper)
     private var dpy: EGLDisplay = EGL14.EGL_NO_DISPLAY
@@ -306,13 +275,14 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
     private var kosong = 0
     private var rusak = false
     @Volatile private var menunggu = false
+    @Volatile private var berhenti = false
 
     init { jalankan { siapkan() } }
 
     private fun jalankan(kerja: () -> Unit) {
         tangan.post {
-            if (rusak) return@post
-            try { kerja() } catch (t: Throwable) { rusak = true; Log.e("AutoHub", "MOBIL3D gagal", t); gagal() }
+            if (rusak || berhenti) return@post
+            try { kerja() } catch (t: Throwable) { rusak = true; if (!berhenti) { Log.e("AutoHub", "MOBIL3D gagal", t); gagal() } }
         }
     }
 
@@ -329,6 +299,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
     }
 
     fun selesai(lepas: SurfaceTexture? = null) {
+        berhenti = true
         tangan.post {
             try {
                 if (dpy != EGL14.EGL_NO_DISPLAY) {
@@ -357,6 +328,10 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         check(ctx != EGL14.EGL_NO_CONTEXT) { "konteks" }
         srf = EGL14.eglCreateWindowSurface(dpy, cfg, tekstur, intArrayOf(EGL14.EGL_NONE), 0)
         check(srf != EGL14.EGL_NO_SURFACE && EGL14.eglMakeCurrent(dpy, srf, srf, ctx)) { "permukaan" }
+
+        // Tanpa GPU sungguhan satu gambar bisa makan belasan detik dan menahan seluruh layar HP
+        val gpu = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty()
+        check(PAKSA || listOf("swiftshader", "llvmpipe", "softpipe").none { gpu.contains(it, true) }) { "tanpa GPU: $gpu" }
 
         prog = GLES30.glCreateProgram()
         for ((jenis, nama) in listOf(GLES30.GL_VERTEX_SHADER to "mobil.vert", GLES30.GL_FRAGMENT_SHADER to "mobil.frag")) {
@@ -400,7 +375,7 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
         }
         val v = IntArray(1); GLES30.glGenVertexArrays(1, v, 0); kosong = v[0]
         val e = GLES30.glGetError(); check(e == 0) { "GL $e" }
-        Log.i("AutoHub", "MOBIL3D siap ${w}x$h ${GLES30.glGetString(GLES30.GL_RENDERER)}")
+        Log.i("AutoHub", "MOBIL3D siap ${w}x$h $gpu")
     }
 
     private fun id(n: String) = u.getOrPut(n) { GLES30.glGetUniformLocation(prog, n) }
@@ -445,26 +420,26 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
             bagian += 6 to rantai(badan, geser(-.60f * max(0f, (s.sunroof - .15f) / .85f), 0f, .030f * naik), geser(-.05f, 0f, 1.6f), putar(.010f * naik, 0f, 1f, 0f), geser(.05f, 0f, -1.6f))
         }
 
-        fun padat(ringkas: Boolean) {
+        fun padat() {
             i("uMode", 2); f("uMasuk", 0f)
-            if (!ringkas) { benda("kabin", badan); benda("ceruk", badan); benda("rel", badan) }
+            benda("kabin", badan); benda("ceruk", badan); benda("rel", badan)
             benda("spion", mp[0]); benda("spion", kali(mp[1], skala(1f, -1f, 1f)))
             for ((x, y) in RODA) benda("roda", rantai(geser(x, y, .364f), putar(if (x > 0) s.belok else 0f, 0f, 0f, 1f), putar(s.putaran, 0f, 1f, 0f), skala(1f, sign(y), 1f)))
             i("uMode", 0)
             for ((b, m) in bagian) {
                 i("uBagian", b)
                 // Beberapa lapis ke dalam memberi tebal pada pintu dan kusen; hanya perlu saat ada yang terbuka
-                for (l in if (b == 6 || ringkas) TIPIS else if (bagian.size > 1) TEBAL else BIASA) { f("uMasuk", l); benda("kulit", m) }
+                for (l in if (b == 6) TIPIS else if (bagian.size > 1) TEBAL else BIASA) { f("uMasuk", l); benda("kulit", m) }
             }
             f("uMasuk", 0f)
         }
         fun kaca() { i("uMode", 1); for ((b, m) in bagian) { i("uBagian", b); benda("kulit", m) } }
 
         GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-        f("uCermin", 1f); padat(hemat)
+        f("uCermin", 1f); padat()
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca(); GLES30.glDepthMask(true); GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT); f("uCermin", 0f)
         GLES30.glDepthMask(false); i("uMode", 3); GLES30.glBindVertexArray(kosong); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
-        GLES30.glDepthMask(true); GLES30.glDisable(GLES30.GL_BLEND); padat(false)
+        GLES30.glDepthMask(true); GLES30.glDisable(GLES30.GL_BLEND); padat()
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glDepthMask(false); kaca()
 
         i("uMode", 4); GLES30.glBindVertexArray(kosong)
@@ -487,6 +462,8 @@ private class Pelukis(private val c: Context, private val tekstur: SurfaceTextur
     }
 
     private companion object {
+        /** Hanya untuk uji di emulator: adb shell setprop log.tag.Mobil3D DEBUG */
+        val PAKSA get() = Log.isLoggable("Mobil3D", Log.DEBUG)
         val RODA = listOf(1.378f to .815f, 1.378f to -.815f, -1.372f to .81f, -1.372f to -.81f)
         val TIPIS = floatArrayOf(0f); val BIASA = floatArrayOf(0f, .03f); val TEBAL = floatArrayOf(0f, .008f, .018f, .030f, .045f)
 

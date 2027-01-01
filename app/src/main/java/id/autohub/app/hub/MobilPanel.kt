@@ -20,7 +20,7 @@ class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
     init {
         val d = resources.displayMetrics.density
         val ket = TextView(context).apply { textSize = 13f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; maxLines = 1 }
-        val mobil = Mobil3D(context, hemat = true, onGagal = { ket.text = "Mobil 3D tidak didukung HP ini" })
+        val mobil = MobilGambar(context)
         tulis = { ket.text = listOfNotNull(mobil.status.label, Obd.ringkas()).joinToString("  ·  ") }
         mobil.onStatus = { tulis() }; tulis()
         addView(mobil, LayoutParams(-1, -1).apply { setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (16 * d).toInt()) })
@@ -40,7 +40,7 @@ class KartuMobil(context: Context, onBuka: () -> Unit) : FrameLayout(context) {
  */
 @SuppressLint("ViewConstructor")
 class MobilPanel(context: Context, private val diMobil: Boolean, onObd: () -> Unit) : FrameLayout(context) {
-    private val mobil = Mobil3D(context, bisaDiputar = true, onGagal = { status.text = "Mobil 3D tidak didukung HP ini" })
+    private val mobil = Mobil3D(context, bisaDiputar = true, onGagal = { tanpa3D() })
     private val angka = teks(54f).apply { typeface = Typeface.DEFAULT_BOLD }
     private val status = teks(18f)
     private val sumber = teks(13f, 0x99FFFFFF.toInt())
@@ -53,6 +53,9 @@ class MobilPanel(context: Context, private val diMobil: Boolean, onObd: () -> Un
         background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFF1F7A4D.toInt()) }
     }
     private val tombol = ArrayList<Pair<TextView, Bagian>>()
+    private val catatan = teks(14f, 0xCCFFFFFF.toInt())
+    private val barisTombol = ArrayList<View>()
+    private val wadah = FrameLayout(context)
     private val laju: () -> Unit = { tulisLaju() }
     private val detak = object : Runnable { override fun run() { tulisLaju(); postDelayed(this, 2000) } }
 
@@ -61,10 +64,11 @@ class MobilPanel(context: Context, private val diMobil: Boolean, onObd: () -> Un
         val tegak = resources.displayMetrics.run { heightPixels > widthPixels }
         val bawah = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(14), dp(10)) }
         fun baris(vararg t: TextView) = bawah.addView(LinearLayout(context).apply {
+            barisTombol += this
             t.forEach { addView(it, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }) }
         })
         val semua = Bagian.entries.map { b -> tombol(b) }
-        bawah.addView(teks(14f, 0xCCFFFFFF.toInt()).apply {
+        bawah.addView(catatan.apply {
             text = "Peragaan. Android Auto tidak memberi tahu aplikasi HP keadaan pintu, sunroof, dan lampu mobil."
             setPadding(dp(4), 0, dp(4), dp(2))
         })
@@ -72,7 +76,7 @@ class MobilPanel(context: Context, private val diMobil: Boolean, onObd: () -> Un
 
         val susun = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val atas = FrameLayout(context)
-        atas.addView(mobil, LayoutParams(-1, -1))
+        atas.addView(wadah.apply { addView(mobil, LayoutParams(-1, -1)) }, LayoutParams(-1, -1))
         atas.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(angka); addView(status); addView(sumber)
@@ -107,7 +111,15 @@ class MobilPanel(context: Context, private val diMobil: Boolean, onObd: () -> Un
         obd.text = (Obd.ringkas() ?: "🔌 Data OBD") + "  ›"
     }
 
-    private fun berjalan() = mobil.status == Mobil3D.Status.MELAJU || mobil.status == Mobil3D.Status.MELAMBAT
+    /** OpenGL tidak tersedia: gerak mobil tetap tampil dari gambar jadi, peragaan disembunyikan. */
+    private fun tanpa3D() {
+        mobil.visibility = GONE; mobil.peragaan.tutup(); segarkan()
+        barisTombol.forEach { it.visibility = GONE }
+        catatan.text = "HP ini tidak mendukung mobil 3D penuh, jadi pintu, sunroof, dan lampu tidak bisa diperagakan."
+        wadah.addView(MobilGambar(context).apply { onStatus = { this@MobilPanel.status.text = it.label } }, LayoutParams(-1, -1))
+    }
+
+    private fun berjalan() = mobil.status.berjalan
 
     private fun segarkan() {
         status.text = mobil.status.label
