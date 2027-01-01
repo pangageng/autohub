@@ -32,6 +32,8 @@ import android.widget.TextView
 import androidx.webkit.WebSettingsCompat
 import id.autohub.app.gecko.GeckoBrowser
 import id.autohub.app.mirror.ChromeLauncher
+import id.autohub.app.mirror.MirrorController
+import id.autohub.app.mirror.TouchService
 import id.autohub.app.linux.ChromePanel
 import id.autohub.app.linux.GameWeb
 import id.autohub.app.music.MusicControl
@@ -572,7 +574,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome("https://www.google.com") },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
-    ) + (if (Ruang.aktif(context)) listOf(HomeApp("ruang", "Ruang Virtual", "📦", 0xFF5B6CFF.toInt(), 0xFF2FA8C9.toInt()) { openRuang() }) else emptyList()) +
+    ) + (if (inCar) emptyList() else listOf(HomeApp("remote", "Remote mobil", "🕹", 0xFF4D7CFF.toInt(), 0xFF2B4FBF.toInt()) {
+        context.startActivity(android.content.Intent(context, RemoteActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    })) + (if (Ruang.aktif(context)) listOf(HomeApp("ruang", "Ruang Virtual", "📦", 0xFF5B6CFF.toInt(), 0xFF2FA8C9.toInt()) { openRuang() }) else emptyList()) +
         webAndPhoneApps() + HomeApp("add", "Tambah", "＋", 0x40FFFFFF, 0x26FFFFFF) { openApps() }
 
     /**
@@ -1327,6 +1331,181 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         web?.evaluateJavascript("window.scrollBy({top: ${dir} * window.innerHeight * 0.8, behavior: 'smooth'})", null)
     }
 
+    // ---------------- remote dari HP (RemoteActivity) ----------------
+    // Semua tekanan lewat jalur sentuhan layar mobil, jadi kunci saat mobil berjalan berlaku sama.
+
+    /** Diisi oleh layar mobil: ketukan dan geseran seperti dari jari di layar mobil. */
+    var onRemoteKetuk: ((Float, Float) -> Unit)? = null
+    var onRemoteGeser: ((Float, Float) -> Unit)? = null
+    private val sorot = RemoteSorot(context)
+    private val mirroring get() = MirrorController.isActive && !MirrorController.paused
+    private val ruangAplikasi get() = (panels.lastOrNull() as? RuangPanel)?.takeIf { it.remoteKeAplikasi }
+    private val webTampil get() = panels.isEmpty() && web?.visibility == VISIBLE
+    private var arahSibuk = false
+
+    private fun siapkanSorot() { if (sorot.parent == null) addView(sorot, LayoutParams(-1, -1)) }
+
+    fun remoteKeadaan(): String {
+        val top = panels.lastOrNull()
+        return when {
+            mirroring -> "Mirroring. Layar HP ini yang tampil di mobil, jadi pakai HP seperti biasa"
+            top is RuangPanel -> "Ruang Virtual"
+            top is ChromePanel -> LinuxSession.currentUrl?.let { AppWeb.host(it) } ?: "Chrome"
+            top is SearchPanel -> "Cari"
+            top is MusicPanel -> "Musik"
+            top is TvPanel -> "TV"
+            top is PlayerPanel || top is ViewerPanel -> "Galeri dan video"
+            top != null -> "Menu AutoHub"
+            webTampil -> web?.url?.let { AppWeb.host(it) } ?: "Browser"
+            else -> "Beranda"
+        } + if (driving) " · mobil berjalan" else ""
+    }
+
+    /** Keyboard AutoHub sedang terbuka di layar mobil: ada kolom yang menunggu diisi. */
+    fun remoteMenungguTeks() = keyboard.visibility == VISIBLE && !driving
+
+    fun remoteBeranda() { sorot.lupakan(); if (MirrorController.isActive) onMirrorStop?.invoke(); showHome() }
+    fun remoteKembali() { sorot.lupakan(); if (mirroring) TouchService.instance?.back() else goBack() }
+
+    /** Sasaran asli + sasaran halaman web yang sedang tampil. penuh = video layar penuh, tidak ada yang dipilih. */
+    private fun sasaran(hasil: (List<Sasaran>, Boolean) -> Unit) {
+        if (fullscreenBox.visibility == VISIBLE) { hasil(emptyList(), true); return }
+        val asli = Sasarans.asli(this)
+        val chrome = chromePanel?.gambar; val w = web
+        val wadah: View = when { chrome != null && LinuxSession.running -> chrome; webTampil && w != null -> w; else -> { hasil(asli, false); return } }
+        var dijawab = false
+        fun jawab(teks: String?) {
+            if (dijawab) return
+            dijawab = true
+            val j = try { org.json.JSONObject(teks ?: "{}") } catch (_: Throwable) { org.json.JSONObject() }
+            val asal = IntArray(2).also { getLocationInWindow(it) }; val letak = IntArray(2).also { wadah.getLocationInWindow(it) }
+            val dasar = if (keyboard.visibility == VISIBLE) keyboard.top.toFloat() else height.toFloat()
+            val arr = j.optJSONArray("r") ?: org.json.JSONArray()
+            val skala = wadah.width / j.optDouble("w", 1.0).toFloat().coerceAtLeast(1f)
+            val dariWeb = (0 until arr.length()).map { i ->
+                val a = arr.getJSONArray(i); val x = a.getDouble(0).toFloat(); val y = a.getDouble(1).toFloat(); val l = a.getDouble(2).toFloat(); val t = a.getDouble(3).toFloat()
+                val k = if (chrome != null) chrome.keTampilan(x, y, l, t) else android.graphics.RectF(x * skala, y * skala, (x + l) * skala, (y + t) * skala)
+                k.offset((letak[0] - asal[0]).toFloat(), (letak[1] - asal[1]).toFloat())
+                Sasaran(k, a.optString(4))
+            }.filter { s -> s.kotak.centerY() < dasar && asli.none { it.kotak.contains(s.kotak.centerX(), s.kotak.centerY()) } }
+            hasil(asli + dariWeb, j.optBoolean("p"))
+        }
+        postDelayed({ jawab(null) }, 1200) // halaman tidak menjawab: tombol AutoHub tetap bisa dipilih
+        if (chrome != null) LinuxSession.evaluate(Sasarans.WEB_JS) { r -> post { jawab(r) } }
+        else w!!.evaluateJavascript(Sasarans.WEB_JS) { r -> jawab(try { org.json.JSONTokener(r).nextValue() as? String } catch (_: Throwable) { null }) }
+    }
+
+    fun remoteArah(a: Arah) {
+        if (mirroring) { mirrorHint(); return }
+        ruangAplikasi?.let { it.remoteTombol(when (a) { Arah.ATAS -> KeyEvent.KEYCODE_DPAD_UP; Arah.BAWAH -> KeyEvent.KEYCODE_DPAD_DOWN; Arah.KIRI -> KeyEvent.KEYCODE_DPAD_LEFT; Arah.KANAN -> KeyEvent.KEYCODE_DPAD_RIGHT }); return }
+        if (arahSibuk) return
+        arahSibuk = true
+        sasaran { semua, penuh ->
+            arahSibuk = false
+            if (penuh) { if (a.dx != 0) remoteMedia(if (a.dx > 0) "next" else "prev"); return@sasaran }
+            siapkanSorot()
+            val s = Sasarans.berikutnya(sorot.kotak, a, semua, width, height)
+            Log.i("AutoHub", "REMOTE arah $a dari ${semua.size} sasaran: ${s?.nama?.replace('\n', ' ')?.take(40)}")
+            if (s != null) { sorot.sorot(s.kotak); return@sasaran }
+            sorot.kotak?.let { sorot.sorot(it) }
+            if (Sasarans.gulir(this, a)) return@sasaran
+            val js = Sasarans.GULIR_JS.replace("DX", a.dx.toString()).replace("DY", a.dy.toString())
+            if (chromePanel != null) { if (LinuxSession.running) LinuxSession.evaluate(js) {} } else if (webTampil) web?.evaluateJavascript(js, null)
+        }
+    }
+
+    fun remoteOk() {
+        if (mirroring) { mirrorHint(); return }
+        ruangAplikasi?.let { it.remoteTombol(KeyEvent.KEYCODE_DPAD_CENTER); return }
+        if (fullscreenBox.visibility == VISIBLE) { remoteMedia("play"); return }
+        if (sorot.titik() == null) { remoteArah(Arah.BAWAH); return }
+        remoteTekan()
+    }
+
+    /** Touchpad; jarak = bagian dari lebar touchpad, jadi sama di HP dan layar mobil ukuran apa pun. */
+    fun remoteGerak(dx: Float, dy: Float) { if (mirroring) { mirrorHint(); return }; siapkanSorot(); sorot.gerak(dx * width * 1.1f, dy * width * 1.1f) }
+    fun remoteGulir(dx: Float, dy: Float) { if (!mirroring) onRemoteGeser?.invoke(-dx * width, -dy * width) }
+    fun remoteTekan() {
+        if (mirroring) { mirrorHint(); return }
+        val (x, y) = sorot.titik() ?: run { siapkanSorot(); sorot.gerak(0f, 0f); return }
+        Log.i("AutoHub", "REMOTE tekan ${x.toInt()},${y.toInt()}")
+        onRemoteKetuk?.invoke(x, y)
+    }
+
+    private fun mirrorHint() = Log.i("AutoHub", "REMOTE diabaikan: Mirroring menampilkan HP")
+
+    private var chromeDijeda = false
+    fun remoteMedia(a: String) {
+        val top = panels.lastOrNull()
+        val js = if (a == "play") DRIVE_TOGGLE_JS else SEEK_JS.replace("SEC", if (a == "next") "10" else "-10")
+        fun catat(di: String) = { r: String? -> Log.i("AutoHub", "REMOTE media $a di $di: $r"); Unit }
+        val chromeBersuara = LinuxSession.running && (chromeDijeda || System.currentTimeMillis() - LinuxSession.lastSoundAt < 5_000)
+        when {
+            mirroring -> {
+                val kode = when (a) { "play" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE; "next" -> KeyEvent.KEYCODE_MEDIA_FAST_FORWARD; else -> KeyEvent.KEYCODE_MEDIA_REWIND }
+                for (t in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) audio.dispatchMediaKeyEvent(KeyEvent(t, kode))
+            }
+            top is RuangPanel && top.remoteKeAplikasi -> top.remoteMedia(a)
+            top is PlayerPanel -> { top.control(a); catat("pemutar")("ok") }
+            top is ViewerPanel && top.showingVideo -> { top.control(a); catat("galeri")("ok") }
+            webTampil -> web?.evaluateJavascript(js, catat("browser"))
+            top is ChromePanel && LinuxSession.running -> LinuxSession.evaluate(js, catat("Chrome"))
+            // Di Beranda atau menu: yang sedang bersuara di belakang, selain itu musik HP
+            MusicControl.current()?.isPlaying != true && chromeBersuara -> LinuxSession.evaluate(js) { r -> if (a == "play") chromeDijeda = r == "jeda"; catat("Chrome belakang")(r) }
+            else -> MusicControl.with(context) { m ->
+                when (a) {
+                    "play" -> if (m.isPlaying) m.pause() else if (m.mediaItemCount == 0) MusicControl.playId(context, MusicLibrary.RESUME) else m.play()
+                    "next" -> m.seekTo(m.currentPosition + 10_000)
+                    else -> m.seekTo(maxOf(0, m.currentPosition - 10_000))
+                }
+                catat("musik")("ok")
+            }
+        }
+    }
+
+    /**
+     * Teks dari keyboard HP ke kolom yang aktif di layar mobil. Tidak ada kolom aktif: dicarikan (YouTube bila sedang di
+     * YouTube, selain itu kolom cari AutoHub). hasil(null) = diterima, selain itu pesan untuk pengguna.
+     */
+    fun remoteTulis(teks: String?, hapus: Boolean, enter: Boolean, hasil: (String?) -> Unit) {
+        if (driving) { hasil("Mengetik tersedia saat mobil berhenti"); return }
+        if (mirroring) { hasil("Mirroring sedang menampilkan HP ini. Ketik langsung di aplikasinya"); return }
+        val isi = teks.orEmpty()
+        val top = panels.lastOrNull()
+        fun tombol() {
+            if (hapus) onKeyboard(HubKeyboard.Key.Backspace)
+            if (isi.isNotEmpty()) onKeyboard(HubKeyboard.Key.Text(isi))
+            if (enter) onKeyboard(HubKeyboard.Key.Enter)
+            Log.i("AutoHub", "REMOTE teks ${isi.length} huruf hapus=$hapus enter=$enter ke ${remoteKeadaan()}")
+            hasil(null)
+        }
+        if (editingAddress || top is SearchPanel) { tombol(); return }
+        if (top is RuangPanel) {
+            val app = ruangAplikasi ?: run { hasil("Buka aplikasinya dulu, lalu pilih kolom yang mau diisi"); return }
+            if (hapus) { app.remoteTombol(KeyEvent.KEYCODE_DEL); hasil(null); return }
+            app.remoteTulis(isi, enter) { ok -> hasil(if (ok) null else "Belum terkirim. Pilih kolom teks di layar mobil dulu") }
+            return
+        }
+        fun tanpaKolom() {
+            if (isi.isBlank()) { hasil("Pilih kolom teks di layar mobil dulu"); return }
+            val url = if (top is ChromePanel) LinuxSession.currentUrl else if (webTampil) web?.url else null
+            Log.i("AutoHub", "REMOTE tanpa kolom aktif, ${isi.length} huruf dicari")
+            if (url?.contains("youtube.com") == true) {
+                val q = Uri.encode(isi)
+                if (top is ChromePanel) LinuxSession.navigate("https://www.youtube.com/results?search_query=$q") else web?.loadUrl("https://m.youtube.com/results?search_query=$q")
+            } else { openSearch(); searchPanel?.type(isi); if (enter) searchPanel?.enter() }
+            hasil(null)
+        }
+        var dijawab = false
+        fun periksa(r: String?) { if (dijawab) return; dijawab = true; if (r == "true") tombol() else tanpaKolom() }
+        if (top is ChromePanel || webTampil) postDelayed({ if (!dijawab) { dijawab = true; hasil("Halaman di mobil belum menjawab. Coba kirim lagi") } }, 3000)
+        when {
+            top is ChromePanel && LinuxSession.running -> LinuxSession.evaluate(ChromePanel.FOCUS_JS) { r -> post { periksa(r) } }
+            webTampil -> web?.evaluateJavascript(ChromePanel.FOCUS_JS) { r -> periksa(r) }
+            else -> tanpaKolom()
+        }
+    }
+
     // ---------------- keyboard ----------------
 
     private fun startAddressEdit() {
@@ -1637,7 +1816,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private val audio = context.getSystemService(android.media.AudioManager::class.java)
     private var focus: android.media.AudioFocusRequest? = null
-    init { semuaHub += this }
+    init { semuaHub += this; if (inCar) diMobil = this }
 
     /** Tema dan susunan ikon diubah di HP atau di mobil: layar utama yang sedang tampil di sini ikut digambar ulang. */
     private val gambarUlang = Runnable { if (home != null && panels.isEmpty() && web?.visibility != VISIBLE && !geckoVisible) showHome() }
@@ -1691,6 +1870,9 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     companion object {
+        /** AutoHub yang sedang tampil di layar mobil; remote di HP mengendalikannya. */
+        @Volatile var diMobil: HubView? = null
+            private set
         /** Tampilan AutoHub yang masih hidup (HP dan mobil). */
         private val semuaHub = java.util.Collections.newSetFromMap(java.util.WeakHashMap<HubView, Boolean>())
         private const val DIAM_JS = "(() => { window.__ahDiam = 1; const v = [...document.querySelectorAll('video,audio')].filter(v => !v.paused); v.forEach(x => x.pause()); return v.length; })()"
@@ -1703,7 +1885,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         const val SEEK_JS = """(function(S){try{var n=window.netflix;if(n&&n.appContext){var vp=n.appContext.state.playerApp.getAPI().videoPlayer;var p=vp.getVideoPlayerBySessionId(vp.getAllPlayerSessionIds()[0]);p.seek(Math.max(0,p.getCurrentTime()+S*1000));return 'netflix'}}catch(e){}var vs=Array.prototype.slice.call(document.querySelectorAll('video')).sort(function(a,b){return b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight});var v=vs[0];if(!v)return 'tanpa video';var d=isFinite(v.duration)?v.duration:1e9;v.currentTime=Math.max(0,Math.min(d-1,v.currentTime+S));return 'ok '+Math.round(v.currentTime)})(SEC)"""
         private const val DRIVE_VIDEO = "[...document.querySelectorAll('video')].filter(v => v.clientWidth > 100).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]"
         const val DRIVE_STATE_JS = "(() => { const v = $DRIVE_VIDEO; return (v ? (v.paused ? 'jeda' : 'main') : 'tanpa-video') + '\\u0001' + document.title; })()"
-        const val DRIVE_TOGGLE_JS = "(() => { const v = $DRIVE_VIDEO; if (!v) return 'tanpa-video'; if (v.paused) { v.play(); return 'main'; } v.pause(); return 'jeda'; })()"
+        const val DRIVE_TOGGLE_JS = "(() => { const v = $DRIVE_VIDEO; if (!v) return 'tanpa-video'; if (v.paused) { window.__ahDiam = 0; v.play(); return 'main'; } window.__ahDiam = 1; v.pause(); return 'jeda'; })()"
         const val DRIVE_PAUSE_JS = "(() => { const v = $DRIVE_VIDEO; if (v) v.pause(); return 'jeda'; })()"
         const val DRIVE_SEEK_JS = "(() => { const v = $DRIVE_VIDEO; if (!v) return 'tanpa-video'; v.currentTime = Math.max(0, v.currentTime + (STEP)); return 'ok ' + Math.round(v.currentTime); })()"
         const val TV_UNMUTE_JS = """(() => {
@@ -1791,6 +1973,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun destroy() {
         HomeTheme.prefs(context).unregisterOnSharedPreferenceChangeListener(pantauTema)
         removeCallbacks(gambarUlang)
+        if (diMobil === this) diMobil = null
         focus?.let { audio.abandonAudioFocusRequest(it) }
         focus = null
         gecko?.close()

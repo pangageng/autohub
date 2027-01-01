@@ -155,25 +155,25 @@ public final class UjiActivity extends Activity {
         int[] terbuka = mobil.contoh();
         hasil(buka >= 0 && beda(tertutup, terbuka, 0, 75) > 0.02, "pintu dan sunroof mobil 3D terbuka saat diketuk");
         // Kelompok lain hanya punya satu baris tombol, jadi baris kelompok turun ke 613
-        ketukMobil(461, 559, 249, 665, 562, 665);
+        boolean menyala = peragakan(461, 559, 249, 562);
         Thread.sleep(16000);
         mobil.simpan("mobil3d-kabin");
-        hasil(beda(terbuka, mobil.contoh(), 0, 75) > 0.02, "kabin, penumpang, dan ambient light tampil");
-        ketukMobil(640, 613, 483, 665, 796, 665);
+        hasil(menyala && beda(terbuka, mobil.contoh(), 0, 75) > 0.02, "kabin, penumpang, dan ambient light tampil");
+        hasil(peragakan(640, 613, 483, 796), "jok digerakkan");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-jok");
-        ketukMobil(819, 613, 640, 665);
+        hasil(peragakan(819, 613, 640), "charger dicolok");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-charger");
-        ketukMobil(998, 613, 170, 665);
+        hasil(peragakan(998, 613, 170), "kap mesin dibuka");
         Thread.sleep(16000);
         mobil.simpan("mobil3d-kap");
-        ketukMobil(1177, 613, 170, 665);
-        Thread.sleep(5000);
+        hasil(peragakan(1177, 613, 170), "peragaan belok berjalan");
+        Thread.sleep(3000);
         mobil.simpan("mobil3d-belok");
-        Thread.sleep(14000);
-        ketukMobil(1109, 665);
-        Thread.sleep(5000);
+        Thread.sleep(16000);
+        hasil(peragakan(1177, 613, 1109), "peragaan jalan berlubang berjalan");
+        Thread.sleep(3000);
         mobil.simpan("mobil3d-lubang");
         Thread.sleep(10000);
         for (int i = 0; i < 40; i++) { mobil.kecepatan(60); Thread.sleep(500); }
@@ -184,6 +184,23 @@ public final class UjiActivity extends Activity {
     private void ketukMobil(int... letak) throws Exception {
         mobil.ketuk(640, 300);
         for (int i = 0; i < letak.length; i += 2) { Thread.sleep(1200); mobil.ketuk(letak[i], letak[i + 1]); }
+    }
+
+    /**
+     * Memilih kelompok di layar Mobil lalu menekan tombol-tombolnya (x, baris y 665). Benar bila tiap tombol menjadi biru.
+     * Emulator tanpa GPU lambat menata tombol baru, jadi tombol ditekan setelah jeda; kalau tidak, ketukannya tidak kena apa pun.
+     */
+    private boolean peragakan(int kelompokX, int kelompokY, int... tombol) throws Exception {
+        ketukMobil(kelompokX, kelompokY);
+        boolean semua = true;
+        for (int x : tombol) {
+            Thread.sleep(4000);
+            mobil.ketuk(x, 665);
+            long t0 = now(); boolean biru = false;
+            while (!biru && now() - t0 < 7000) { Thread.sleep(40); int w = mobil.warna(x, 649); biru = (w & 255) > 140 && (w & 255) - (w >> 16) > 70; }
+            semua &= biru;
+        }
+        return semua;
     }
 
     /** Kunci saat jalan lewat kecepatan mobil: menyala setelah 3 bacaan, mati saat berhenti. */

@@ -187,6 +187,17 @@ final class Mobil implements ServiceConnection {
         }
     }
 
+    /** Warna satu titik layar mobil (0xRRGGBB), letaknya memakai satuan yang sama dengan ketuk(). */
+    int warna(int x, int y) {
+        synchronized (kunci) {
+            if (terakhir == null) return 0;
+            Image.Plane p = terakhir.getPlanes()[0];
+            ByteBuffer b = p.getBuffer();
+            int off = Math.min(y, terakhir.getHeight() - 1) * p.getRowStride() + Math.min(x, terakhir.getWidth() - 1) * p.getPixelStride();
+            return ((b.get(off) & 255) << 16) | ((b.get(off + 1) & 255) << 8) | (b.get(off + 2) & 255);
+        }
+    }
+
     void simpan(String nama) {
         Bitmap bm;
         synchronized (kunci) {

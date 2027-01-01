@@ -42,7 +42,7 @@ import kotlin.math.tan
 /**
  * Arah belok mobil, dihitung dari perubahan arah GPS. Diisi HubScreen dari bacaan lokasi yang sama dengan spedometer.
  */
-object Arah {
+object ArahBelok {
     private const val BASI_MS = 2_500L
     private var arah = 0f
     private var pada = 0L
@@ -352,7 +352,7 @@ class Mobil3D(context: Context, private val bisaDiputar: Boolean = false, privat
             s.geser = (s.geser + min(abs(ms) * if (a?.guncang == true) 1f else max(1f, kmh / 20f), 14f) * sign(ms) * dt + 3f) % 3f
             ada = true
         }
-        s.belok = ke(s.belok, if (a != null) belokAdegan else if (jalan) Arah.sudutRoda() else 0f, 3f, 0.004f)
+        s.belok = ke(s.belok, if (a != null) belokAdegan else if (jalan) ArahBelok.sudutRoda() else 0f, 3f, 0.004f)
         s.setir = -s.belok * 2.7f
         s.toleh = ke(s.toleh, if (jalan) s.belok * 1.1f else if (jam < raihSampai) (if (s.tanganRaih > 0) .45f else -.55f) else 0f, 5f, 0.01f)
 

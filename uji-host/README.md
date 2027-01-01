@@ -18,6 +18,7 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Login Google di Ruang Virtual sampai kolom email: keyboard, bertahan 40 detik, keluar lalu kembali (tanpa mengirim akun) | `login` |
 | Pencarian di HP dan tautan dari dalam Ruang tidak terlempar ke aplikasi HP | `lempar` |
 | Aplikasi yang sedang terbuka di HP tetap jalan selama AutoHub dipakai | `lain` |
+| HP jadi remote: arah + OK, touchpad, kembali, beranda, jeda/maju video, mengetik dari keyboard HP, terkunci saat mobil jalan | `remote` |
 | Mirroring: mulai, berhenti 40 kali, ketuk, layar diambil, ganti ikon | `mirror`, `mirrorulang`, `gantiikon` |
 | Android mematikan mesin browser | `renderer` |
 | Pemakaian lama (memori), ketukan dan geseran acak | `lama`, `acak1`, `acak2` |

@@ -198,6 +198,13 @@ class FrameView(context: Context, private val file: File) : View(context), Chore
         dst.set(l, t, l + w, t + h)
     }
 
+    /** Kebalikan [toFrame]: kotak di layar Linux menjadi kotak di tampilan. */
+    fun keTampilan(x: Float, y: Float, w: Float, h: Float): android.graphics.RectF {
+        layoutDst()
+        val kx = dst.width().toFloat() / maxOf(frameWidth, 1); val ky = dst.height().toFloat() / shownHeight
+        return android.graphics.RectF(dst.left + x * kx, dst.top + y * ky, dst.left + (x + w) * kx, dst.top + (y + h) * ky)
+    }
+
     /** Ubah titik di tampilan menjadi titik di layar Linux. */
     fun toFrame(x: Float, y: Float): Pair<Int, Int> {
         layoutDst()
