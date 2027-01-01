@@ -197,8 +197,10 @@ public final class UjiActivity extends Activity {
         for (int x : tombol) {
             Thread.sleep(4000);
             mobil.ketuk(x, 665);
+            // Yang diperiksa akibat ketukannya, bukan kecepatannya: tanpa GPU, gambar 3D pertama tiap keadaan bisa
+            // menahan seluruh emulator (System UI ikut berhenti) belasan detik
             long t0 = now(); boolean biru = false;
-            while (!biru && now() - t0 < 7000) { Thread.sleep(40); int w = mobil.warna(x, 649); biru = (w & 255) > 140 && (w & 255) - (w >> 16) > 70; }
+            while (!biru && now() - t0 < 40000) { Thread.sleep(40); int w = mobil.warna(x, 649); biru = (w & 255) > 140 && (w & 255) - (w >> 16) > 70; }
             semua &= biru;
         }
         return semua;
