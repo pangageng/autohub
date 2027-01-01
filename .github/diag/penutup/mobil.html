@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Uji penutup</title>
+<!-- Halaman contoh untuk uji "penutup" di mobil tiruan: video.mp4 ungu polos, halaman hijau muda. mobil.html#NAMA -->
+<style>body{margin:0;background:#dfd;font:18px sans-serif}video{display:block;width:480px;height:270px;object-fit:fill}iframe{border:0;display:block}</style>
+<body><script>
+const V = '<video src=video.mp4 autoplay muted loop playsinline></video>', T = '<p>isi halaman</p>'.repeat(40);
+const K = {
+  kecil: V + T,
+  potong: `<div style="width:480px;height:270px;overflow:hidden"><video src=video.mp4 autoplay muted loop playsinline style="height:1400px"></video></div>${T}`,
+  iklan: `<iframe style="width:1200px;height:250px" srcdoc="<body style='margin:0;background:#fc0'>iklan</body>"></iframe>${V}`,
+  sematan: `<iframe allow="autoplay; fullscreen" style="width:480px;height:270px" srcdoc="<body style='margin:0'>${V.replace('>', " style='width:100vw;height:100vh;display:block;object-fit:fill'>")}</body>"></iframe>${T}`,
+  gulir: `<style>html{height:100%}body{height:100%;overflow-x:hidden}</style><div style="height:1500px"></div>${V}${T}`,
+  melayang: `<div style="width:300px;height:120px;overflow:hidden"><video src=video.mp4 autoplay muted loop playsinline style="position:fixed;right:20px;bottom:60px"></video></div>${T}`,
+  komponen: `<div id=h></div>${T}`,
+  penuh: V + T,
+};
+const n = location.hash.slice(1); document.body.innerHTML = K[n] || 'tidak ada';
+if (n == 'komponen') document.getElementById('h').attachShadow({ mode: 'open' }).innerHTML = '<style>video{display:block;width:480px;height:270px;object-fit:fill}</style>' + V;
+if (n == 'gulir') setTimeout(() => scrollTo(0, 1400), 800);
+</script>
