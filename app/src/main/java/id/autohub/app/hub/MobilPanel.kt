@@ -40,7 +40,7 @@ class MobilPanel(
         if (geely != null) kepala.addView(tombol("📱 Aplikasi Geely", 0xFF3A4656.toInt()) { onGeely(geely) }, LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         kepala.addView(tombol("+ Tambah", 0xFF2D6BE0.toInt()) { onAdd() })
         addView(kepala)
-        addView(teks("Ucapkan \"Hi Geely\", tunggu mobil menjawab, lalu sebutkan:", 18f).apply { setPadding(dp(16), 0, dp(16), dp(6)) })
+        addView(teks("Ucapkan \"Hi Geely\" atau tekan tombol suara di setir, lalu sebutkan:", 18f).apply { setPadding(dp(16), 0, dp(16), dp(6)) })
         addView(ScrollView(context).apply { addView(isi) }, LayoutParams(-1, 0, 1f))
     }
 
@@ -73,7 +73,7 @@ class MobilPanel(
                 addView(teks("🗑", 20f).apply { gravity = Gravity.CENTER; setOnClickListener { sendiri.remove(s); simpan() } }, LayoutParams(dp(64), dp(56)))
             })
         }
-        isi.addView(teks("Ini contoh ucapan, kata-katanya boleh berbeda. Yang menjalankan perintah adalah mobil, bukan AutoHub.", 15f, 0xB3FFFFFF.toInt())
+        isi.addView(teks("Ini contoh ucapan, kata-katanya boleh berbeda. Yang menjalankan perintah adalah mobil, bukan AutoHub.\nDaftar lengkap di layar mobil: Vehicle Settings › Voice Assistant › More voice skills.", 15f, 0xB3FFFFFF.toInt())
             .apply { setPadding(dp(8), dp(10), dp(8), 0) })
     }
 
@@ -96,12 +96,15 @@ class MobilPanel(
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
-        // Keempat fungsi ini dicoba pengguna di Geely (1 Jan 2027, bahasa Inggris) dan berfungsi
+        // AC, lampu, sunroof, pintu belakang: dicoba pengguna di Geely (1 Jan 2027, bahasa Inggris) dan berfungsi.
+        // Jendela: contoh dari akun resmi Geely. Mode istirahat dan letak daftar lengkap: manual Geely Starray EM-i hlm. 171-185.
         private val GRUP = listOf(
             Grup("❄️", "AC", listOf("Set the temperature to 24 degrees", "Turn off the air conditioning")),
             Grup("💡", "Lampu", listOf("Turn on the headlights", "Turn off the headlights"), "Malam hari, jangan matikan lampu saat mobil berjalan"),
             Grup("🌤", "Sunroof", listOf("Open the sunroof", "Close the sunroof"), "Pastikan tangan dan kepala tidak di celah atap"),
             Grup("🚪", "Pintu belakang", listOf("Open the tailgate", "Close the tailgate"), "Hanya saat parkir, dan area belakang kosong"),
+            Grup("🪟", "Jendela", listOf("Open all windows", "Close all windows"), "Pastikan tidak ada tangan di jendela"),
+            Grup("😴", "Istirahat", listOf("Open Rest Mode"), "Hanya saat parkir, bila mobil punya fitur ini"),
         )
     }
 }
