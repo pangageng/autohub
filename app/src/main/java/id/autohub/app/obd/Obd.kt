@@ -12,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import id.autohub.app.hub.Bagian
+import id.autohub.app.hub.StatusMobil
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -136,7 +138,13 @@ object Obd {
         keadaan = k; kabari()
     }
 
-    private fun kabari() { utama.post { pendengar.forEach { it() } } }
+    private fun kabari() { utama.post { keMobil3D(); pendengar.forEach { it() } } }
+
+    /** Tidak sedang mengisi belum tentu kabelnya dilepas, jadi hanya keadaan mengisi yang diteruskan. */
+    private fun keMobil3D() {
+        val isi = if (mengisi() == true) true else null
+        StatusMobil.catat(Bagian.TUTUP_CHARGER, isi); StatusMobil.catat(Bagian.COLOK_CCS2, isi)
+    }
 
     // ---------------- utas OBD ----------------
 

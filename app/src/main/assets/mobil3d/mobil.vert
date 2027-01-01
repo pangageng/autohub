@@ -10,6 +10,7 @@ uniform int uMode;                    // 0 kulit buram, 1 kulit kaca, 2 benda, 3
 uniform float uMasuk;                 // geser ke dalam (m): lapisan tebal pintu dan kusen
 uniform float uCermin;                // 1 = pantulan di lantai
 uniform vec4 uTitik;                  // mode 4: pusat dan ukuran cahaya
+uniform vec3 uUkur;                   // ukuran benda (ruas lengan direntangkan)
 uniform vec3 uKanan, uAtas;           // mode 4: arah layar
 out vec3 vObj, vN, vNo, vW;
 out vec2 vUV;
@@ -26,7 +27,8 @@ void main() {
     vUV = c * 9.; vW = vec3(vUV, 0.); gl_Position = uVP * vec4(vW, 1.); vObj = vN = vNo = vec3(0.); vBahan = 0.; return;
   }
   vec3 n = normalize(aNormal);
-  vObj = aPos * 1e-4; vNo = n; vUV = vec2(0.);
+  vObj = aPos * 1e-4 * uUkur; vNo = n; vUV = vec2(0.);
+  if (uUkur.x != 1.) n = normalize(n / uUkur);
   vec4 w = uModel * vec4(vObj - n * uMasuk, 1.);
   vW = w.xyz; vN = mat3(uModel) * n; vBahan = aBahan;
   if (uCermin > .5) w.z = -w.z;
