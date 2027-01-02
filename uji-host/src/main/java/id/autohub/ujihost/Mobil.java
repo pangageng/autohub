@@ -161,6 +161,11 @@ final class Mobil implements ServiceConnection {
         surface.onStableAreaChanged(new Rect(0, TOMBOL_AA, w, h), diam);
     }
 
+    /** Batas aman seperti di Geely: bilah Android Auto menempati tepi layar, isi aplikasi harus menyingkir. */
+    void daerahTerlihat(int kiri, int atas, int kanan, int bawah) throws RemoteException {
+        surface.onVisibleAreaChanged(new Rect(kiri, atas, lebar - kanan, tinggi - bawah), diam);
+    }
+
     void ambilLayar() throws Exception {
         panggil(cb -> surface.onSurfaceDestroyed(Bundleable.create(new SurfaceContainer(reader.getSurface(), lebar, tinggi, dpi)), cb), 3000);
         tutupReader();

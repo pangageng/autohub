@@ -767,6 +767,7 @@ public final class UjiActivity extends Activity {
                 switch (k[0]) {
                     case "ketuk": mobil.ketuk(Float.parseFloat(x[0]), Float.parseFloat(x[1])); break;
                     case "geser": mobil.geser(Float.parseFloat(x[0]), Float.parseFloat(x[1])); break;
+                    case "daerah": mobil.daerahTerlihat(Integer.parseInt(x[0]), Integer.parseInt(x[1]), Integer.parseInt(x[2]), Integer.parseInt(x[3])); break;
                     case "buka": buka(Integer.parseInt(k[1])); break;
                     case "mirror": mirrorDari(k[1]); break;
                     case "pulang": pulang(k[1]); break;
