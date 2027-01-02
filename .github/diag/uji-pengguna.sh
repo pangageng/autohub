@@ -170,8 +170,11 @@ ujiAsisten() {
   local k; for k in 765,650 828,561 1088,605 70,605 640,693 212,605 828,561 892,650 447,561 1082,561 1082,561 495,605; do kirim ketuk $k 0; done
   kirim simpan asisten-mobil-ketik 0; kirim ketuk 1056,693 3; kirim simpan asisten-mobil-sunroof
   nilaiBila 'catatan "ASISTEN mobil=SUNROOF_BUKA"' "layar mobil: kartu konfirmasi sunroof" asisten
-  k=$(xmlSemua | grep 'text="Ya, jalankan"' | tengah); catat "  tombol Ya: ${k:-tidak terbaca}"
-  if [ -n "$k" ]; then kirim ketuk "$k" 12; kirim simpan asisten-mobil-ya; nilaiBila 'catatan "MOBIL ucap bagian 1"' "layar mobil: diucapkan setelah Ya" asisten; fi
+  # Layar virtual mobil sering tidak terbaca uiautomator: dipakai letak tombolnya di layar 1280x720, jangan dilewati diam-diam
+  k=$(xmlSemua | grep 'text="Ya, jalankan"' | tengah); catat "  tombol Ya: ${k:-tidak terbaca, dipakai 571,225}"; k=${k:-571,225}
+  nilaiBila '! catatan "MOBIL ucap"' "layar mobil: sunroof belum diucapkan sebelum Ya" asisten
+  kirim ketuk "$k" 0; tungguCatatan "MOBIL ucap bagian 1" 20; kirim simpan asisten-mobil-ya
+  nilaiBila 'catatan "MOBIL ucap bagian 1"' "layar mobil: diucapkan setelah Ya" asisten
   nilai kendali
 }
 
