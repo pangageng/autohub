@@ -62,6 +62,27 @@ class DiagnosticActivity : Activity() {
         }.start()
     }
 
+    /** Nama panggilan: "wav" = rekaman dicocokkan, "nama" = ganti nama, "nyala" = aktifkan, "panggil" = seolah terdengar. */
+    private fun ujiPanggilan() {
+        val c = applicationContext
+        intent.getStringExtra("nyala")?.let { id.autohub.app.asisten.Panggilan.setAktif(c, it == "ya") }
+        if (intent.hasExtra("panggil")) id.autohub.app.asisten.PanggilanService.terpanggil()
+        intent.getStringExtra("nama")?.let { n -> id.autohub.app.asisten.Panggilan.ganti(c, n) { p, ok -> Log.i(TAG, "PANGGILAN ganti=$ok $p | ${id.autohub.app.asisten.Panggilan.alias(c)}") } }
+        intent.getStringExtra("wav")?.let { jalur -> Thread {
+            val t = android.os.SystemClock.elapsedRealtime()
+            try {
+                val x = id.autohub.app.asisten.Panggilan.wav(File(jalur).readBytes())!!
+                val p = id.autohub.app.asisten.MesinPanggilan.Pendengar(c, id.autohub.app.asisten.Panggilan.alias(c))
+                val siap = android.os.SystemClock.elapsedRealtime()
+                var n = 0
+                for (i in 0 until x.size / 1600) if (p.dengar(x.copyOfRange(i * 1600, (i + 1) * 1600))) n++
+                p.lepas()
+                Log.i(TAG, "PANGGILAN ${File(jalur).name} terdengar=$n siap=${siap - t} ms, ${x.size / 16} ms suara dihitung ${android.os.SystemClock.elapsedRealtime() - siap} ms")
+            } catch (e: Throwable) { Log.e(TAG, "PANGGILAN ${File(jalur).name} gagal: $e", e) }
+        }.start() }
+        finish()
+    }
+
     private fun segarkan() {
         val img = try { reader?.acquireLatestImage() } catch (_: Throwable) { null } ?: return
         try {
@@ -183,6 +204,7 @@ class DiagnosticActivity : Activity() {
         if (mode == "vd" && vdRunning) { Log.i(TAG, "uji vd sudah berjalan, pembukaan kedua diabaikan"); finish(); return }
         if (mode == "vd") vdRunning = true
         if (mode == "ruang") { ujiRuang(); return }
+        if (mode == "panggilan") { ujiPanggilan(); return }
         if (mode == "linux") { startLinux(); return }
         if (mode == "touch") { touchTest(); return }
         if (mode == "loginkeep") { loginKeepTest(); return }

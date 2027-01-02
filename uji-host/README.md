@@ -13,6 +13,7 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Menyambung, putus, mobil mati mendadak, ganti ukuran layar | `putus`, `mendadak`, `layar` |
 | Layar utama, semua ikon bawaan, pindah cepat | `ikon` |
 | Cari: mengetik cepat, Enter, mikrofon tidak menunggu selamanya | `cari` |
+| Nama panggilan asisten: dikenali dari rekaman buatan, mikrofon siaga sendiri, jawaban dan keadaan di layar mobil | `panggilan` |
 | Asisten suara: kalimat sehari-hari, konfirmasi sunroof, suara ke mobil lewat speaker HP, putar video (tanpa AI, tanpa mikrofon) | `asisten` |
 | Mikrofon Android Auto dari YouTube, Netflix, dan Mirroring: kotak suara tampil, lalu kembali ke halaman semula | `suara` |
 | Hi Geely: contekan perintah suara, menambah ucapan, tetap tampil saat jalan | `higeely` |

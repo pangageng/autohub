@@ -1,6 +1,8 @@
 package id.autohub.app.hub
 
 import id.autohub.app.asisten.AsistenAi
+import id.autohub.app.asisten.Balasan
+import id.autohub.app.asisten.Panggilan
 import id.autohub.app.asisten.PerintahMobil
 import id.autohub.app.asisten.SetelanAsisten
 import id.autohub.app.asisten.SuaraMobil
@@ -110,6 +112,19 @@ class SettingsPanel(
         val adaKunci = SetelanAsisten.adaKunci(context)
         row(if (adaKunci) "✅  Gemini aktif untuk kalimat rumit  ›" else "✨  Aktifkan Gemini untuk kalimat rumit (gratis)  ›") { aturGemini() }
         hint("Tanpa Gemini, kalimat umum tetap dipahami. Dengan Gemini, teks ucapan yang rumit dikirim ke Google dan boleh dipakai Google untuk mengembangkan produknya.")
+        section("Panggilan tanpa tombol")
+        choices(listOf("off" to "Mati", "on" to "👋 Panggil “${Panggilan.namaTampil(context)}”"), if (Panggilan.aktif(context)) "on" else "off") {
+            Panggilan.setAktif(context, it == "on"); mintaMikrofon(); render()
+        }
+        hint("Mikrofon HP mendengarkan nama ini selama AutoHub tersambung ke mobil. Pencocokannya di HP, tanpa internet, tidak disimpan dan tidak dikirim. Baterai HP sedikit lebih boros. Saat musik keras atau HP jauh, nama ini bisa tidak terdengar; tombol 🎤 tetap bisa dipakai.")
+        row("✏️  Ganti nama dengan mengetik  ›") { ketikNama() }
+        row("🎙  Ganti nama dengan suara  ›") { ucapNama() }
+        row("🎯  Latih dengan suara saya (ucapkan 3 kali)  ›") { latihNama() }
+        section("Balasan asisten")
+        choices(listOf("suara" to "🗣 Nada dan kalimat", "nada" to "🔔 Nada saja", "diam" to "🔇 Diam"), Balasan.cara(context)) {
+            Balasan.setCara(context, it); render(); Balasan.nada(context, Balasan.Nada.BERHASIL); Balasan.ucap(context, "Baik")
+        }
+        section("Perintah ke mobil")
         choices(listOf("hp" to "📱 Suara dari HP", "mobil" to "🔊 Suara dari speaker mobil"), SetelanAsisten.lewat(context)) { SetelanAsisten.setLewat(context, it); render() }
         row("🚘  Coba: minta mobil menyalakan AC") {
             SuaraMobil.ucapkan(context, PerintahMobil.AC_NYALA.kalimat(null)) { g -> android.widget.Toast.makeText(context.applicationContext, g ?: "Sudah diucapkan. Apakah AC menyala?", android.widget.Toast.LENGTH_LONG).show() }
@@ -192,6 +207,46 @@ class SettingsPanel(
         if (SetelanAsisten.adaKunci(context)) b.setNegativeButton("Hapus kunci") { _, _ -> SetelanAsisten.simpanKunci(context, null); render() }
         else b.setNegativeButton("Batal", null)
         b.show()
+    }
+
+    private fun roti(s: String) = android.widget.Toast.makeText(context.applicationContext, s, android.widget.Toast.LENGTH_LONG).show()
+
+    /** true = mikrofon sudah boleh dipakai. */
+    private fun mintaMikrofon(): Boolean {
+        if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) return true
+        var c: Context? = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        (c as? android.app.Activity)?.requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 77) ?: roti("Izinkan mikrofon untuk AutoHub di HP")
+        return false
+    }
+
+    private fun namaBaru(s: String) {
+        roti("Mempelajari nama “$s”…")
+        Panggilan.ganti(context, s) { pesan, ok -> roti(pesan); Balasan.nada(context, if (ok) Balasan.Nada.BERHASIL else Balasan.Nada.GAGAL); render() }
+    }
+
+    private fun ketikNama() {
+        if (diMobil) { roti("Di mobil, pakai Ganti nama dengan suara. Mengetik nama tersedia di HP"); return }
+        val isian = android.widget.EditText(context).apply { setText(Panggilan.nama(context)); isSingleLine = true; setSelection(text.length) }
+        val kotak = android.widget.FrameLayout(context).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(isian) }
+        android.app.AlertDialog.Builder(context).setTitle("Nama panggilan").setMessage("Dua atau tiga kata, minimal tiga suku kata. Contoh: hai auto, halo mobil.")
+            .setView(kotak).setPositiveButton("Simpan") { _, _ -> namaBaru(isian.text.toString()) }.setNegativeButton("Batal", null).show()
+    }
+
+    private fun ucapNama() {
+        if (!mintaMikrofon()) return
+        roti("Ucapkan nama barunya setelah bunyi “ting”")
+        Ucapkan.dengar(context, object : Ucapkan.Hasil {
+            override fun selesai(teks: String) { namaBaru(teks) }
+            override fun gagal(pesan: String) { roti(pesan) }
+        })
+    }
+
+    private fun latihNama() {
+        if (!mintaMikrofon()) return
+        Panggilan.latih(context, { i -> roti("$i dari 3: ucapkan “${Panggilan.namaTampil(context)}” setelah bunyi “ting”") }) { pesan, ok ->
+            roti(pesan); Balasan.nada(context, if (ok) Balasan.Nada.BERHASIL else Balasan.Nada.GAGAL)
+        }
     }
 
     private fun ujiKunci() {

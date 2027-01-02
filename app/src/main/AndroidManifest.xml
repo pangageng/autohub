@@ -19,6 +19,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Untuk menyalakan Wireless debugging sendiri saat memasang pembaruan (diberikan lewat ADB saat pemasangan awal) -->
@@ -151,6 +152,13 @@
             android:name=".adb.PairingService"
             android:exported="false"
             android:foregroundServiceType="shortService" />
+
+        <!-- Menunggu nama panggilan asisten. Selain AutoHub, hanya shell (DUMP) yang boleh menyalakannya. -->
+        <service
+            android:name=".asisten.PanggilanService"
+            android:exported="true"
+            android:foregroundServiceType="microphone|shortService"
+            android:permission="android.permission.DUMP" />
 
         <activity
             android:name=".mirror.MirrorPermissionActivity"

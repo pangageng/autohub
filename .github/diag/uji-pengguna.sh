@@ -171,11 +171,50 @@ ujiAsisten() {
   kirim simpan asisten-mobil-ketik 0; kirim ketuk 1056,693 3; kirim simpan asisten-mobil-sunroof
   nilaiBila 'catatan "ASISTEN mobil=SUNROOF_BUKA"' "layar mobil: kartu konfirmasi sunroof" asisten
   # Layar virtual mobil sering tidak terbaca uiautomator: dipakai letak tombolnya di layar 1280x720, jangan dilewati diam-diam
-  k=$(xmlSemua | grep 'text="Ya, jalankan"' | tengah); catat "  tombol Ya: ${k:-tidak terbaca, dipakai 571,225}"; k=${k:-571,225}
+  k=$(xmlSemua | grep 'text="Ya, jalankan"' | tengah); catat "  tombol Ya: ${k:-tidak terbaca, dipakai 574,342}"; k=${k:-574,342}
   nilaiBila '! catatan "MOBIL ucap"' "layar mobil: sunroof belum diucapkan sebelum Ya" asisten
   kirim ketuk "$k" 0; tungguCatatan "MOBIL ucap bagian 1" 20; kirim simpan asisten-mobil-ya
   nilaiBila 'catatan "MOBIL ucap bagian 1"' "layar mobil: diucapkan setelah Ya" asisten
   nilai kendali
+}
+
+# --- Nama panggilan: rekaman dicocokkan di HP, mikrofon menyala dari mobil tanpa menyentuh HP, kotak suara dan balasannya
+diagP() { adb shell am start -W -n $P/.diag.DiagnosticActivity --es mode panggilan "$@" >/dev/null </dev/null; }
+logP() { adb logcat -d </dev/null | grep -E "AutoHub.*(PANGGILAN|SUARA|NADA|BALASAN|UCAPKAN)"; }
+tungguP() { local i; for i in $(seq 1 "$2"); do logP | grep -qE "$1" && return 0; sleep 1; done; return 1; }
+ujiPanggilan() {
+  catat "== panggilan"; local f n D=/data/local/tmp
+  adb shell am force-stop $P; adb logcat -c
+  for f in hai-auto obrolan; do adb push ".github/diag/panggilan/$f.wav" $D/$f.wav >/dev/null; adb shell chmod 644 $D/$f.wav; diagP --es wav $D/$f.wav; tungguP "PANGGILAN $f.wav (terdengar|gagal)" 60; done
+  logP | grep -E "terdengar=|gagal" | cut -c1-200 | tee -a "$R"
+  n=$(logP | grep -oE "hai-auto.wav terdengar=[0-9]+" | grep -oE "[0-9]+$"); nilaiBila "[ ${n:-0} -ge 3 ]" "nama panggilan dikenali (${n:-0} dari 4 rekaman)" panggilan
+  nilaiBila 'logP | grep -q "obrolan.wav terdengar=0"' "obrolan biasa tidak dianggap panggilan" panggilan
+  # Diaktifkan, lalu AutoHub ditutup: mobil yang menyambung, HP tidak disentuh
+  diagP --es nyala ya; sleep 2; adb shell am force-stop $P; adb shell input keyevent KEYCODE_HOME; mulaiKendali
+  tungguP "PANGGILAN (SIAGA|DIBISUKAN|mikrofon ditolak|tidak boleh)" 25
+  logP | grep PANGGILAN | cut -c1-200 | tee -a "$R"; adb shell dumpsys activity services $P | grep -E "PanggilanService|types=|isForeground|allowWhileInUse" | head -8 | tee -a "$R"
+  # Tanpa izin shell Android 14 menolak mikrofon dari latar belakang: harus ada notifikasi, dan jalan shell yang dipakai aplikasi harus berhasil
+  nilaiBila 'logP | grep -qE "PANGGILAN SIAGA" || adb shell dumpsys notification | grep -q "panggilan_ajak"' "bila ditolak Android, ada notifikasi untuk menyalakannya" panggilan
+  logP | grep -qE "PANGGILAN SIAGA" || adb shell am start-foreground-service --user 0 -n $P/.asisten.PanggilanService 2>&1 | tee -a "$R"
+  tungguP "PANGGILAN (SIAGA|DIBISUKAN)" 25
+  nilaiBila 'logP | grep -qE "PANGGILAN (SIAGA|DIBISUKAN)"' "mikrofon siaga lewat izin shell, HP tidak disentuh" panggilan
+  nilaiBila '! adb shell dumpsys notification | grep -q "NotificationRecord.*panggilan_ajak"' "notifikasi ajakan hilang setelah siaga" panggilan
+  kirim simpan panggilan-beranda 0
+  diagP --es panggil ya; sleep 1; kirim simpan panggilan-ya 0; tungguP "SUARA keadaan=(MENDENGARKAN|GAGAL)" 12; kirim simpan panggilan-dengar 0
+  nilaiBila 'logP | grep -q "SUARA dipanggil"' "panggilan membuka kotak suara di layar mobil" panggilan
+  nilaiBila 'logP | grep -q "NADA PANGGIL"' "panggilan dijawab dengan nada" panggilan
+  tungguP "SUARA keadaan=GAGAL" 25; sleep 1; kirim simpan panggilan-gagal 0
+  nilaiBila 'logP | grep -q "NADA GAGAL"' "tidak terdengar: nada dan kartu yang berbeda" panggilan
+  sleep 14; kirim simpan panggilan-sesudah 0
+  logP | cut -c1-180 | tail -30 | tee -a "$R"
+  nilai kendali
+  adb logcat -c; diagP --es nama "'halo mobil'"; tungguP "PANGGILAN ganti=" 60; logP | grep "PANGGILAN" | cut -c1-300 | tee -a "$R"
+  nilaiBila 'logP | grep -q "PANGGILAN ganti="' "ganti nama memberi jawaban" panggilan
+  if logP | grep -q "ganti=true"; then
+    adb push .github/diag/panggilan/halo-mobil.wav $D/halo-mobil.wav >/dev/null; adb shell chmod 644 $D/halo-mobil.wav; diagP --es wav $D/halo-mobil.wav; tungguP "halo-mobil.wav terdengar" 60
+    logP | grep "terdengar=" | cut -c1-200 | tee -a "$R"; nilaiBila 'logP | grep -qE "halo-mobil.wav terdengar=[1-9]"' "nama baru dikenali" panggilan
+  fi
+  diagP --es nyala tidak --es nama "'hai auto'"; adb shell am force-stop $P
 }
 
 # --- HP jadi remote: tombol ditekan di layar HP sungguhan, hasilnya dilihat di mobil tiruan dan log

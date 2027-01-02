@@ -900,7 +900,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     // ---------------- cari dari layar utama ----------------
     private var searchPanel: SearchPanel? = null
 
-    private fun openSearch(voice: Boolean = false) {
+    private fun openSearch(voice: Boolean = false, dipanggil: Boolean = false) {
         // Fitur tanpa ikon di layar utama tetap bisa dicari atau dipanggil dengan suara ("buka joystick")
         val extra = if (inCar) emptyList() else listOf(HomeApp("gamepad", "Joystick", "🎮", 0xFF6B5BFF.toInt(), 0xFF2FA8C9.toInt()) { tutupCari(); openGamepad() })
         val p = SearchPanel(context, inCar, homeApps = { homeApps() + extra }, actions = object : SearchPanel.Actions {
@@ -967,7 +967,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         // Di mobil: keyboard AutoHub langsung muncul (hanya saat parkir). Untuk suara tidak, supaya satu kali Kembali cukup
         if (inCar && !driving && !voice) { editingAddress = false; keyboard.visibility = VISIBLE }
         updateCovers()
-        if (voice) p.post { p.findViewWithTag<View>("mic")?.performClick() }
+        if (voice) p.post { if (dipanggil) p.dipanggil() else p.findViewWithTag<View>("mic")?.performClick() }
     }
 
     /** Kotak cari ditutup karena ada perintah yang dijalankan. */
@@ -977,11 +977,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     var onSuaraSelesai: ((Boolean) -> Unit)? = null
 
     /** Tombol mikrofon Android Auto: perintah suara dari halaman mana pun, lalu kembali ke halaman itu bila ditutup. */
-    fun bicara() {
+    fun bicara(dipanggil: Boolean = false) {
         Log.i("AutoHub", "SUARA dipanggil dari ${remoteKeadaan()}")
         hideMirrorGuard()
         val p = searchPanel
-        if (p != null && panels.lastOrNull() === p) p.findViewWithTag<View>("mic")?.performClick() else openSearch(voice = true)
+        if (p != null && panels.lastOrNull() === p) { if (dipanggil) p.dipanggil() else p.findViewWithTag<View>("mic")?.performClick() }
+        else openSearch(voice = true, dipanggil = dipanggil)
     }
 
     /** Ucapan dari tombol 🎤 Chrome komputer, bila tidak ada kolom yang sedang diisi. false = bukan perintah. */

@@ -75,6 +75,10 @@ sealed interface Aksi {
  * null = tidak yakin; pemanggil meneruskannya ke perintah biasa, lalu ke AI bila ada.
  */
 object Paham {
+    private val GANTI_NAMA = Regex("^(?:ganti|ubah) nama (?:panggilan|asisten|kamu|mu)(?:nya|mu)?(?: kamu)? (?:jadi |menjadi |ke |dengan )?(.+)$|^nama kamu sekarang (.+)$")
+    /** "ganti nama panggilan jadi halo mobil" menghasilkan "halo mobil". */
+    fun namaBaru(t: String): String? = GANTI_NAMA.find(t)?.let { m -> m.groupValues.drop(1).first { it.isNotEmpty() } }
+
     const val SUHU_MIN = 16
     const val SUHU_MAKS = 30
 

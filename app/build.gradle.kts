@@ -58,6 +58,7 @@ android {
     }
     packaging {
         jniLibs.useLegacyPackaging = true
+        jniLibs.excludes += setOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") // hanya jalur Java yang dipakai
         resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
     }
 }
@@ -84,6 +85,9 @@ dependencies {
     implementation("org.conscrypt:conscrypt-android:2.5.3")
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("org.tukaani:xz:1.10")
+
+    // Nama panggilan asisten, dikenali di HP tanpa internet
+    implementation("k2fsa:sherpa-onnx:1.12.33@aar")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
