@@ -310,6 +310,7 @@ object LinuxSession {
 
     /** Buka alamat di tab yang sedang tampil (tanpa tab baru). */
     fun navigate(url: String) {
+        currentUrl = url // perkiraan sampai riwayat dibaca lagi (pindah situs dari Beranda membaca nilai ini)
         val sid = pageSession
         if (sid != null) cdp("Page.navigate", org.json.JSONObject().put("url", url), sid)
         else { send("key ctrl+l"); send("type --delay 5 -- ${quote(url)}"); send("key Return") }

@@ -242,11 +242,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     fun showChrome(url: String, paksa: Boolean = false) {
         if (GameWeb.cocok(url)) { bukaGameWeb(url); return }
         val existing = panels.firstOrNull { it is ChromePanel }
-        // Chrome komputer sudah menyala dengan situs lain (mis. Spotify, lalu pilih Netflix): langsung pindah ke situs
-        // yang dipilih. Situs yang sama dibiarkan di halaman terakhirnya.
-        if (existing != null && LinuxSession.running) {
+        // Chrome komputer sudah menyala dengan situs lain (mis. Spotify, Beranda, lalu Netflix): langsung pindah ke situs
+        // yang dipilih. Situs yang sama, dan ikon Chrome (google.com), dibiarkan di halaman terakhirnya.
+        if (LinuxSession.running) {
             val kini = LinuxSession.currentUrl?.let { AppWeb.host(it) }
-            if (paksa || kini == null || kini != AppWeb.host(url)) { Log.i("AutoHub", "CHROME pindah $kini -> ${AppWeb.host(url)}"); LinuxSession.navigate(url) }
+            val ikonChrome = !paksa && url == CHROME_HOME
+            if (!ikonChrome && (paksa || kini == null || kini != AppWeb.host(url))) { Log.i("AutoHub", "CHROME pindah $kini -> ${AppWeb.host(url)}"); LinuxSession.navigate(url) }
         }
         if (existing != null && LinuxSession.running) {
             // Bawa panel yang sudah ada ke depan
@@ -639,7 +640,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("music", "Musik", "🎵", 0xFF7B5CFF.toInt(), 0xFFC04DD8.toInt()) { openMusic() },
         HomeApp("karaoke", "Karaoke", "🎤", 0xFFFF5FA2.toInt(), 0xFFFF8D5C.toInt()) { open("https://m.youtube.com/results?search_query=karaoke+lirik", desktop = false) },
         HomeApp("gallery", "Galeri", "🖼", 0xFF3DD6C6.toInt(), 0xFF2E8BEA.toInt()) { openGallery() },
-        HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome("https://www.google.com") },
+        HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome(CHROME_HOME) },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
     ) + (if (inCar) emptyList() else listOf(HomeApp("remote", "Remote mobil", "🕹", 0xFF4D7CFF.toInt(), 0xFF2B4FBF.toInt()) {
@@ -2113,6 +2114,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
   return 'diubah=' + n + ' main=' + (v ? (v.muted ? 'bisu' : 'bersuara') : 'tidak');
 })()"""
         /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
+        const val CHROME_HOME = "https://www.google.com"
         const val TV_JS = """(() => {
   const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
   if (!vs.length) {
