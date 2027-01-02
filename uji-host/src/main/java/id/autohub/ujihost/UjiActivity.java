@@ -619,7 +619,9 @@ public final class UjiActivity extends Activity {
         mobil.simpan("suara-sebelum-" + dari);
         mobil.langkah = "mikrofon dari " + dari;
         boolean jawab = mobil.tombol(tombolMik);
-        long ms = tungguBeda(asal, 0.15, BATAS);
+        // Kotak suara dan YouTube sama-sama hampir hitam, jadi beda warna yang kecil pun dihitung
+        long t0 = now(), ms = -1;
+        while (ms < 0 && now() - t0 < BATAS) { if (beda(asal, mobil.contoh(), 0, Mobil.GY, 6) >= 0.5) ms = now() - t0; else Thread.sleep(40); }
         hasil(jawab && ms >= 0, "mikrofon Android Auto dari " + dari + " menampilkan kotak suara (" + ms + " ms)");
         Thread.sleep(1500);
         mobil.simpan("suara-kotak-" + dari);
@@ -628,7 +630,7 @@ public final class UjiActivity extends Activity {
         tungguBeda(kotak, 0.08, BATAS);
         Thread.sleep(1500);
         mobil.simpan("suara-sesudah-" + dari);
-        double d = beda(asal, mobil.contoh(), 0, Mobil.GY);
+        double d = beda(asal, mobil.contoh(), 0, Mobil.GY, 6);
         // Halaman Netflix bisa selesai dimuat selama kotak suara terbuka; yang pasti, kotaknya harus hilang
         boolean berubah = "Netflix".equals(dari) && beda(kotak, mobil.contoh(), 0, Mobil.GY) >= 0.08;
         hasil(d < 0.1 || berubah, "sesudah kotak suara ditutup kembali ke " + dari + " (beda " + Math.round(d * 100) + "%)");
@@ -907,13 +909,15 @@ public final class UjiActivity extends Activity {
         }
     }
 
-    private static double beda(int[] a, int[] b, int x0, int y1) {
+    private static double beda(int[] a, int[] b, int x0, int y1) { return beda(a, b, x0, y1, 20); }
+
+    private static double beda(int[] a, int[] b, int x0, int y1, int warna) {
         if (a == null || b == null) return a == b ? 0 : 1;
         int n = 0, s = 0;
         for (int y = 6; y < y1; y++) for (int x = x0; x < Mobil.GX; x++) {
             int p = a[y * Mobil.GX + x], q = b[y * Mobil.GX + x];
             n++;
-            if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > 20 || Math.abs((p >> 8 & 255) - (q >> 8 & 255)) > 20 || Math.abs((p & 255) - (q & 255)) > 20) s++;
+            if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > warna || Math.abs((p >> 8 & 255) - (q >> 8 & 255)) > warna || Math.abs((p & 255) - (q & 255)) > warna) s++;
         }
         return (double) s / n;
     }
