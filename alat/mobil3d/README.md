@@ -1,6 +1,7 @@
 # Mobil 3D
 
 - `buat_model.py` membuat `app/src/main/assets/mobil3d/ex5.bin` dari rumus (tanpa model atau foto pihak lain).
+- Shader disusun menjadi lima program lewat `#define MODE` (kulit, kaca, benda, lantai, cahaya), sama di `Mobil3D.kt` dan `mobil.js`, supaya tiap benda hanya menjalankan hitungan yang dipakainya.
 - `buat_kartu.js` (Playwright) membuat gambar jadi di `assets/mobil3d/kartu` untuk kartu layar utama (`MobilGambar.kt`); jalankan ulang setiap model atau shader berubah.
 - `mobil.vert` / `mobil.frag` di folder aset yang sama dipakai AutoHub (`Mobil3D.kt`) dan pratinjau browser (`mobil.js`).
   Urutan gambar di `Mobil3D.kt` dan `mobil.js` harus tetap sama.

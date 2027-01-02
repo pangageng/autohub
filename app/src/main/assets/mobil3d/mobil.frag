@@ -4,7 +4,7 @@ precision highp int;
 in vec3 vObj, vN, vNo, vW;
 in vec2 vUV;
 flat in float vBahan;
-uniform int uMode;
+// MODE: lihat mobil.vert. Satu program tiap jenis, supaya tiap benda hanya menjalankan hitungan yang dipakainya
 uniform int uBagian;                  // 0 bodi, 1 pintu depan, 2 pintu belakang, 5 bagasi, 6 panel sunroof, 7 tutup soket daya, 8 kap mesin
 uniform float uBuka[9];               // indeks sama dengan uBagian, untuk sisi yang sedang digambar; >0 = digambar terpisah
 uniform float uMasuk, uCermin, uJalan, uGeser, uMalam;
@@ -13,6 +13,11 @@ uniform float uTirai;                 // tirai atap: 0 tertutup, 1 terbuka
 uniform float uTembus;                // 0 bodi biasa, 1 tembus pandang
 uniform vec4 uLampu;                  // x DRL, y lampu dekat, z rem, w lampu belakang
 uniform vec4 uLampu2;                 // x lampu jauh, y mundur, z kabut belakang, w lampu kabin
+uniform vec4 uLampu3;                 // x lampu sun visor, y lampu bagasi, z tombol hazard, w speaker berbunyi
+uniform float uAlir;                  // sein berurutan di DRL bawah: 0..1 sejauh mana lampunya sudah menyala
+uniform float uDefog;                 // kawat pemanas kaca belakang
+uniform float uLaju;                  // km/jam untuk layar spedometer, negatif = tidak diketahui
+uniform sampler2D uLayar;             // gambar mobil untuk kedua layar dasbor
 uniform vec3 uAmbien;                 // warna cahaya suasana kabin
 uniform vec2 uSein;                   // kiri, kanan
 uniform vec2 uJendela;                // kaca turun di sisi yang sedang digambar: depan, belakang
@@ -61,6 +66,45 @@ void tulisP(vec3 c, float a, vec3 pijar) {          // pijar = cahaya lampu, tet
 }
 void tulis(vec3 c, float a) { tulisP(c, a, vec3(0.)); }
 
+// angka tujuh ruas di kotak 0..1
+float angka(vec2 p, int n) {
+  if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || n < 0) return 0.;
+  // Ruas tiap angka dipadatkan 7 bit per angka. Jangan pakai larik dengan nomor yang dihitung (R[n]): di GPU tiruan, titik yang tidak
+  // aktif memakai nomor sembarang, membaca di luar larik, dan menjatuhkan seluruh emulator
+  int r = ((n < 4 ? 230118007 : n < 8 ? 79623598 : 14335) >> ((n & 3) * 7)) & 127; float t = .0;
+  vec2 q = abs(p - vec2(.5, 1.)); if ((r & 1) != 0) t = max(t, step(q.y, .16) * step(q.x, .5));
+  q = abs(p - vec2(.5, .5)); if ((r & 8) != 0) t = max(t, step(q.y, .08) * step(q.x, .5));
+  q = abs(p - vec2(.5, 0.)); if ((r & 64) != 0) t = max(t, step(q.y, .16) * step(q.x, .5));
+  if ((r & 2) != 0) t = max(t, step(p.x, .2) * step(.5, p.y));
+  if ((r & 4) != 0) t = max(t, step(.8, p.x) * step(.5, p.y));
+  if ((r & 16) != 0) t = max(t, step(p.x, .2) * step(p.y, .5));
+  if ((r & 32) != 0) t = max(t, step(.8, p.x) * step(p.y, .5));
+  return t;
+}
+// layar tengah (kiri gambar) dan layar spedometer (kanan gambar); isinya mobil ini juga, dengan keadaan yang sama
+vec3 layar(vec3 p) {
+  vec3 dasar = vec3(.15, .19, .29);
+  if (p.y > -.2) {
+    vec2 u = vec2(.5 - p.y / .345, (p.z - 1.115) / .222 + .5); if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return vec3(.01);
+    vec3 c = texture(uLayar, vec2(clamp(u.x + .10, 0., 1.) * .625, .03 + u.y * .94)).rgb;
+    if (u.x > .76 && u.y > .16) { float b = fract((u.y - .16) * 9.3); c = mix(c, vec3(.72, .78, .88), step(.80, u.x) * step(u.x, .80 + .05 * (3. + floor(mod((u.y - .16) * 9.3 * 2.3, 2.)) * .5)) * step(abs(b - .5), .11)); c = mix(c, vec3(.15, .55, .95), step(.985, u.x) * step(.88, u.y)); }
+    if (u.y < .10) { float b = fract(u.x * 11.); c = mix(vec3(.05, .06, .09), vec3(.75, .80, .88), step(abs(b - .5), .13) * step(abs(u.y - .05), .018)); }
+    return c;
+  }
+  vec2 u = vec2(.5 - (p.y + .40) / .285, (p.z - 1.085) / .092 + .5); if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return vec3(.01);
+  vec3 c = u.x > .30 && u.x < .84 ? texture(uLayar, vec2(.63 + (u.x - .30) / .54 * .365, .01 + u.y * .98)).rgb : dasar;
+  c = mix(c, dasar, smoothstep(.36, .30, u.x) + smoothstep(.78, .84, u.x));
+  int v = int(uLaju + .5); float t = 0.; vec2 q = vec2((u.x - .06) / .055, (u.y - .42) / .30);
+  if (uLaju < 0.) t = step(abs(q.y - .5), .08) * step(abs(fract(q.x / 1.3) - .5), .3) * step(0., q.x) * step(q.x, 2.6);
+  else { if (v > 99) t = angka(q, v / 100); if (v > 9) t = max(t, angka(q - vec2(1.35, 0.), v / 10 % 10)); t = max(t, angka(q - vec2(2.7, 0.), v % 10)); }
+  c = mix(c, vec3(.95, .97, 1.), t);
+  c = mix(c, vec3(.55, .62, .75), step(abs(u.y - .30), .012) * step(.06, u.x) * step(u.x, .27));
+  // panah sein hijau di atas
+  float ki = (u.x - .355) * 3.1, ka = (.785 - u.x) * 3.1, ty = abs(u.y - .87);
+  c = mix(c, vec3(.05, .95, .30), max(uSein.x * step(0., ki) * step(ki, .09) * step(ty, ki), uSein.y * step(0., ka) * step(ka, .09) * step(ty, ka)));
+  return c;
+}
+
 void lantai() {
   vec2 p = vUV; float r = length(p * vec2(.82, 1.));
   float pudar = smoothstep(5.2, 1.6, r); pudar = max(pudar, smoothstep(9., 5., r) * smoothstep(1., 3., p.x) * smoothstep(1.6, .3, abs(p.y)) * uLampu2.x * .8);
@@ -86,6 +130,7 @@ void lantai() {
   float merah = smoothstep(-.1, .2, bx) * exp(-bx * 1.5) * exp(-p.y * p.y * .8);
   c += vec3(1., .05, .03) * merah * (.10 * uLampu.w + .32 * uLampu.z + .30 * uLampu2.z);
   c += vec3(.95, .97, 1.) * smoothstep(-.1, .3, bx) * exp(-bx * .9) * exp(-pow(abs(p.y) - .6, 2.) * 2.2) * .5 * uLampu2.y;
+  c += vec3(1., .97, .9) * uLampu3.y * .25 * exp(-dot(p - vec2(-2.7, 0.), p - vec2(-2.7, 0.)) * 2.);
   for (int i = 0; i < 2; i++) {
     float sy = i == 0 ? 1. : -1.;
     c += vec3(1., .45, .04) * (i == 0 ? uSein.x : uSein.y) * .30 * (exp(-dot(p - vec2(2.35, sy * .9), p - vec2(2.35, sy * .9)) * 3.) + exp(-dot(p - vec2(-2.35, sy * .9), p - vec2(-2.35, sy * .9)) * 3.));
@@ -95,21 +140,25 @@ void lantai() {
 }
 
 void main() {
-  if (uMode == 3) { lantai(); return; }
-  if (uMode == 4) { float d = length(vUV); float g = exp(-d * d * 7.) * .55 + exp(-d * d * 60.); keluar = vec4(uCat * g * smoothstep(1., .7, d), 0.); return; }
+#if MODE == 3
+  lantai();
+#elif MODE == 4
+  if (uMasuk > 1.5) { float d = length(vUV), g = smoothstep(1., .25, d); keluar = vec4(uCat * g, g * max(uCat.r, max(uCat.g, uCat.b)) * .9); return; }   // butir udara dan asap: menutupi yang di belakangnya
+  { float d = length(vUV); float g = uMasuk > .5 ? exp(-pow((d - .78) * 9., 2.)) : exp(-d * d * 7.) * .55 + exp(-d * d * 60.); keluar = vec4(uCat * g * smoothstep(1., .7, d), 0.); }
+#else
   if (uCermin > .5 && vW.z < .005) discard;
   vec3 v = normalize(uMata - vW), n = normalize(vN);
-  if (dot(n, v) < 0. && uMode == 2) n = -n;
-
-  if (uMode == 2) {
+#if MODE == 2
+  {
+    if (dot(n, v) < 0.) n = -n;
     int b = int(vBahan + .5);
+    if (b == 5) { if (uCermin > .5) discard; keluar = vec4(layar(vObj), 1.); return; }
     vec3 alb = vec3(.03); float k = .6, m = 0.; vec3 pijar = vec3(0.);
     // if terpisah, bukan rantai else if: penyusun shader di sebagian perangkat kehabisan tumpukan pada rantai sepanjang ini
     if (b == 0) { alb = uCat; k = .1; m = .12; }
     if (b == 2) { alb = vec3(.012); k = .9; }
     if (b == 3) { alb = vec3(.62, .64, .67); k = .28; m = .8; }
     if (b == 4) { alb = vec3(.34, .33, .32); k = .95; }
-    if (b == 5) { alb = vec3(.01); k = .1; pijar = mix(vec3(.05, .22, .40), vec3(.10, .45, .62), smoothstep(-.3, .3, sin(vObj.y * 24.) * sin(vObj.z * 40.))) * .9; }
     if (b == 6) { alb = vec3(.035, .036, .04); k = .9; }
     if (b == 7) { alb = vec3(.085, .088, .095); k = .35; m = .6; }
     if (b == 8) { alb = vec3(.05); k = .0; m = .9; }
@@ -125,7 +174,7 @@ void main() {
     if (b == 18) { alb = vec3(.035); k = .25; }
     if (b == 19) { alb = vec3(.02); k = .5; }
     if (b == 20) { alb = fract(vObj.y * 1.6 + vObj.x * .8) < .5 ? vec3(.75, .52, .03) : vec3(.03); k = .8; }
-    if (b == 23) { alb = vec3(.42, .40, .37); k = .95; }
+    if (b == 23) { alb = vec3(.30, .30, .31); k = .95; }
     if (b == 21) { alb = vec3(.004); k = 1.; }
     if (b == 24) { alb = vec3(.85, .24, .02); k = .5; }                    // kabel tegangan tinggi
     if (b == 25) { alb = vec3(.03, .16, .55); k = .4; }                    // tutup air wiper
@@ -133,13 +182,21 @@ void main() {
     if (b == 27) { alb = vec3(.70, .04, .03); k = .4; }                    // kutub aki
     if (b == 28) { float q = length(vObj.xy / vec2(.33, .24)); q += .10 * sin(atan(vObj.y, vObj.x) * 7.) + .05 * sin(atan(vObj.y, vObj.x) * 13. + 1.); if (q > 1.) discard; alb = mix(vec3(.006), vec3(.11, .105, .10), smoothstep(.62, .98, q)); k = 1.; }
     if (b == 22) { alb = vec3(.018); k = .3; }
+    if (b == 29) { alb = vec3(.040, .036, .034) * (.8 + .35 * sin(vObj.y * 900. + sin(vObj.x * 30.) * 2.)); k = .45; }   // serat kayu gelap
+    if (b == 30) { alb = vec3(.075, .088, .100); k = .8; }                 // bantalan setir
+    if (b == 31) { alb = vec3(.6); pijar = vec3(1., .97, .90) * 5. * uLampu3.y; }
+    if (b == 32) { alb = vec3(.4, .02, .02); pijar = vec3(1., .05, .03) * (.5 + 4. * uLampu3.z); }
+    if (b == 33) { alb = vec3(.55); pijar = vec3(1., .96, .88) * 5. * uLampu3.x; }
     vec3 c = b == 2 || b == 21 ? alb * (.35 + max(dot(n, uCahaya), 0.)) * mix(1., .5, uMalam) + (b == 2 ? .010 * pow(1. - max(dot(n, v), 0.), 3.) : 0.) : terang(alb, n, v, k, m);
     // dalam kabin: lebih teduh, diterangi lampu kabin dan cahaya suasana
     float dalam = step(abs(vW.y), .86) * step(.24, vW.z) * smoothstep(-1.64, -1.55, vW.x) * step(vW.z, 1.60) * smoothstep(1.15, 1.0, vW.x) * (b == 2 || b == 3 || b == 9 || b == 10 || b == 21 ? 0. : 1.);
     c *= mix(1., mix(.72, 1., uTembus), dalam);
     c += dalam * alb * (vec3(1., .88, .68) * uLampu2.w * (.45 + 1.0 * max(n.z, 0.)) + uAmbien * (.35 + .5 * exp(-abs(vW.z - .85) * 3.)) * 1.5);
-    tulis(c + pijar, 1.); return;
+    c += alb * vec3(1., .96, .88) * uLampu3.y * 4. * exp(-1.7 * length(vW - vec3(-1.80, .50, .88))) * step(vW.x, -1.0);
+    c += dalam * alb * vec3(1., .96, .88) * uLampu3.x * 3.2 * exp(-2.4 * length(vec3(vW.x - .15, abs(vW.y) - .40, vW.z - 1.25)));
+    tulis(c + pijar, 1.);
   }
+#else
 
   // ---------- kulit bodi ----------
   float ay = abs(vObj.y); vec3 no = normalize(vNo); 
@@ -191,7 +248,8 @@ void main() {
   float kc = -1.;
   if (sisi) kc = s1.x; else if (atas) kc = max(a1.x, vObj.z > 1.4 ? a1.y : -1.);
   kc = max(kc, b1.x);
-  if (uMode == 1) {
+#if MODE == 1
+  {
     if (kc < 0.) discard;
     if (sisi && s1.x > 0.) {                                       // kaca pintu turun ke dalam pintu
       float j = pd > 0. ? uJendela.x : pb > 0. && vObj.x > -.955 ? uJendela.y : 0.;
@@ -206,15 +264,18 @@ void main() {
     float a = clamp(gelap + F * .6, 0., .96);
     a = mix(mix(1., a, uTembus), a, isi(kc));
     c = mix(vec3(.006), c + vec3(.006, .008, .010) * gelap, isi(kc - .004));
-    vec3 stop = vec3(0.);
-    tulis(c / max(a, .3), a); return;
+    vec3 kawat = vec3(0.);
+    if (uDefog > .01 && b1.x > .01) { float q = fwidth(vObj.z); kawat = vec3(1., .42, .10) * 1.6 * uDefog * (smoothstep(.0035 + q, .0015, abs(fract(vObj.z * 22.) - .5) / 22.) + .10); }
+    tulisP(c / max(a, .3), a, kawat);
   }
+#else
   // lapisan dalam (tebal pintu, kusen, langit-langit)
   if (uMasuk > 0. || dot(n, v) < 0.) {
     if (kc > -.012) discard;
     if (dot(n, v) < 0.) n = -n;
     vec3 c = terang(uMasuk > 0. && uMasuk < .015 ? uCat * .7 : vec3(.045, .046, .05), n, v, .85, 0.);
-    c += vec3(.20, .19, .18) * (vec3(1., .88, .68) * uLampu2.w * .5 + uAmbien * .35);
+    c += vec3(.20, .19, .18) * (vec3(1., .88, .68) * uLampu2.w * .5 + uAmbien * .35) * step(vObj.x, 1.0);   // kap mesin tidak terkena cahaya kabin
+    c += vec3(.20, .19, .18) * uLampu3.y * 1.6 * step(vObj.x, -1.45);
     tulis(c, 1.); return;
   }
   if (kc > 0.) discard;
@@ -282,6 +343,13 @@ void main() {
     vec3 drl = mix(vec3(.92, .97, 1.) * 2.8 * uLampu.x, oranye * 3.4, ks);
     pijar += il * (pita * (drl + vec3(.10)) + alis * (drl * .8 + vec3(.05)) + ld * vec3(1., .97, .90) * 6. * uLampu.y + lj * vec3(.93, .97, 1.) * 9. * uLampu2.x + vec3(.10, .10, .11) * (uLampu.y + uLampu2.x));
   }
+  // DRL bawah: pita bumerang di sudut bumper. Saat sein atau hazard, menyala jingga berurutan dari dalam ke luar lalu ke atas
+  float db = dpn ? smoothstep(.0015, .0055, f2.x) : 0.;
+  if (db > 0.) {
+    float s_ = ay + 2.3 - vObj.x, jalur = clamp(.58 * (s_ - .50) / .61 + .42 * (vObj.z - .385) / .34 * step(1.0, s_), 0., 1.);
+    alb = mix(alb, vec3(.16), db);
+    pijar += db * mix(vec3(.92, .97, 1.) * 2.6 * uLampu.x, oranye * 4.2 * smoothstep(-.03, .03, uAlir * 1.06 - jalur), ks);
+  }
   // lampu belakang: dua garis merah, sudut merah, garis putih = lampu mundur
   float ib = isi(b1.y);
   if (ib > 0.) {
@@ -310,8 +378,11 @@ void main() {
   vec2 kr = vec2(min(abs(vObj.x - 1.378), abs(vObj.x + 1.372)), vObj.z - .66);
   float tembus = max(uTembus * daerah, uTembusRoda * smoothstep(.62, .30, length(kr)) * smoothstep(.45, .62, ay));
   if (tembus > .001) {
-    float tepi = pow(1. - max(dot(n, v), 0.), 2.), a = mix(1., clamp(.10 + .60 * tepi + .55 * celah + .35 * max(il, ib) + .12 * hitam + .25 * perak, 0., 1.), tembus);
+    float tepi = pow(1. - max(dot(n, v), 0.), 2.), a = mix(1., clamp(.10 + .60 * tepi + .55 * celah + .35 * max(max(il, ib), db) + .12 * hitam + .25 * perak, 0., 1.), tembus);
     tulisP(mix(c, max(c, uCat * .5 + .06), tembus) + pijar, a, pijar); return;
   }
   tulis(c + pijar, 1.);
+#endif
+#endif
+#endif
 }

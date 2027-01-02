@@ -12,6 +12,26 @@ memori() { adb shell dumpsys meminfo $P | awk '/TOTAL PSS:/{print int($3/1024); 
 utas() { adb shell "ls /proc/$(pid)/task 2>/dev/null | wc -l" | tr -d '\r'; }
 layarVirtual() { adb shell dumpsys display | grep -cE 'mBaseDisplayInfo=DisplayInfo\{"AutoHub"'; }
 
+# Emulator sendiri bisa macet total (adb tidak menjawab selamanya). Tanpa penjaga, uji menunggu sampai batas job dan tidak
+# meninggalkan bukti. Penjaga mencatat memori emulator, lalu merekam keadaannya dan menghentikannya; uji tetap dinyatakan GAGAL.
+penjaga() {
+  local q="" diam=0
+  { uname -r; cat /sys/kernel/mm/transparent_hugepage/enabled; } >> "$H/emulator.txt"
+  while sleep 15; do
+    # nomor proses dicari sekali saja: membaca /proc/*/cmdline milik proses yang macet ikut macet
+    [ -n "$q" ] || q=$(pgrep -f qemu-system | head -1); [ -n "$q" ] || continue
+    echo "$(date +%T) bebas $(free -m | awk 'NR==2{print $7}') MB, beban $(cut -d' ' -f1 /proc/loadavg)" >> "$H/emulator.txt"
+    if timeout -k 5 60 adb shell true; then diam=0; continue; fi
+    diam=$((diam+1)); echo "$(date +%T) adb tidak menjawab ($diam)" >> "$H/emulator.txt"
+    [ $diam -ge 2 ] || continue
+    { ls -la /tmp/inti.*; sudo dmesg | tail -15; for f in /tmp/inti.*; do
+        command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null
+        sudo timeout 300 gdb -batch -ex "info registers" -ex "x/24i \$pc-40" -ex "bt 30" -ex "x/40gx \$sp" -ex "info sharedlibrary" "$(readlink -f "/proc/$q/exe" || ls /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless)" "$f"; sudo rm -f "$f"; done; } > "$H/emulator-macet.txt" 2>&1
+    touch "$H/macet"; sudo kill -9 "$q"; pkill -9 -x adb; return
+  done
+}
+periksaMacet() { [ -f "$H/macet" ] || return 0; catat "GAGAL emulator macet total dan dihentikan, uji berikutnya tidak dijalankan (lihat emulator-macet.txt)"; exit 1; }
+
 mulai() { # mulai NAMA [argumen am]
   local n=$1; shift
   adb logcat -c; adb logcat -b events -c   # tanpa ini satu crash dihitung lagi di setiap uji berikutnya
@@ -20,7 +40,7 @@ mulai() { # mulai NAMA [argumen am]
 tunggu() { # tunggu NAMA DETIK: menunggu selesai sambil menjalankan permintaan dari mobil tiruan
   local n=$1 akhir=$(( $(date +%s) + $2 )) L bunuh=0 b setelan=0 game=0 ukur=""
   while [ "$(date +%s)" -lt "$akhir" ]; do
-    L=$(adb logcat -d -s UjiMobil:V)
+    L=$(adb logcat -d -s UjiMobil:V); periksaMacet
     b=$(grep -c BUNUH-RENDERER <<<"$L")
     if [ "$b" -gt "$bunuh" ]; then
       bunuh=$b
@@ -244,6 +264,7 @@ ujiDaftar() {
 jalankan() { local n=$1 d=$2; shift 2; catat "== $n"; mulai "$n" "$@"; tunggu "$n" "$d"; nilai "$n"; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
+rm -f "$H/macet"; penjaga >/dev/null 2>&1 & PENJAGA=$!; trap 'kill $PENJAGA 2>/dev/null' EXIT
 # Jam tetap siang: tema layar utama berganti pukul 18 dan membuat perbandingan gambar keliru
 adb shell settings put global auto_time 0; adb shell "date $(date +%m%d)1000 >/dev/null"
 # Mobil tiruan tidak boleh dibekukan Android saat aplikasi lain di depan
@@ -279,7 +300,7 @@ for u in ${*:-ikon cari asisten higeely masukan layar jalan penutup mobil3d gms 
     remoteruang) ujiRemoteRuang ;;
     jalan) jalankan jalan 120 ;;
     mobil3d) # OpenGL dengan GPU tiruan: dinyalakan hanya untuk uji ini
-      adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 600; adb shell setprop log.tag.Mobil3D INFO ;;
+      adb shell setprop log.tag.Mobil3D DEBUG; jalankan mobil3d 1300; adb shell setprop log.tag.Mobil3D INFO ;;
     penutup) ujiPenutup ;;
     gms) ujiGms; ujiGmsBaru ;;
     renderer) jalankan renderer 120 ;;

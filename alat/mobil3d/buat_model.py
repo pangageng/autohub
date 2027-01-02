@@ -147,6 +147,11 @@ def kotak(c, s, r=.3, rot=0, nu=14, nv=10):
     k, m = np.cos(rot), np.sin(rot); A = np.array([[k, 0, m], [0, 1, 0], [-m, 0, k]])
     return p @ A.T + c, n @ A.T, kisi(nu * 2, nv)
 
+def bidang(c, w, h, rot):
+    """Persegi datar menghadap ke belakang (-x), dimiringkan pada sumbu y seperti kotak()."""
+    v = np.array([[0, y, z] for y in (-w / 2, w / 2) for z in (-h / 2, h / 2)], float); n = np.tile([-1., 0, 0], (4, 1)); k, q = np.cos(rot), np.sin(rot)
+    R = np.array([[k, 0, q], [0, 1, 0], [-q, 0, k]]); return v @ R.T + c, n @ R.T, np.array([[0, 1, 2], [1, 3, 2]])
+
 def kisi(a, b):
     i, j = np.meshgrid(np.arange(a), np.arange(b), indexing="ij"); q = (i * (b + 1) + j).ravel()
     return np.concatenate([np.stack([q, q + b + 1, q + b + 2], 1), np.stack([q, q + b + 2, q + 1], 1)])
@@ -214,13 +219,21 @@ def kabin():
     l.append((kotak((-.83, 0, .55), (.54, 1.28, .18), .4, .07), 4))                                                               # dudukan baris kedua
     l.append((kotak((-.15, 0, .285), (2.5, 1.52, .07), .15), 6)); l.append((kotak((-1.72, 0, .62), (.80, 1.12, .05), .15), 6))   # lantai
     l.append((kotak((.86, 0, .95), (.40, 1.50, .24), .45), 6)); l.append((kotak((.72, 0, .86), (.22, 1.46, .12), .5), 4))         # dasbor
-    l.append((kotak((.30, 0, .55), (.86, .24, .24), .4), 6)); l.append((kotak((.30, 0, .685), (.50, .16, .03), .4), 1))             # konsol tengah
-    l.append((kotak((.60, 0, 1.115), (.022, .38, .22), .18, -.16), 1)); l.append((kotak((.588, 0, 1.115), (.012, .36, .20), .15, -.16), 5))
-    l.append((kotak((.66, -.40, 1.085), (.02, .24, .08), .2, -.2), 5))
-    l.append((kotak((.47, 0, 1.535), (.10, .15, .022), .5, .12), 1))                                                              # konsol atap
-    for c in ((.43, .05, 1.518), (.43, -.05, 1.518), (-.95, .45, 1.545), (-.95, -.45, 1.545)): l.append((kotak(c, (.06, .05, .012), .5), 13))
+    l += [(kotak((.34, 0, .715), (1.02, .27, .055), .35), 6), (kotak((.40, 0, .745), (.66, .215, .012), .3), 29), (kotak((.70, 0, .775), (.24, .27, .10), .45, -.35), 6)]   # konsol tengah, naik sampai dasbor
+    l += [(kotak((.30, y, .52), (.94, .022, .36), .3), 6) for y in (.118, -.118)] + [(kotak((.30, 0, .375), (.94, .24, .05), .3), 6), (kotak((-.10, 0, .56), (.16, .23, .30), .4), 6)]
+    l += [(kotak((-.07, 0, .775), (.30, .235, .075), .5), 4), (kotak((.145, .052, .752), (.085, .085, .006), .9), 21), (kotak((.145, -.052, .752), (.085, .085, .006), .9), 21)]   # sandaran tangan, tempat gelas
+    v, n, f = putar([(.0, .030), (.026, .030), (.033, .026), (.036, .018), (.036, .0)], 24); v = v[:, [0, 2, 1]] + [.40, -.055, .750]; n = n[:, [0, 2, 1]]; l.append(((v, n, f[:, ::-1]), 3))   # kenop
+    l.append((kotak((.40, -.055, .7815), (.040, .040, .004), .9), 1)); l.append((kotak((.30, -.055, .753), (.030, .085, .005), .4), 1))
+    l += [(kotak((.56, y, .775), (.10, .010, .05), .3), 1) for y in (.088, .008)]                                                            # tempat HP
+    l += [(kotak((-1.72, y, .80), (.70, .03, .34), .25), 6) for y in (.60, -.60)] + [(kotak((-1.80, .582, .90), (.085, .012, .035), .3), 31)]  # dinding bagasi; lampunya di kiri
+    l.append((kotak((.60, 0, 1.115), (.022, .365, .245), .18, -.16), 1)); l.append((bidang((.586, 0, 1.115), .345, .225, -.16), 5))
+    l.append((kotak((.668, -.40, 1.085), (.02, .31, .115), .2, -.2), 1)); l.append((bidang((.655, -.40, 1.085), .29, .095, -.2), 5))
+    l.append((kotak((.27, 0, 1.532), (.07, .22, .022), .5), 1))                                                              # konsol atap
+    l += [(kotak((.385, 0, 1.425), (.028, .25, .065), .4, -.2), 1), (kotak((.370, 0, 1.425), (.006, .235, .052), .3, -.2), 8)]                       # spion tengah
+    v, n, f = prisma([(.258, -.014), (.258, .014), (.284, 0)], 1.522, 1.515); l.append(((v[:, [0, 2, 1]], n[:, [0, 2, 1]], f), 32))                                                # tombol hazard
+    for c in ((.27, .075, 1.520), (.27, -.075, 1.520), (-.95, .45, 1.545), (-.95, -.45, 1.545)): l.append((kotak(c, (.06, .05, .012), .5), 13))
     # ambient: garis di dasbor, konsol, dan kaki
-    l.append((kotak((.606, 0, .895), (.012, 1.40, .014), .4), 12)); l.append((kotak((.30, .123, .64), (.66, .008, .012), .4), 12)); l.append((kotak((.30, -.123, .64), (.66, .008, .012), .4), 12))
+    l.append((kotak((.606, 0, .895), (.012, 1.40, .014), .4), 12)); l.append((kotak((.34, .136, .700), (.90, .006, .010), .4), 12)); l.append((kotak((.34, -.136, .700), (.90, .006, .010), .4), 12))
     return susun(l)
 
 def jok():
@@ -236,9 +249,11 @@ def setir():
     """Setir di titik nol, sumbu putar = x."""
     l = []; t = np.linspace(0, 2 * np.pi, 33); u = np.linspace(0, 2 * np.pi, 9); T, U = np.meshgrid(t, u, indexing="ij")
     n = np.stack([np.sin(U), np.cos(U) * np.cos(T), np.cos(U) * np.sin(T)], -1).reshape(-1, 3)
-    v = np.stack([.016 * np.sin(U), (.180 + .016 * np.cos(U)) * np.cos(T), (.165 + .016 * np.cos(U)) * np.sin(T)], -1).reshape(-1, 3)
-    l.append(((v, n, kisi(32, 8)), 1)); l.append((kotak((.005, 0, 0), (.035, .33, .055), .5), 1)); l.append((kotak((.005, 0, -.07), (.03, .05, .15), .5), 1))
-    l.append((kotak((.0, 0, -.005), (.07, .15, .12), .6), 1)); l.append((kotak((-.036, 0, 0), (.006, .034, .020), .3, nu=6, nv=4), 3))
+    q = (np.abs(np.cos(T)) ** 2.7 + np.abs(np.sin(T)) ** 2.7) ** (-1 / 2.7)                                             # lingkar kotak membulat
+    v = np.stack([.016 * np.sin(U), (.183 * q + .016 * np.cos(U)) * np.cos(T), (.163 * q + .016 * np.cos(U)) * np.sin(T)], -1).reshape(-1, 3)
+    l.append(((v, n, kisi(32, 8)), 1)); l.append((kotak((.005, 0, -.008), (.030, .34, .070), .5), 1)); l.append((kotak((.0, 0, -.012), (.06, .19, .115), .5), 30))
+    for y in (.118, -.118): l.append((kotak((-.012, y, -.006), (.012, .074, .078), .35), 3)); l.append((kotak((-.0165, y, -.006), (.010, .064, .068), .35), 1))
+    l.append((kotak((-.033, 0, -.004), (.006, .046, .024), .25, nu=6, nv=4), 3))
     return susun(l)
 
 def ruas_bulat(bagian, h=.018, k=.03):
@@ -260,11 +275,33 @@ def orang():
     """Orang duduk; titik nol di tengah dudukan jok (x, y) dan lantai z = 0. Lengan digambar terpisah."""
     atas = [(ruas_bulat([((-.10, -.09, .72), (-.10, .09, .72), .115, .115), ((-.10, 0, .74), (-.17, 0, .95), .125, .125), ((-.17, -.06, .95), (-.215, -.11, 1.11), .11, .085), ((-.17, .06, .95), (-.215, .11, 1.11), .11, .085),
                       ((-.215, -.15, 1.13), (-.215, .15, 1.13), .07, .07)], .022), 14)]
-    l = []
+    paha, betis = [], []                                                                                  # betis: titik nol di lutut
     for y in (-.10, .10):
-        l.append((ruas_bulat([((-.06, y, .71), (.33, y * 1.25, .73), .085, .062), ((.33, y * 1.25, .73), (.50, y * 1.1, .42), .060, .042)], .022), 16))
-        l.append((ruas_bulat([((.49, y * 1.1, .385), (.62, y * 1.15, .375), .040, .032)], .02), 1))
-    return susun(atas), susun(l)
+        paha.append((ruas_bulat([((-.06, y, .71), (.33, y * 1.25, .73), .085, .062)], .022), 16))
+        betis.append((ruas_bulat([((0, y * 1.25, 0), (.17, y * 1.1, -.31), .061, .042)], .022), 16))
+        betis.append((ruas_bulat([((.16, y * 1.1, -.345), (.29, y * 1.15, -.355), .040, .032)], .02), 1))
+    return susun(atas), susun(paha), susun(betis)
+
+def legrest():
+    """Penyangga kaki jok samping pengemudi; titik nol di engselnya, menggantung ke bawah."""
+    return susun([(kotak((.012, 0, -.085), (.055, .44, .17), .45), 4)])
+
+def visor():
+    """Penghalau matahari; titik nol di engsel, terlipat ke belakang. Lampu rias di sisi yang menghadap penumpang saat diturunkan."""
+    return susun([(kotak((-.085, 0, 0), (.17, .36, .018), .35), 23), (kotak((-.085, -.02, .0095), (.075, .17, .003), .2, nu=6, nv=4), 1), (kotak((-.085, .10, .0105), (.060, .045, .004), .3, nu=6, nv=4), 33)])
+
+def koper():
+    """Muatan bagasi untuk memperagakan beban; berdiri di lantai bagasi."""
+    return susun([(kotak((-1.70, .24, .815), (.42, .46, .34), .25), 16), (kotak((-1.62, -.26, .775), (.30, .44, .26), .25), 24), (kotak((-1.68, -.24, .96), (.36, .34, .10), .5), 4)])
+
+def speaker():
+    """Speaker jari-jari 1 menghadap +z."""
+    v, n, f = putar([(1.0, 0), (1.0, .18), (.86, .22), (.80, .10), (.30, -.10), (.28, .06), (0, .10)], 20); v = v[:, [0, 2, 1]]; n = n[:, [0, 2, 1]]
+    return v, n, f[:, ::-1], np.where(np.hypot(v[:, 0], v[:, 1]) > .83, 3, 22)
+
+def garis_ambien():
+    """Cahaya suasana di panel pintu depan kiri (ikut pintunya)."""
+    return susun([(kotak((.34, .800, .80), (.78, .010, .014), .4), 12), (kotak((.30, .812, .62), (.52, .008, .10), .4), 12)])
 
 def kepala():
     """Kepala, titik nol di pangkal leher."""
@@ -581,7 +618,7 @@ def tulis(nama, v, n, f, m=None):
 
 if __name__ == "__main__":
     b = [tulis("kulit", *kulit()), tulis("roda", *susun(roda())), tulis("kabin", *kabin()), tulis("ceruk", *ceruk()),
-         tulis("spion", *spion()), tulis("rel", *rel()), tulis("sirip", *sirip()), tulis("setir", *setir()), tulis("orang", *orang()[0]), tulis("kaki", *orang()[1]), *[tulis(n, *j) for n, j in zip(("jok", "sandar", "sandar2l", "sandar2r"), jok())], tulis("kepala", *kepala()),
+         tulis("spion", *spion()), tulis("rel", *rel()), tulis("sirip", *sirip()), tulis("setir", *setir()), tulis("orang", *orang()[0]), tulis("paha", *orang()[1]), tulis("betis", *orang()[2]), tulis("legrest", *legrest()), tulis("visor", *visor()), tulis("speaker", *speaker()), tulis("koper", *koper()), tulis("ambpintu", *garis_ambien()), *[tulis(n, *j) for n, j in zip(("jok", "sandar", "sandar2l", "sandar2r"), jok())], tulis("kepala", *kepala()),
          tulis("lengan", *lengan()), tulis("ruas", *ruas()), tulis("sendi", *sendi()), tulis("tangan", *tangan()), tulis("sabuk", *sabuk_orang()),
          tulis("lisd", *garis_pintu()[0]), tulis("lisb", *garis_pintu()[1]), tulis("port", *port()), tulis("tirai", *tirai()[0]), tulis("tiraib", *tirai()[1]), tulis("gagangd", *gagang_pintu()[0]), tulis("gagangb", *gagang_pintu()[1]), tulis("ccs2", *colok(False)), tulis("v2l", *colok(True)), tulis("polisi", *polisi()), tulis("lubang", *lubang()), tulis("mesin", *mesin()), tulis("batang", *suspensi()[0]), tulis("pegas", *suspensi()[1]), tulis("bilah", *bilah())]
     p = {**peta(), **peta_normal()}           # nama berawalan "n" = RG16F, lainnya RGBA8; sama-sama 4 bait per titik
