@@ -27,8 +27,8 @@ ujiBingkai() {
   done
   # Tombol + di bilah browser memperbesar halaman
   halamanBingkai 0,0,0,0 436,180; kirim ketuk 1116,22 1; kirim ketuk 1116,22 2; tekanR Kanan 4
-  # Masalah yang sudah ada sejak remote dibuat: WEB_JS tidak memperhitungkan pembesaran (visualViewport). Sesudah diperbaiki, ganti menjadi ukurBingkai
-  kirim simpan bingkai-besar 0; gambarMobil bingkai-besar; k=$(python3 "$BD/ukur.py" bingkai "$H/bingkai-besar.png") && catat "  BAIK [bingkai] halaman diperbesar dengan tombol + ($k)" || catat "  MASALAH DIKENAL [bingkai] halaman diperbesar dengan tombol + ($k)"
+  ukurBingkai besar "halaman diperbesar dengan tombol +"
+  webview js "pindah()" >/dev/null; sleep 1 # jauh dari tengah layar: ketukan yang salah hitung tidak lagi kebetulan kena
   tekanR OK 2; k=$(webview js "kena"); nilaiBila "[ '$k' = 1 ]" "halaman diperbesar: OK mengenai benda ($k kali)" bingkai
   logRemote > "$H/bingkai-remote.txt"; tekanR "⌂  Beranda" 2; kirim daerah 0,0,0,0
   kirim selesai x 3; tunggu kendali 30; nilai kendali; mv "$H/log-kendali.txt" "$H/log-bingkai.txt"; kill $S; adb forward --remove tcp:9223 >/dev/null 2>&1; adb shell input keyevent KEYCODE_HOME
