@@ -52,6 +52,7 @@ public final class UjiActivity extends Activity {
                     case "ruang": ruang(); break;
                     case "cari": cari(); break;
                     case "higeely": hiGeely(); break;
+                    case "suara": suara(); break;
                     case "perbarui": perbarui(); break;
                     case "masukan": masukan(); break;
                     case "kendali": kendali(); break;
@@ -557,6 +558,41 @@ public final class UjiActivity extends Activity {
         Thread.sleep(1500);
         mobil.simpan("cari-enter");
         pulang("hasil pencarian");
+    }
+
+    /** Tombol mikrofon Android Auto dari dalam halaman dan Mirroring: kotak suara tampil, lalu kembali ke tempat semula. */
+    private void suara() throws Exception {
+        sambung();
+        suaraDari("Beranda", 2);
+        ketukIkon(0);
+        Thread.sleep(9000);
+        suaraDari("YouTube", 2);
+        pulang("YouTube sesudah suara");
+        ketukIkon(1);
+        Thread.sleep(20000);
+        suaraDari("Netflix", 2);
+        pulang("Netflix sesudah suara");
+        if (mirrorDari("Beranda sebelum suara")) suaraDari("Mirroring", 3);
+        pulang("Mirroring sesudah suara");
+    }
+
+    private void suaraDari(String dari, int tombolMik) throws Exception {
+        int[] asal = mobil.contoh();
+        mobil.simpan("suara-sebelum-" + dari);
+        mobil.langkah = "mikrofon dari " + dari;
+        boolean jawab = mobil.tombol(tombolMik);
+        long ms = tungguBeda(asal, 0.15, BATAS);
+        hasil(jawab && ms >= 0, "mikrofon Android Auto dari " + dari + " menampilkan kotak suara (" + ms + " ms)");
+        Thread.sleep(1500);
+        mobil.simpan("suara-kotak-" + dari);
+        int[] kotak = mobil.contoh();
+        // Kembali pertama bisa hanya menutup keyboard
+        mobil.tombol(1);
+        Thread.sleep(1200);
+        if (beda(asal, mobil.contoh(), 0, Mobil.GY) > 0.3) { mobil.tombol(1); tungguBeda(kotak, 0.15, BATAS); Thread.sleep(1500); }
+        mobil.simpan("suara-sesudah-" + dari);
+        double d = beda(asal, mobil.contoh(), 0, Mobil.GY);
+        hasil(d < 0.3, "sesudah kotak suara ditutup kembali ke " + dari + " (beda " + Math.round(d * 100) + "%)");
     }
 
     /** Perbarui dari layar mobil: AutoHub tertutup saat dipasang, lalu harus bisa disambung lagi. */

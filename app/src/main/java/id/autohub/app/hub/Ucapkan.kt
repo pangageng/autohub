@@ -53,6 +53,7 @@ object Ucapkan {
         giliran++
         pewaktu.removeCallbacksAndMessages(null)
         rekaman?.set(false); rekaman = null
+        lepasFokus()
         try { aktif?.destroy() } catch (_: Throwable) {}
         aktif = null
         // SpeechRecognizer mengirim Intent-nya belakangan lewat Handler. Pipa yang sudah tertutup saat itu membuat AutoHub
@@ -60,6 +61,18 @@ object Ucapkan {
         pipa?.let { p -> penutup.postDelayed({ tutup(p) }, 2000) }
         pipa = null
     }
+
+    /** Film, musik, dan suara HP lain diam selama mendengarkan, lalu kembali sendiri: suaranya tidak ikut terbaca sebagai perintah. */
+    private var fokus: Pair<android.media.AudioManager, android.media.AudioFocusRequest>? = null
+    private fun mintaFokus(c: Context) {
+        val am = c.applicationContext.getSystemService(android.media.AudioManager::class.java) ?: return
+        val r = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setOnAudioFocusChangeListener {}.build()
+        try { if (am.requestAudioFocus(r) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) fokus = am to r } catch (_: Throwable) {}
+    }
+    private fun lepasFokus() { fokus?.let { (am, r) -> try { am.abandonAudioFocusRequest(r) } catch (_: Throwable) {} }; fokus = null }
 
     private fun tutup(p: ParcelFileDescriptor) { try { p.close() } catch (_: Throwable) {} }
 
@@ -69,6 +82,7 @@ object Ucapkan {
             h.gagal("Izinkan mikrofon untuk AutoHub di HP (Setelan → Aplikasi → AutoHub → Izin)"); return
         }
         berhenti()
+        mintaFokus(c)
         val mobil = konteksMobil
         if (lewatiMobil || mobil == null || Build.VERSION.SDK_INT < 33) { lewatiMobil = false; mulai(c, h, null); return }
         // Mobil bisa menolak mikrofonnya: dipakai hanya bila suaranya benar-benar mengalir, selain itu langsung mikrofon HP

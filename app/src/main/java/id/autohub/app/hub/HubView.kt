@@ -33,6 +33,7 @@ import androidx.webkit.WebSettingsCompat
 import id.autohub.app.asisten.Aksi
 import id.autohub.app.asisten.Layanan
 import id.autohub.app.asisten.PutarJs
+import id.autohub.app.asisten.SetelanAsisten
 import id.autohub.app.gecko.GeckoBrowser
 import id.autohub.app.mirror.ChromeLauncher
 import id.autohub.app.mirror.MirrorController
@@ -258,7 +259,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 },
                 ruangAda = pakaiRuang(),
                 onGamepad = { if (inCar) toggleCarSteer() else openGamepad() },
-                onGameSite = { u -> bukaGameWeb(u) })
+                onGameSite = { u -> bukaGameWeb(u) },
+                onPerintah = { perintahDariHalaman(it) })
         panel.modeTv(null)
         showPanel(panel)
         setChromeMode(true)
@@ -853,7 +855,28 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     // ---------------- File, Galeri, Media ----------------
 
+    /** Halaman browser yang ditutupi sementara oleh kotak cari atau suara: dipulihkan, bukan kembali ke Beranda. */
+    private var asalCari: View? = null
+
+    private fun pulihkanAsal(): Boolean {
+        val v = asalCari ?: return false
+        asalCari = null
+        if (v !== web && v !== gecko) return false // mesin browsernya sudah diganti
+        hideKeyboard()
+        setChromeMode(false)
+        v.visibility = VISIBLE
+        if (v === web) { web?.onResume(); addressText.text = web?.url ?: "" } else gecko?.setActive(true)
+        return true
+    }
+
     private fun showPanel(v: View) {
+        if (v !is SearchPanel) {
+            asalCari = null
+            // Halaman dibuka dari kotak cari ("buka netflix"): kotaknya tidak tertinggal di bawah
+            (panels.lastOrNull() as? SearchPanel)?.let { p -> panels.remove(p); content.removeView(p); p.release(); if (searchPanel === p) searchPanel = null }
+            onSuaraSelesai?.invoke(true)
+        }
+        else if (panels.isEmpty() && home == null) asalCari = if (geckoVisible) gecko else web?.takeIf { it.visibility == VISIBLE }
         hideGecko()
         exitFullscreen()
         hideKeyboard()
@@ -865,7 +888,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         panels += v
         content.addView(v, LayoutParams(-1, -1))
         if (v is RuangPanel || v is GamepadPanel) setChromeMode(true) else if (v !is ChromePanel && v !is SearchPanel) setChromeMode(false)
-        periksaRuangPenuh()
+        periksaRuangPenuh(); terapkanArea()
     }
 
     // ---------------- cari dari layar utama ----------------
@@ -873,19 +896,19 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     private fun openSearch(voice: Boolean = false) {
         // Fitur tanpa ikon di layar utama tetap bisa dicari atau dipanggil dengan suara ("buka joystick")
-        val extra = if (inCar) emptyList() else listOf(HomeApp("gamepad", "Joystick", "🎮", 0xFF6B5BFF.toInt(), 0xFF2FA8C9.toInt()) { closeSearch(); openGamepad() })
+        val extra = if (inCar) emptyList() else listOf(HomeApp("gamepad", "Joystick", "🎮", 0xFF6B5BFF.toInt(), 0xFF2FA8C9.toInt()) { tutupCari(); openGamepad() })
         val p = SearchPanel(context, inCar, homeApps = { homeApps() + extra }, actions = object : SearchPanel.Actions {
             override fun openPhoneApp(pkg: String, label: String) {
                 val u = AppWeb.url(pkg)
-                closeSearch()
+                tutupCari()
                 // Sama seperti ikon layar utama: aplikasi HP masuk ke Ruang Virtual (ditambahkan bila belum ada), bukan ke HP
                 if (u != null) openWebApp(WebApp(label, u, chrome = !u.contains("m.youtube"))) else this@HubView.openPhoneApp(pkg, tambah = true)
             }
-            override fun playSong(mediaId: String) { closeSearch(); MusicControl.playId(context, mediaId); openMusic() }
-            override fun searchYouTube(q: String) { closeSearch(); open("https://m.youtube.com/results?search_query=" + Uri.encode(q), desktop = false) }
-            override fun searchWeb(q: String) { closeSearch(); open(toUrl(q), desktop = null) }
+            override fun playSong(mediaId: String) { tutupCari(); MusicControl.playId(context, mediaId); openMusic() }
+            override fun searchYouTube(q: String) { tutupCari(); open("https://m.youtube.com/results?search_query=" + Uri.encode(q), desktop = false) }
+            override fun searchWeb(q: String) { tutupCari(); open(toUrl(q), desktop = null) }
             override fun searchPlayStore(q: String) {
-                closeSearch()
+                tutupCari()
                 // Ada Ruang Virtual: cari di Play Store ruang, supaya yang diunduh terbuka di sana
                 if (pakaiRuang()) { openRuang("lihat:market://search?q=" + Uri.encode(q) + "&c=apps"); return }
                 if (!inCar) try {
@@ -896,11 +919,18 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 } catch (_: Throwable) {}
                 openWebApp(WebApp("Play Store", "https://play.google.com/store/search?q=" + Uri.encode(q) + "&c=apps", chrome = true))
             }
-            override fun close() { closeSearch() }
+            override fun close() { closeSearch(); onSuaraSelesai?.invoke(false) }
             override fun notice(msg: String) { this@HubView.notice(msg) }
             override fun driving(): Boolean = driving
             override fun media(cmd: String) {
-                closeSearch()
+                closeSearch(); onSuaraSelesai?.invoke(false)
+                // "jeda" dan "lanjut" dari dalam Netflix atau YouTube: video di halaman itu, bukan musik HP
+                if ((cmd == "pause" || cmd == "play") && (webTampil || chromePanel != null && LinuxSession.running)) {
+                    val js = if (cmd == "pause") DRIVE_PAUSE_JS else "document.querySelectorAll('video').forEach(v => { if (v.paused && v.readyState > 0) v.play() })"
+                    Log.i("AutoHub", "SUARA $cmd di halaman")
+                    if (webTampil) web?.evaluateJavascript(js, null) else LinuxSession.evaluate(js) { }
+                    return
+                }
                 MusicControl.with(context) { m ->
                     when (cmd) {
                         "pause" -> m.pause()
@@ -912,7 +942,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 if (cmd == "pause" && LinuxSession.running) LinuxSession.evaluate(DRIVE_PAUSE_JS) { }
             }
             override fun navigate(place: String) {
-                closeSearch()
+                tutupCari()
                 val i = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(place)))
                     .setPackage("com.google.android.apps.maps").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 // Di mobil: aplikasi navigasi Android Auto di layar mobil (tidak melempar ke Maps HP lewat Mirroring)
@@ -920,17 +950,44 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
                 if (inCar) { try { context.startActivity(i) } catch (_: Throwable) {}; onPhoneAppRequest?.invoke("com.google.android.apps.maps") }
                 else try { context.startActivity(i) } catch (_: Throwable) { notice("Google Maps tidak ditemukan") }
             }
-            override fun home() { closeSearch(); showHome() }
-            override fun putar(a: Aksi.Putar) { closeSearch(); putarJudul(a) }
-            override fun tv(saluran: String) { closeSearch(); TvPanel.daftar(context).firstOrNull { it.name == saluran }?.let { playTv(it.url) } }
+            override fun home() { tutupCari(); showHome() }
+            override fun putar(a: Aksi.Putar) { tutupCari(); putarJudul(a) }
+            override fun tv(saluran: String) { tutupCari(); TvPanel.daftar(context).firstOrNull { it.name == saluran }?.let { playTv(it.url) } }
             override fun tutupPapan() { keyboard.visibility = GONE }
         })
         searchPanel = p
         showPanel(p)
         // Di mobil: keyboard AutoHub langsung muncul (hanya saat parkir)
         if (inCar && !driving) { editingAddress = false; keyboard.visibility = VISIBLE }
+        updateCovers()
         if (voice) p.post { p.findViewWithTag<View>("mic")?.performClick() }
     }
+
+    /** Kotak cari ditutup karena ada perintah yang dijalankan. */
+    private fun tutupCari() { closeSearch(); onSuaraSelesai?.invoke(true) }
+
+    /** Di mobil: suara dipanggil selama Mirroring. true = ada perintah yang dijalankan, false = ditutup begitu saja. */
+    var onSuaraSelesai: ((Boolean) -> Unit)? = null
+
+    /** Tombol mikrofon Android Auto: perintah suara dari halaman mana pun, lalu kembali ke halaman itu bila ditutup. */
+    fun bicara() {
+        Log.i("AutoHub", "SUARA dipanggil dari ${remoteKeadaan()}")
+        hideMirrorGuard()
+        val p = searchPanel
+        if (p != null && panels.lastOrNull() === p) p.findViewWithTag<View>("mic")?.performClick() else openSearch(voice = true)
+    }
+
+    /** Ucapan dari tombol 🎤 Chrome komputer, bila tidak ada kolom yang sedang diisi. false = bukan perintah. */
+    private fun perintahDariHalaman(teks: String): Boolean {
+        openSearch()
+        val p = searchPanel ?: return false
+        if (SetelanAsisten.adaKunci(context)) { p.paham(teks); return true }
+        if (p.command(teks)) return true
+        closeSearch()
+        return false
+    }
+
+    fun tutupSuara() = closeSearch()
 
     private fun closeSearch() {
         val p = searchPanel ?: return
@@ -952,12 +1009,13 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         if (top is ChromePanel) { top.release(); setChromeMode(false); setImmersive(false) }
         content.removeView(top)
         val prev = panels.lastOrNull()
-        if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel || prev is RuangPanel || prev is GamepadPanel) } else showHome()
-        periksaRuangPenuh()
+        if (prev != null) { prev.visibility = VISIBLE; setChromeMode(prev is ChromePanel || prev is RuangPanel || prev is GamepadPanel) } else if (top !is SearchPanel || !pulihkanAsal()) showHome()
+        periksaRuangPenuh(); terapkanArea(); updateCovers()
         return true
     }
 
     private fun clearPanels() {
+        asalCari = null
         while (panels.isNotEmpty()) {
             val top = panels.removeAt(panels.size - 1)
             if (top is PlayerPanel) top.release()
@@ -1136,6 +1194,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
 
     /** desktop: true/false memaksa mode, null = pakai pilihan pengguna. */
     fun open(url: String, desktop: Boolean?) {
+        onSuaraSelesai?.invoke(true)
         hideGecko()
         clearPanels()
         val w = ensureWeb()
@@ -1750,7 +1809,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         terapkanArea()
     }
     private fun terapkanArea() {
-        if (immersive || ruangPenuh) setPadding(0, 0, 0, 0) else setPadding(area[0], area[1], area[2], area[3])
+        // Kotak cari di atas Netflix layar penuh tetap di dalam batas aman, supaya tidak tertutup tombol Android Auto
+        if ((immersive || ruangPenuh) && panels.lastOrNull() !is SearchPanel) setPadding(0, 0, 0, 0) else setPadding(area[0], area[1], area[2], area[3])
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {

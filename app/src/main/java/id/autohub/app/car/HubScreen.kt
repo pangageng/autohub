@@ -82,10 +82,10 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             .addAction(Action.Builder().apply {
                 if (mirrorOnly && !mirroring) setTitle("Mulai") else setIcon(ikon(if (mirroring) R.drawable.ic_aa_stop else R.drawable.ic_aa_home))
             }.setOnClickListener {
-                if (mirroring) MirrorController.stop() else if (mirrorOnly) requestMirror() else { MirrorController.batalkan(); hub?.showHome() }
+                if (suaraDiMirror) { MirrorController.stop(); hub?.showHome() } else if (mirroring) MirrorController.stop() else if (mirrorOnly) requestMirror() else { MirrorController.batalkan(); hub?.showHome() }
             }.build())
             .addAction(Action.Builder().setIcon(ikon(R.drawable.ic_aa_back)).setOnClickListener {
-                if (mirroring) TouchService.instance?.back() else hub?.goBack()
+                if (suaraDiMirror) selesaiSuara(false) else if (mirroring) TouchService.instance?.back() else hub?.goBack()
             }.build())
             .apply {
                 if (mirroring) addAction(Action.Builder().apply {
@@ -98,6 +98,8 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
                     Log.i("AutoHub", "TAHAN mode game=$modeGame")
                     invalidate()
                 }.build())
+                // Mikrofon selalu tersedia, juga di dalam Netflix, YouTube, Ruang Virtual, dan Mirroring
+                if (!mirrorOnly) addAction(Action.Builder().setIcon(ikon(R.drawable.ic_aa_mic)).setOnClickListener { bicara() }.build())
             }
             .build()
         val mapStrip = ActionStrip.Builder().addAction(Action.PAN).build()
@@ -105,6 +107,39 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             .setActionStrip(strip)
             .setMapActionStrip(mapStrip)
             .build()
+    }
+
+    // ---------------- suara ----------------
+
+    /** Kotak suara AutoHub sedang tampil di atas Mirroring yang dijeda sebentar. */
+    private var suaraDiMirror = false
+    /** Perintahnya membuka aplikasi HP, jadi Mirroring dilanjutkan, bukan dihentikan. */
+    private var keHp = false
+
+    private fun bicara() {
+        val h = hub ?: return
+        if (mirroring && !suaraDiMirror) {
+            suaraDiMirror = true; keHp = false
+            if (modeGame) { modeGame = false; TouchService.instance?.lepasSemua() }
+            MirrorController.setPaused(true)
+        }
+        h.bicara()
+    }
+
+    /** Ditutup begitu saja: kembali ke layar HP. Perintah dijalankan: layar AutoHub, kecuali yang dibuka aplikasi HP. */
+    private fun selesaiSuara(dijalankan: Boolean) {
+        if (!suaraDiMirror) return
+        // Ditunda: perintahnya sendiri baru berjalan sesudah kotak cari ditutup
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            if (!suaraDiMirror) return@post
+            suaraDiMirror = false
+            Log.i("AutoHub", "SUARA selesai di Mirroring, dijalankan=$dijalankan keHp=$keHp")
+            if (!dijalankan || keHp) {
+                hub?.tutupSuara()
+                MirrorController.setPaused(false)
+                checkMirrorWhileDriving()
+            } else MirrorController.stop()
+        }
     }
 
     // ---------------- surface ----------------
@@ -153,15 +188,18 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             // Remote di HP menekan lewat jalur yang sama dengan jari di layar mobil
             view.onRemoteKetuk = { x, y -> touch.click(x, y) }
             view.onRemoteGeser = { dx, dy -> touch.scroll(dx, dy) }
+            view.onSuaraSelesai = { selesaiSuara(it) }
             view.onMirrorStop = { MirrorController.stop() }
             view.onPhoneAppRequest = { pkg -> openPhoneApp(pkg) }
             view.onNavigate = { place ->
                 try {
                     carContext.startCarApp(Intent(androidx.car.app.CarContext.ACTION_NAVIGATE, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(place))))
+                    keHp = true // peta tampil menggantikan AutoHub; Mirroring tetap ada saat kembali
                     android.util.Log.i("AutoHub", "NAVIGASI AA: $place"); true
                 } catch (t: Throwable) { android.util.Log.w("AutoHub", "NAVIGASI AA ditolak: $t"); false }
             }
             view.onChromeRequest = { url ->
+                keHp = true
                 // Mirroring sudah berjalan: langsung buka Chrome HP, layar mobil otomatis menampilkannya
                 if (MirrorController.isActive) id.autohub.app.mirror.ChromeLauncher.open(carContext, url)
                 else { MirrorController.pendingUrl = url; requestMirror() }
@@ -232,6 +270,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     }
 
     private fun openPhoneApp(pkg: String) {
+        keHp = true
         val launch = carContext.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (launch == null) say("Aplikasi tidak ditemukan di HP")
         else if (MirrorController.isActive) try { carContext.startActivity(launch) } catch (_: Throwable) { say("Buka kunci HP lalu coba lagi") }
@@ -268,6 +307,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
 
     override fun onMirrorChanged(active: Boolean, message: String?) {
         mirroring = active
+        if (!active) suaraDiMirror = false
         if (!active && modeGame) { modeGame = false; TouchService.instance?.lepasSemua() }
         if (active) checkMirrorWhileDriving() else { hub?.hideMirrorGuard(); lobby?.setPausedApp(null) }
         invalidate()
@@ -330,7 +370,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             }
             kmh < 3f -> {
                 hub?.setDriving(false); lobby?.setDriving(false); moving = false
-                if (MirrorController.paused) MirrorController.setPaused(false)
+                if (MirrorController.paused && !suaraDiMirror) MirrorController.setPaused(false)
             }
         }
     }
@@ -340,11 +380,12 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
      * Aplikasi lain (video, browser, game, tak dikenal) dijeda dengan pilihan ke Maps, musik, atau Beranda.
      */
     private fun checkMirrorWhileDriving(pkg: String? = TouchService.foreground) {
-        if (!moving || !mirroring) return
+        if (!moving || !mirroring || suaraDiMirror) return
         MirrorController.setPaused(!DriveSafeApps.isSafe(carContext, pkg))
     }
 
     override fun onMirrorPaused(paused: Boolean) {
+        if (suaraDiMirror) return
         val app = DriveSafeApps.label(carContext, TouchService.foreground)
         if (paused) { hub?.showMirrorGuard(app); lobby?.setPausedApp(app) } else { hub?.hideMirrorGuard(); lobby?.setPausedApp(null) }
         invalidate()

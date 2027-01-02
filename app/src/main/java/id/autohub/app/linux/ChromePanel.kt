@@ -33,7 +33,9 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                   private val ruangAda: Boolean = false,
                   private val onGamepad: () -> Unit = {},
                   /** Situs game web (WebGL): dibuka di browser AutoHub yang memakai grafis HP. */
-                  private val onGameSite: (String) -> Unit = {}) : LinearLayout(context) {
+                  private val onGameSite: (String) -> Unit = {},
+                  /** Ucapan tanpa kolom aktif: true bila dikenali dan dijalankan sebagai perintah AutoHub. */
+                  private val onPerintah: (String) -> Boolean = { false }) : LinearLayout(context) {
     // Di HP: keyboard HP asli. Di layar mobil: keyboard AutoHub (lewat onKeyboard/onFieldFocus).
     private val ime = ImeBridge(context, object : ImeBridge.Out {
         override fun text(s: String) { frame?.poke(); LinuxSession.type(s) }
@@ -359,7 +361,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
 
     /**
      * 🎤 Ucapkan: AutoHub mendengarkan (Chrome komputer tidak punya mikrofon), lalu teksnya diisikan ke kolom
-     * yang aktif di halaman. Tanpa kolom aktif: dicari di YouTube (bila sedang di YouTube) atau Google.
+     * yang aktif di halaman. Tanpa kolom aktif: dijalankan sebagai perintah AutoHub, atau dicari di YouTube (bila sedang di YouTube) atau Google.
      */
     private var micBtn: TextView? = null
     private fun micLabel(t: String?) { micBtn?.text = t ?: if (compactBar) "🎤" else "🎤 Ucapkan" }
@@ -389,7 +391,7 @@ class ChromePanel(context: Context, private val startUrl: String, private val on
                 when (r) {
                     "line" -> { LinuxSession.type(teks); LinuxSession.key("Return") }
                     "area" -> LinuxSession.type(teks)
-                    else -> {
+                    else -> if (!onPerintah(teks)) {
                         val q = java.net.URLEncoder.encode(teks, "UTF-8")
                         val yt = LinuxSession.currentUrl?.contains("youtube.com") == true
                         LinuxSession.navigate(if (yt) "https://www.youtube.com/results?search_query=$q" else "https://www.google.com/search?q=$q")
