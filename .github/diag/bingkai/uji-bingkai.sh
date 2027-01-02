@@ -30,10 +30,6 @@ ujiBingkai() {
   # Masalah yang sudah ada sejak remote dibuat: WEB_JS tidak memperhitungkan pembesaran (visualViewport). Sesudah diperbaiki, ganti menjadi ukurBingkai
   kirim simpan bingkai-besar 0; gambarMobil bingkai-besar; k=$(python3 "$BD/ukur.py" bingkai "$H/bingkai-besar.png") && catat "  BAIK [bingkai] halaman diperbesar dengan tombol + ($k)" || catat "  MASALAH DIKENAL [bingkai] halaman diperbesar dengan tombol + ($k)"
   tekanR OK 2; k=$(webview js "kena"); nilaiBila "[ '$k' = 1 ]" "halaman diperbesar: OK mengenai benda ($k kali)" bingkai
-  # Chrome komputer, seperti foto pengguna. Halaman login Netflix milik situs itu, jadi hanya dinilai bila tombol merahnya yang terpilih
-  tekanR "⌂  Beranda" 2; kirim daerah 40,60,0,0 1; kirim ketuk 645,220 40; tandai; tekanR Kanan 4; kirim simpan bingkai-netflix 0
-  catat "  Netflix: $(logRemote | tail -1 | cut -c1-160)"
-  if logRemote | grep -qE "sasaran: (Continue|Lanjutkan)"; then ukurBingkai netflix "batas: tombol di Netflix, Chrome komputer" merah; else catat "  Netflix: tombol merah tidak terpilih, lihat bingkai-netflix.png"; fi
   logRemote > "$H/bingkai-remote.txt"; tekanR "⌂  Beranda" 2; kirim daerah 0,0,0,0
   kirim selesai x 3; tunggu kendali 30; nilai kendali; mv "$H/log-kendali.txt" "$H/log-bingkai.txt"; kill $S; adb forward --remove tcp:9223 >/dev/null 2>&1; adb shell input keyevent KEYCODE_HOME
 }
@@ -54,6 +50,9 @@ ujiPindahSitus() { # Chrome komputer masih memuat satu situs; situs lain dipilih
   tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 4-Netflix-dari-Spotify "netflix"
   tekanR "⌂  Beranda" 2; kirim buka 0 8; situs 5-YouTube "youtube"
   tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 6-Netflix-dari-YouTube "netflix"
+  # Bingkai remote di Chrome komputer, seperti foto pengguna: Netflix dengan batas aman Android Auto
+  kirim daerah 40,60,0,0 3; tandai; bacaR; tekanR Kanan 4; catat "  Netflix: $(logRemote | tail -1 | grep -o 'REMOTE.*' | cut -c1-120)"
+  ukurBingkai netflix "batas: tombol merah di Netflix, Chrome komputer" merah; kirim daerah 0,0,0,0 2
   tekanR "⌂  Beranda" 2; kirim ketuk 1154,406 8; situs 7-WeTV-dari-Netflix "wetv"
   adb logcat -d -s AutoHub:I | grep "CHROME pindah" | cut -c1-160 | sed 's/^/  /' | tee -a "$R"
   kirim selesai x 3; tunggu kendali 30; nilai kendali; mv "$H/log-kendali.txt" "$H/log-pindah.txt"; adb shell input keyevent KEYCODE_HOME
