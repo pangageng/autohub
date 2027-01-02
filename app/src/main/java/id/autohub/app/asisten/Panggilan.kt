@@ -57,7 +57,7 @@ object Panggilan {
         }
         if (nama == BAWAAN) { simpan(null); selesai("Sekarang panggil saya “$nama”", true); return }
         Thread {
-            val bunyi = try { MesinPanggilan.bunyi(c, ucapkanNama(c, nama)).filter { cukup(it) }.distinct() } catch (t: Throwable) { Log.w("AutoHub", "PANGGILAN nama gagal: $t"); emptyList() }
+            val bunyi = try { MesinPanggilan.bunyi(c, ucapkanNama(c, nama)).filter { cukup(it) }.take(10) } catch (t: Throwable) { Log.w("AutoHub", "PANGGILAN nama gagal: $t"); emptyList() }
             Log.i("AutoHub", "PANGGILAN nama baru, ${bunyi.size} bunyi")
             utama.post {
                 if (bunyi.isEmpty()) selesai("Nama itu sulit dikenali. Coba nama lain, misalnya “halo mobil”", false)
@@ -128,7 +128,7 @@ object Panggilan {
                     Balasan.nada(c, Balasan.Nada.DENGAR); Thread.sleep(350)
                     rekam(2500)
                 }
-                val bunyi = MesinPanggilan.bunyi(c, rekaman).filter { cukup(it) }.distinct()
+                val bunyi = MesinPanggilan.bunyi(c, rekaman).filter { cukup(it) }.take(10)
                 Log.i("AutoHub", "PANGGILAN latihan, ${bunyi.size} bunyi")
                 if (bunyi.isEmpty()) pesan = "Suaranya belum jelas. Coba lagi di tempat yang lebih tenang, dekat HP"
                 else {
@@ -152,5 +152,5 @@ object Panggilan {
     }
 
     /** Bunyi "hai auto" dari suara Indonesia, supaya langsung bisa dipakai tanpa persiapan. */
-    private const val ALIAS_BAWAAN = "▁HIGH ▁OUT D O\n▁HIGH ▁OUT HO O\n▁HIGH ▁OUT PO\n▁HIGH ▁A L T HO UGH\n▁HA I ▁A U T O"
+    private const val ALIAS_BAWAAN = "▁HIGH ▁OUT D O\n▁HIGH ▁OUT LE\n▁HIGH ▁OUT HO\n▁HIGH ▁A L T HO UGH\n▁HIGH ▁OUT HO O\n▁HIGH ▁OUT HO O D\n▁HI ▁OUT D O\n▁HIGH ▁OUT PO\n▁HA I ▁A U T O"
 }

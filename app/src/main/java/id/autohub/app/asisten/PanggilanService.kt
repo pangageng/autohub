@@ -61,7 +61,7 @@ class PanggilanService : Service() {
         var telinga: MesinPanggilan.Pendengar? = null
         var versi = -1
         val isi = ShortArray(MesinPanggilan.LAJU / 10)
-        var adaSuara = 0L; var terakhir = 0L
+        var adaSuara = 0L
         fun lepas() { rekam?.let { try { it.stop() } catch (_: Throwable) {}; it.release() }; rekam = null }
         try {
             while (jalan) {
@@ -83,7 +83,7 @@ class PanggilanService : Service() {
                 // Nol terus = Android membisukan mikrofon ini karena aplikasi lain (mis. telepon) memakainya
                 val baru = if (kini - adaSuara > 3000) Keadaan.DIBISUKAN else Keadaan.SIAGA
                 if (baru != keadaan) { keadaan = baru; Log.i("AutoHub", "PANGGILAN $baru") }
-                if (telinga.dengar(FloatArray(n) { isi[it] / 32768f }) && kini - terakhir > 2000) { terakhir = kini; terpanggil() }
+                if (telinga.dengar(FloatArray(n) { isi[it] / 32768f }) ) terpanggil()
             }
         } catch (_: InterruptedException) {
         } catch (t: Throwable) { Log.w("AutoHub", "PANGGILAN berhenti: $t"); utama.post { stopSelf() }
