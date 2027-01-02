@@ -66,6 +66,9 @@ class RuangPanel(
     private val onSetelan: () -> Unit,
     private val pesan: (String) -> Unit,
     private val onJoystick: () -> Unit,
+    /** Tinggi tombol Android Auto di tepi atas; gambar game diletakkan di bawahnya. */
+    private val batasAtas: () -> Int = { 0 },
+    private val onPermainan: () -> Unit = {},
 ) : LinearLayout(context), SurfaceHolder.Callback {
     /** Sentuhan, permukaan, dan pemeriksaan: harus cepat. Perintah lama (am, pm, ADB) punya benang sendiri. */
     private val cepat = Executors.newSingleThreadExecutor()
@@ -93,6 +96,7 @@ class RuangPanel(
         setBackgroundColor(0xF2181A2C.toInt()); setOnClickListener { pasang(rebut = true) }
     }
     private val wadah = FrameLayout(context)
+    private val barisNav = BarisNav(context) { permainan }
     /** Tampil hanya bersama kotak izin: sebagian HP menolak ketukan yang diteruskan di sana, jadi izinnya ditekan di HP. */
     private val tombolIzin = TextView(context).apply {
         visibility = GONE; text = "Izin tidak bisa ditekan?\nKetuk di sini, lalu atur di layar HP"
@@ -156,7 +160,7 @@ class RuangPanel(
             addOnLayoutChangeListener { _, l, t, r, b, l0, t0, r0, b0 -> if (r - l != r0 - l0 || b - t != b0 - t0) post { if (!dilepas) pasang() } }
         }, LayoutParams(-1, 0, 1f))
         // Baris bawah seperti HP: kotak, beranda, kembali; titik tiga kecil di sudut
-        addView(LinearLayout(context).apply {
+        addView(barisNav.apply {
             setBackgroundColor(Color.BLACK)
             addView(TombolNav(context, TombolNav.Jenis.JOYSTICK) { menu.visibility = GONE; onJoystick() }, LayoutParams(dp(44), -1))
             addView(TombolNav(context, TombolNav.Jenis.KOTAK) { tampilPilihan() }, LayoutParams(0, -1, 1f))
@@ -336,6 +340,7 @@ class RuangPanel(
         pemilik = this
         perbaruiPindah()
         val tujuan = if (meluncurkan) komponenDibuka else ""
+        val atas = ruangAtas()
         val hp = DisplayMetrics()
         @Suppress("DEPRECATION")
         context.applicationContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(hp)
@@ -344,7 +349,9 @@ class RuangPanel(
             if (!s.isValid || pemilik !== this) return@jalankan
             val ada = RuangLink.idLayar >= 0
             // Juga sebelum layarnya ada: game yang dibuka pertama kali setelah ruang menyala harus langsung mendapat ukuran HP
-            val (lw, lh, ld) = RuangLink.ukuran(w, h, dpi, tujuan, ruang, hp)
+            val (lw, lh, ld, g) = RuangLink.ukuran(w, h, dpi, tujuan, ruang, hp, atas)
+            val tetap = g == 1
+            if (tetap != ukuranTetap) post { ukuranTetap = tetap; aturGambar(lw, lh); laporPermainan() }
             if (lw != bw || lh != bh) { post { aturGambar(lw, lh) }; return@jalankan }
             if (cocok && lw == RuangLink.lebar && lh == RuangLink.tinggi && s === terpasangDi) return@jalankan
             var r = if (ada) RuangLink.permukaan(s, lw, lh, ld) else "GAGAL"
@@ -358,17 +365,55 @@ class RuangPanel(
         }
     }
 
+    /** Yang tampil mengunci ukurannya sendiri (game), juga bila kebetulan sama dengan ukuran panel. */
+    @Volatile private var ukuranTetap = false
+
     /** Gambar [w]x[h] ditampilkan utuh di tengah panel, dikecilkan atau dibesarkan bila perlu. */
     private fun aturGambar(w: Int, h: Int) {
         if (dilepas || wadah.width <= 0 || wadah.height <= 0) return
-        val skala = minOf(wadah.width.toFloat() / w, wadah.height.toFloat() / h)
-        val pas = w == wadah.width && h == wadah.height
-        layar.layoutParams = FrameLayout.LayoutParams(if (pas) -1 else (w * skala).toInt(), if (pas) -1 else (h * skala).toInt(), Gravity.CENTER)
+        val sama = w == wadah.width && h == wadah.height
+        val atas = if (w < h || (sama && !ukuranTetap)) 0 else ruangAtas() // gambar tegak di tengah tidak sampai ke sudut tombol
+        val pas = sama && atas == 0
+        val sisa = wadah.height - atas
+        val skala = minOf(wadah.width.toFloat() / w, sisa.toFloat() / h)
+        val t = (h * skala).toInt()
+        // Di tengah seluruh layar bila cukup, selain itu tepat di bawah tombol Android Auto
+        val jarak = maxOf((wadah.height - t) / 2, atas)
+        val baru = if (pas) FrameLayout.LayoutParams(-1, -1)
+            else FrameLayout.LayoutParams((w * skala).toInt(), t, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = jarak }
+        val lama = layar.layoutParams as FrameLayout.LayoutParams
+        if (lama.width != baru.width || lama.height != baru.height || lama.topMargin != baru.topMargin || lama.gravity != baru.gravity) {
+            layar.layoutParams = baru
+            if (!pas) Log.i("AutoHub", "RUANG gambar ${baru.width}x$t mulai dari $jarak, tombol Android Auto setinggi $atas")
+        }
         layar.holder.setFixedSize(w, h)
     }
 
+    /** Batas yang tidak masuk akal (lebih dari seperlima layar) diabaikan supaya game tidak menjadi kecil. */
+    private fun ruangAtas() = if (!inCar) 0 else batasAtas().let { if (it in 1..wadah.height / 5) it else 0 }
+
+    /** Android Auto baru memberi tahu letak tombolnya. */
+    fun batasBerubah() { if (permainan) aturGambar(lebarGambar, tinggiGambar) }
+
+    /**
+     * Game sedang dimainkan di layar mobil dan gambarnya sampai ke sudut tombol: tombol disembunyikan atau dikunci.
+     * Gambar tegak di layar mendatar tidak termasuk, sudutnya kosong.
+     */
+    val permainan get() = inCar && game && lebarGambar > 0 && (lebarGambar > tinggiGambar || wadah.height > wadah.width) && ruang >= 0 && info.visibility != VISIBLE && pilihan.visibility != VISIBLE && !(mengemudi() && !aman)
+
+    private var permainanLalu = false
+    private fun laporPermainan() {
+        val p = permainan
+        if (p == permainanLalu) return
+        permainanLalu = p
+        Log.i("AutoHub", "RUANG permainan=$p")
+        barisNav.segarkan(); onPermainan()
+    }
+
+    fun nyalakanBaris() = barisNav.nyalakan()
+
     /** Yang tampil adalah game atau aplikasi yang ukurannya dipertahankan. */
-    val game get() = terbuka && (lebarGambar != wadah.width || tinggiGambar != wadah.height)
+    val game get() = terbuka && (ukuranTetap || lebarGambar != wadah.width || tinggiGambar != wadah.height)
 
     /** Aplikasi sedang tampil di layar lain: dijelaskan di sini, dan satu ketukan memindahkannya. */
     private fun perbaruiPindah() {
@@ -382,6 +427,7 @@ class RuangPanel(
     override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {
         permukaan = h.surface; lebarGambar = w; tinggiGambar = hgt; cocok = false
         pasang()
+        laporPermainan()
     }
     override fun surfaceDestroyed(h: SurfaceHolder) {
         permukaan = null
@@ -518,6 +564,7 @@ class RuangPanel(
         beranda.visibility = VISIBLE
         periksaAkun()
         perbaruiPenutup()
+        laporPermainan()
     }
 
     private var belumMasuk = false
@@ -876,6 +923,7 @@ class RuangPanel(
                 periksa()
             }
             aturSuara()
+            laporPermainan()
             postDelayed(this, if ((inCar && mengemudi()) || memuat.visibility == VISIBLE) 300 else 1000)
         }
     }

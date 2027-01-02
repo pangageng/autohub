@@ -61,7 +61,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     private var lastX = -1f
     private var lastY = -1f
 
-    private val onDepan: (String) -> Unit = { pkg -> checkMirrorWhileDriving(pkg) }
+    private val onDepan: (String) -> Unit = { pkg -> checkMirrorWhileDriving(pkg); periksaGameHp(pkg) }
 
     init {
         TouchService.onForeground = onDepan
@@ -76,8 +76,46 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     private fun ikon(res: Int) = androidx.car.app.model.CarIcon.Builder(
         androidx.core.graphics.drawable.IconCompat.createWithResource(carContext, res)).build()
 
+    // ---------------- tombol saat main game ----------------
+
+    /** Game tampil di Ruang Virtual, atau di HP selama Mirroring. */
+    private var permainan = false
+    private var permainanHp = false
+    private var bilahTerbuka = false
+    private val utama = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tutupBilah = Runnable { if (bilahTerbuka) { bilahTerbuka = false; invalidate() } }
+
+    private fun sedangMain() = if (mirroring) !suaraDiMirror && !MirrorController.paused && (permainanHp || modeGame) else permainan
+
+    private fun periksaGameHp(pkg: String?) {
+        val g = pkg != null && try {
+            val i = carContext.packageManager.getApplicationInfo(pkg, 0)
+            @Suppress("DEPRECATION")
+            i.category == android.content.pm.ApplicationInfo.CATEGORY_GAME || i.flags and android.content.pm.ApplicationInfo.FLAG_IS_GAME != 0
+        } catch (_: Throwable) { false }
+        if (g == permainanHp) return
+        permainanHp = g
+        if (mirroring) ringkaskan()
+    }
+
+    private fun ringkaskan() {
+        utama.removeCallbacks(tutupBilah); bilahTerbuka = false
+        Log.i("AutoHub", "TOMBOL diringkas=${sedangMain()}")
+        invalidate()
+    }
+
+    /** Android Auto mewajibkan minimal satu tombol. Selama game, tombol itu hanya membuka dan menutup tombol lainnya. */
+    private fun tombolLain() = Action.Builder().setIcon(ikon(R.drawable.ic_aa_lain)).setOnClickListener {
+        utama.removeCallbacks(tutupBilah)
+        bilahTerbuka = !bilahTerbuka
+        Log.i("AutoHub", "TOMBOL dibuka=$bilahTerbuka")
+        if (bilahTerbuka) { utama.postDelayed(tutupBilah, 6000); if (!mirroring) hub?.nyalakanBaris() }
+        invalidate()
+    }.build()
+
     override fun onGetTemplate(): Template {
-        val strip = ActionStrip.Builder()
+        val main = sedangMain()
+        val strip = if (main && !bilahTerbuka) ActionStrip.Builder().addAction(tombolLain()).build() else ActionStrip.Builder()
             // Tombol ikon kecil (bukan teks), supaya tidak memakan sudut layar saat dipakai game
             .addAction(Action.Builder().apply {
                 if (mirrorOnly && !mirroring) setTitle("Mulai") else setIcon(ikon(if (mirroring) R.drawable.ic_aa_stop else R.drawable.ic_aa_home))
@@ -99,7 +137,10 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
                     invalidate()
                 }.build())
                 // Mikrofon selalu tersedia, juga di dalam Netflix, YouTube, Ruang Virtual, dan Mirroring
-                if (!mirrorOnly) addAction(Action.Builder().setIcon(ikon(R.drawable.ic_aa_mic)).setOnClickListener { bicara() }.build())
+                // (paling banyak 4 tombol, jadi tidak saat game dimainkan lewat Mirroring)
+                if (!mirrorOnly && !(main && mirroring)) addAction(Action.Builder().setIcon(ikon(R.drawable.ic_aa_mic)).setOnClickListener { bicara() }.build())
+                // Tetap di tempat yang sama: jari yang terus mengetuk di sana tidak menekan tombol lain
+                if (main) addAction(tombolLain())
             }
             .build()
         val mapStrip = ActionStrip.Builder().addAction(Action.PAN).build()
@@ -189,6 +230,8 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             view.onRemoteKetuk = { x, y -> touch.click(x, y) }
             view.onRemoteGeser = { dx, dy -> touch.scroll(dx, dy) }
             view.onSuaraSelesai = { selesaiSuara(it) }
+            view.onPermainan = { permainan = it; ringkaskan() }
+            view.aturBatasAtas(batasAtas)
             view.onMirrorStop = { MirrorController.stop() }
             view.onPhoneAppRequest = { pkg -> openPhoneApp(pkg) }
             view.onNavigate = { place ->
@@ -218,7 +261,13 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
             (w - visibleArea.right).coerceAtLeast(0), (h - visibleArea.bottom).coerceAtLeast(0))
     }
 
-    override fun onStableAreaChanged(stableArea: Rect) {}
+    /** Daerah yang tidak pernah tertutup tombol Android Auto, juga saat tombolnya muncul lagi. */
+    private var batasAtas = 0
+    override fun onStableAreaChanged(stableArea: Rect) {
+        Log.i("AutoHub", "TOMBOL daerah tetap $stableArea")
+        batasAtas = stableArea.top.coerceAtLeast(0)
+        hub?.aturBatasAtas(batasAtas)
+    }
 
     override fun onSurfaceDestroyed(container: SurfaceContainer) {
         // Lepas kanvas saja; tampilan & video tetap hidup sampai kanvas baru datang
@@ -309,7 +358,8 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         mirroring = active
         if (!active) suaraDiMirror = false
         if (!active && modeGame) { modeGame = false; TouchService.instance?.lepasSemua() }
-        if (active) checkMirrorWhileDriving() else { hub?.hideMirrorGuard(); lobby?.setPausedApp(null) }
+        bilahTerbuka = false
+        if (active) { checkMirrorWhileDriving(); periksaGameHp(TouchService.foreground) } else { hub?.hideMirrorGuard(); lobby?.setPausedApp(null) }
         invalidate()
         if (message != null) say(message)
     }
@@ -392,6 +442,7 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     }
 
     private fun release() {
+        utama.removeCallbacks(tutupBilah)
         Laju.simpan(carContext)
         if (TouchService.onForeground === onDepan) TouchService.onForeground = null
         if (MirrorController.canvas === this) {

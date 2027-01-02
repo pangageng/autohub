@@ -26,7 +26,7 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Android mematikan mesin browser | `renderer` |
 | Pemakaian lama (memori), ketukan dan geseran acak | `lama`, `acak1`, `acak2` |
 | Chrome komputer, Netflix, login tersimpan, joystick, multi-sentuh | job `diag` di build.yml |
-| Ruang Virtual | `ruang.sh`; lewat jalur mobil: `ruang` (buka, keluar-masuk, putus, mobil jalan, sesudah Mirroring) |
+| Ruang Virtual | `ruang.sh`; lewat jalur mobil: `ruang` (buka, tombol tidak menutupi atau mencuri ketukan game, keluar-masuk, putus, mobil jalan, sesudah Mirroring) |
 | Perbarui dengan data seluler: pesan jelas bila tidak bisa, dan pemasangan dari layar mobil lewat izin shell Ruang | `perbarui` |
 | Dipasang dari berkas APK, lalu didaftarkan lagi dengan sumber Play Store: Debug nirkabel menyala, mati, dan tanpa Wi-Fi | `daftar` |
 

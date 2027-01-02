@@ -54,6 +54,7 @@ final class Mobil implements ServiceConnection {
     static final String PAKET = "id.autohub.app";
     private static final int TIPE_KECEPATAN = 5; // ICarHardwareResultTypes.TYPE_INFO_SPEED
     static final int GX = 160, GY = 90;
+    static final int TOMBOL_AA = 88; // tinggi tombol Android Auto di tepi atas
 
     private final Context ctx;
     private final String layanan;
@@ -156,7 +157,8 @@ final class Mobil implements ServiceConnection {
         surface.onSurfaceAvailable(Bundleable.create(new SurfaceContainer(reader.getSurface(), w, h, d)), diam);
         Rect semua = new Rect(0, 0, w, h);
         surface.onVisibleAreaChanged(semua, diam);
-        surface.onStableAreaChanged(semua, diam);
+        // Seperti mobil sungguhan: tombol Android Auto menempati tepi atas (terlihat hanya sesekali)
+        surface.onStableAreaChanged(new Rect(0, TOMBOL_AA, w, h), diam);
     }
 
     void ambilLayar() throws Exception {
@@ -229,6 +231,14 @@ final class Mobil implements ServiceConnection {
 
     /** Menekan tombol kecil Android Auto (0 = beranda/stop, 1 = kembali). false bila tidak dijawab dalam 5 detik. */
     boolean tombol(int nomor) throws Exception {
+        // Saat main game hanya ada satu tombol; ketukan pertama memunculkan yang lain
+        if (jumlahTombol() == 1 && !(tekan(0) && jumlahTombol() > nomor)) return false;
+        return tekan(nomor);
+    }
+
+    int jumlahTombol() throws Exception { List<Action> a = aksi(); return a == null ? 0 : a.size(); }
+
+    private List<Action> aksi() throws Exception {
         AtomicReference<TemplateWrapper> t = new AtomicReference<>();
         CountDownLatch l = new CountDownLatch(1);
         manager.getTemplate(new IOnDoneCallback.Stub() {
@@ -238,8 +248,14 @@ final class Mobil implements ServiceConnection {
             }
             @Override public void onFailure(Bundleable r) { l.countDown(); }
         });
-        if (!l.await(5, TimeUnit.SECONDS) || t.get() == null) return false;
-        List<Action> a = ((NavigationTemplate) t.get().getTemplate()).getActionStrip().getActions();
+        if (!l.await(5, TimeUnit.SECONDS) || t.get() == null) return null;
+        return ((NavigationTemplate) t.get().getTemplate()).getActionStrip().getActions();
+    }
+
+    /** Menekan tombol bilah apa adanya. */
+    boolean tekan(int nomor) throws Exception {
+        List<Action> a = aksi();
+        if (a == null || nomor >= a.size()) return false;
         CountDownLatch k = new CountDownLatch(1);
         a.get(nomor).getOnClickDelegate().sendClick(new OnDoneCallback() {
             @Override public void onSuccess(Bundleable r) { k.countDown(); }

@@ -191,7 +191,7 @@ object RuangServer {
         PULIHKAN -> { pulihRingan("ketukan berulang"); "" }
         FOKUS -> layarLainTeratas()
         UKURAN -> ukuran(data.readInt(), data.readInt(), data.readInt(), data.readString().orEmpty(),
-            data.readInt(), intArrayOf(data.readInt(), data.readInt(), data.readInt()))
+            data.readInt(), intArrayOf(data.readInt(), data.readInt(), data.readInt()), data.readInt())
         KEYBOARD -> { keyboard(display!!.display.displayId, data.readInt() == 1); "" }
         else -> throw IllegalArgumentException("kode $code")
     }
@@ -290,9 +290,10 @@ object RuangServer {
      * Game umumnya menetapkan ukuran gambarnya sekali saja, dari layar tempat ia pertama jalan atau dari layar HP. Di layar
      * virtual yang ukurannya berbeda gambarnya terpotong. Jadi game selalu diberi layar yang sedikitnya seukuran layar HP di mana pun
      * ditampilkan, dan panel yang mengecilkan gambarnya. Aplikasi biasa tetap mengikuti ukuran panel [w]x[h].
-     * [tujuan] = komponen yang akan dibuka di pengguna [u], kosong = yang sedang tampil. Jawaban: lebar tinggi dpi.
+     * [atas0] = tinggi tombol Android Auto di tepi atas panel, 0 = tidak ada.
+     * [tujuan] = komponen yang akan dibuka di pengguna [u], kosong = yang sedang tampil. Jawaban: lebar tinggi dpi, lalu 1 bila ukurannya dikunci (game).
      */
-    private fun ukuran(w: Int, h: Int, dpi: Int, tujuan: String, u: Int, hp: IntArray): String {
+    private fun ukuran(w: Int, h: Int, dpi: Int, tujuan: String, u: Int, hp: IntArray, atas0: Int): String {
         val atas = if (display == null) null else try { ingatUkuran() } catch (t: Throwable) { println("ukuran: $t"); null }
         val komponen = ComponentName.unflattenFromString(tujuan)
         val paket = komponen?.packageName ?: atas
@@ -302,15 +303,17 @@ object RuangServer {
                 var lebar = if (mendatar) panjang else pendek; var tinggi = if (mendatar) pendek else panjang
                 // Panel searah: dilebarkan sampai sebanding dengan panel, supaya game mengisi layar tanpa pita hitam
                 if (w > h == mendatar) {
-                    if (lebar.toLong() * h < tinggi.toLong() * w) lebar = (tinggi.toLong() * w / h).toInt()
-                    else tinggi = (lebar.toLong() * h / w).toInt()
+                    // Game mendatar tidak ditinggikan sampai ke bawah tombol Android Auto di tepi atas
+                    val t = if (mendatar) h - atas0 else h
+                    if (lebar.toLong() * t < tinggi.toLong() * w) lebar = (tinggi.toLong() * w / t).toInt()
+                    else tinggi = (lebar.toLong() * t / w).toInt()
                 }
                 ukuranGame[komponen.packageName] = intArrayOf(lebar, tinggi, hp[2])
                 baruDibuka = komponen.packageName; baruDibukaPada = SystemClock.uptimeMillis()
                 println("ukuran $baruDibuka ${lebar}x$tinggi untuk panel ${w}x$h, mendatar=$mendatar")
             }
         } catch (t: Throwable) { println("ukuran $tujuan: $t") }
-        return ukuranGame[paket]?.joinToString(" ") ?: "$w $h $dpi"
+        return ukuranGame[paket]?.let { it.joinToString(" ") + " 1" } ?: "$w $h $dpi 0"
     }
 
     /** null = aplikasi biasa; selain itu true bila gamenya mendatar. */

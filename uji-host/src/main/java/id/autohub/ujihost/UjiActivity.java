@@ -366,6 +366,7 @@ public final class UjiActivity extends Activity {
         gameTampil("pertama dibuka");
         ketukGame("pertama dibuka", 1);
         ketukGame("ketuk cepat", 10);
+        tombolSaatGame();
         for (int i = 1; i <= 3; i++) {
             pulang("Ruang Virtual " + i);
             buka(RUANG);
@@ -405,6 +406,43 @@ public final class UjiActivity extends Activity {
         gameTampil("sesudah Mirroring");
         ketukGame("sesudah Mirroring", 1);
         pulang("Ruang selesai");
+    }
+
+    /** Selama game: tidak ada tombol yang menutupi game, dan satu tekan yang meleset tidak keluar dari game. */
+    private void tombolSaatGame() throws Exception {
+        mobil.langkah = "tombol saat game";
+        long t0 = now();
+        while (now() - t0 < 3000 && mobil.jumlahTombol() != 1) Thread.sleep(100);
+        hasil(mobil.jumlahTombol() == 1, "hanya satu tombol Android Auto saat main game");
+        int[] a = mobil.contoh();
+        int n = 0;
+        for (int y = 0; y < Mobil.TOMBOL_AA * Mobil.GY / 720; y++) for (int x = 0; x < Mobil.GX; x++) {
+            int p = a[y * Mobil.GX + x];
+            if ((p & 0xFFFFFF) != 0 && (p >> 16 & 255) + (p >> 8 & 255) + (p & 255) > 60) n++;
+        }
+        hasil(n == 0, "gambar game tidak berada di balik tombol Android Auto (" + n + " titik)");
+        mobil.tekan(0);
+        Thread.sleep(500);
+        hasil(kuning() && mobil.jumlahTombol() == 4, "satu tekan memunculkan tombol lain, game tetap tampil (" + mobil.jumlahTombol() + ")");
+        mobil.simpan("game-tombol-muncul");
+        mobil.tekan(3);
+        Thread.sleep(300);
+        hasil(mobil.jumlahTombol() == 1, "tekan lagi di tempat yang sama menyembunyikannya");
+        mobil.tekan(0);
+        Thread.sleep(7000);
+        hasil(mobil.jumlahTombol() == 1, "tombol tersembunyi lagi sendiri");
+        // Titik Beranda di baris bawah: ketukan pertama hanya menyalakan baris itu
+        mobil.ketuk(640, 701);
+        Thread.sleep(1200);
+        hasil(kuning(), "ketukan meleset ke baris bawah tidak keluar dari game");
+        mobil.simpan("game-baris-bawah");
+        ketukGame("sesudah tombol dimunculkan", 1);
+        mobil.ketuk(640, 701);
+        Thread.sleep(1500);
+        hasil(!kuning(), "ketukan kedua di baris bawah menekan Beranda ruang");
+        pulang("Beranda ruang");
+        buka(RUANG);
+        gameTampil("sesudah Beranda ruang");
     }
 
     /** Game harus tampil dalam 5 detik; bila Ruang kembali ke daftar aplikasi, game dibuka lagi dari sana. */

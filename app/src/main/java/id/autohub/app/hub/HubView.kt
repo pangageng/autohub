@@ -770,7 +770,8 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private fun openRuang(permintaan: String? = null) {
         diamkanVideoAutoHub()
         showPanel(RuangPanel(context, inCar, mengemudi = { driving }, onExit = { showHome() },
-            onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }, onJoystick = { if (inCar) joystickDiHp() else openGamepad() }).also { it.permintaan = permintaan })
+            onNetflix = { openNetflix() }, onSetelan = { openSettings() }, pesan = { notice(it) }, onJoystick = { if (inCar) joystickDiHp() else openGamepad() },
+            batasAtas = { batasAtas }, onPermainan = { laporPermainan() }).also { it.permintaan = permintaan })
     }
 
     /** Dari layar mobil: joystick dibuka di layar HP. */
@@ -1802,7 +1803,28 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
      * Android Auto di atas (tombolnya kecil dan melayang di atas gambar) maupun sisa di bawah/kiri/kanan.
      */
     private var ruangPenuh = false
+
+    /** Tinggi tombol Android Auto di tepi atas, juga selama tombolnya sedang memudar. */
+    private var batasAtas = 0
+    fun aturBatasAtas(px: Int) {
+        if (px == batasAtas) return
+        batasAtas = px
+        Log.i("AutoHub", "TOMBOL batas atas Android Auto=$px")
+        (panels.lastOrNull() as? RuangPanel)?.batasBerubah()
+    }
+
+    /** Di mobil: game mulai atau berhenti dimainkan, supaya tombol Android Auto bisa diringkas. */
+    var onPermainan: ((Boolean) -> Unit)? = null
+    private var permainan = false
+    private fun laporPermainan() {
+        val on = (panels.lastOrNull() as? RuangPanel)?.permainan == true
+        if (on != permainan) { permainan = on; onPermainan?.invoke(on) }
+    }
+    /** Tombol Android Auto dimunculkan dari dalam game: baris bawah ikut menyala. */
+    fun nyalakanBaris() { (panels.lastOrNull() as? RuangPanel)?.nyalakanBaris() }
+
     private fun periksaRuangPenuh() {
+        laporPermainan()
         val on = inCar && panels.lastOrNull() is RuangPanel
         if (on == ruangPenuh) return
         ruangPenuh = on

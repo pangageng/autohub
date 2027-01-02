@@ -9,8 +9,11 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
 import android.text.TextUtils
+import android.util.Log
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -56,6 +59,34 @@ class TombolNav(context: Context, private val jenis: Jenis, aksi: () -> Unit) : 
             Jenis.MENU -> for (k in -1..1) c.drawCircle(x, y + k * 6 * d, 1.8f * d, cat)
         }
     }
+}
+
+/**
+ * Baris bawah. Selama game tampil di mobil, sentuhan pertama hanya menyalakannya, jadi jari yang meleset dari
+ * tombol game tidak langsung keluar dari game; sentuhan berikutnya dalam [MENYALA] bekerja seperti biasa.
+ */
+@SuppressLint("ViewConstructor")
+class BarisNav(context: Context, private val terkunci: () -> Boolean) : LinearLayout(context) {
+    private var nyalaPada = -MENYALA
+    private var telan = false
+    private val redup = Runnable { segarkan() }
+
+    private fun menyala() = SystemClock.uptimeMillis() - nyalaPada < MENYALA
+    fun segarkan() { alpha = if (terkunci() && !menyala()) 0.35f else 1f }
+    fun nyalakan() {
+        nyalaPada = SystemClock.uptimeMillis(); segarkan()
+        removeCallbacks(redup); postDelayed(redup, MENYALA)
+    }
+
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            telan = terkunci() && !menyala()
+            if (telan) { Log.i("AutoHub", "RUANG baris bawah dinyalakan"); nyalakan() }
+        }
+        return if (telan) true else super.dispatchTouchEvent(e)
+    }
+
+    companion object { const val MENYALA = 6000L }
 }
 
 /** Kotak-kotak aplikasi yang masih terbuka: ketuk untuk pindah, ✕ untuk menutup. */

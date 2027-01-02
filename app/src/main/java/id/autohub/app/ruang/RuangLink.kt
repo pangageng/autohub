@@ -197,13 +197,13 @@ object RuangLink {
     fun cermin(s: Surface?, w: Int, h: Int) = panggil(RuangServer.CERMIN) {
         it.writeInt(if (s != null) 1 else 0); s?.writeToParcel(it, 0); it.writeInt(w); it.writeInt(h)
     }
-    /** Ukuran layar virtual (lebar, tinggi, dpi) untuk panel ini; game yang sudah terbuka mempertahankan ukuran awalnya. */
-    fun ukuran(w: Int, h: Int, dpi: Int, tujuan: String, pengguna: Int, hp: DisplayMetrics): List<Int> = panggil(RuangServer.UKURAN) {
+    /** Ukuran layar virtual (lebar, tinggi, dpi, 1 = game) untuk panel ini; game yang sudah terbuka mempertahankan ukuran awalnya. */
+    fun ukuran(w: Int, h: Int, dpi: Int, tujuan: String, pengguna: Int, hp: DisplayMetrics, atas: Int = 0): List<Int> = panggil(RuangServer.UKURAN) {
         it.writeInt(w); it.writeInt(h); it.writeInt(dpi); it.writeString(tujuan)
-        it.writeInt(pengguna); it.writeInt(hp.widthPixels); it.writeInt(hp.heightPixels); it.writeInt(hp.densityDpi)
+        it.writeInt(pengguna); it.writeInt(hp.widthPixels); it.writeInt(hp.heightPixels); it.writeInt(hp.densityDpi); it.writeInt(atas)
     }.let { r ->
         val u = if (r.startsWith("OK ")) r.removePrefix("OK ").split(' ').mapNotNull { it.toIntOrNull() } else emptyList()
-        if (u.size == 3 && u.all { it > 0 }) u else listOf(w, h, dpi)
+        if (u.size in 3..4 && u.take(3).all { it > 0 }) u.take(3) + (u.getOrNull(3) ?: 0) else listOf(w, h, dpi, 0)
     }
     /** Melepas jari yang tersangkut dan mengembalikan fokus aplikasi di ruang. */
     fun pulihkan() = panggil(RuangServer.PULIHKAN) {}
