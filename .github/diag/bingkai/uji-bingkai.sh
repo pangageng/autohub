@@ -45,15 +45,18 @@ ujiPindahSitus() { # Chrome komputer masih memuat satu situs; situs lain dipilih
   }
   kirim buka 6 60; # mesin Chrome dinyalakan dari awal
   situs 1-Chrome "google"
-  tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 2-Netflix "netflix"
-  tekanR "⌂  Beranda" 2; kirim simpan pindah-beranda 0; kirim ketuk 600,671 10; situs 3-Spotify "spotify"
-  tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 4-Netflix-dari-Spotify "netflix"
-  tekanR "⌂  Beranda" 2; kirim buka 0 8; situs 5-YouTube "youtube"
-  tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 6-Netflix-dari-YouTube "netflix"
+  kirim pulang situs 1; kirim buka 1 8; situs 2-Netflix "netflix"
+  kirim pulang situs 1; kirim simpan pindah-beranda 0; kirim ketuk 600,671 10; situs 3-Spotify "spotify"
+  kirim pulang situs 1; kirim buka 1 8; situs 4-Netflix-dari-Spotify "netflix"
+  kirim pulang situs 1; kirim buka 0 8; situs 5-YouTube "youtube"
+  kirim pulang situs 1; kirim buka 1 8; situs 6-Netflix-dari-YouTube "netflix"
   # Bingkai remote di Chrome komputer, seperti foto pengguna: Netflix dengan batas aman Android Auto
-  kirim daerah 40,60,0,0 3; tandai; bacaR; tekanR Kanan 4; catat "  Netflix: $(logRemote | tail -1 | grep -o 'REMOTE.*' | cut -c1-120)"
+  kirim daerah 40,60,0,0 3; tandai
+  # Kolom yang aktif di mobil membuka keyboard HP sendiri dan menggeser tombol remote
+  adb shell dumpsys input_method | grep -q "mInputShown=true" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+  bacaR; tekanR Kanan 4; catat "  Netflix: $(logRemote | tail -1 | grep -o 'REMOTE.*' | cut -c1-120)"
   ukurBingkai netflix "batas: tombol merah di Netflix, Chrome komputer" merah; kirim daerah 0,0,0,0 2
-  tekanR "⌂  Beranda" 2; kirim ketuk 1154,406 8; situs 7-WeTV-dari-Netflix "wetv"
+  kirim pulang situs 1; kirim ketuk 1154,406 8; situs 7-WeTV-dari-Netflix "wetv"
   adb logcat -d -s AutoHub:I | grep "CHROME pindah" | cut -c1-160 | sed 's/^/  /' | tee -a "$R"
   kirim selesai x 3; tunggu kendali 30; nilai kendali; mv "$H/log-kendali.txt" "$H/log-pindah.txt"; adb shell input keyevent KEYCODE_HOME
 }
