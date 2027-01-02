@@ -239,9 +239,15 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         notice("🎮 Game dibuka di browser AutoHub supaya lancar. Ketuk 🎮 di bilah atas untuk kendali.")
     }
 
-    fun showChrome(url: String) {
+    fun showChrome(url: String, paksa: Boolean = false) {
         if (GameWeb.cocok(url)) { bukaGameWeb(url); return }
         val existing = panels.firstOrNull { it is ChromePanel }
+        // Chrome komputer sudah menyala dengan situs lain (mis. Spotify, lalu pilih Netflix): langsung pindah ke situs
+        // yang dipilih. Situs yang sama dibiarkan di halaman terakhirnya.
+        if (existing != null && LinuxSession.running) {
+            val kini = LinuxSession.currentUrl?.let { AppWeb.host(it) }
+            if (paksa || kini == null || kini != AppWeb.host(url)) { Log.i("AutoHub", "CHROME pindah $kini -> ${AppWeb.host(url)}"); LinuxSession.navigate(url) }
+        }
         if (existing != null && LinuxSession.running) {
             // Bawa panel yang sudah ada ke depan
             panels.remove(existing); content.removeView(existing)
@@ -397,9 +403,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun openChannel(url: String) {
-        val running = LinuxSession.running
-        showChrome(url)
-        if (running) LinuxSession.navigate(url)
+        showChrome(url, paksa = true)
     }
 
     private fun setChromeMode(on: Boolean) {
