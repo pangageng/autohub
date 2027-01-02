@@ -52,6 +52,33 @@ jobs:
         with:
           ref: ${{ env.CABANG }}
           path: cabang
+      - name: Ambil proot (Termux), supaya Chrome komputer ikut teruji seperti di build.yml
+        if: env.CABANG
+        working-directory: cabang
+        run: |
+          sudo apt-get install -y patchelf >/dev/null
+          B=https://packages-cf.termux.dev/apt/termux-main
+          for pair in x86_64:x86_64; do
+            T=${pair%%:*}; A=${pair##*:}
+            curl -fsSL "$B/dists/stable/main/binary-$T/Packages" -o idx-$T
+            for pkg in proot libtalloc libandroid-shmem; do
+              F=$(awk -v p="$pkg" '$1=="Package:"{cur=$2} cur==p && $1=="Filename:"{print $2; exit}' idx-$T)
+              echo "$T $pkg -> $F"
+              curl -fsSL -o $pkg-$T.deb "$B/$F"
+              mkdir -p x/$T && dpkg-deb -x $pkg-$T.deb x/$T
+            done
+            P=x/$T/data/data/com.termux/files/usr
+            D=app/src/main/jniLibs/$A; mkdir -p $D
+            cp $P/bin/proot $D/libproot.so
+            cp $P/libexec/proot/loader $D/libproot-loader.so
+            cp -L $P/lib/libtalloc.so.2 $D/libtalloc.so
+            cp -L $P/lib/libandroid-shmem.so $D/libandroid-shmem.so
+            readelf -d $D/libandroid-shmem.so | grep NEEDED || true
+            patchelf --replace-needed libtalloc.so.2 libtalloc.so $D/libproot.so
+            patchelf --set-soname libtalloc.so $D/libtalloc.so
+            readelf -d $D/libproot.so | grep -E "NEEDED|RUNPATH" || true
+            ls -la $D
+          done
       - name: Bangun AutoHub dari cabang itu
         if: env.CABANG
         run: |
