@@ -366,7 +366,7 @@ class SearchPanel(
         sudahDibalas = true
         if (!boleh()) { tolak(judul); return }
         if (p.konfirmasi != null) {
-            keadaan(KeadaanSuara.SIAGA, "$judul?", "⚠ ${p.konfirmasi}", "Ya, jalankan" to { ucapMobil(a) }, "Batal" to { actions.close() })
+            keadaan(KeadaanSuara.MENUNGGU, "$judul?", "⚠ ${p.konfirmasi}", "Ya, jalankan" to { ucapMobil(a) }, "Batal" to { actions.close() })
             if (lisan) Balasan.ucap(context, "$judul? ${p.konfirmasi}. Ketuk Ya untuk melanjutkan")
         }
         else ucapMobil(a)

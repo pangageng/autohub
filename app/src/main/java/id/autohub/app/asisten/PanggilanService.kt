@@ -53,7 +53,7 @@ class PanggilanService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { jalan = false; if (contoh === this) contoh = null; benang?.interrupt(); keadaan = Keadaan.MATI; super.onDestroy() }
+    override fun onDestroy() { jalan = false; benang?.interrupt(); if (contoh === this) { contoh = null; keadaan = Keadaan.MATI }; super.onDestroy() }
 
     @SuppressLint("MissingPermission")
     private fun dengarkan() {
@@ -87,7 +87,7 @@ class PanggilanService : Service() {
             }
         } catch (_: InterruptedException) {
         } catch (t: Throwable) { Log.w("AutoHub", "PANGGILAN berhenti: $t"); utama.post { stopSelf() }
-        } finally { lepas(); telinga?.lepas(); keadaan = Keadaan.MATI }
+        } finally { lepas(); telinga?.lepas(); if (contoh == null || contoh === this) keadaan = Keadaan.MATI }
     }
 
     enum class Keadaan { MATI, SIAGA, JEDA, DIBISUKAN, DITOLAK }
@@ -128,9 +128,17 @@ class PanggilanService : Service() {
             keadaan = Keadaan.DITOLAK
             if (!lewatShell && RuangLink.server != null) {
                 lewatShell = true
-                Thread { Log.i("AutoHub", "PANGGILAN lewat shell: " + RuangLink.perintah("am start-foreground-service --user 0 -n ${c.packageName}/.asisten.PanggilanService").take(120)) }.start()
+                Thread {
+                    Log.i("AutoHub", "PANGGILAN lewat shell: " + RuangLink.perintah("am start-foreground-service --user 0 -n ${c.packageName}/.asisten.PanggilanService").take(120))
+                    Thread.sleep(3000)
+                    if (keadaan == Keadaan.DITOLAK && diMobil) ajak(c)
+                }.start()
                 return
             }
+            ajak(c)
+        }
+
+        private fun ajak(c: Context) {
             try { c.getSystemService(NotificationManager::class.java).notify(NOMOR_AJAK, catatan(c, true)) } catch (_: Throwable) {}
         }
 

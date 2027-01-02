@@ -78,7 +78,7 @@ class DiagnosticActivity : Activity() {
                 for (i in 0 until x.size / 1600) if (p.dengar(x.copyOfRange(i * 1600, (i + 1) * 1600))) n++
                 p.lepas()
                 Log.i(TAG, "PANGGILAN ${File(jalur).name} terdengar=$n siap=${siap - t} ms, ${x.size / 16} ms suara dihitung ${android.os.SystemClock.elapsedRealtime() - siap} ms")
-            } catch (e: Throwable) { Log.e(TAG, "PANGGILAN gagal", e) }
+            } catch (e: Throwable) { Log.e(TAG, "PANGGILAN ${File(jalur).name} gagal: $e", e) }
         }.start() }
         finish()
     }

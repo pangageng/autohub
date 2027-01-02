@@ -17,6 +17,7 @@ import kotlin.math.max
 enum class KeadaanSuara(val warna: Int, val judul: String) {
     SIAGA(0xFF5B6675.toInt(), "Siaga"),
     MENYIAPKAN(0xFF5B6675.toInt(), "Tunggu sebentar…"),
+    MENUNGGU(0xFF8A5CF0.toInt(), "Jalankan?"),
     MENDENGARKAN(0xFF2F80ED.toInt(), "Silakan bicara"),
     MEMPROSES(0xFFE59A1C.toInt(), "Sedang saya proses…"),
     BERHASIL(0xFF27A35A.toInt(), "Baik"),
@@ -97,6 +98,10 @@ class KartuSuara(context: Context) : LinearLayout(context) {
                 }
                 KeadaanSuara.MENYIAPKAN, KeadaanSuara.MEMPROSES -> for (i in 0..2)
                     c.drawCircle(x + (i - 1) * 10 * s, y, (if (k == KeadaanSuara.MEMPROSES && langkah % 3 == i) 4.6f else 2.6f) * s, cat)
+                KeadaanSuara.MENUNGGU -> {
+                    cat.textSize = 32 * s; cat.textAlign = Paint.Align.CENTER; cat.isFakeBoldText = true
+                    c.drawText("?", x, y + 11.5f * s, cat)
+                }
                 KeadaanSuara.BERHASIL -> { c.drawLine(x - 10 * s, y + 1 * s, x - 3 * s, y + 8 * s, cat); c.drawLine(x - 3 * s, y + 8 * s, x + 11 * s, y - 8 * s, cat) }
                 KeadaanSuara.GAGAL -> { c.drawLine(x, y - 11 * s, x, y + 3 * s, cat); c.drawCircle(x, y + 10 * s, 2.2f * s, cat) }
             }
