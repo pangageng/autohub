@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><title>bingkai</title>
+<style>html,body{margin:0;height:100%;background:#101418;overflow:hidden}
+a{position:absolute;left:calc(50% - 100px);top:calc(50% - 70px);width:200px;height:140px;background:#f0f}
+@keyframes masuk{from{transform:translate(70px,60px) scale(1.3)}to{transform:none}}
+.masuk{animation:masuk 2.5s linear}</style><a href="#kena" aria-label="benda uji"></a>
+<script>const b=document.querySelector('a');let kena=0,klik=null;
+addEventListener('click',e=>{const r=b.getBoundingClientRect();klik=[e.clientX-r.left,e.clientY-r.top];if(e.target===b)kena++;e.preventDefault()},true);
+function animasi(){b.classList.add('masuk');return 'mulai'}
+function pindah(){b.style.marginLeft='-260px';b.style.marginTop='90px';return 'pindah'}</script>
