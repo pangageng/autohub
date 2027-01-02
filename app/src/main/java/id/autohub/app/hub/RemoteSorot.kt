@@ -95,7 +95,8 @@ const w=innerWidth,h=innerHeight;for(const e of document.querySelectorAll(S)){if
 const l=Math.max(0,r.left),t=Math.max(0,r.top),R=Math.min(w,r.right),b=Math.min(h,r.bottom);if(R-l<14||b-t<14||(R-l)*(b-t)>w*h*0.7)continue;
 const k=document.elementFromPoint((l+R)/2,(t+b)/2);if(!k||!(e===k||e.contains(k)||(k.contains(e)&&e.tagName==='VIDEO')))continue;
 if(out.some(o=>Math.abs(o[0]-l)<4&&Math.abs(o[1]-t)<4&&Math.abs(o[2]-(R-l))<8&&Math.abs(o[3]-(b-t))<8))continue;
-out.push([Math.round(l),Math.round(t),Math.round(R-l),Math.round(b-t),(e.getAttribute('aria-label')||e.innerText||e.placeholder||e.tagName).trim().slice(0,40)])}
+const v=window.visualViewport,z=v?v.scale:1,ox=v?v.offsetLeft:0,oy=v?v.offsetTop:0;
+out.push([Math.round((l-ox)*z),Math.round((t-oy)*z),Math.round((R-l)*z),Math.round((b-t)*z),(e.getAttribute('aria-label')||e.innerText||e.placeholder||e.tagName).trim().slice(0,40)])}
 return JSON.stringify({w:w,p:!!document.fullscreenElement,r:out})})()"""
 
     const val GULIR_JS = """(()=>{const X=DX,Y=DY;let e=document.elementFromPoint(innerWidth/2,innerHeight/2);
