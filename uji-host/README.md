@@ -30,6 +30,9 @@ dikirim AutoHub. Proyek Gradle terpisah, tidak ikut rilis.
 | Perbarui dengan data seluler: pesan jelas bila tidak bisa, dan pemasangan dari layar mobil lewat izin shell Ruang | `perbarui` |
 | Dipasang dari berkas APK, lalu didaftarkan lagi dengan sumber Play Store: Debug nirkabel menyala, mati, dan tanpa Wi-Fi | `daftar` |
 
+Tombol saat main game: letak tombol Android Auto di mobil tiruan dianggap 88 titik dari atas; letak di mobil sungguhan dicatat di log
+(`TOMBOL daerah tetap`). Game yang dimainkan lewat Mirroring belum tercakup.
+
 Mikrofon mobil: mobil tiruan selalu menolak permintaan mikrofon, jadi rekaman suara yang berhasil belum tercakup.
 
 Tidak bisa diuji di sini: ikon muncul di Android Auto asli, suara dan mikrofon mobil, rasa sentuhan layar mobil,
