@@ -239,9 +239,16 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         notice("🎮 Game dibuka di browser AutoHub supaya lancar. Ketuk 🎮 di bilah atas untuk kendali.")
     }
 
-    fun showChrome(url: String) {
+    fun showChrome(url: String, paksa: Boolean = false) {
         if (GameWeb.cocok(url)) { bukaGameWeb(url); return }
         val existing = panels.firstOrNull { it is ChromePanel }
+        // Chrome komputer sudah menyala dengan situs lain (mis. Spotify, Beranda, lalu Netflix): langsung pindah ke situs
+        // yang dipilih. Situs yang sama, dan ikon Chrome (google.com), dibiarkan di halaman terakhirnya.
+        if (LinuxSession.running) {
+            val kini = LinuxSession.currentUrl?.let { AppWeb.host(it) }
+            val ikonChrome = !paksa && url == CHROME_HOME
+            if (!ikonChrome && (paksa || kini == null || kini != AppWeb.host(url))) { Log.i("AutoHub", "CHROME pindah $kini -> ${AppWeb.host(url)}"); LinuxSession.navigate(url) }
+        }
         if (existing != null && LinuxSession.running) {
             // Bawa panel yang sudah ada ke depan
             panels.remove(existing); content.removeView(existing)
@@ -397,9 +404,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     }
 
     private fun openChannel(url: String) {
-        val running = LinuxSession.running
-        showChrome(url)
-        if (running) LinuxSession.navigate(url)
+        showChrome(url, paksa = true)
     }
 
     private fun setChromeMode(on: Boolean) {
@@ -635,7 +640,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
         HomeApp("music", "Musik", "🎵", 0xFF7B5CFF.toInt(), 0xFFC04DD8.toInt()) { openMusic() },
         HomeApp("karaoke", "Karaoke", "🎤", 0xFFFF5FA2.toInt(), 0xFFFF8D5C.toInt()) { open("https://m.youtube.com/results?search_query=karaoke+lirik", desktop = false) },
         HomeApp("gallery", "Galeri", "🖼", 0xFF3DD6C6.toInt(), 0xFF2E8BEA.toInt()) { openGallery() },
-        HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome("https://www.google.com") },
+        HomeApp("chrome", "Chrome", "🌐", 0xFFFFFFFF.toInt(), 0xFFE8EEF8.toInt(), image = PhoneApps.icon(context, "com.android.chrome")) { showChrome(CHROME_HOME) },
         HomeApp("mirror", "Mirroring", "📱", 0xFF34C77B.toInt(), 0xFF1F9D63.toInt()) { onMirrorRequest?.invoke() ?: notice("Mirroring hanya tersedia di layar mobil") },
         HomeApp("files", "File", "📁", 0xFFFFC845.toInt(), 0xFFF29A2E.toInt()) { openFiles() },
     ) + (if (inCar) emptyList() else listOf(HomeApp("remote", "Remote mobil", "🕹", 0xFF4D7CFF.toInt(), 0xFF2B4FBF.toInt()) {
@@ -1477,6 +1482,15 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private val webTampil get() = panels.isEmpty() && web?.visibility == VISIBLE
     private var arahSibuk = false
 
+    /**
+     * Bingkai remote digambar di atas SELURUH HubView, tanpa padding daerah aman Android Auto: kotak pilihan dan
+     * titik tekan dihitung dari tepi luar HubView, jadi bila ikut padding bingkai tampak lebih rendah (foto Geely).
+     */
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (sorot.parent === this) sorot.layout(0, 0, width, height)
+    }
+
     private fun siapkanSorot() { if (sorot.parent == null) addView(sorot, LayoutParams(-1, -1)) }
 
     fun remoteKeadaan(): String {
@@ -1540,7 +1554,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             siapkanSorot()
             val s = Sasarans.berikutnya(sorot.kotak, a, semua, width, height)
             Log.i("AutoHub", "REMOTE arah $a dari ${semua.size} sasaran: ${s?.nama?.replace('\n', ' ')?.take(40)}")
-            if (s != null) { sorot.sorot(s.kotak); return@sasaran }
+            if (s != null) { sorot.sorot(s.kotak); pilihan = s.nama; segarkanSorot(); return@sasaran }
             sorot.kotak?.let { sorot.sorot(it) }
             if (Sasarans.gulir(this, a)) return@sasaran
             val js = Sasarans.GULIR_JS.replace("DX", a.dx.toString()).replace("DY", a.dy.toString())
@@ -1559,8 +1573,34 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** Touchpad; jarak = bagian dari lebar touchpad, jadi sama di HP dan layar mobil ukuran apa pun. */
     fun remoteGerak(dx: Float, dy: Float) { if (mirroring) { mirrorHint(); return }; siapkanSorot(); sorot.gerak(dx * width * 1.1f, dy * width * 1.1f) }
     fun remoteGulir(dx: Float, dy: Float) { if (!mirroring) onRemoteGeser?.invoke(-dx * width, -dy * width) }
+    /**
+     * Pilihan remote mengikuti letak terbaru benda yang dipilih. Halaman sering masih bergerak saat dipilih (animasi
+     * masuk, gambar dimuat, gulir), sehingga bingkai lama bergeser dari bendanya dan ketukan meleset (foto Netflix).
+     */
+    private var pilihan: String? = null
+    private fun cariUlang(lama: android.graphics.RectF, nama: String, lanjut: (Sasaran?) -> Unit) = sasaran { semua, _ ->
+        lanjut(semua.filter { it.nama == nama }.minByOrNull { Math.hypot((it.kotak.centerX() - lama.centerX()).toDouble(), (it.kotak.centerY() - lama.centerY()).toDouble()) })
+    }
+    private fun segarkanSorot() {
+        for (t in longArrayOf(350, 1000, 2500)) postDelayed({
+            val k = sorot.kotak; val n = pilihan
+            if (k != null && n != null && !arahSibuk) cariUlang(k, n) { b -> if (b != null && sorot.kotak === k && b.kotak != k) sorot.sorot(b.kotak) }
+        }, t)
+    }
+
     fun remoteTekan() {
         if (mirroring) { mirrorHint(); return }
+        val k = sorot.kotak; val n = pilihan
+        // Bingkai pilihan: letaknya dibaca ulang tepat sebelum ditekan
+        if (k != null && n != null && sorot.titik() != null) {
+            cariUlang(k, n) { b ->
+                val r = b?.kotak ?: k
+                if (b != null && b.kotak != k) { Log.i("AutoHub", "REMOTE pilihan bergeser ${k.toShortString()} -> ${r.toShortString()}"); sorot.sorot(r) }
+                Log.i("AutoHub", "REMOTE tekan ${r.centerX().toInt()},${r.centerY().toInt()}")
+                onRemoteKetuk?.invoke(r.centerX(), r.centerY())
+            }
+            return
+        }
         val (x, y) = sorot.titik() ?: run { siapkanSorot(); sorot.gerak(0f, 0f); return }
         Log.i("AutoHub", "REMOTE tekan ${x.toInt()},${y.toInt()}")
         onRemoteKetuk?.invoke(x, y)
@@ -2075,6 +2115,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
   return 'diubah=' + n + ' main=' + (v ? (v.muted ? 'bisu' : 'bersuara') : 'tidak');
 })()"""
         /** Cari video terbesar, nyalakan suara, putar, lalu jadikan layar penuh. Hasil: penuh / main / tunggu / tanpa-video. */
+        const val CHROME_HOME = "https://www.google.com"
         const val TV_JS = """(() => {
   const vs = [...document.querySelectorAll('video')].filter(v => v.clientWidth > 100);
   if (!vs.length) {
