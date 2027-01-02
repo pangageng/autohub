@@ -1476,6 +1476,15 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     private val webTampil get() = panels.isEmpty() && web?.visibility == VISIBLE
     private var arahSibuk = false
 
+    /**
+     * Bingkai remote digambar di atas SELURUH HubView, tanpa padding daerah aman Android Auto: kotak pilihan dan
+     * titik tekan dihitung dari tepi luar HubView, jadi bila ikut padding bingkai tampak lebih rendah (foto Geely).
+     */
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (sorot.parent === this) sorot.layout(0, 0, width, height)
+    }
+
     private fun siapkanSorot() { if (sorot.parent == null) addView(sorot, LayoutParams(-1, -1)) }
 
     fun remoteKeadaan(): String {
