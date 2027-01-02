@@ -21,6 +21,8 @@ ujiPenutup() {
   for k in kecil potong iklan sematan asing gulir melayang komponen penuh; do
     webview buka "http://10.0.2.2:8098/mobil.html?$k#$k" >/dev/null || { catat "GAGAL [penutup] halaman $k tidak bisa dibuka"; continue; }
     sleep 4
+    # Pemutar tiruan emulator (c2.goldfish) kadang gagal dinyalakan: dimuat ulang sekali dan dicatat, yang diuji penutupnya
+    if webview js "(document.querySelector('video')||{}).error?.message||''" | grep "DECODER_ERROR" | sed "s/^/  $k: pemutar video emulator gagal, dimuat ulang: /" | tee -a "$R" | grep -q .; then webview js "location.reload()" >/dev/null; sleep 5; fi
     [ $k = penuh ] && { webview js "document.querySelector('video').requestFullscreen().then(()=>'penuh',e=>''+e)" | sed 's/^/  layar penuh: /' | tee -a "$R"; sleep 3; }
     kirim simpan "penutup-$k-parkir" 0
     # Keluhan pengguna hanya kadang muncul, jadi diambil beberapa kali selama jalan
