@@ -14,8 +14,8 @@ ujiBingkai() {
   mulaiKendali; kirim kecepatan 0 0; adb shell am start -W -n $P/.hub.RemoteActivity >/dev/null; sleep 2; bacaR
   for n in penuh batas; do
     [ $n = penuh ] && { a=0,0,0,0; ikon=436,180; } || { a=40,60,0,0; ikon=460,220; }
-    halamanBingkai $a $ikon; tandai; tekanR Kanan 4; ukurBingkai "$n-diam" "$n: benda diam"
-    halamanBingkai $a $ikon; webview js "animasi()" >/dev/null; tekanR Kanan 5
+    halamanBingkai $a $ikon; tandai; tekanR Kanan 3; ukurBingkai "$n-diam" "$n: benda diam"
+    halamanBingkai $a $ikon; webview js "animasi()" >/dev/null; tekanR Kanan 3 # bingkai menghilang sendiri sesudah 8 detik
     ukurBingkai "$n-animasi" "$n: benda bergerak masuk saat dipilih"
     webview js "pindah()" >/dev/null; sleep 1; tekanR OK 2; ukurBingkai "$n-pindah" "$n: benda pindah lama sesudah dipilih, lalu OK"
     k=$(webview js "kena"); nilaiBila "[ '$k' = 1 ]" "$n: OK mengenai benda yang sudah pindah ($k kali)" bingkai
@@ -26,7 +26,7 @@ ujiBingkai() {
     tekanR "Tombol arah"; bacaR
   done
   # Tombol + di bilah browser memperbesar halaman
-  halamanBingkai 0,0,0,0 436,180; kirim ketuk 1116,22 1; kirim ketuk 1116,22 2; tekanR Kanan 4
+  halamanBingkai 0,0,0,0 436,180; kirim ketuk 1116,22 1; kirim ketuk 1116,22 2; tekanR Kanan 3
   ukurBingkai besar "halaman diperbesar dengan tombol +"
   webview js "pindah()" >/dev/null; sleep 1 # jauh dari tengah layar: ketukan yang salah hitung tidak lagi kebetulan kena
   tekanR OK 2; k=$(webview js "kena"); nilaiBila "[ '$k' = 1 ]" "halaman diperbesar: OK mengenai benda ($k kali)" bingkai
