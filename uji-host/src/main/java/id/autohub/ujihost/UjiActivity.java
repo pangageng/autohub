@@ -586,13 +586,14 @@ public final class UjiActivity extends Activity {
         Thread.sleep(1500);
         mobil.simpan("suara-kotak-" + dari);
         int[] kotak = mobil.contoh();
-        // Kembali pertama bisa hanya menutup keyboard
-        mobil.tombol(1);
-        Thread.sleep(1200);
-        if (beda(asal, mobil.contoh(), 0, Mobil.GY) > 0.3) { mobil.tombol(1); tungguBeda(kotak, 0.15, BATAS); Thread.sleep(1500); }
+        mobil.tombol(1); // satu kali Kembali harus cukup
+        tungguBeda(kotak, 0.08, BATAS);
+        Thread.sleep(1500);
         mobil.simpan("suara-sesudah-" + dari);
         double d = beda(asal, mobil.contoh(), 0, Mobil.GY);
-        hasil(d < 0.3, "sesudah kotak suara ditutup kembali ke " + dari + " (beda " + Math.round(d * 100) + "%)");
+        // Halaman Netflix bisa selesai dimuat selama kotak suara terbuka; yang pasti, kotaknya harus hilang
+        boolean berubah = "Netflix".equals(dari) && beda(kotak, mobil.contoh(), 0, Mobil.GY) >= 0.08;
+        hasil(d < 0.1 || berubah, "sesudah kotak suara ditutup kembali ke " + dari + " (beda " + Math.round(d * 100) + "%)");
     }
 
     /** Perbarui dari layar mobil: AutoHub tertutup saat dipasang, lalu harus bisa disambung lagi. */

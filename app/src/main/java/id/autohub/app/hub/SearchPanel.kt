@@ -59,6 +59,7 @@ class SearchPanel(
         fun putar(a: Aksi.Putar)
         fun tv(saluran: String)
         fun tutupPapan()
+        fun bukaPapan()
     }
 
     private class Result(val icon: Drawable?, val glyph: String, val title: String, val sub: String, val go: () -> Unit)
@@ -94,7 +95,7 @@ class SearchPanel(
             setPadding(dp(18), 0, dp(18), 0)
             background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(0x2EFFFFFF) }
             // Di mobil keyboard HP tidak boleh muncul: huruf datang dari keyboard AutoHub
-            if (inCar) { showSoftInputOnFocus = false; isFocusable = false }
+            if (inCar) { showSoftInputOnFocus = false; isFocusable = false; setOnClickListener { actions.bukaPapan() } }
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}

@@ -954,11 +954,12 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             override fun putar(a: Aksi.Putar) { tutupCari(); putarJudul(a) }
             override fun tv(saluran: String) { tutupCari(); TvPanel.daftar(context).firstOrNull { it.name == saluran }?.let { playTv(it.url) } }
             override fun tutupPapan() { keyboard.visibility = GONE }
+            override fun bukaPapan() { if (inCar && !driving) { editingAddress = false; keyboard.visibility = VISIBLE } }
         })
         searchPanel = p
         showPanel(p)
-        // Di mobil: keyboard AutoHub langsung muncul (hanya saat parkir)
-        if (inCar && !driving) { editingAddress = false; keyboard.visibility = VISIBLE }
+        // Di mobil: keyboard AutoHub langsung muncul (hanya saat parkir). Untuk suara tidak, supaya satu kali Kembali cukup
+        if (inCar && !driving && !voice) { editingAddress = false; keyboard.visibility = VISIBLE }
         updateCovers()
         if (voice) p.post { p.findViewWithTag<View>("mic")?.performClick() }
     }
