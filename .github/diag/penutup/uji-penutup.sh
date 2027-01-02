@@ -27,7 +27,12 @@ ujiPenutup() {
     kirim kecepatan 40 2; for i in 1 2 3; do kirim simpan "penutup-$k-jalan-$i" 1; done
     kirim kecepatan 0 2; kirim simpan "penutup-$k-berhenti" 0
     for i in parkir jalan-1 jalan-2 jalan-3 berhenti; do gambarMobil "penutup-$k-$i"; done
-    python3 "$PD/ukur.py" "$k" "$H/penutup-$k" | tee -a "$R"
+    python3 "$PD/ukur.py" "$k" "$H/penutup-$k" > /tmp/ukur.txt; tee -a "$R" < /tmp/ukur.txt
+    if grep -q "tidak tampil saat parkir" /tmp/ukur.txt; then # halaman tampil tanpa videonya: catat keadaan videonya
+      webview js "JSON.stringify([...document.querySelectorAll('video')].map(v=>({siap:v.readyState,jaringan:v.networkState,jeda:v.paused,detik:v.currentTime,lebar:v.videoWidth,galat:v.error&&v.error.message})))" | sed 's/^/  keadaan video: /' | tee -a "$R"
+      tail -5 /tmp/penutup.log | sed 's/^/  server: /' | tee -a "$R"
+      adb logcat -d | grep -E "cr_Media|MediaCodec|CCodec|chromium:|GC-HURUF" | tail -40 | cut -c1-220 >> "$H/penutup-tanpa-video.txt"
+    fi
   done
   # Halaman YouTube sungguhan: di CI videonya bisa ditolak, tetapi letak pemutarnya tetap ada
   webview buka "https://m.youtube.com/watch?v=aqz-KE-bpKQ" >/dev/null; sleep 12; kirim simpan penutup-youtube-parkir 0
@@ -35,5 +40,5 @@ ujiPenutup() {
   kirim kecepatan 40 2; kirim simpan penutup-youtube-jalan-1 0; kirim kecepatan 0 1
   gambarMobil penutup-youtube-parkir; gambarMobil penutup-youtube-jalan-1
   python3 "$PD/ukur.py" youtube "$H/penutup-youtube" "${A:-0}" | tee -a "$R"
-  kirim selesai x 3; tunggu kendali 30; nilai kendali; kill $S; adb forward --remove tcp:9223 >/dev/null 2>&1
+  kirim selesai x 3; tunggu kendali 30; nilai kendali; mv "$H/log-kendali.txt" "$H/log-penutup.txt"; kill $S; adb forward --remove tcp:9223 >/dev/null 2>&1
 }
