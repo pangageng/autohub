@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import id.autohub.app.R
+import id.autohub.app.asisten.PanggilanService
 import id.autohub.app.hub.HubView
 import id.autohub.app.hub.Laju
 import id.autohub.app.mirror.MirrorController
@@ -157,14 +158,22 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
     /** Perintahnya membuka aplikasi HP, jadi Mirroring dilanjutkan, bukan dihentikan. */
     private var keHp = false
 
-    private fun bicara() {
+    /** Nama panggilan terdengar. Bila peta atau aplikasi Android Auto lain sedang di depan, AutoHub dimunculkan dulu. */
+    private fun dipanggil() {
+        if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) try {
+            carContext.startCarApp(Intent().setComponent(android.content.ComponentName(carContext, HubCarAppService::class.java)))
+        } catch (t: Throwable) { Log.i("AutoHub", "PANGGILAN AutoHub tidak bisa dimunculkan: ${t.javaClass.simpleName}") }
+        bicara(dipanggil = true)
+    }
+
+    private fun bicara(dipanggil: Boolean = false) {
         val h = hub ?: return
         if (mirroring && !suaraDiMirror) {
             suaraDiMirror = true; keHp = false
             if (modeGame) { modeGame = false; TouchService.instance?.lepasSemua() }
             MirrorController.setPaused(true)
         }
-        h.bicara()
+        h.bicara(dipanggil)
     }
 
     /** Ditutup begitu saja: kembali ke layar HP. Perintah dijalankan: layar AutoHub, kecuali yang dibuka aplikasi HP. */
@@ -219,6 +228,8 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
                 return
             }
             id.autohub.app.hub.Ucapkan.konteksMobil = carContext
+            PanggilanService.onDipanggil = saatDipanggil
+            PanggilanService.mobil(carContext, true)
             val view = HubView(p.context, inCar = true)
             p.setContentView(view, ViewGroup.LayoutParams(-1, -1))
             p.setCancelable(false)
@@ -441,7 +452,10 @@ class HubScreen(carContext: CarContext, private val mirrorOnly: Boolean = false)
         invalidate()
     }
 
+    private val saatDipanggil: () -> Unit = { dipanggil() }
+
     private fun release() {
+        if (PanggilanService.onDipanggil === saatDipanggil) { PanggilanService.onDipanggil = null; PanggilanService.mobil(carContext, false) }
         utama.removeCallbacks(tutupBilah)
         Laju.simpan(carContext)
         if (TouchService.onForeground === onDepan) TouchService.onForeground = null

@@ -502,7 +502,7 @@ class HomeScreen(
         background = GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(if (dark) 0xFF1E2731.toInt() else 0x2EFFFFFF) }
         setOnClickListener { onSearch() }
         addView(TextView(context).apply {
-            text = "🔍   Cari aplikasi, lagu, video, situs…"; textSize = 17f; setTextColor(0xCCFFFFFF.toInt())
+            text = if (id.autohub.app.asisten.Panggilan.aktif(context)) "🔍   Cari, atau panggil “${id.autohub.app.asisten.Panggilan.namaTampil(context)}”" else "🔍   Cari aplikasi, lagu, video, situs…"; textSize = 17f; setTextColor(0xCCFFFFFF.toInt())
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, -2, 1f))
         if (micReady) addView(TextView(context).apply {

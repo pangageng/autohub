@@ -25,7 +25,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import id.autohub.app.asisten.Aksi
 import id.autohub.app.asisten.AsistenAi
+import id.autohub.app.asisten.Balasan
 import id.autohub.app.asisten.Paham
+import id.autohub.app.asisten.Panggilan
+import id.autohub.app.asisten.PanggilanService
 import id.autohub.app.asisten.SetelanAsisten
 import id.autohub.app.asisten.SuaraMobil
 import id.autohub.app.music.MusicLibrary
@@ -102,6 +105,7 @@ class SearchPanel(
                 override fun afterTextChanged(s: Editable?) {
                     // Huruf tampil seketika; hasil dihitung sesudah jeda singkat, di latar, pencarian lama dibatalkan
                     ketikPada = android.os.SystemClock.uptimeMillis()
+                    removeCallbacks(tutupSendiri)
                     removeCallbacks(jalankanCari); postDelayed(jalankanCari, 120)
                 }
             })
@@ -206,6 +210,16 @@ class SearchPanel(
             text = "Lanjutkan: buat perintah <ucapan> untuk <perintah>, lalu Enter.\nContoh: buat perintah santai untuk putar lagu jazz"
             textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(24), dp(16), dp(24), dp(16))
         })
+        // Siaga: kapan dan bagaimana memanggilnya
+        if (q.isEmpty() && inCar) {
+            val nama = Panggilan.namaTampil(context)
+            if (!Panggilan.aktif(context)) list.addView(row(Result(null, "👋", "Aktifkan panggilan “$nama”", "Mikrofon HP siaga selama tersambung ke mobil. Suaranya diproses di HP") { aktifkanPanggilan() }))
+            else list.addView(row(Result(null, "👋", "Siaga: panggil “$nama” kapan saja", when (PanggilanService.keadaan) {
+                PanggilanService.Keadaan.DITOLAK -> "Belum aktif: ketuk notifikasi AutoHub di HP sekali"
+                PanggilanService.Keadaan.DIBISUKAN -> "Mikrofon HP sedang dipakai aplikasi lain"
+                else -> "Ganti namanya: ucapkan “ganti nama panggilan jadi …”"
+            }) { lisan = true; dipanggil() }))
+        }
         if (ketikPada > 0) { Log.i("AutoHub", "CARI hasil tampil ${android.os.SystemClock.uptimeMillis() - ketikPada} ms sesudah huruf terakhir"); ketikPada = 0 }
     }
 
@@ -233,38 +247,87 @@ class SearchPanel(
 
     // ---------------- suara ----------------
 
+    private val kartu = KartuSuara(context)
+    /** Perintah terakhir datang dari suara, jadi dijawab juga dengan suara. */
+    private var lisan = false
+
+    /** Kartu keadaan menggantikan daftar hasil pencarian. */
+    private fun keadaan(k: KeadaanSuara, judul: String = k.judul, ket: String? = null, vararg tombol: Pair<String, () -> Unit>) {
+        hideKeys(); actions.tutupPapan()
+        removeCallbacks(tutupSendiri)
+        removeCallbacks(jalankanCari); putaran++
+        hasilUntuk = "\u0000"; results = emptyList()
+        if (kartu.parent == null || list.childCount != 1) { list.removeAllViews(); list.addView(kartu, LayoutParams(-1, -2)) }
+        kartu.tampil(k, judul, ket, *tombol)
+    }
+
+    private val tutupSendiri = Runnable { if (!dilepas) actions.close() }
+
+    /** Nama panggilan terdengar: dijawab dulu, baru mendengarkan, supaya pengguna tahu kapan harus bicara. */
+    fun dipanggil() {
+        keadaan(KeadaanSuara.MENYIAPKAN, "Ya?")
+        Balasan.nada(context, Balasan.Nada.PANGGIL)
+        Balasan.ucap(context, "Ya?") { if (!dilepas) listen() }
+    }
+
     private fun listen() {
-        hideKeys()
+        Balasan.berhenti()
+        lisan = true
         mic.text = "⏳"
-        input.hint = "Menyiapkan mikrofon…"
+        keadaan(KeadaanSuara.MENYIAPKAN)
+        Balasan.siapkan(context)
         Ucapkan.dengar(context, object : Ucapkan.Hasil {
-            override fun siap() { mic.text = "🔴"; input.hint = "Mendengarkan… silakan bicara" }
-            override fun sebagian(teks: String) { input.hint = teks }
+            override fun siap() { mic.text = "🔴"; keadaan(KeadaanSuara.MENDENGARKAN, ket = CONTOH[contohKe++ % CONTOH.size]) }
+            override fun sebagian(teks: String) { if (kartu.keadaan == KeadaanSuara.MENDENGARKAN) kartu.teks("“$teks”") }
+            override fun keras(v: Float) = kartu.keras(v)
+            override fun selesaiBicara() { keadaan(KeadaanSuara.MEMPROSES) }
             override fun selesai(teks: String) {
                 done()
-                paham(teks)
+                keadaan(KeadaanSuara.MEMPROSES, ket = "“$teks”")
+                // Satu putaran gambar dulu, supaya yang didengar sempat terlihat sebelum perintahnya dijalankan
+                postDelayed({ if (!dilepas) paham(teks) }, 350)
             }
-            override fun gagal(pesan: String) { done(); actions.notice(pesan) }
+            override fun gagal(pesan: String) { done(); gagalBicara(pesan) }
         })
     }
 
+    private fun gagalBicara(pesan: String) {
+        val takTerdengar = pesan.startsWith("Suara tidak terdengar")
+        val judul = if (takTerdengar) "Saya tidak mendengar apa-apa" else "Belum berhasil"
+        keadaan(KeadaanSuara.GAGAL, judul, if (takTerdengar) "Ketuk Coba lagi, lalu bicara setelah bunyi “ting”" else pesan, "🎤  Coba lagi" to { listen() }, "Tutup" to { actions.close() })
+        Balasan.ucap(context, if (takTerdengar) "Maaf, saya tidak mendengar apa-apa" else pesan)
+        // Tanpa menyentuh layar: kembali siaga di halaman semula
+        postDelayed(tutupSendiri, 12_000)
+    }
+
+    /** Kalimat singkat tentang apa yang dikerjakan. Yang diketik tidak dijawab dengan suara. */
+    private fun balas(teks: String) {
+        if (!lisan) return
+        Log.i("AutoHub", "SUARA keadaan=BERHASIL")
+        Balasan.nada(context, Balasan.Nada.BERHASIL)
+        Balasan.ucap(context.applicationContext, teks)
+    }
 
     private val saluran by lazy { TvPanel.daftar(context).map { it.name } }
     private var giliranAi = 0
     private var dilepas = false
 
     /** Ucapan bebas: perintah yang dikenal HP, lalu AI (bila ada kuncinya), lalu pencarian biasa. */
-    fun paham(teks: String) {
-        if (command(teks)) return
+    fun paham(ucapan: String) {
+        // Nama panggilannya ikut terucap: "hai auto, putar musik"
+        val teks = ucapan.trim().let { u -> val n = Panggilan.nama(context); if (u.length > n.length + 1 && u.startsWith(n, ignoreCase = true)) u.drop(n.length).trim(' ', ',') else u }
+        lisan = true
+        sudahDibalas = false
+        if (command(teks)) { if (!sudahDibalas) balas("Baik, $teks"); return }
         fun tanpaAi() {
             val a = Paham.putarBebas(teks)
             if (a != null) { jalankan(a); return }
-            input.setText(teks); input.setSelection(teks.length)
+            balas("Saya belum mengenal perintah itu. Ini hasil pencariannya")
+            input.setText(""); input.append(teks)
         }
         if (!SetelanAsisten.adaKunci(context)) { tanpaAi(); return }
         val ini = ++giliranAi
-        input.hint = "Memahami: $teks"
-        pesan("🤔  Memahami…", "“$teks”")
+        keadaan(KeadaanSuara.MEMPROSES, ket = "“$teks”")
         diLatar {
             var gagal: String? = null
             val a = try {
@@ -279,15 +342,18 @@ class SearchPanel(
         }
     }
 
+    private var sudahDibalas = false
+    private fun jawab(teks: String) { sudahDibalas = true; balas(teks) }
+
     /** false = bukan perintah yang bisa dijalankan. */
     private fun jalankan(a: Aksi, depth: Int = 0): Boolean {
         Log.i("AutoHub", "ASISTEN aksi=${a.javaClass.simpleName}")
         when (a) {
             is Aksi.Mobil -> mintaMobil(a)
-            is Aksi.Putar -> actions.putar(a)
-            is Aksi.Tv -> actions.tv(a.saluran)
-            is Aksi.Baku -> return runCommand(a.kalimat, depth + 1, baku = true)
-            is Aksi.Jawab -> pesan(a.teks, null)
+            is Aksi.Putar -> { jawab(Balasan.kalimat(a)); actions.putar(a) }
+            is Aksi.Tv -> { jawab("Baik, membuka ${a.saluran}"); actions.tv(a.saluran) }
+            is Aksi.Baku -> return runCommand(a.kalimat, depth + 1, baku = true).also { if (it && !sudahDibalas) jawab("Baik, ${a.kalimat}") }
+            is Aksi.Jawab -> { keadaan(KeadaanSuara.BERHASIL, a.teks, null, "🎤  Tanya lagi" to { listen() }, "Tutup" to { actions.close() }); jawab(a.teks) }
         }
         return true
     }
@@ -297,46 +363,36 @@ class SearchPanel(
         val judul = p.judul(a.suhu)
         fun boleh() = !(p.hanyaDiam && actions.driving())
         Log.i("AutoHub", "ASISTEN mobil=$p konfirmasi=${p.konfirmasi != null}")
-        if (!boleh()) { pesan("$judul tidak dijalankan", "Perintah ini hanya saat mobil berhenti."); return }
-        if (p.konfirmasi != null) pesan("$judul?", "⚠ ${p.konfirmasi}", "Ya, jalankan" to { ucapMobil(a) }, "Batal" to { actions.close() })
+        sudahDibalas = true
+        if (!boleh()) { tolak(judul); return }
+        if (p.konfirmasi != null) {
+            keadaan(KeadaanSuara.SIAGA, "$judul?", "⚠ ${p.konfirmasi}", "Ya, jalankan" to { ucapMobil(a) }, "Batal" to { actions.close() })
+            if (lisan) Balasan.ucap(context, "$judul? ${p.konfirmasi}. Ketuk Ya untuk melanjutkan")
+        }
         else ucapMobil(a)
     }
 
+    private fun tolak(judul: String) {
+        keadaan(KeadaanSuara.GAGAL, "$judul tidak dijalankan", "Perintah ini hanya saat mobil berhenti.", "Tutup" to { actions.close() })
+        Balasan.nada(context, Balasan.Nada.GAGAL)
+        if (lisan) Balasan.ucap(context, "Maaf, perintah ini hanya bisa saat mobil berhenti")
+    }
+
     private fun ucapMobil(a: Aksi.Mobil) {
+        Balasan.berhenti()
         val p = a.perintah
         val kalimat = p.kalimat(a.suhu)
         val boleh = { !(p.hanyaDiam && actions.driving()) }
-        if (!boleh()) { pesan("${p.judul(a.suhu)} tidak dijalankan", "Perintah ini hanya saat mobil berhenti."); return }
-        pesan("🗣  ${p.judul(a.suhu)}", "AutoHub sedang meminta mobil: “Hi Geely, $kalimat”", "Hentikan" to { SuaraMobil.berhenti(); actions.close() })
+        if (!boleh()) { tolak(p.judul(a.suhu)); return }
+        keadaan(KeadaanSuara.MEMPROSES, p.judul(a.suhu), "AutoHub sedang meminta mobil: “Hi Geely, $kalimat”", "Hentikan" to { SuaraMobil.berhenti(); actions.close() })
         SuaraMobil.ucapkan(context, kalimat, boleh) { gagal ->
             if (dilepas) return@ucapkan
             // AutoHub tidak bisa membaca keadaan AC, sunroof, dan lainnya: jangan mengaku sudah berhasil
-            pesan(gagal ?: "Permintaan sudah diucapkan", "Kalau mobil belum menjalankannya, ucapkan sendiri:\n“Hi Geely, $kalimat”",
+            keadaan(if (gagal == null) KeadaanSuara.BERHASIL else KeadaanSuara.GAGAL, gagal ?: "Sudah saya sampaikan ke mobil", "Kalau mobil belum menjalankannya, ucapkan sendiri:\n“Hi Geely, $kalimat”",
                 "Ulangi" to { mintaMobil(a) }, "Selesai" to { actions.close() })
+            if (gagal == null) balas("Sudah saya sampaikan ke mobil") else { Balasan.nada(context, Balasan.Nada.GAGAL); if (lisan) Balasan.ucap(context, gagal) }
+            if (lisan) postDelayed(tutupSendiri, 15_000)
         }
-    }
-
-    /** Kartu besar di tempat hasil pencarian: judul, keterangan, dan paling banyak dua tombol. */
-    private fun pesan(judul: String, ket: String?, vararg tombol: Pair<String, () -> Unit>) {
-        hideKeys(); actions.tutupPapan()
-        removeCallbacks(jalankanCari); putaran++
-        hasilUntuk = "\u0000"; results = emptyList()
-        list.removeAllViews()
-        list.addView(LinearLayout(context).apply {
-            orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(24), dp(28), dp(24), dp(24))
-            addView(TextView(context).apply { text = judul; textSize = 28f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
-            if (ket != null) addView(TextView(context).apply { text = ket; textSize = 20f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(20)) })
-            addView(LinearLayout(context).apply {
-                gravity = Gravity.CENTER
-                tombol.forEachIndexed { i, (label, aksi) ->
-                    addView(TextView(context).apply {
-                        text = label; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(32), 0, dp(32), 0)
-                        background = GradientDrawable().apply { cornerRadius = dp(34).toFloat(); setColor(if (i == 0) 0xFF2D6BE0.toInt() else 0xFF3A4656.toInt()) }
-                        setOnClickListener { aksi() }
-                    }, LayoutParams(-2, dp(68)).apply { setMargins(dp(8), 0, dp(8), 0) })
-                }
-            })
-        }, LayoutParams(-1, -2))
     }
 
     /**
@@ -366,6 +422,11 @@ class SearchPanel(
             .removeSuffix(" dong").removeSuffix(" ya").removeSuffix(" sekarang").trim()
         // Perintah buatan pengguna (dicek paling awal)
         if (depth < 3) VoiceCommands.custom(context)[t]?.let { return command(it, depth + 1) }
+        Paham.namaBaru(t)?.let { gantiNama(it); return true }
+        when (t) {
+            "aktifkan panggilan", "nyalakan panggilan", "aktifkan nama panggilan" -> { sudahDibalas = true; aktifkanPanggilan(); return true }
+            "matikan panggilan", "nonaktifkan panggilan" -> { Panggilan.setAktif(context, false); actions.notice("Panggilan dimatikan"); return true }
+        }
         // Kalimat sehari-hari: mobil, film, lagu, saluran TV. Hasil AI (baku) tidak dibaca ulang supaya tidak berputar
         if (!baku) Paham.baca(raw, saluran)?.let { return jalankan(it, depth) }
         // Daftar perintah untuk dipelajari
@@ -437,14 +498,39 @@ class SearchPanel(
     }
     private var helpShown = false
 
+    private fun aktifkanPanggilan() {
+        Panggilan.setAktif(context, true)
+        if (!PanggilanService.boleh(context)) { actions.notice("Izinkan mikrofon untuk AutoHub di HP (Setelan → Aplikasi → AutoHub → Izin)"); return }
+        keadaan(KeadaanSuara.BERHASIL, "Panggil “${Panggilan.namaTampil(context)}” kapan saja", "Bisa dari Netflix, YouTube, atau game, tanpa menekan tombol. Bila ada notifikasi AutoHub di HP, ketuk sekali.", "Mengerti" to { actions.close() })
+        Balasan.nada(context, Balasan.Nada.BERHASIL)
+    }
+
+    private fun gantiNama(nama: String) {
+        sudahDibalas = true
+        keadaan(KeadaanSuara.MEMPROSES, "Mempelajari nama “$nama”…")
+        Panggilan.ganti(context, nama) { pesan, ok ->
+            if (dilepas) return@ganti
+            keadaan(if (ok) KeadaanSuara.BERHASIL else KeadaanSuara.GAGAL, pesan, null, "Selesai" to { actions.close() })
+            Balasan.nada(context, if (ok) Balasan.Nada.BERHASIL else Balasan.Nada.GAGAL)
+            if (lisan) Balasan.ucap(context, pesan)
+        }
+    }
+
     private fun done() { mic.text = "🎤"; input.hint = "Cari aplikasi, lagu, video, situs…" }
 
     fun release() {
         dilepas = true; giliranAi++
+        removeCallbacks(tutupSendiri)
         SuaraMobil.berhenti()
         Ucapkan.berhenti()
+        if (kartu.keadaan != KeadaanSuara.MEMPROSES && kartu.keadaan != KeadaanSuara.BERHASIL) Balasan.berhenti()
         latar.shutdownNow()
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
+    }
+
+    private companion object {
+        val CONTOH = listOf("Contoh: “putar lagu Tulus di Spotify”", "Contoh: “panas nih, dinginkan AC”", "Contoh: “nonton RCTI”", "Contoh: “navigasi ke Monas”")
+        var contohKe = 0
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -468,6 +554,7 @@ object VoiceCommands {
         "unduh waze" to "Mencari aplikasi untuk diunduh di Play Store",
         "beranda" to "Kembali ke layar utama AutoHub",
         "buka joystick" to "HP jadi joystick untuk game yang tampil di layar mobil (di HP)",
+        "ganti nama panggilan jadi halo mobil" to "Mengganti nama untuk memanggil asisten",
         "buat perintah pulang untuk navigasi ke rumah" to "Membuat perintah sendiri",
     )
     private fun prefs(c: Context) = c.getSharedPreferences("voicecmd", Context.MODE_PRIVATE)

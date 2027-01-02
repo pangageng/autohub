@@ -11,6 +11,28 @@ class PahamTest {
     private fun b(s: String) = Paham.baca(s, saluran)
     private fun mobil(p: PerintahMobil, vararg s: String) = s.forEach { assertEquals(it, Aksi.Mobil(p), b(it)) }
 
+    @Test fun namaPanggilan() {
+        assertEquals("halo mobil", Paham.namaBaru("ganti nama panggilan jadi halo mobil"))
+        assertEquals("hai naga", Paham.namaBaru("ubah nama asisten menjadi hai naga"))
+        assertEquals("oke bunga", Paham.namaBaru("nama kamu sekarang oke bunga"))
+        listOf("ganti lagu", "nyalakan lampu", "buka sunroof", "putar lagu nama kamu").forEach { assertNull(it, Paham.namaBaru(it)) }
+        assertEquals("hai auto", Panggilan.rapikan(" Hai,  Auto! "))
+        listOf("hai auto", "halo mobil", "hai naga", "oke bunga").forEach { assertNull(it, Panggilan.salah(it)) }
+        listOf("hai", "bro", "hai bos").forEach { assertTrue(it, Panggilan.salah(it) != null) }
+        assertTrue(Panggilan.cukup(listOf("▁HIGH", "▁OUT", "D", "O")))
+        assertTrue(!Panggilan.cukup(listOf("▁HI", "▁OUT")))
+    }
+
+    @Test fun wavKe16k() {
+        val n = 2205
+        val b = java.nio.ByteBuffer.allocate(44 + n * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + n * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(22050).putInt(44100).putShort(2).putShort(16).put("data".toByteArray()).putInt(n * 2)
+        repeat(n) { b.putShort(16384) }
+        val x = Panggilan.wav(b.array())!!
+        assertEquals(1600, x.size); assertEquals(0.5f, x[800], 0.001f)
+        assertNull(Panggilan.wav(ByteArray(10)))
+    }
+
     @Test fun mobilBahasaSehariHari() {
         mobil(AC_NYALA, "Nyalakan AC", "tolong nyalain ac dong", "hidupin AC-nya", "buka ac")
         mobil(AC_MATI, "matiin ac", "AC-nya dimatikan dong")

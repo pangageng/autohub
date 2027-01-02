@@ -13,6 +13,7 @@ import android.speech.SpeechRecognizer
 import android.util.Log
 import androidx.car.app.CarContext
 import androidx.car.app.media.CarAudioRecord
+import id.autohub.app.asisten.Balasan
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -32,6 +33,10 @@ object Ucapkan {
         /** Mikrofon benar-benar siap mendengar. */
         fun siap() {}
         fun sebagian(teks: String) {}
+        /** Keras suara yang terdengar, 0 sampai 1. */
+        fun keras(v: Float) {}
+        /** Pengguna selesai bicara; teksnya sedang dibaca. */
+        fun selesaiBicara() {}
         fun selesai(teks: String)
         fun gagal(pesan: String)
     }
@@ -49,8 +54,12 @@ object Ucapkan {
     /** Bertambah tiap mulai atau berhenti, supaya persiapan mikrofon mobil yang terlambat selesai diabaikan. */
     private var giliran = 0
 
+    /** Mikrofon sedang dipakai untuk mendengarkan perintah. */
+    @Volatile var sibuk = false; private set
+
     fun berhenti() {
         giliran++
+        sibuk = false
         pewaktu.removeCallbacksAndMessages(null)
         rekaman?.set(false); rekaman = null
         lepasFokus()
@@ -82,6 +91,7 @@ object Ucapkan {
             h.gagal("Izinkan mikrofon untuk AutoHub di HP (Setelan → Aplikasi → AutoHub → Izin)"); return
         }
         berhenti()
+        sibuk = true
         mintaFokus(c)
         val mobil = konteksMobil
         if (lewatiMobil || mobil == null || Build.VERSION.SDK_INT < 33) { lewatiMobil = false; mulai(c, h, null); return }
@@ -107,6 +117,7 @@ object Ucapkan {
         Log.i("AutoHub", "UCAPKAN mulai, mikrofon ${if (dariMobil != null) "mobil" else "HP"}")
         fun gagal(pesan: String) {
             lewatiMobil = dariMobil != null
+            Balasan.nada(c, Balasan.Nada.GAGAL)
             h.gagal(if (dariMobil != null) "Suara dari mikrofon mobil tidak terbaca. Coba lagi, sekarang memakai mikrofon HP" else pesan)
         }
         fun batas(ms: Long, pesan: String = "Suara tidak terdengar, coba lagi") {
@@ -130,11 +141,15 @@ object Ucapkan {
                 Log.i("AutoHub", "UCAPKAN galat=$e")
                 gagal(if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "Suara tidak terdengar, coba lagi" else "Pengenal suara gagal ($e)")
             }
-            override fun onReadyForSpeech(p: Bundle?) { Log.i("AutoHub", "UCAPKAN siap"); if (aktif === r) batas(BATAS_BICARA); h.siap() }
+            override fun onReadyForSpeech(p: Bundle?) {
+                Log.i("AutoHub", "UCAPKAN siap")
+                if (aktif !== r) return
+                batas(BATAS_BICARA); Balasan.nada(c, Balasan.Nada.DENGAR); h.siap()
+            }
             override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(v: Float) {}
+            override fun onRmsChanged(v: Float) { if (aktif === r) h.keras(((v + 2) / 12).coerceIn(0f, 1f)) }
             override fun onBufferReceived(b: ByteArray?) {}
-            override fun onEndOfSpeech() {}
+            override fun onEndOfSpeech() { if (aktif === r) { Balasan.nada(c, Balasan.Nada.PROSES); h.selesaiBicara() } }
             override fun onEvent(t: Int, p: Bundle?) {}
         })
         val niat = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
