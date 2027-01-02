@@ -274,7 +274,7 @@ void main() {
     if (kc > -.012) discard;
     if (dot(n, v) < 0.) n = -n;
     vec3 c = terang(uMasuk > 0. && uMasuk < .015 ? uCat * .7 : vec3(.045, .046, .05), n, v, .85, 0.);
-    c += vec3(.20, .19, .18) * (vec3(1., .88, .68) * uLampu2.w * .5 + uAmbien * .35);
+    c += vec3(.20, .19, .18) * (vec3(1., .88, .68) * uLampu2.w * .5 + uAmbien * .35) * step(vObj.x, 1.0);   // kap mesin tidak terkena cahaya kabin
     c += vec3(.20, .19, .18) * uLampu3.y * 1.6 * step(vObj.x, -1.45);
     tulis(c, 1.); return;
   }
