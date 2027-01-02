@@ -1539,7 +1539,7 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
             siapkanSorot()
             val s = Sasarans.berikutnya(sorot.kotak, a, semua, width, height)
             Log.i("AutoHub", "REMOTE arah $a dari ${semua.size} sasaran: ${s?.nama?.replace('\n', ' ')?.take(40)}")
-            if (s != null) { sorot.sorot(s.kotak); return@sasaran }
+            if (s != null) { sorot.sorot(s.kotak); pilihan = s.nama; segarkanSorot(); return@sasaran }
             sorot.kotak?.let { sorot.sorot(it) }
             if (Sasarans.gulir(this, a)) return@sasaran
             val js = Sasarans.GULIR_JS.replace("DX", a.dx.toString()).replace("DY", a.dy.toString())
@@ -1558,8 +1558,34 @@ class HubView(context: Context, private val inCar: Boolean) : FrameLayout(contex
     /** Touchpad; jarak = bagian dari lebar touchpad, jadi sama di HP dan layar mobil ukuran apa pun. */
     fun remoteGerak(dx: Float, dy: Float) { if (mirroring) { mirrorHint(); return }; siapkanSorot(); sorot.gerak(dx * width * 1.1f, dy * width * 1.1f) }
     fun remoteGulir(dx: Float, dy: Float) { if (!mirroring) onRemoteGeser?.invoke(-dx * width, -dy * width) }
+    /**
+     * Pilihan remote mengikuti letak terbaru benda yang dipilih. Halaman sering masih bergerak saat dipilih (animasi
+     * masuk, gambar dimuat, gulir), sehingga bingkai lama bergeser dari bendanya dan ketukan meleset (foto Netflix).
+     */
+    private var pilihan: String? = null
+    private fun cariUlang(lama: android.graphics.RectF, nama: String, lanjut: (Sasaran?) -> Unit) = sasaran { semua, _ ->
+        lanjut(semua.filter { it.nama == nama }.minByOrNull { Math.hypot((it.kotak.centerX() - lama.centerX()).toDouble(), (it.kotak.centerY() - lama.centerY()).toDouble()) })
+    }
+    private fun segarkanSorot() {
+        for (t in longArrayOf(350, 1000, 2500)) postDelayed({
+            val k = sorot.kotak; val n = pilihan
+            if (k != null && n != null && !arahSibuk) cariUlang(k, n) { b -> if (b != null && sorot.kotak === k && b.kotak != k) sorot.sorot(b.kotak) }
+        }, t)
+    }
+
     fun remoteTekan() {
         if (mirroring) { mirrorHint(); return }
+        val k = sorot.kotak; val n = pilihan
+        // Bingkai pilihan: letaknya dibaca ulang tepat sebelum ditekan
+        if (k != null && n != null && sorot.titik() != null) {
+            cariUlang(k, n) { b ->
+                val r = b?.kotak ?: k
+                if (b != null && b.kotak != k) { Log.i("AutoHub", "REMOTE pilihan bergeser ${k.toShortString()} -> ${r.toShortString()}"); sorot.sorot(r) }
+                Log.i("AutoHub", "REMOTE tekan ${r.centerX().toInt()},${r.centerY().toInt()}")
+                onRemoteKetuk?.invoke(r.centerX(), r.centerY())
+            }
+            return
+        }
         val (x, y) = sorot.titik() ?: run { siapkanSorot(); sorot.gerak(0f, 0f); return }
         Log.i("AutoHub", "REMOTE tekan ${x.toInt()},${y.toInt()}")
         onRemoteKetuk?.invoke(x, y)
