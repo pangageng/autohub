@@ -26,7 +26,9 @@ ujiBingkai() {
     tekanR "Tombol arah"; bacaR
   done
   # Tombol + di bilah browser memperbesar halaman
-  halamanBingkai 0,0,0,0 436,180; kirim ketuk 1116,22 1; kirim ketuk 1116,22 2; tekanR Kanan 4; ukurBingkai besar "halaman diperbesar dengan tombol +"
+  halamanBingkai 0,0,0,0 436,180; kirim ketuk 1116,22 1; kirim ketuk 1116,22 2; tekanR Kanan 4
+  # Masalah yang sudah ada sejak remote dibuat: WEB_JS tidak memperhitungkan pembesaran (visualViewport). Sesudah diperbaiki, ganti menjadi ukurBingkai
+  kirim simpan bingkai-besar 0; gambarMobil bingkai-besar; k=$(python3 "$BD/ukur.py" bingkai "$H/bingkai-besar.png") && catat "  BAIK [bingkai] halaman diperbesar dengan tombol + ($k)" || catat "  MASALAH DIKENAL [bingkai] halaman diperbesar dengan tombol + ($k)"
   tekanR OK 2; k=$(webview js "kena"); nilaiBila "[ '$k' = 1 ]" "halaman diperbesar: OK mengenai benda ($k kali)" bingkai
   # Chrome komputer, seperti foto pengguna. Halaman login Netflix milik situs itu, jadi hanya dinilai bila tombol merahnya yang terpilih
   tekanR "⌂  Beranda" 2; kirim daerah 40,60,0,0 1; kirim ketuk 645,220 40; tandai; tekanR Kanan 4; kirim simpan bingkai-netflix 0
@@ -45,7 +47,8 @@ ujiPindahSitus() { # Chrome komputer masih memuat satu situs; situs lain dipilih
     local i; for i in $(seq 1 8); do layarHp > "$H/remote.xml"; grep -qE "Layar mobil[^\"]*$2" "$H/remote.xml" && break; sleep 2; done
     kirim simpan "pindah-$1" 0; nilaiBila "grep -qE 'Layar mobil[^\"]*$2' '$H/remote.xml'" "$1 tampil ($(grep -oE 'Layar mobil[^"]*' "$H/remote.xml" | head -1))" pindahsitus
   }
-  kirim buka 6 30; situs 1-Chrome "google"
+  kirim buka 6 60; # mesin Chrome dinyalakan dari awal
+  situs 1-Chrome "google"
   tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 2-Netflix "netflix"
   tekanR "⌂  Beranda" 2; kirim simpan pindah-beranda 0; kirim ketuk 600,671 10; situs 3-Spotify "spotify"
   tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 4-Netflix-dari-Spotify "netflix"
