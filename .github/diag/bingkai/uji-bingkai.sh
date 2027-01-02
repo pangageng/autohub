@@ -35,3 +35,23 @@ ujiBingkai() {
   logRemote > "$H/bingkai-remote.txt"; tekanR "⌂  Beranda" 2; kirim daerah 0,0,0,0
   kirim selesai x 3; tunggu kendali 30; nilai kendali; mv "$H/log-kendali.txt" "$H/log-bingkai.txt"; kill $S; adb forward --remove tcp:9223 >/dev/null 2>&1; adb shell input keyevent KEYCODE_HOME
 }
+
+ujiPindahSitus() { # Chrome komputer masih memuat satu situs; situs lain dipilih dari Beranda tanpa menutup tab
+  catat "== pindahsitus"; local f=/data/data/$P/shared_prefs/home.xml
+  # Tombol musik di Beranda diatur ke Spotify, seperti bila dipilih pengguna
+  adb shell am force-stop $P; adb shell "grep -q '</map>' $f || echo '<map></map>' > $f; sed -i 's#<map */>#<map></map>#; s#</map>#<string name=\"player\">spotify</string></map>#' $f; chown \$(stat -c %u:%g /data/data/$P) $f; restorecon $f"; sleep 1
+  mulaiKendali; adb shell am start -W -n $P/.hub.RemoteActivity >/dev/null; sleep 2; bacaR
+  situs() { # situs NAMA POLA: ditunggu paling lama 20 detik, dibaca dari remote ("Layar mobil: netflix.com")
+    local i; for i in $(seq 1 8); do layarHp > "$H/remote.xml"; grep -qE "Layar mobil[^\"]*$2" "$H/remote.xml" && break; sleep 2; done
+    kirim simpan "pindah-$1" 0; nilaiBila "grep -qE 'Layar mobil[^\"]*$2' '$H/remote.xml'" "$1 tampil ($(grep -oE 'Layar mobil[^"]*' "$H/remote.xml" | head -1))" pindahsitus
+  }
+  kirim buka 6 30; situs 1-Chrome "google"
+  tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 2-Netflix "netflix"
+  tekanR "⌂  Beranda" 2; kirim simpan pindah-beranda 0; kirim ketuk 600,671 10; situs 3-Spotify "spotify"
+  tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 4-Netflix-dari-Spotify "netflix"
+  tekanR "⌂  Beranda" 2; kirim buka 0 8; situs 5-YouTube "youtube"
+  tekanR "⌂  Beranda" 2; kirim buka 1 8; situs 6-Netflix-dari-YouTube "netflix"
+  tekanR "⌂  Beranda" 2; kirim ketuk 1154,406 8; situs 7-WeTV-dari-Netflix "wetv"
+  adb logcat -d -s AutoHub:I | grep "CHROME pindah" | cut -c1-160 | sed 's/^/  /' | tee -a "$R"
+  kirim selesai x 3; tunggu kendali 30; nilai kendali; mv "$H/log-kendali.txt" "$H/log-pindah.txt"; adb shell input keyevent KEYCODE_HOME
+}
